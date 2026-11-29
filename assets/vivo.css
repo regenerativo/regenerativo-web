@@ -3,7 +3,7 @@
 :root {
   --v-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --v-negro: #1e221d;
-  --v-gris: #999999;
+  --v-gris: #7A7A7A;
   --v-azul: #00a3cb;
   --v-lima: #dfdf3f;
 }
@@ -399,7 +399,7 @@ html.vivo .v-img.v-in {
     system-ui,
     sans-serif;
   letter-spacing: 0.2em;
-  color: #999;
+  color: #7A7A7A;
 }
 
 .v-num {
@@ -444,7 +444,7 @@ html.vivo .v-img.v-in {
 }
 .v-num span {
   font-size: 14.25px;
-  color: #999;
+  color: #7A7A7A;
 }
 @media (max-width: 760px) {
   .v-num {
@@ -467,7 +467,7 @@ html.vivo .v-img.v-in {
     system-ui,
     sans-serif;
   letter-spacing: 0.2em;
-  color: #999;
+  color: #7A7A7A;
 }
 .v-srv a {
   position: relative;
@@ -493,7 +493,7 @@ html.vivo .v-img.v-in {
 .v-srv a i {
   font-style: normal;
   font-size: 13px;
-  color: #999;
+  color: #7A7A7A;
   width: 40px;
   flex: none;
   font-variant-numeric: tabular-nums;
@@ -513,7 +513,7 @@ html.vivo .v-img.v-in {
 .v-srv a em {
   font-style: normal;
   font-size: 14.25px;
-  color: #999;
+  color: #7A7A7A;
   max-width: 300px;
   transition: color 0.4s;
 }
@@ -709,16 +709,16 @@ html.lenis body {
 .v-srv a svg {
   width: 20px;
   height: 20px;
-  color: #999;
+  color: #7A7A7A;
 }
 @media (hover: hover) {
   .v-srv a:hover strong {
-    color: #999;
+    color: #7A7A7A;
     transform: translateX(8px);
   }
   .v-srv a:hover i,
   .v-srv a:hover em {
-    color: #999;
+    color: #7A7A7A;
   }
   .v-srv a:hover svg {
     transform: translateX(4px);
@@ -778,10 +778,10 @@ button,
 }
 button[data-f]:hover,
 .burger:hover {
-  color: #999999 !important;
+  color: #7A7A7A !important;
 }
 a:hover {
-  color: #999999;
+  color: #7A7A7A;
 }
 /* íconos de contacto: pequeño salto y cambio de tono */
 a:has(svg) svg {
@@ -798,10 +798,10 @@ a:has(svg) svg * {
   }
   a:has(svg):hover svg[stroke]:not([stroke="none"]),
   a:has(svg):hover svg [stroke]:not([stroke="none"]) {
-    stroke: #999999;
+    stroke: #7A7A7A;
   }
   a:has(svg):hover svg [fill]:not([fill="none"]) {
-    fill: #999999;
+    fill: #7A7A7A;
   }
 }
 /* cursor: círculo gris translúcido */
@@ -901,7 +901,7 @@ select {
   [data-f]:hover,
   #reset:hover,
   .burger:hover {
-    color: #999999 !important;
+    color: #7A7A7A !important;
   }
   button[type="submit"]:hover {
     transform: translateY(-2px);
@@ -1000,7 +1000,7 @@ button * {
   button:not([type="submit"]):hover *,
   summary:hover,
   [role="button"]:hover {
-    color: #999999 !important;
+    color: #7A7A7A !important;
     text-decoration: none !important;
   }
   /* botones oscuros: fondo gris y texto blanco */

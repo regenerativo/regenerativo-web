@@ -2,7 +2,7 @@
 @layer base {
 :root {
   --reg-negro: #1e221d;
-  --reg-gris: #999999;
+  --reg-gris: #7A7A7A;
   --reg-crema: #f3efe6;
   --reg-blanco: #ffffff;
   --reg-azul: #00758f;
@@ -47,7 +47,7 @@ a {
   text-decoration: none;
 }
 a:hover {
-  color: #999999;
+  color: #7A7A7A;
 }
 .burger {
   display: none;

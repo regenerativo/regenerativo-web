@@ -228,7 +228,7 @@
   margin: 0;
   font-size: 14.25px;
   line-height: 1.65;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .publicaciones-cabecera {
   display: flex;
@@ -242,7 +242,7 @@
   font-size: 14.25px;
   font-weight: 500;
   letter-spacing: 0.12em;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .filtros {
   display: flex;
@@ -300,7 +300,7 @@
   margin: 0;
   font-size: 14.25px;
   line-height: 1.6;
-  color: #6b6b6b;
+  color: #7A7A7A;
   white-space: pre-line;
 }
 .publicacion-cuerpo {
@@ -322,7 +322,7 @@
   flex-direction: column;
   font-size: 14.25px;
   line-height: 1.5;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .publicacion-enlace {
   display: block;
@@ -346,7 +346,7 @@
   margin: 0;
   font-size: 14.25px;
   line-height: 1.7;
-  color: #6b6b6b;
+  color: #7A7A7A;
   max-width: 560px;
   white-space: nowrap;
   overflow: hidden;
@@ -392,7 +392,7 @@
   font-size: 14.25px;
   font-weight: 500;
   letter-spacing: 0.12em;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .indice-lista {
   flex: 3 1 520px;
@@ -441,7 +441,7 @@
   flex-direction: column;
 }
 .texto-gris {
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .pie-enlaces {
   display: flex;
@@ -482,7 +482,7 @@
   justify-self: start;
 }
 .pie-año {
-  color: #6b6b6b;
+  color: #7A7A7A;
   margin-left: 0.6em;
 }
 .pagina {
@@ -599,7 +599,7 @@
   flex-direction: column;
   font-size: 14.25px;
   line-height: 1.5;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .tarjeta-proximo-2 {
   aspect-ratio: 4 / 5;
@@ -699,7 +699,7 @@
   margin: 0;
   font-size: 14.25px;
   line-height: 1.65;
-  color: #6b6b6b;
+  color: #7A7A7A;
   font-style: italic;
 }
 .about-seccion {
@@ -735,7 +735,7 @@
   margin: 0;
   font-size: 14.25px;
   line-height: 1.65;
-  color: #6b6b6b;
+  color: #7A7A7A;
   max-width: 460px;
 }
 .about-matriz-diagrama {
@@ -757,7 +757,7 @@
 }
 .dato-gris {
   font-size: 14.25px;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .servicios-lista {
   flex: 3 1 640px;
@@ -783,7 +783,7 @@
   flex: 2 1 420px;
   font-size: 14.25px;
   line-height: 1.65;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .equipo {
   max-width: 1344px;
@@ -804,7 +804,7 @@
   font-size: 14.25px;
   font-weight: 500;
   letter-spacing: 0.12em;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .equipo-rejilla {
   display: grid;
@@ -900,7 +900,7 @@
   margin: 0;
   font-size: 14.25px;
   line-height: 1.65;
-  color: #6b6b6b;
+  color: #7A7A7A;
   max-width: 440px;
 }
 .contacto-formulario {
@@ -919,7 +919,7 @@
 .contacto-gracias-texto {
   font-size: 14.25px;
   line-height: 1.6;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .boton-texto {
   align-self: flex-start;
@@ -947,7 +947,7 @@
   font-size: 14.25px;
   font-weight: 500;
   letter-spacing: 0.12em;
-  color: #6b6b6b;
+  color: #7A7A7A;
   padding: 0;
   margin-bottom: 14px;
 }
@@ -961,7 +961,7 @@
   flex-direction: column;
   gap: 4px;
   font-size: 14.25px;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .campo-texto-largo {
   resize: vertical;
@@ -1084,7 +1084,7 @@
   font-size: 14.25px;
   font-weight: 500;
   letter-spacing: 0.12em;
-  color: #6b6b6b;
+  color: #7A7A7A;
   padding-top: 6px;
 }
 .capitulo-texto {
@@ -1098,7 +1098,7 @@
   margin: 0;
   font-size: 14.25px;
   line-height: 1.7;
-  color: #6b6b6b;
+  color: #7A7A7A;
   max-width: 640px;
 }
 .galeria {
@@ -1116,7 +1116,7 @@
 .leyenda {
   font-size: 14.25px;
   line-height: 1.5;
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 .galeria-marco {
   aspect-ratio: 1192 / 762;

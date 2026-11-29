@@ -44,7 +44,7 @@
 }
 :root {
   --negro: #1e221d;
-  --gris: #999999;
+  --gris: #7A7A7A;
   --gris-claro: #d9d9d9;
   --gris-fondo: #ededed;
   --crema: #f3efe6;
@@ -260,7 +260,7 @@ th {
   text-align: left;
 }
 td {
-  border-top: 1px dotted var(--gris);
+  border-top: 1px dotted #999999;
   vertical-align: middle;
 }
 tr.clic {
@@ -557,7 +557,7 @@ td b,
 .hoja table {
   width: 100%;
   border-collapse: collapse;
-  border: 1px dotted var(--gris);
+  border: 1px dotted #999999;
   margin: 6px 0;
 }
 .cifra {
@@ -595,7 +595,7 @@ td b,
   border-collapse: collapse;
 }
 .cierre-tabla td {
-  border-top: 1px dotted var(--gris);
+  border-top: 1px dotted #999999;
   padding: 8px 10px;
 }
 .cierre-tabla tr.total td {
@@ -665,7 +665,7 @@ input.ancho-p {
 }
 .gantt-cont {
   overflow-x: auto;
-  border: 1px dotted var(--gris);
+  border: 1px dotted #999999;
   border-radius: 10px;
   margin-bottom: 18px;
 }
@@ -864,7 +864,7 @@ input.ancho-p {
     text-align: left;
   }
   .imp-cuerpo td {
-    border-top: 1px dotted var(--gris);
+    border-top: 1px dotted #999999;
     padding: 4pt 5pt;
     font-size: 9.5pt;
   }
@@ -2240,7 +2240,7 @@ h3,
   font-weight: 500 !important;
   letter-spacing: 0.12em !important;
   text-transform: uppercase;
-  color: #999999 !important;
+  color: #7A7A7A !important;
 }
 /* Etiquetas de campos = etiquetas del formulario de contacto */
 label {
@@ -2248,7 +2248,7 @@ label {
   font-weight: 400 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
-  color: #999999 !important;
+  color: #7A7A7A !important;
   margin: 18px 0 0 !important;
 }
 /* Encabezados de tabla: gris regenerativo, mismo tamaño */
@@ -2744,7 +2744,7 @@ table.t-prop td:nth-child(2) b {
   font-weight: 500 !important;
   letter-spacing: 0.08em !important;
   text-transform: uppercase !important;
-  color: #8a8f88 !important;
+  color: #7A7A7A !important;
 }
 :root body h3,
 :root body .hoja h3 {
@@ -2866,7 +2866,7 @@ table.t-prop td:nth-child(2) b {
   display: inline-flex;
   justify-content: flex-start;
   gap: 4px;
-  color: #8a8f88;
+  color: #7A7A7A;
   font-size: 13px !important;
   padding: 4px 6px;
   margin-bottom: 6px;
@@ -3035,7 +3035,7 @@ table.t-prop td:nth-child(2) b {
 }
 :root body .od-ico {
   display: flex;
-  color: #8a8f88;
+  color: #7A7A7A;
 }
 :root body .od-ico svg {
   width: 16px;
@@ -3056,7 +3056,7 @@ table.t-prop td:nth-child(2) b {
 }
 :root body .od-meta {
   font-size: 13px;
-  color: #8a8f88;
+  color: #7A7A7A;
   white-space: nowrap;
 }
 :root body .od-acc {
@@ -3080,7 +3080,7 @@ table.t-prop td:nth-child(2) b {
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #8a8f88;
+  color: #7A7A7A;
   margin: 14px 0 4px;
 }
 :root body .od-vacia,
@@ -3312,7 +3312,7 @@ table.t-prop td:nth-child(2) b {
 }
 :root body .tc-flecha {
   font-size: 22px;
-  color: #8a8f88;
+  color: #7A7A7A;
 }
 :root body .kpis.kpis-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3343,7 +3343,7 @@ table.t-prop td:nth-child(2) b {
 }
 :root body .titulo-pag p {
   font-size: 15px;
-  color: #999;
+  color: #7A7A7A;
   margin: 10px 0 0;
 }
 :root body .titulo-pag {
@@ -3360,7 +3360,7 @@ table.t-prop td:nth-child(2) b {
   padding: 7px 10px;
 }
 :root body .lado a:hover {
-  color: #999;
+  color: #7A7A7A;
 }
 :root body .lado a.activo {
   font-weight: 500;
@@ -3368,7 +3368,7 @@ table.t-prop td:nth-child(2) b {
 }
 :root body .lado .cuenta {
   background: transparent;
-  color: #999;
+  color: #7A7A7A;
   padding: 0;
   min-width: 0;
   font-size: 13px;
@@ -3530,7 +3530,7 @@ table.t-prop td:nth-child(2) b {
 :root body .mon-cifra span {
   font-size: 15px;
   margin-left: 6px;
-  color: #999;
+  color: #7A7A7A;
 }
 :root body .mon-et {
   font-size: 12px !important;
@@ -3734,7 +3734,7 @@ table.t-prop td:nth-child(2) b {
 }
 :root body .cal-dsem {
   font-size: 12px;
-  color: #999;
+  color: #7A7A7A;
   padding: 4px 0;
 }
 :root body .cal-dia {
@@ -3847,7 +3847,7 @@ table.t-prop td:nth-child(2) b {
 :root body .fecha-envio svg {
   width: 13px;
   height: 13px;
-  color: #999;
+  color: #7A7A7A;
 }
 :root body .fecha-envio:hover svg {
   color: #1e221d;
@@ -3923,7 +3923,7 @@ table.t-prop td:nth-child(2) b {
   margin-bottom: 8px;
 }
 :root body .doc-estado.revisando {
-  color: #999;
+  color: #7A7A7A;
 }
 /* Celular: tarjetas de cifras compactas (2 x 2, una línea de texto) */
 @media (max-width: 600px) {
@@ -4582,7 +4582,7 @@ html.mov .btn:not(.sec)::after {
   --lv-tinta: #1e221d;
   --lv-crema: #f3efe6;
   --lv-papel: #fafaf8;
-  --lv-gris: #999999;
+  --lv-gris: #7A7A7A;
   --lv-tabla: #d9d9d9;
   --lv-azul: #00a3cb;
   --lv-petroleo: #00758f;
@@ -5020,7 +5020,7 @@ html.mov .anillos {
   padding: 0;
 }
 .lv-recs li {
-  border-bottom: 1px dotted var(--lv-gris);
+  border-bottom: 1px dotted #999999;
 }
 .lv-recs li:last-child {
   border-bottom: 0;
@@ -5593,7 +5593,7 @@ html body .lv .lv-buscar input {
   color: rgba(30, 34, 29, 0.7);
 }
 .lv-chip.por-iniciar i {
-  background: var(--lv-gris);
+  background: #999999;
 }
 .lv-chip.pausado {
   background: var(--lv-crema);
@@ -5683,7 +5683,7 @@ html body .lv thead th:last-child {
 html body .lv td {
   padding: 14px !important;
   border: 0 !important;
-  border-bottom: 1px dotted var(--lv-gris) !important;
+  border-bottom: 1px dotted #999999 !important;
   vertical-align: middle;
 }
 html body .lv tbody tr:last-child td {
@@ -6065,7 +6065,7 @@ html body .lv .etiqueta::before {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--lv-gris);
+  background: #999999;
 }
 html body .lv .etiqueta.despego,
 html body .lv .etiqueta.activo,
@@ -6537,7 +6537,7 @@ html body .lv .lv-tabs-in > .activo .ico-menu {
   html body .lv table.t-prop tr {
     position: relative;
     padding: 18px 4px !important;
-    border-bottom: 1px dotted var(--lv-gris) !important;
+    border-bottom: 1px dotted #999999 !important;
   }
   html body .lv table.t-prop tr:last-child {
     border-bottom: 0 !important;
@@ -6998,7 +6998,7 @@ html body .lv .lv-resp-f textarea:focus {
 }
 .lv-com {
   padding: 18px 0;
-  border-top: 1px dotted var(--lv-gris);
+  border-top: 1px dotted #999999;
 }
 .lv-com:first-child {
   border-top: 0;
@@ -7076,7 +7076,7 @@ html body .lv .lv-resp-f textarea:focus {
   align-items: center;
   gap: 14px;
   padding: 14px 0;
-  border-top: 1px dotted var(--lv-gris);
+  border-top: 1px dotted #999999;
 }
 .lv-docs li:first-child {
   border-top: 0;
@@ -7635,7 +7635,7 @@ html body .lv .mon-col.ing .mon-pct {
   width: 1px;
   align-self: stretch;
   margin: 0 6px 60px;
-  background: repeating-linear-gradient(180deg, var(--lv-gris) 0 2px, transparent 2px 5px);
+  background: repeating-linear-gradient(180deg, #999999 0 2px, transparent 2px 5px);
   opacity: 0.6;
 }
 @media (hover: hover) {
@@ -7771,7 +7771,7 @@ html body .lv .hero-about {
   transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .lv-acc-volver:hover {
-  color: #999999;
+  color: #7A7A7A;
 }
 .lv-acc-volver:hover svg {
   transform: translateX(-4px) scale(1.06);
@@ -8017,12 +8017,12 @@ a[href*="wa.me"] svg * {
   a[href*="instagram.com"]:hover svg [stroke]:not([stroke="none"]),
   a[href^="mailto:"]:hover svg [stroke]:not([stroke="none"]),
   a[href*="wa.me"]:hover svg [stroke]:not([stroke="none"]) {
-    stroke: #999999;
+    stroke: #7A7A7A;
   }
   a[href*="instagram.com"]:hover svg [fill]:not([fill="none"]),
   a[href^="mailto:"]:hover svg [fill]:not([fill="none"]),
   a[href*="wa.me"]:hover svg [fill]:not([fill="none"]) {
-    fill: #999999;
+    fill: #7A7A7A;
   }
 }
 /* cursor: círculo gris translúcido, igual que la web */
@@ -8109,7 +8109,7 @@ html body .lv .lv-ico-l svg {
 }
 html body .lv .lv-web:hover,
 html body .lv .lv-salir:hover {
-  color: #999999 !important;
+  color: #7A7A7A !important;
   background: none !important;
 }
 html body .lv .lv-web:hover svg {
@@ -8129,7 +8129,7 @@ html body .lv .lv-pie-lado {
 }
 html body .lv .lv-pie-lado .pie-correo {
   font-size: 12.5px;
-  color: #999999;
+  color: #7A7A7A;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -8179,7 +8179,7 @@ html body .lv .lv-pie-lado .pie-correo {
   font-size: 13px;
   line-height: 1.6;
   font-style: italic;
-  color: #999999;
+  color: #7A7A7A;
   border: 0;
   padding: 0;
 }
@@ -8197,13 +8197,13 @@ html body .lv .ha-lead {
 html body .lv .ha-txt {
   font-size: 14.25px;
   line-height: 1.6;
-  color: #999999;
+  color: #7A7A7A;
   max-width: 440px;
 }
 html body .lv .ha-cita {
   font-size: 14.25px;
   font-style: italic;
-  color: #999999;
+  color: #7A7A7A;
   margin-top: 6px;
 }
 html body .lv .ha-tit img {
@@ -8324,7 +8324,7 @@ html body .lv .buscar svg {
     color: #1e221d !important;
   }
   html body .lv .lv-seg button.activo:hover {
-    color: #999999 !important;
+    color: #7A7A7A !important;
   }
   html body .lv label.fecha-envio:hover svg {
     transform: rotate(-12deg) scale(1.15);
@@ -8511,7 +8511,7 @@ html body .lv .dd-fechas span {
 }
 html body .lv .dd-fechas small {
   font-size: 11.5px;
-  color: #999999;
+  color: #7A7A7A;
 }
 /* Folder del proyecto: un solo enlace, simple */
 html body .lv .folder-link {
@@ -8542,13 +8542,13 @@ html body .lv .folder-link .folder-ico svg {
 }
 html body .lv .folder-link .folder-flecha {
   margin-left: auto;
-  color: #999999;
+  color: #7A7A7A;
   transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @media (hover: hover) {
   html body .lv .folder-link:hover {
     background: rgba(243, 239, 230, 0.95);
-    color: #999999;
+    color: #7A7A7A;
   }
   html body .lv .folder-link:hover .folder-flecha {
     transform: translate(3px, -3px);
@@ -8776,7 +8776,7 @@ html body .lv .estrellas.mini i {
   .lv-claude:hover {
     transform: translateY(-3px);
     gap: 8px;
-    color: #999999;
+    color: #7A7A7A;
     box-shadow:
       0 1px 0 rgba(255, 255, 255, 0.9) inset,
       0 20px 40px -16px rgba(30, 34, 29, 0.4);
@@ -8820,7 +8820,7 @@ html body .lv .cli-carpeta summary b {
 }
 @media (hover: hover) {
   html body .lv .cli-carpeta summary:hover {
-    color: #999999;
+    color: #7A7A7A;
   }
 }
 html body .lv .cli-carpeta[open] summary svg {
@@ -8908,7 +8908,7 @@ html body .modal-valores .mv-item span:first-child {
   min-width: 0;
 }
 html body .modal-valores .mv-item small {
-  color: #999;
+  color: #7A7A7A;
   font-size: 12px;
 }
 html body .modal-valores .mv-item.ed {
@@ -8937,7 +8937,7 @@ html body .modal-valores .mv-acc {
 html body .modal-valores .mv-ed svg {
   width: 15px;
   height: 15px;
-  color: #999;
+  color: #7A7A7A;
 }
 html body .modal-valores .mv-pie {
   display: flex;
@@ -8980,7 +8980,7 @@ html body .valor-ed {
     color 0.2s;
 }
 html body .valor-ed svg {
-  color: #999;
+  color: #7A7A7A;
   transition: transform 0.25s;
 }
 html body .valor-ed:hover {
@@ -9521,7 +9521,7 @@ html body .lv .cont.fin-cargando {
 }
 /* Legibilidad: textos secundarios con contraste suficiente (≥ 4,5:1 sobre blanco) sin perder la jerarquía */
 html body .lv {
-  --lv-gris-texto: #6b6b6b;
+  --lv-gris-texto: #7A7A7A;
 }
 html body .lv .sub,
 html body .lv p.sub,
@@ -9611,13 +9611,13 @@ html body .lv .lv-tabs-in > a {
   html body .lv p a:hover,
   html body .lv .sub a:hover,
   html body .lv .mon-ley a:hover {
-    color: #999999 !important;
+    color: #7A7A7A !important;
     text-decoration: none !important;
   }
   html body .lv .lv-nav a:not(.activo):hover *,
   html body .lv .lv-web:hover *,
   html body .lv .lv-salir:hover * {
-    color: #999999 !important;
+    color: #7A7A7A !important;
   }
 }
 /* Ajustes en ventana (engranaje de la cabecera) */
@@ -9668,7 +9668,7 @@ html body .lv .lv-tabs-in > a {
   color: var(--lv-gris, #6b6b6b);
 }
 .aj-rap:hover {
-  color: #999999;
+  color: #7A7A7A;
 }
 .modal-ajustes .panel {
   box-shadow: none;
@@ -9749,7 +9749,7 @@ html body .lv .lv-tabs-in > a {
   font-weight: 500;
 }
 .chip-f:hover {
-  color: #999999;
+  color: #7A7A7A;
 }
 .chip-f.on {
   border-color: #1e221d;
@@ -9783,7 +9783,7 @@ html body .lv .lv-tabs-in > a {
 }
 .mov-proy.general {
   background: rgba(30, 34, 29, 0.07);
-  color: #6b6b6b;
+  color: #7A7A7A;
 }
 /* Finanzas: qué se está viendo, arriba a la derecha (General o el proyecto) */
 .fin-vista {
@@ -9829,7 +9829,7 @@ html body .lv .lv-tabs-in > a {
   transition: color 0.6s ease;
 }
 .t-anio tbody tr.clic:hover td {
-  color: #999999;
+  color: #7A7A7A;
 }
 .t-anio .mes-actual td:first-child {
   font-weight: 600;
@@ -10357,7 +10357,7 @@ body.navegando .lv .main::after { content: ""; position: fixed; left: 50%; top: 
 .lpd-f { display: flex; gap: 10px; margin-top: 14px; }
 .lpd-f input { flex: 1; min-width: 0; }
 .lpd-lista { list-style: none; margin: 14px 0 0; padding: 0; }
-.lpd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 0; border-top: 1px dotted var(--lv-gris); }
+.lpd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 0; border-top: 1px dotted #999999; }
 .lpd:first-child { border-top: 0; }
 .lpd-ck { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
 .lpd-ck input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: #1e221d; cursor: pointer; }
