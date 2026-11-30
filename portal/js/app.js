@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=183';
-import * as M from './modulos.js?v=183';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=183';
-import { vistaPersonal } from './personal.js?v=183';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=183';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=183';
+import * as D from './datos.js?v=184';
+import * as M from './modulos.js?v=184';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=184';
+import { vistaPersonal } from './personal.js?v=184';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=184';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=184';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2194,6 +2194,17 @@ async function vistaPropuestas(s) {
         alert(r.carpeta ? `Propuesta eliminada.\nCarpeta enviada a la papelera de OneDrive: ${r.carpeta}` : 'Propuesta eliminada. No tenía carpeta en OneDrive.');
         ir(); return;
       }
+      if (acc === 'cancelar') {
+        const motivo = await preguntar(`¿Cancelar ${p.nombre}?\n\nDijeron que sí pero no se hizo. El encargo pasa a Cancelado y deja de contar en Por cobrar.\n\nOpcional: escribe el motivo.`, { ok: 'Cancelar encargo', opcional: true });
+        if (motivo === null) return;
+        await D.actualizarEncargo(p.encargo_id, { estado: 'cerrado' });
+        await D.actualizarPropuesta(p.id, { estado: 'no_despego', fecha_decision: hoy, motivo: motivo ? 'Cancelado: ' + motivo : 'Cancelado después de despegar' });
+      }
+      if (acc === 'reactivar') {
+        if (!await confirmar(`¿Reactivar ${p.nombre}?\n\nEl encargo vuelve a Por iniciar y cuenta otra vez en Por cobrar.`, { ok: 'Reactivar' })) return;
+        await D.actualizarEncargo(p.encargo_id, { estado: 'por_iniciar' });
+        await D.actualizarPropuesta(p.id, { estado: 'despego', motivo: null });
+      }
       if (acc === 'editar') { modalPropuesta(p); return; }
       if (acc === 'ver') { const e3 = await D.encargo(p.codigo); location.hash = `#/${e3 ? D.slugEncargo(e3) : p.codigo}`; return; }
       ir();
@@ -2215,7 +2226,8 @@ function accionesPropuesta(p) {
   const del = b('eliminar', 'borrar', 'Eliminar', 'sec peligro');
   if (p.estado === 'borrador') return ed + b('enviar', 'enviar', 'Marcar enviada') + del;
   if (p.estado === 'en_espera') return ed + b('despego', 'check', 'Despegó', 'ok') + b('no', 'x', 'No despegó') + del;
-  if (p.estado === 'despego') return ed + b('ver', 'ver', 'Ver encargo');
+  if (p.estado === 'despego') return ed + b('ver', 'ver', 'Ver encargo') + b('cancelar', 'x', 'Cancelar', 'sec peligro');
+  if (p.encargo_id) return b('ver', 'ver', 'Ver encargo') + b('reactivar', 'reabrir', 'Reactivar');   // despegó y luego se canceló
   return b('reabrir', 'reabrir', 'Reabrir') + del;
 }
 
