@@ -85,7 +85,7 @@ async function enviarCliente(at: string, para: string[], asunto: string, html: s
 async function revisar() {
   const at = await token("offline_access Files.ReadWrite User.Read");
   let atCorreo: string | null = null;
-  const { data: encs } = await admin.from("encargos").select("id,nombre,onedrive_carpeta,avisos_cliente,cliente:clientes(email)").not("onedrive_carpeta", "is", null);
+  const { data: encs } = await admin.from("encargos").select("id,nombre,onedrive_carpeta,avisos_cliente,cliente:clientes(email)").not("onedrive_carpeta", "is", null).neq("estado", "cerrado");   // cancelado: sin avisos al cliente
   const res: any[] = [];
   for (const e of encs || []) {
     const para = String((e as any).cliente?.email || "").split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));

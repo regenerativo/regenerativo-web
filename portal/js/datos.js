@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=184';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=185';
 
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
@@ -502,8 +502,8 @@ export async function comentarios(encargoId) {
 }
 export async function comentariosAbiertos() {
   if (MODO_DEMO) return [];
-  const { data, error } = await (await cliente()).from('comentarios').select('id,texto,tipo,creado,autor_nombre,encargo:encargos(id,codigo,nombre)').eq('estado', 'abierto').order('creado', { ascending: false });
-  if (error) return []; return data || [];
+  const { data, error } = await (await cliente()).from('comentarios').select('id,texto,tipo,creado,autor_nombre,encargo:encargos(id,codigo,nombre,estado)').eq('estado', 'abierto').order('creado', { ascending: false });
+  if (error) return []; return (data || []).filter(c => c.encargo?.estado !== 'cerrado');   // encargo cancelado: no pide acción
 }
 /** Guarda el comentario y avisa por correo a proyectos@regenerativo.co (si el correo falla, el comentario igual queda guardado). */
 export async function comentar(encargoId, texto, tipo = 'comentario', autorNombre = '', avisar = true, calificacion = null) {

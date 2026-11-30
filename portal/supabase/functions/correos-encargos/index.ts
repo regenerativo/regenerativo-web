@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     const at = await token();
     const fuera = new Set<string>();
     for (const f of ["deleteditems", "junkemail"]) { try { fuera.add((await g(at, `/me/mailFolders/${f}?$select=id`)).id); } catch (_) { /* sin carpeta */ } }
-    const { data: encs } = await admin.from("encargos").select("id,codigo,nombre,estado,cliente_id,cliente:clientes(email)");
+    const { data: encs } = await admin.from("encargos").select("id,codigo,nombre,estado,cliente_id,cliente:clientes(email)").neq("estado", "cerrado");   // cancelado: ya no se guardan sus correos
     const porCliente = new Map<string, any[]>();
     for (const e of encs || []) { if (!e.cliente_id || !e.cliente?.email) continue; (porCliente.get(e.cliente_id) || porCliente.set(e.cliente_id, []).get(e.cliente_id)!).push(e); }
     let nuevos = 0, revisados = 0;

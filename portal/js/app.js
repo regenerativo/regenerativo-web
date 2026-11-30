@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=184';
-import * as M from './modulos.js?v=184';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=184';
-import { vistaPersonal } from './personal.js?v=184';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=184';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=184';
+import * as D from './datos.js?v=185';
+import * as M from './modulos.js?v=185';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=185';
+import { vistaPersonal } from './personal.js?v=185';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=185';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=185';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -45,6 +45,7 @@ function msg(err) {
   if (seg) return `Por seguridad, puedes pedirlo de nuevo en ${seg[1]} segundos.`;
   const M = [
     [/invalid login credentials/i, 'Correo o contraseña incorrectos.'],
+    [/banned/i, 'Este acceso ya no está activo. Si crees que es un error, escríbenos a proyectos@regenerativo.co.'],
     [/email not confirmed/i, 'Este correo aún no está confirmado. Revisa tu bandeja de entrada.'],
     [/user not found/i, 'No encontramos ese usuario.'],
     [/password should be at least (\d+)/i, m => `La contraseña debe tener al menos ${m[1]} caracteres.`],
@@ -1984,7 +1985,7 @@ async function vistaAjustes(s, qs) {
       <div class="tabla-cont"><table class="t-compacta t-ajustes t-accesos"><thead><tr><th>Encargo</th><th>Contraseña</th><th class="col-opc">Estado</th><th></th></tr></thead>
       <tbody>${encs.map(x => `<tr><td><b>${esc(x.nombre)}</b><div class="sub">${esc(x.cliente?.nombre || '')}</div></td>
         <td>${x.acceso_clave ? `<span class="clave-vis">${esc(x.acceso_clave)}</span> <button type="button" class="btn mini sec copiar" data-copia="${esc(x.acceso_clave)}">Copiar</button>` : x.cliente_usuario_id ? '<span class="sub">Asignada antes</span>' : '—'}</td>
-        <td class="col-opc">${x.cliente_usuario_id ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</td>
+        <td class="col-opc">${x.estado === 'cerrado' ? '<span class="etiqueta">Apagado · cancelado</span>' : x.cliente_usuario_id ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</td>
         <td class="acciones-fila"><a class="btn mini sec" href="#/${D.slugEncargo(x)}/ajustes">Gestionar</a></td></tr>`).join('')}</tbody></table></div>
     </section>
     <section class="panel"><div class="od-cab"><h3>Clientes</h3><span class="sub">${clis.length} · datos que usan las propuestas, contratos y avisos por correo</span><button type="button" class="btn mini sec" id="cli-nuevo" style="margin-left:auto">+ Nuevo cliente</button></div>

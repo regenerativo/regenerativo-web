@@ -466,7 +466,7 @@ async function enviarCorreo(at: string, para: string[], asunto: string, html: st
 async function revisarEnvios() {
   const at = await accesoGraph();
   let atCorreo: string | null = null;
-  const { data: encs } = await admin.from("encargos").select("id,nombre,docs_avisados,onedrive_carpeta").not("onedrive_carpeta", "is", null);
+  const { data: encs } = await admin.from("encargos").select("id,nombre,docs_avisados,onedrive_carpeta").not("onedrive_carpeta", "is", null).neq("estado", "cerrado");
   const res: any[] = [];
   for (const e of encs || []) {
     let lista: any[];

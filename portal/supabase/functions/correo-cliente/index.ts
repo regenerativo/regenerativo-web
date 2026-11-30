@@ -31,7 +31,8 @@ async function hijos(at: string, ruta: string) {
   return r.ok ? ((await r.json()).value || []) : null;
 }
 async function correosCliente(encargoId: string): Promise<string[]> {
-  const { data: e } = await admin.from("encargos").select("cliente:clientes(email)").eq("id", encargoId).maybeSingle();
+  const { data: e } = await admin.from("encargos").select("estado,cliente:clientes(email)").eq("id", encargoId).maybeSingle();
+  if ((e as any)?.estado === "cerrado") return [];   // encargo cancelado: no se le escribe al cliente
   return String((e as any)?.cliente?.email || "").split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
 }
 // Membrete de los correos: encabezado y pie van como imagen (Stolzl se ve igual en cualquier correo); el texto en Metronic Pro con Arial de respaldo.
@@ -73,7 +74,7 @@ const enviar = enviarCliente;
 async function revisarEnvios() {
   const at = await token("offline_access Files.ReadWrite User.Read");
   let atCorreo: string | null = null;
-  const { data: encs } = await admin.from("encargos").select("id,nombre,docs_avisados,onedrive_carpeta").not("onedrive_carpeta", "is", null);
+  const { data: encs } = await admin.from("encargos").select("id,nombre,docs_avisados,onedrive_carpeta").not("onedrive_carpeta", "is", null).neq("estado", "cerrado");   // cancelado: sin avisos al cliente
   const res: any[] = [];
   for (const e of encs || []) {
     const lista: { nombre: string; ruta: string }[] = [];
