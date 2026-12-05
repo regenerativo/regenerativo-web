@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=185';
-import * as M from './modulos.js?v=185';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=185';
-import { vistaPersonal } from './personal.js?v=185';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=185';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=185';
+import * as D from './datos.js?v=186';
+import * as M from './modulos.js?v=186';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=186';
+import { vistaPersonal } from './personal.js?v=186';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=186';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=186';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1622,11 +1622,17 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (v?.montar) v.montar();
     return visorDocumento(ctx, 'gantt', $('#visor'));
   }
-  if (seccion === 'gantt' && !D.MODO_DEMO) return programacionExcel(ctx, pintar);
+  // Equipo: arriba la misma lista por carpetas que ve el cliente en Documentos (descargas directas), y debajo el visor
+  const listaCarpeta = mod => `<section class="panel cli-docs" id="cli-${mod}"><div class="cli-docs-cab"><h3>${mod === 'gantt' ? 'Programación' : 'Presupuesto'} <span class="cli-n"></span></h3><p class="sub">Así lo ve el cliente en Documentos.</p></div><div class="cli-docs-l">${cargandoCli('Cargando documentos…')}</div></section>`;
+  if (seccion === 'gantt' && !D.MODO_DEMO) {
+    await programacionExcel(ctx, h => pintar(listaCarpeta('gantt') + h));
+    return cargarCarpetaCli(ctx, 'gantt');
+  }
   if ((seccion === 'presupuesto' || seccion === 'gantt') && !D.MODO_DEMO) {
     const v = web[seccion] > 0 && M.VISTAS[seccion] ? await M.VISTAS[seccion](ctx) : null;
-    pintar(`<section class="panel visor" id="visor"></section>${v ? `<section class="panel"><h3>${seccion === 'gantt' ? 'Programación en el portal' : 'Presupuesto en el portal'}</h3></section>` + v.html : ''}`);
+    pintar(`${listaCarpeta(seccion)}<section class="panel visor" id="visor"></section>${v ? `<section class="panel"><h3>${seccion === 'gantt' ? 'Programación en el portal' : 'Presupuesto en el portal'}</h3></section>` + v.html : ''}`);
     if (v?.montar) v.montar();
+    cargarCarpetaCli(ctx, seccion);
     return visorDocumento(ctx, seccion, $('#visor'));
   }
 
