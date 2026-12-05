@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=186';
-import * as M from './modulos.js?v=186';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=186';
-import { vistaPersonal } from './personal.js?v=186';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=186';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=186';
+import * as D from './datos.js?v=187';
+import * as M from './modulos.js?v=187';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=187';
+import { vistaPersonal } from './personal.js?v=187';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=187';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=187';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -846,7 +846,7 @@ async function cargarCarpetaCli(ctx, mod) {
   const n = $(`#cli-${mod} .cli-n`); if (n) n.textContent = secs.reduce((a, x) => a + x.archivos.length, 0) || '';
   secs.forEach((x, j) => caja.querySelectorAll(`[data-${pref}${j}]`).forEach(b => b.onclick = async () => {
     const a = x.archivos[+b.dataset[pref + j]]; const t = b.innerHTML; b.disabled = true; b.textContent = '…';
-    const w = window.open('', '_blank');
+    const w = ventanaEspera('tu descarga', 'Estamos preparando tu descarga…');
     try { const u = await conLimite(D.carpetaDescarga(ctx.e.id, a.ruta), 30000); if (w && !w.closed) w.location.href = u; else location.href = u; }
     catch (err) { if (w && !w.closed) w.close(); alert('No se pudo descargar: ' + msg(err)); }
     b.disabled = false; b.innerHTML = t;
@@ -1035,13 +1035,27 @@ async function programacionExcel(ctx, pintar) {
   await pintarGantt(cab, cambio ? '<p class="sub">Se trajeron al portal los cambios hechos en el Excel.</p>' : '');
 }
 
+// Pestaña nueva mientras llega el enlace de OneDrive: en vez de una página en blanco (about:blank), un aviso de regenerativo
+function ventanaEspera(destino = 'OneDrive', texto = '') {
+  const w = window.open('', '_blank'); if (!w) return w;
+  try {
+    w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>regenerativo · abriendo ${destino}</title>
+      <style>@font-face{font-family:'Metronic Pro';src:url(${location.origin}/portal/assets/fonts/metronic-regular.woff) format('woff')}@font-face{font-family:Stolzl;font-weight:500;src:url(${location.origin}/portal/assets/fonts/stolzl-medium.ttf)}html,body{height:100%;margin:0;background:#fff;color:#1D1D1B;font-family:'Metronic Pro',Avenir Next,Helvetica,Arial,sans-serif}
+      main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:0 24px}
+      b{font-family:Stolzl,Avenir Next,Helvetica,Arial,sans-serif;font-weight:500;font-size:20px;letter-spacing:-.01em}p{margin:0;color:#7A7A7A;font-size:15px}
+      i{width:22px;height:22px;border:2px solid #E6E6E6;border-top-color:#1D1D1B;border-radius:50%;animation:g 1s linear infinite;margin-bottom:8px}@keyframes g{to{transform:rotate(360deg)}}</style></head>
+      <body><main><i></i><b>regenerativo</b><p>${texto || `Te estamos llevando a ${destino}…`}</p></main></body></html>`);
+    w.document.close();
+  } catch (_) { /* si el navegador no deja escribir, igual se redirige */ }
+  return w;
+}
 // Icono de carpeta del visor: abre en OneDrive (solo lectura) la carpeta PRESUPUESTO o PROGRAMACIÓN del encargo
 const icoCarpetaMod = (ctx, modulo) => btnIco('carpeta', modulo === 'gantt' ? 'Ver los documentos de programación' : 'Ver los documentos de presupuesto', `data-carpeta-mod="${modulo}" data-enc="${ctx.e.id}"${ctx.esCliente ? ` data-docs="${ctx.base.replace(/^#/, '')}/enviados"` : ''}`);
 document.addEventListener('click', ev => {
   const b = ev.target.closest?.('[data-carpeta-mod]'); if (!b) return;
   ev.preventDefault();
   if (b.dataset.docs) { try { sessionStorage.setItem('reg-ir-a', 'cli-' + b.dataset.carpetaMod); } catch (_) {} location.hash = b.dataset.docs; return; }
-  const w = window.open('', '_blank');
+  const w = ventanaEspera('OneDrive');
   b.disabled = true;
   D.carpetaModulo(b.dataset.enc, b.dataset.carpetaMod)
     .then(u => { if (w && !w.closed) w.location.href = u; else location.href = u; })
