@@ -12,6 +12,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL(e.notification.data?.url || '/portal/#/', self.location.origin).href;
   e.waitUntil((async () => {
+    if (new URL(url).origin !== self.location.origin) return self.clients.openWindow(url);   // correo: abre Outlook aparte
     const l = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const c = l.find(x => x.url.includes('/portal/'));
     if (c) { await c.focus(); return c.navigate ? c.navigate(url) : null; }
