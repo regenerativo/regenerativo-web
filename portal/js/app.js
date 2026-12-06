@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=190';
-import * as M from './modulos.js?v=190';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=190';
-import { vistaPersonal } from './personal.js?v=190';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=190';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=190';
+import * as D from './datos.js?v=191';
+import * as M from './modulos.js?v=191';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=191';
+import { vistaPersonal } from './personal.js?v=191';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=191';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=191';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -74,6 +74,38 @@ function abrirBuscador() {
   };
   setTimeout(() => inp.focus(), 50);
 }
+// Portal como app en el celular: service worker y notificaciones de este dispositivo
+const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const comoApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushPosible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let swReg = null;
+if ('serviceWorker' in navigator && !D.MODO_DEMO) navigator.serviceWorker.register('sw.js', { scope: './' }).then(r => { swReg = r; }).catch(() => {});
+async function pushActivo() { try { const r = swReg || await navigator.serviceWorker.getRegistration(); return !!(r && await r.pushManager.getSubscription()); } catch (_) { return false; } }
+let avisosTxt = '';   // texto del enlace del menú; vacío = no se muestra (ya activas o no se puede)
+async function mostrarAvisos() {
+  if (D.MODO_DEMO) return;
+  avisosTxt = esIOS && !comoApp ? 'Instalar como app' : pushPosible && Notification.permission !== 'denied' && !(await pushActivo()) ? 'Activar notificaciones' : '';
+  document.querySelectorAll('[data-avisos]').forEach(a => { a.hidden = !avisosTxt; a.querySelector('span').textContent = avisosTxt || 'Activar notificaciones'; });
+}
+setTimeout(mostrarAvisos, 1200);
+const b64aBytes = s => { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function activarAvisos(a) {
+  if (esIOS && !comoApp) {
+    return dialogo('Instala el portal en tu iPhone\n\nEn Safari toca Compartir (el cuadrado con la flecha) y luego «Agregar a inicio». Abre regenerativo desde el ícono nuevo y vuelve a tocar «Activar notificaciones».', { ok: 'Entendido' });
+  }
+  if (!pushPosible) return dialogo('Este navegador no recibe notificaciones\n\nÁbrelo en Chrome, Edge o Safari actualizados.', { ok: 'Entendido' });
+  try {
+    const permiso = await Notification.requestPermission();
+    if (permiso !== 'granted') return dialogo('Notificaciones bloqueadas\n\nPermite las notificaciones de regenerativo.co en los ajustes del navegador o del celular.', { ok: 'Entendido' });
+    const r = swReg || await navigator.serviceWorker.ready;
+    const sub = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aBytes(D.PUSH_PUBLICA) });
+    const disp = esIOS ? 'iPhone o iPad' : /Android/.test(navigator.userAgent) ? 'Android' : /Mac/.test(navigator.platform) ? 'Mac' : /Win/.test(navigator.platform) ? 'Windows' : 'Otro';
+    await D.guardarPush(sub, disp);
+    await mostrarAvisos();
+    alert('Listo. Te llegará una notificación de prueba.');
+  } catch (err) { dialogo('No se pudieron activar las notificaciones\n\n' + msg(err), { ok: 'Entendido' }); }
+}
+document.addEventListener('click', ev => { const a = ev.target.closest('[data-avisos]'); if (!a) return; ev.preventDefault(); activarAvisos(a); });
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-buscar]'); if (!b) return; ev.preventDefault(); abrirBuscador(); });
 document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k' && document.querySelector('[data-buscar]')) { ev.preventDefault(); abrirBuscador(); } });
 window.confirmar = (m, o) => dialogo(m, o);
@@ -276,6 +308,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       <nav class="lv-nav" aria-label="Principal"><span class="lv-ind" aria-hidden="true"></span>
         ${cabEnc}
         ${esCli ? '' : `<a href="#" data-buscar title="Buscar (Ctrl + K)">${icoMenu('buscar')}<span>Buscar</span></a>`}
+        ${esCli ? '' : `<a href="#" data-avisos ${avisosTxt ? '' : 'hidden'}>${icoMenu('avisos')}<span>${avisosTxt || 'Activar notificaciones'}</span></a>`}
         ${menu || ''}
         ${enlacesGen}
       </nav>

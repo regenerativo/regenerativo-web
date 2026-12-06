@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=190';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=191';
 
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
@@ -489,6 +489,15 @@ export async function carpetaDescarga(encargoId, ruta) {
   return data.url;
 }
 
+// Notificaciones en el celular: guarda la suscripción de este dispositivo y manda una de prueba
+export async function guardarPush(sub, dispositivo) {
+  const j = sub.toJSON(); const c = await cliente();
+  const { error } = await c.from('push_suscripciones').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, dispositivo }, { onConflict: 'endpoint' });
+  if (error) throw error;
+  const { data, error: e2 } = await c.functions.invoke('avisar-push', { body: { prueba: true } });
+  if (e2) throw e2; return data;
+}
+export const PUSH_PUBLICA = 'BDJ9r4Z7aTWE03JSJnCwvjUbQMbGUb5-kLChBE3gSzwr2a1DXEoGg2_8D5wn7Itwgpjoq3pHL--88DEQtVPADzo';
 // Buscador general (función buscar en la base: respeta los permisos de quien busca)
 export async function buscar(q) {
   if (MODO_DEMO) return [];
