@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=188';
-import * as M from './modulos.js?v=188';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=188';
-import { vistaPersonal } from './personal.js?v=188';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=188';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=188';
+import * as D from './datos.js?v=189';
+import * as M from './modulos.js?v=189';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=189';
+import { vistaPersonal } from './personal.js?v=189';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=189';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=189';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -35,6 +35,47 @@ function dialogo(mensaje, { ok = 'Aceptar', peligro = false, campo = false, valo
     setTimeout(() => (inp || f.querySelector('[type=submit]')).focus(), 50);
   });
 }
+// Buscador general: encargos, clientes, propuestas, documentos, movimientos, tareas, comentarios, pendientes y correos (cada quien ve solo lo suyo)
+function abrirBuscador() {
+  if (document.querySelector('.buscador-fondo')) return;
+  const fondo = document.createElement('div'); fondo.className = 'modal-fondo buscador-fondo';
+  fondo.innerHTML = `<div class="modal buscador" role="dialog" aria-modal="true" aria-label="Buscar en el portal">
+    <label class="bus-campo">${icoMenu('buscar')}<input type="search" placeholder="Buscar encargos, clientes, documentos, movimientos…" autocomplete="off" enterkeyhint="search"></label>
+    <div class="bus-res" aria-live="polite"><p class="sub">Escribe al menos 2 letras.</p></div></div>`;
+  document.body.appendChild(fondo);
+  const inp = fondo.querySelector('input'), res = fondo.querySelector('.bus-res');
+  const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', tecla, true); removeEventListener('hashchange', cerrar); };
+  const tecla = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); cerrar(); } };
+  document.addEventListener('keydown', tecla, true); addEventListener('hashchange', cerrar);
+  fondo.addEventListener('click', ev => { if (ev.target === fondo) cerrar(); });
+  const enlace = r => {
+    if (r.tipo === 'Propuesta') return '#/propuestas';
+    if (r.tipo === 'Movimiento' && (!r.encargo_nombre || r.modulo === 'finanzas')) return `#/finanzas/${(r.fecha || '').slice(0, 7)}`;
+    if (!r.encargo_nombre) return r.tipo === 'Cliente' ? '#/ajustes' : '#/';
+    const slug = D.slugEncargo({ nombre: r.encargo_nombre });
+    return `#/${slug}${r.modulo && r.modulo !== 'resumen' ? '/' + r.modulo : ''}`;
+  };
+  const sub = t => String(t || '').replace(/(-?\d{4,}) COP/g, (_, n) => `${Number(n).toLocaleString('es-CO')} COP`);
+  let turno = 0, t;
+  inp.oninput = () => {
+    clearTimeout(t); const q = inp.value.trim();
+    if (q.length < 2) { res.innerHTML = '<p class="sub">Escribe al menos 2 letras.</p>'; return; }
+    t = setTimeout(async () => {
+      const mio = ++turno; res.classList.add('cargando');
+      try {
+        const l = await D.buscar(q); if (mio !== turno) return;
+        const grupos = {}; l.forEach(r => (grupos[r.tipo] ||= []).push(r));
+        res.innerHTML = l.length ? Object.entries(grupos).map(([g, rs]) => `<p class="bus-grupo">${esc(g === 'Movimiento' ? 'Movimientos' : g + 's')}</p>
+          <ul>${rs.map(r => `<li><a href="${esc(enlace(r))}"><b>${esc(r.titulo || '(sin nombre)')}</b><span class="sub">${esc([sub(r.sub), r.tipo !== 'Encargo' && r.encargo_nombre ? r.encargo_nombre : ''].filter(Boolean).join(' · '))}</span></a></li>`).join('')}</ul>`).join('')
+          : `<p class="sub">No encontré nada con «${esc(q)}».</p>`;
+      } catch (err) { if (mio === turno) res.innerHTML = `<p class="sub">${esc(msg(err))}</p>`; }
+      finally { if (mio === turno) res.classList.remove('cargando'); }
+    }, 250);
+  };
+  setTimeout(() => inp.focus(), 50);
+}
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-buscar]'); if (!b) return; ev.preventDefault(); abrirBuscador(); });
+document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k' && document.querySelector('[data-buscar]')) { ev.preventDefault(); abrirBuscador(); } });
 window.confirmar = (m, o) => dialogo(m, o);
 window.preguntar = (m, o = {}) => dialogo(m, { ...o, campo: true });
 
@@ -227,12 +268,14 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       ${enc ? `<a href="#/" class="lv-volver-top" aria-label="Volver al portal" title="Volver al portal"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l-6.5 6.5 6.5 6.5"/></svg></a>` : ''}
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
       <span class="lv-top-sub">${esc(enc ? enc.nombre : 'Portal de encargos')}</span>
+      ${esCli ? '' : `<button type="button" class="lv-buscar-top" data-buscar aria-label="Buscar" title="Buscar">${icoMenu('buscar')}</button>`}
       ${s.admin ? `<a class="lv-claude-top" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></a>` : ''}
     </header>
     <aside class="lado" id="lado"><div class="lv-lado">
       <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a><button type="button" class="lv-cambia" data-menu="arriba" title="Llevar el menú arriba" aria-label="Llevar el menú arriba"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button></div><span>Portal de encargos</span></div>
       <nav class="lv-nav" aria-label="Principal"><span class="lv-ind" aria-hidden="true"></span>
         ${cabEnc}
+        ${esCli ? '' : `<a href="#" data-buscar title="Buscar (Ctrl + K)">${icoMenu('buscar')}<span>Buscar</span></a>`}
         ${menu || ''}
         ${enlacesGen}
       </nav>
@@ -651,6 +694,30 @@ function montarComentario(ctx) {
       setTimeout(() => ctx.recargar(), 900);
     } catch (err) { est.textContent = msg(err); btn.disabled = false; }
   };
+}
+// Historial de cambios: quién cambió qué y cuándo en el encargo (lo anota la base de datos sola)
+const HIST_TABLA = { encargos: 'Encargo', propuestas: 'Propuesta', encargo_adicionales: 'Adicional', fin_movimientos: 'Movimiento de finanzas', documentos: 'Documento',
+  gantt_tareas: 'Tarea de programación', cuentas_cobro: 'Cuenta de cobro', miembros_encargo: 'Acceso', encargo_responsables: 'Responsable', invitaciones: 'Invitación',
+  presupuestos: 'Presupuesto', encargo_dias_no_laborables: 'Día no laborable' };
+const HIST_CAMPO = { estado: 'Estado', nombre: 'Nombre', valor: 'Valor', valor_base: 'Valor base', honorarios: 'Honorarios', fecha: 'Fecha', inicio: 'Inicio', fin: 'Fin',
+  ciudad: 'Ciudad', direccion: 'Dirección', descripcion: 'Descripción', avance: 'Avance', inicio_real: 'Inicio real', fin_real: 'Fin real', inicio_esperado: 'Inicio esperado',
+  dias_esperados: 'Días esperados', pagado_total: 'Pagado total', tiene_obra: 'Tiene obra', tiene_diseno: 'Tiene diseño', servicios: 'Servicios', contenido: 'Contenido',
+  version: 'Versión', titulo: 'Título', categoria_id: 'Categoría', encargo_id: 'Encargo', medio: 'Medio', tipo: 'Tipo', rol: 'Rol', notas: 'Notas', motivo: 'Motivo',
+  cliente_id: 'Cliente', cliente_usuario_id: 'Usuario del cliente', onedrive_carpeta: 'Carpeta de OneDrive', area_m2: 'Área m²', dias_trabajo: 'Días de trabajo', fecha_corte: 'Fecha de corte' };
+function vistaHistorial(lista) {
+  const hora = f => new Date(f).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+  const mes = f => new Date(f).toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'America/Bogota' });
+  const val = v => v == null || v === '' ? '—' : /^-?\d+(\.\d+)?$/.test(v) && Math.abs(+v) >= 1000 ? `${(+v).toLocaleString('es-CO')} COP` : v.length > 80 ? v.slice(0, 80) + '…' : v;
+  const verbo = { crear: 'agregó', editar: 'editó', borrar: 'eliminó' };
+  let ult = '';
+  const filas = lista.map(h => {
+    const m = mes(h.fecha); const cab = m !== ult ? `<li class="cor-mes">${esc(m)}</li>` : ''; ult = m;
+    const cambios = h.cambios ? Object.entries(h.cambios).map(([k, [a, b]]) => `<li><span class="sub">${esc(HIST_CAMPO[k] || k.replace(/_/g, ' '))}:</span> ${esc(val(a))} → <b>${esc(val(b))}</b></li>`).join('') : '';
+    return `${cab}<li class="cor hist"><div class="cor-cuerpo"><div class="cor-cab"><b>${esc(h.usuario_nombre || 'Alguien del equipo')}</b> ${verbo[h.accion] || h.accion} ${esc((HIST_TABLA[h.tabla] || h.tabla).toLowerCase())}${h.registro && h.tabla !== 'encargos' ? ` · ${esc(h.registro)}` : ''}</div>
+      <div class="sub">${esc(hora(h.fecha))}</div>${cambios ? `<ul class="hist-cambios">${cambios}</ul>` : ''}</div></li>`;
+  }).join('');
+  return `<section class="panel"><div class="od-cab cor-top"><h3>Historial de cambios</h3><span class="sub">Quién cambió qué y cuándo · solo lo ves tú</span></div>
+    ${lista.length ? `<ul class="cor-linea">${filas}</ul>` : '<p class="sub">Todavía no hay cambios registrados. Desde hoy queda anotado cada cambio del encargo.</p>'}</section>`;
 }
 // Trazabilidad de correos: línea de tiempo de lo enviado al cliente y lo recibido de él
 function vistaCorreos(lista, admin, e) {
@@ -1329,7 +1396,7 @@ const MODULOS = [
   ['contrato', 'Contrato'], ['adendas', 'Adendas'],
   ['finanzas', 'Finanzas'], ['presupuesto', 'Presupuesto'], ['gantt', 'Programación'],
   ['informes', 'Coordinación administrativa'], ['tecnica', 'Coordinación técnica'], ['obra', 'Coordinación de obra'], ['enviados', 'Enviados'], ['recibidos', 'Recibidos'],
-  ['correos', 'Correos'], ['comentarios', 'Comentarios'], ['resena', 'Reseña del proyecto'],
+  ['correos', 'Correos'], ['comentarios', 'Comentarios'], ['historial', 'Historial'], ['resena', 'Reseña del proyecto'],
 ];
 // Carpetas de OneDrive de cada módulo (plantilla REG_TEM DOCUMENTAL y, como respaldo, los nombres viejos).
 // Cada grupo usa la primera carpeta que exista. "RUTA#0" = solo los archivos sueltos de esa carpeta.
@@ -1348,7 +1415,7 @@ const FUENTES = {
   enviados: [['DOC _ ENV', 'DOC _ ENVIADOS']],
   recibidos: [['DOC _ REC', 'DOC _ RECIBIDOS']],
 };
-const SIN_CONTEO = ['resumen', 'carpetas', 'ajustes', 'resena'];
+const SIN_CONTEO = ['resumen', 'carpetas', 'ajustes', 'resena', 'historial'];
 const NO_DOC = ['comentarios', 'enviados'];
 const CONTEO_TTL = 10 * 60 * 1000;
 const conteoGuardado = id => { try { const c = JSON.parse(sessionStorage.getItem('reg-conteo-' + id)); if (c && Date.now() - c.t < CONTEO_TTL) return c.c; } catch (_) {} return null; };
@@ -1454,6 +1521,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (k === 'presupuesto' && esCliente) return true;   // el cliente siempre ve Presupuesto (visor + icono de carpeta), en todos los encargos
     if (!e.tiene_obra && (k === 'presupuesto' || k === 'obra')) return false;
     if (e.tiene_diseno === false && k === 'tecnica') return false;
+    if (k === 'historial') return admin;   // historial de cambios: solo el administrador
     if (k === 'resena') return false;   // el cliente la ve al final de Comentarios
     if (k === 'enviados' && esCliente) return true;
     if (k === 'recibidos' && esCliente) return false;
@@ -1604,6 +1672,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   }
   if (seccion === 'comentarios') return vistaComentarios(ctx, coms, pintar, pend);
   if (seccion === 'correos') return pintar(vistaCorreos(correos, admin, e));
+  if (seccion === 'historial' && admin) return pintar(vistaHistorial(await D.historialEncargo(e.id).catch(() => [])));
   if (seccion === 'enviados' && !admin) return enviadosCliente(ctx, pintar);
   if (seccion === 'enviados' || seccion === 'recibidos') {
     if (!admin) { location.hash = base; return; }

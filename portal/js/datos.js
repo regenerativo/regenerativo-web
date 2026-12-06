@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=188';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=189';
 
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
@@ -487,6 +487,19 @@ export async function carpetaDescarga(encargoId, ruta) {
   const { data, error } = await (await cliente()).functions.invoke('enlace-onedrive', { body: { accion: 'archivo', encargo_id: encargoId, ruta } });
   if (error || data?.error || !data?.url) throw new Error(data?.error || 'No se pudo descargar.');
   return data.url;
+}
+
+// Buscador general (función buscar en la base: respeta los permisos de quien busca)
+export async function buscar(q) {
+  if (MODO_DEMO) return [];
+  const { data, error } = await (await cliente()).rpc('buscar', { q });
+  if (error) throw error; return data || [];
+}
+// Historial de cambios del encargo (solo administrador): quién cambió qué y cuándo
+export async function historialEncargo(encargoId) {
+  if (MODO_DEMO) return [];
+  const { data, error } = await (await cliente()).from('historial_encargo').select('id,fecha,usuario_nombre,tabla,accion,registro,cambios').eq('encargo_id', encargoId).order('fecha', { ascending: false }).limit(400);
+  if (error) throw error; return data || [];
 }
 
 // ---------------- Comentarios y dudas del cliente ----------------
