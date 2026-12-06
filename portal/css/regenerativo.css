@@ -10458,3 +10458,4 @@ html body .lv .lv-buscar-top { display: none; }
   html body .lv .lv-buscar-top { display: flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; margin-left: 8px; border-radius: 99px; color: #1e221d; background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(30, 34, 29, 0.08); padding: 0; }
   html body .lv .lv-top .lv-top-sub { margin-left: auto; }
 }
+html body .buscador .bus-campo input, html body .buscador .bus-campo input:focus { border: 0 !important; border-bottom: 0 !important; box-shadow: none !important; background: transparent !important; }

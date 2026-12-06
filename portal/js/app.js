@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=189';
-import * as M from './modulos.js?v=189';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=189';
-import { vistaPersonal } from './personal.js?v=189';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=189';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=189';
+import * as D from './datos.js?v=190';
+import * as M from './modulos.js?v=190';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=190';
+import { vistaPersonal } from './personal.js?v=190';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=190';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=190';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -40,7 +40,7 @@ function abrirBuscador() {
   if (document.querySelector('.buscador-fondo')) return;
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo buscador-fondo';
   fondo.innerHTML = `<div class="modal buscador" role="dialog" aria-modal="true" aria-label="Buscar en el portal">
-    <label class="bus-campo">${icoMenu('buscar')}<input type="search" placeholder="Buscar encargos, clientes, documentos, movimientos…" autocomplete="off" enterkeyhint="search"></label>
+    <label class="bus-campo">${icoMenu('buscar')}<input type="text" placeholder="Buscar encargos, clientes, documentos, movimientos…" autocomplete="off" enterkeyhint="search"></label>
     <div class="bus-res" aria-live="polite"><p class="sub">Escribe al menos 2 letras.</p></div></div>`;
   document.body.appendChild(fondo);
   const inp = fondo.querySelector('input'), res = fondo.querySelector('.bus-res');
