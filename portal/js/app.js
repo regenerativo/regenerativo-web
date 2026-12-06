@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=195';
-import * as M from './modulos.js?v=195';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=195';
-import { vistaPersonal } from './personal.js?v=195';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=195';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=195';
+import * as D from './datos.js?v=196';
+import * as M from './modulos.js?v=196';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=196';
+import { vistaPersonal } from './personal.js?v=196';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=196';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=196';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -697,7 +697,7 @@ async function vistaInicio(s) {
       <section class="lv-card lv-recs">
         <div class="lv-card-cab"><h3>Recordatorios</h3><span class="lv-cuenta">${R.length} pendiente${R.length === 1 ? '' : 's'}</span></div>
         <ul>
-          <li><span class="lv-rec festivo"><span class="lv-punto comite${comite.hoy ? ' hoy' : ''}"></span><span class="lv-rec-t">Comité regenerativo ${comite.txt}, 8:00 a. m.${comite.festivo ? ' (es festivo)' : ''}<small>Todos los lunes</small></span></span></li>
+          <li><span class="lv-rec festivo"><span class="lv-punto comite${comite.hoy ? ' hoy' : ''}"></span><span class="lv-rec-t">Comité regenerativo${comite.festivo ? ' (es festivo)' : ''}<small>Todos los lunes, 8:00 a. m.</small></span></span></li>
           ${R.map(r => `<li><a class="lv-rec ${r.nivel}" href="${r.href}"><span class="lv-circ"></span><span class="lv-rec-t">${esc(r.txt)}</span><span class="lv-flecha">${ico('ver')}</span></a></li>`).join('')}
           ${prox ? `<li><span class="lv-rec festivo"><span class="lv-punto lima"></span><span class="lv-rec-t">Próximo festivo: ${fecha(prox.fecha)} — ${esc(prox.nombre)}</span></span></li>` : ''}
           </ul>
