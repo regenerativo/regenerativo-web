@@ -38,10 +38,20 @@ Deno.serve(async (req) => {
     const ahora = new Date().toISOString().replace(/\.\d+Z$/, "Z");
     if (!est?.cuenta) { await admin.from("integraciones").upsert({ id: "correo_push", refresh_token: "-", cuenta: ahora, actualizado: ahora }); return json({ ok: true, inicio: ahora }); }
     const at = await token();
-    const url = `https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$filter=${encodeURIComponent(`receivedDateTime gt ${est.cuenta}`)}&$orderby=receivedDateTime asc&$top=30&$select=id,subject,from,bodyPreview,webLink,receivedDateTime,isDraft`;
+    // Las reglas de Outlook mueven los correos a otras carpetas: se revisan todas menos enviados, eliminados, no deseado, borradores y bandeja de salida
+    const fuera = new Set<string>();
+    for (const f of ["sentitems", "deleteditems", "junkemail", "drafts", "outbox"]) {
+      try { const x = await fetch(`https://graph.microsoft.com/v1.0/me/mailFolders/${f}?$select=id`, { headers: { Authorization: `Bearer ${at}` } }); if (x.ok) fuera.add((await x.json()).id); } catch (_) { /* sin carpeta */ }
+    }
+    const url = `https://graph.microsoft.com/v1.0/me/messages?$filter=${encodeURIComponent(`receivedDateTime gt ${est.cuenta}`)}&$orderby=receivedDateTime asc&$top=50&$select=id,internetMessageId,subject,from,bodyPreview,webLink,receivedDateTime,isDraft,parentFolderId`;
     const r = await fetch(url, { headers: { Authorization: `Bearer ${at}` } });
     const d = await r.json(); if (!r.ok) throw new Error(d?.error?.message || `Graph ${r.status}`);
-    const nuevos = (d.value || []).filter((m: any) => !m.isDraft && !BANCOS.test(m.from?.emailAddress?.address || "") && !BANCOS.test(m.from?.emailAddress?.name || ""));
+    const vistos = new Set<string>();
+    const nuevos = (d.value || []).filter((m: any) => {
+      if (m.isDraft || fuera.has(m.parentFolderId)) return false;
+      if (BANCOS.test(m.from?.emailAddress?.address || "") || BANCOS.test(m.from?.emailAddress?.name || "")) return false;
+      const k = m.internetMessageId || m.id; if (vistos.has(k)) return false; vistos.add(k); return true;   // el mismo correo a varios alias llega una vez
+    });
     const ultimo = (d.value || []).reduce((u: string, m: any) => (m.receivedDateTime > u ? m.receivedDateTime : u), est.cuenta);
     if (nuevos.length > 4) {
       await avisar(`${nuevos.length} correos nuevos`, nuevos.slice(0, 4).map((m: any) => `${m.from?.emailAddress?.name || m.from?.emailAddress?.address}: ${m.subject || "(sin asunto)"}`).join(" · ").slice(0, 230), "https://outlook.office.com/mail/inbox", k.refresh_token);
