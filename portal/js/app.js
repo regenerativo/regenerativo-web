@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=198';
-import * as M from './modulos.js?v=198';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=198';
-import { vistaPersonal } from './personal.js?v=198';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=198';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=198';
+import * as D from './datos.js?v=199';
+import * as M from './modulos.js?v=199';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=199';
+import { vistaPersonal } from './personal.js?v=199';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=199';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=199';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1693,7 +1693,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         ${s.facturacion ? kpi('Recibido', cop(rec), V ? `${pct(rec / V)} del valor` : 'Ingresos registrados', V ? Math.min(1, rec / V) : undefined) : ''}
         ${s.facturacion ? kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? (sinCosto ? 'Sin costo' : 'Se calcula cuando tenga valor') : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido') : ''}
         ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), total ? `${Math.max(0, total - hechos)} días de trabajo restantes${e.tiene_obra && g?.filas.length ? ' · avance real ' + pct(g.realTotal) : ''}` : (e.inicio ? `Desde el ${fecha(e.inicio)} · falta la fecha de entrega` : 'Faltan las fechas de inicio y entrega'), t || 0,
-          admin && e.estado === 'activo' && !total ? (!e.inicio ? kpiBoton('inicio', 'Fecha de inicio') : '') + (!e.fin ? kpiBoton('fin', 'Fecha de entrega') : '') : '')}
+          admin && e.estado === 'activo' && !total ? (!e.inicio ? kpiBoton('inicio', 'Inicio') : '') + (!e.fin ? kpiBoton('fin', 'Entrega') : '') : '')}
       </div>
       <div class="dos">
         <section class="panel">

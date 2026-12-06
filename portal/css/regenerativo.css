@@ -10474,3 +10474,4 @@ html body .buscador .bus-campo input, html body .buscador .bus-campo input:focus
 .kpi .kpi-acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .kpi .kpi-acc .btn { white-space: normal; max-width: 100%; text-align: left; line-height: 1.25; }
 .kpi .kpi-acc .btn::before { content: "+ "; }
+html body .lv .kpi .kpi-acc .btn { font-size: 13px; padding: 6px 12px; min-height: 0; width: auto; white-space: nowrap; }
