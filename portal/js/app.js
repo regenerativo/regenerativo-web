@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=191';
-import * as M from './modulos.js?v=191';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=191';
-import { vistaPersonal } from './personal.js?v=191';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=191';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=191';
+import * as D from './datos.js?v=192';
+import * as M from './modulos.js?v=192';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=192';
+import { vistaPersonal } from './personal.js?v=192';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=192';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=192';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -401,7 +401,7 @@ document.documentElement.classList.toggle('menu-arriba', menuArriba());
 function pintarIsla() {
   const isla = $('#lv-isla'); if (!isla) return;
   const nav = document.querySelector('.lv-lado > .lv-nav') || document.querySelector('.lv-nav');
-  const enl = [...(nav?.querySelectorAll('a:not(.volver):not(.enc-nom)') || [])];
+  const enl = [...(nav?.querySelectorAll('a:not(.volver):not(.enc-nom):not([data-buscar]):not([data-avisos])') || [])];
   const volver = nav?.querySelector('a.volver');
   isla.querySelectorAll('a').forEach(a => a.remove());
   isla.insertAdjacentHTML('beforeend', (volver ? `<a href="${volver.getAttribute('href')}" class="lv-isla-volver" title="Volver al portal">${ico('atras')}</a>` : '') +
@@ -450,7 +450,7 @@ function armarTabs() {
   // Menú lateral en pantallas bajas: si hay más opciones abajo, se insinúan con un desvanecido
   const navL = lado?.querySelector('.lv-nav');
   if (navL) { const marca = () => navL.classList.toggle('con-mas', navL.scrollHeight > navL.clientHeight + 4 && navL.scrollTop + navL.clientHeight < navL.scrollHeight - 4); marca(); setTimeout(marca, 400); setTimeout(marca, 1500); navL.onscroll = marca; window.onresize = marca; }
-  const enl = [...document.querySelectorAll('.lv-nav a:not(.volver):not(.enc-nom)')];
+  const enl = [...document.querySelectorAll('.lv-nav a:not(.volver):not(.enc-nom):not([data-buscar]):not([data-avisos])')];
   const com = enl.find(a => /\/comentarios$/.test(a.getAttribute('href')));
   const prim = com ? [...enl.filter(a => a !== com).slice(0, 3), com] : enl.slice(0, 4);
   const resto = enl.filter(a => !prim.includes(a));
