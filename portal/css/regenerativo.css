@@ -10469,3 +10469,6 @@ html body .buscador .bus-campo input, html body .buscador .bus-campo input:focus
   html body .lv .lv-tabs-in > button#abrir-menu { flex: 0.6 1 auto; }
   html body .lv .lv-tabs-in > a span, html body .lv .lv-tabs-in > button span { overflow: visible; text-overflow: clip; }
 }
+
+/* Resumen del encargo: botón para completar lo que falta dentro de la tarjeta */
+.kpi .kpi-acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }

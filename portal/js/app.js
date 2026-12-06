@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=196';
-import * as M from './modulos.js?v=196';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=196';
-import { vistaPersonal } from './personal.js?v=196';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=196';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=196';
+import * as D from './datos.js?v=197';
+import * as M from './modulos.js?v=197';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=197';
+import { vistaPersonal } from './personal.js?v=197';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=197';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=197';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -316,7 +316,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
     <header class="lv-top">
       ${enc ? `<a href="#/" class="lv-volver-top" aria-label="Volver al portal" title="Volver al portal"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l-6.5 6.5 6.5 6.5"/></svg></a>` : ''}
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
-      <span class="lv-top-sub">${esc(enc ? enc.nombre : 'Portal de encargos')}</span>
+      <span class="lv-top-sub">${enc ? '' : 'Portal de encargos'}</span>
       ${esCli ? '' : `<button type="button" class="lv-buscar-top" data-buscar aria-label="Buscar" title="Buscar">${icoMenu('buscar')}</button>`}
       ${s.admin ? `<a class="lv-claude-top" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></a>` : ''}
     </header>
@@ -1327,9 +1327,11 @@ function semaforo(e) {
   if (e.fin < new Date().toISOString().slice(0, 10)) return 'sem-rojo';
   return (e.tiempo || 0) >= 0.85 ? 'sem-amarillo' : 'sem-verde';
 }
-function kpi(et, va, su, barra) {
-  return `<div class="kpi"><div class="et">${et}</div><div class="va">${va}</div><div class="su">${su || ''}</div>${barra !== undefined ? `<div class="barra"><i style="width:${Math.round(barra * 100)}%"></i></div>` : ''}</div>`;
+function kpi(et, va, su, barra, accion) {
+  return `<div class="kpi"><div class="et">${et}</div><div class="va">${va}</div><div class="su">${su || ''}</div>${barra !== undefined ? `<div class="barra"><i style="width:${Math.round(barra * 100)}%"></i></div>` : ''}${accion ? `<div class="kpi-acc">${accion}</div>` : ''}</div>`;
 }
+// Botón dentro de una tarjeta del resumen que lleva a completar lo que falta
+const kpiBoton = (clave, txt) => `<button type="button" class="btn mini sec" data-kpi="${clave}">${txt}</button>`;
 
 function tiempoTranscurrido(e, fest) {
   if (!e.inicio || !e.fin) return null;
@@ -1687,10 +1689,11 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     }
     const html = `
       <div class="kpis">
-        ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : V ? (valor.adic.length ? `Propuesta + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : 'Propuesta aprobada') : 'Sin valor registrado')}
+        ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : V ? (valor.adic.length ? `Propuesta + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : 'Propuesta aprobada') : 'Falta el valor del encargo', undefined, admin && !V && !sinCosto ? kpiBoton('valor', 'Agregar valor') : '')}
         ${s.facturacion ? kpi('Recibido', cop(rec), V ? `${pct(rec / V)} del valor` : 'Ingresos registrados', V ? Math.min(1, rec / V) : undefined) : ''}
-        ${s.facturacion ? kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? '' : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido') : ''}
-        ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), total ? `${Math.max(0, total - hechos)} días de trabajo restantes${e.tiene_obra && g?.filas.length ? ' · avance real ' + pct(g.realTotal) : ''}` : (e.inicio ? `Desde el ${fecha(e.inicio)} · falta la fecha de entrega` : 'Falta la fecha de entrega'), t || 0)}
+        ${s.facturacion ? kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? (sinCosto ? 'Sin costo' : 'Se calcula cuando tenga valor') : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido') : ''}
+        ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), total ? `${Math.max(0, total - hechos)} días de trabajo restantes${e.tiene_obra && g?.filas.length ? ' · avance real ' + pct(g.realTotal) : ''}` : (e.inicio ? `Desde el ${fecha(e.inicio)} · falta la fecha de entrega` : 'Faltan las fechas de inicio y entrega'), t || 0,
+          admin && e.estado === 'activo' && !total ? (!e.inicio ? kpiBoton('inicio', 'Poner fecha de inicio') : '') + (!e.fin ? kpiBoton('fin', 'Poner fecha de entrega') : '') : '')}
       </div>
       <div class="dos">
         <section class="panel">
@@ -1714,6 +1717,13 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     pintar(html);
     if (abrirAjustes) modalAjustesEncargo(e, prop);
     const bv = $('#editar-valor'); if (bv) bv.onclick = () => modalValores(e, prop, ir);
+    // Botones de las tarjetas: completar lo que falta sin buscarlo
+    document.querySelectorAll('[data-kpi]').forEach(b => b.onclick = () => {
+      if (b.dataset.kpi === 'valor') return modalValores(e, prop, ir);
+      const inp = document.querySelector(`input[data-efecha][data-campo="${b.dataset.kpi}"]`); if (!inp) return;
+      inp.closest('label').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try { inp.showPicker(); } catch (_) { inp.focus(); inp.click(); }
+    });
     document.querySelectorAll('[data-etapa]').forEach(b => b.onclick = async () => {
       if (b.dataset.etapa === e.estado) return;
       const cambio = { estado: b.dataset.etapa };
