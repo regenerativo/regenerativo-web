@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=192';
-import * as M from './modulos.js?v=192';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=192';
-import { vistaPersonal } from './personal.js?v=192';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=192';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=192';
+import * as D from './datos.js?v=193';
+import * as M from './modulos.js?v=193';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=193';
+import { vistaPersonal } from './personal.js?v=193';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=193';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=193';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -81,13 +81,32 @@ const pushPosible = 'serviceWorker' in navigator && 'PushManager' in window && '
 let swReg = null;
 if ('serviceWorker' in navigator && !D.MODO_DEMO) navigator.serviceWorker.register('sw.js', { scope: './' }).then(r => { swReg = r; }).catch(() => {});
 async function pushActivo() { try { const r = swReg || await navigator.serviceWorker.getRegistration(); return !!(r && await r.pushManager.getSubscription()); } catch (_) { return false; } }
-let avisosTxt = '';   // texto del enlace del menú; vacío = no se muestra (ya activas o no se puede)
-async function mostrarAvisos() {
-  if (D.MODO_DEMO) return;
-  avisosTxt = esIOS && !comoApp ? 'Instalar como app' : pushPosible && Notification.permission !== 'denied' && !(await pushActivo()) ? 'Activar notificaciones' : '';
-  document.querySelectorAll('[data-avisos]').forEach(a => { a.hidden = !avisosTxt; a.querySelector('span').textContent = avisosTxt || 'Activar notificaciones'; });
+const nomDispositivo = () => esIOS ? (/iPad/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && !/iPhone/.test(navigator.userAgent) ? 'iPad' : 'iPhone') + (comoApp ? ' · app' : ' · navegador')
+  : /Android/.test(navigator.userAgent) ? 'Android' + (comoApp ? ' · app' : ' · navegador') : /Mac/.test(navigator.platform) ? 'Mac' : /Win/.test(navigator.platform) ? 'Windows' : 'Este equipo';
+// Ajustes → Notificaciones en este dispositivo: un solo botón que hace lo que toca según el dispositivo
+async function panelAvisos(caja) {
+  if (!caja) return;
+  let estado, txt, boton = '', extra = '';
+  if (D.MODO_DEMO) { estado = 'no'; txt = 'No disponible en modo demostración.'; }
+  else if (esIOS && !comoApp) { estado = 'no'; txt = 'En iPhone y iPad las notificaciones solo llegan con el portal instalado como app.'; boton = '<button class="btn" data-av="instalar">Cómo instalarlo</button>'; }
+  else if (!pushPosible) { estado = 'no'; txt = 'Este navegador no recibe notificaciones. Usa Chrome, Edge o Safari actualizados.'; }
+  else if (Notification.permission === 'denied') { estado = 'no'; txt = 'Las notificaciones de regenerativo.co están bloqueadas en este dispositivo.'; boton = '<button class="btn sec" data-av="bloqueadas">Cómo permitirlas</button>'; }
+  else if (await pushActivo()) { estado = 'ok'; txt = 'Activas. Te avisa cuando un cliente comenta o deja un pendiente y cuando entra un movimiento por confirmar.'; boton = '<button class="btn sec" data-av="probar">Enviar prueba</button><button class="btn sec" data-av="apagar">Desactivar</button>'; }
+  else { estado = 'no'; txt = 'Apagadas en este dispositivo.'; boton = '<button class="btn" data-av="activar">Activar</button>'; }
+  caja.innerHTML = `<div class="od-cab"><h3>Notificaciones en este dispositivo</h3><span class="sub">${esc(nomDispositivo())}</span></div>
+    <div class="estado-od ${estado}"><span class="punto"></span><span>${esc(txt)}</span></div>${boton ? `<div class="av-botones">${boton}</div>` : ''}${extra}`;
+  caja.querySelectorAll('[data-av]').forEach(b => b.onclick = async () => {
+    const a = b.dataset.av; b.disabled = true;
+    try {
+      if (a === 'instalar') await dialogo('Instala el portal en tu ' + (/iPad/.test(nomDispositivo()) ? 'iPad' : 'iPhone') + '\n\nEn Safari toca Compartir (el cuadrado con la flecha) y luego «Agregar a inicio». Abre regenerativo desde el ícono nuevo, entra a Ajustes y toca «Activar».', { ok: 'Entendido' });
+      else if (a === 'bloqueadas') await dialogo('Permitir notificaciones\n\n' + (esIOS ? 'En el iPhone ve a Configuración → Notificaciones → regenerativo y actívalas.' : 'Toca el candado junto a la dirección (regenerativo.co), busca Notificaciones y elige Permitir. Luego vuelve aquí.'), { ok: 'Entendido' });
+      else if (a === 'activar') await activarAvisos();
+      else if (a === 'probar') { await D.probarPush(); alert('Listo. Te llegará una notificación de prueba.'); }
+      else if (a === 'apagar') { const r = swReg || await navigator.serviceWorker.getRegistration(); const sub = r && await r.pushManager.getSubscription(); if (sub) { await D.quitarPush(sub.endpoint).catch(() => {}); await sub.unsubscribe(); } alert('Notificaciones desactivadas en este dispositivo.'); }
+    } catch (err) { alert(msg(err)); }
+    panelAvisos(caja);
+  });
 }
-setTimeout(mostrarAvisos, 1200);
 const b64aBytes = s => { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
 async function activarAvisos(a) {
   if (esIOS && !comoApp) {
@@ -101,11 +120,9 @@ async function activarAvisos(a) {
     const sub = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aBytes(D.PUSH_PUBLICA) });
     const disp = esIOS ? 'iPhone o iPad' : /Android/.test(navigator.userAgent) ? 'Android' : /Mac/.test(navigator.platform) ? 'Mac' : /Win/.test(navigator.platform) ? 'Windows' : 'Otro';
     await D.guardarPush(sub, disp);
-    await mostrarAvisos();
     alert('Listo. Te llegará una notificación de prueba.');
   } catch (err) { dialogo('No se pudieron activar las notificaciones\n\n' + msg(err), { ok: 'Entendido' }); }
 }
-document.addEventListener('click', ev => { const a = ev.target.closest('[data-avisos]'); if (!a) return; ev.preventDefault(); activarAvisos(a); });
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-buscar]'); if (!b) return; ev.preventDefault(); abrirBuscador(); });
 document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k' && document.querySelector('[data-buscar]')) { ev.preventDefault(); abrirBuscador(); } });
 window.confirmar = (m, o) => dialogo(m, o);
@@ -307,9 +324,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a><button type="button" class="lv-cambia" data-menu="arriba" title="Llevar el menú arriba" aria-label="Llevar el menú arriba"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button></div><span>Portal de encargos</span></div>
       <nav class="lv-nav" aria-label="Principal"><span class="lv-ind" aria-hidden="true"></span>
         ${cabEnc}
-        ${esCli ? '' : `<a href="#" data-buscar title="Buscar (Ctrl + K)">${icoMenu('buscar')}<span>Buscar</span></a>`}
-        ${esCli ? '' : `<a href="#" data-avisos ${avisosTxt ? '' : 'hidden'}>${icoMenu('avisos')}<span>${avisosTxt || 'Activar notificaciones'}</span></a>`}
-        ${menu || ''}
+        ${esCli ? '' : `<a href="#" data-buscar title="Buscar (Ctrl + K)">${icoMenu('buscar')}<span>Buscar</span></a>`}        ${menu || ''}
         ${enlacesGen}
       </nav>
       <a class="lv-web" href="https://regenerativo.co/"><span class="lv-ico-l"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Volver a regenerativo.co</a>
@@ -2092,6 +2107,7 @@ async function vistaAjustes(s, qs) {
   const ROL = { admin: 'Administración', facturacion: 'Facturación', equipo: 'Equipo', cliente: 'Cliente' };
   const html = `
     ${msjOd ? `<div class="aviso-ej">${msjOd}</div>` : ''}
+    <section class="panel" id="avisos-disp"></section>
     <div class="estado-od ${od?.conectado ? 'ok' : 'no'}"><span class="punto"></span>${od?.conectado ? `OneDrive conectado · ${esc(od.cuenta || '')}` : 'OneDrive sin conectar'}
       <button class="btn sec mini" id="od-conectar">${od?.conectado ? 'Volver a conectar' : 'Conectar'}</button></div>
     <section class="panel">
@@ -2122,6 +2138,7 @@ async function vistaAjustes(s, qs) {
       ${D.MODO_DEMO ? '<button class="btn sec mini" id="reiniciar" style="margin-top:12px">Reiniciar datos de ejemplo</button>' : ''}</section>`;
   marco(s, { titulo: 'Ajustes', h1: 'Ajustes', eyebrow: 'Usuarios y acceso', ruta: 'Ajustes generales', activo: 'ajustes', html, bajada: 'Usuarios y acceso a las cuentas.' });
   calendarioFestivos($('#calendario'), fest);
+  panelAvisos($('#avisos-disp'));
   const r = $('#reiniciar'); if (r) r.onclick = () => { D.reiniciarDemo(); location.hash = '#/'; ir(); };
   $('#od-conectar').onclick = async () => { try { location.href = (await D.onedrive('url')).url; } catch (e) { alert(msg(e)); } };
   document.querySelectorAll('[data-us]').forEach(b => b.onclick = () => modalUsuario(us.find(u => u.id === b.dataset.us)));

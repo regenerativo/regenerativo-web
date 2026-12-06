@@ -10459,3 +10459,7 @@ html body .lv .lv-buscar-top { display: none; }
   html body .lv .lv-top .lv-top-sub { margin-left: auto; }
 }
 html body .buscador .bus-campo input, html body .buscador .bus-campo input:focus { border: 0 !important; border-bottom: 0 !important; box-shadow: none !important; background: transparent !important; }
+
+/* Ajustes: notificaciones en este dispositivo */
+#avisos-disp .estado-od { margin: 4px 0 0; }
+#avisos-disp .av-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
