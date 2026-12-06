@@ -2,8 +2,8 @@
 // No depende del cuadro de impresión del navegador (que en iPhone agrega URL, fecha y desarma el diseño).
 
 const LIBS = [
-  ['pdfMake', 'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js'],
-  ['htmlToPdfmake', 'https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.13/browser.js'],
+  ['pdfMake', 'js/lib/pdfmake-0.2.10.min.js', 'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js'],
+  ['htmlToPdfmake', 'js/lib/html-to-pdfmake-2.5.13.js', 'https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.13/browser.js'],
 ];
 const FUENTES = { 'stolzl-light.ttf': 'assets/fonts/stolzl-light.ttf', 'stolzl-book.ttf': 'assets/fonts/stolzl-book.ttf', 'stolzl-medium.ttf': 'assets/fonts/stolzl-medium.ttf',
   'metronic-regular.otf': 'assets/fonts/metronic-regular.otf', 'metronic-semibold.otf': 'assets/fonts/metronic-semibold.otf', 'metronic-italic.otf': 'assets/fonts/metronic-italic.otf', 'metronic-light.otf': 'assets/fonts/metronic-light.otf' };
@@ -19,7 +19,7 @@ const aBase64 = buf => { let b = ''; const u = new Uint8Array(buf); for (let i =
 function preparar() {
   if (listo) return listo;
   listo = (async () => {
-    for (const [g, src] of LIBS) if (!window[g]) await cargarScript(src);
+    for (const [g, src, respaldo] of LIBS) if (!window[g]) await cargarScript(src).catch(() => cargarScript(respaldo));
     const vfs = {};
     await Promise.all(Object.entries(FUENTES).map(async ([n, url]) => { vfs[n] = aBase64(await (await fetch(url)).arrayBuffer()); }));
     window.pdfMake.vfs = vfs;

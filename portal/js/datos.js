@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=187';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=188';
 
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
@@ -8,9 +8,10 @@ let sb = null;
 async function cliente() {
   if (!sb) {
     let mod;
-    try { mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'); }
+    // Librería guardada en el mismo sitio (no depende de servidores externos); el CDN queda solo de respaldo
+    try { mod = await import('./lib/supabase-2.119.0.esm.js'); }
     catch (e) {
-      try { mod = await import('https://esm.sh/@supabase/supabase-js@2'); }
+      try { mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'); }
       catch (e2) { throw new Error('No se pudo conectar con el servidor. Revisa tu conexión a internet y recarga la página.'); }
     }
     const { createClient } = mod;
