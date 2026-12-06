@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=193';
-import * as M from './modulos.js?v=193';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=193';
-import { vistaPersonal } from './personal.js?v=193';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=193';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=193';
+import * as D from './datos.js?v=194';
+import * as M from './modulos.js?v=194';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=194';
+import { vistaPersonal } from './personal.js?v=194';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=194';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=194';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -531,40 +531,54 @@ function marcoAcceso(form) {
     ${form}
   </div>`;
 }
+// Ingreso. Pensado para los gestores de contraseñas (llavero de Apple, Google, 1Password…):
+// un solo formulario que no se vuelve a dibujar al cambiar de pestaña (no se borra lo que el llavero llenó),
+// campos con name y autocomplete estándar, sin mayúsculas ni autocorrección, y la pestaña elegida se recuerda en el dispositivo.
 function vistaAcceso() {
-  let modo = sessionStorage.getItem('reg-modo-acceso') || 'cliente';
-  const pintar = () => {
-    const cli = modo === 'cliente';
-    raiz.innerHTML = marcoAcceso(`<form class="lv-acc-card" id="f">
-      <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
-      <h2>${cli ? 'Bienvenido a tu encargo' : 'Hola, equipo'}</h2>
-      <div class="lv-seg ancho" role="tablist">
-        <button type="button" class="${cli ? 'activo' : ''}" data-m="cliente">Clientes</button>
-        <button type="button" class="${cli ? '' : 'activo'}" data-m="equipo">Equipo regenerativo</button>
-      </div>
-      ${cli
-        ? `<label for="usuario">Nombre del encargo</label><input id="usuario" autocomplete="username" placeholder="Ej.: 20  I  PROYECTO" required>`
-        : `<label for="usuario">Correo</label><input id="usuario" type="email" autocomplete="username" required>`}
-      <label for="clave">${cli ? 'Acceso' : 'Contraseña'}</label><input id="clave" type="password" autocomplete="current-password" ${D.MODO_DEMO ? '' : 'required'}>
-      <button class="btn full" type="submit">Ingresar <span aria-hidden="true">→</span></button>
-      <div class="aviso" id="aviso"></div>
-      ${cli ? '<p class="lv-acc-pie">¿No tienes tu acceso? Pídelo a regenerativo.</p>'
-            : '<p class="lv-acc-pie"><a href="#/recuperar">Olvidé mi contraseña</a></p>'}
-    </form>`);
-    document.querySelectorAll('.lv-acc-card .lv-seg button').forEach(b => b.onclick = () => {
-      modo = b.dataset.m; try { sessionStorage.setItem('reg-modo-acceso', modo); } catch (e) {} pintar();
-    });
-    $('#f').onsubmit = async e => {
-      e.preventDefault();
-      const btn = $('#f .btn.full'), txt = btn.innerHTML; btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = 'Ingresando…'; $('#aviso').textContent = '';
-      try {
-        if (modo === 'cliente' && !$('#usuario').value.includes('@')) await D.ingresarCliente($('#usuario').value, $('#clave').value);  // con correo (@) siempre entra como equipo
-        else await D.ingresar($('#usuario').value.trim(), $('#clave').value);
-        location.hash = '#/';
-      } catch (err) { $('#aviso').textContent = msg(err); btn.disabled = false; btn.classList.remove('ocupado'); btn.innerHTML = txt; }
-    };
+  let modo = 'cliente';
+  try { modo = localStorage.getItem('reg-modo-acceso') || sessionStorage.getItem('reg-modo-acceso') || 'cliente'; } catch (_) {}
+  const sinAuto = 'autocapitalize="none" autocorrect="off" spellcheck="false"';
+  raiz.innerHTML = marcoAcceso(`<form class="lv-acc-card" id="f" method="post" action="#/acceso" autocomplete="on">
+    <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
+    <h2 id="acc-tit"></h2>
+    <div class="lv-seg ancho" role="tablist">
+      <button type="button" data-m="cliente">Clientes</button>
+      <button type="button" data-m="equipo">Equipo regenerativo</button>
+    </div>
+    <label for="usuario" id="acc-lab-u"></label><input id="usuario" name="username" autocomplete="username" ${sinAuto} required>
+    <label for="clave" id="acc-lab-c"></label><input id="clave" name="password" type="password" autocomplete="current-password" ${sinAuto} ${D.MODO_DEMO ? '' : 'required'}>
+    <button class="btn full" type="submit">Ingresar <span aria-hidden="true">→</span></button>
+    <div class="aviso" id="aviso"></div>
+    <p class="lv-acc-pie" id="acc-pie"></p>
+  </form>`);
+  const u = $('#usuario');
+  const poner = m => {
+    modo = m; const cli = m === 'cliente';
+    try { localStorage.setItem('reg-modo-acceso', m); } catch (_) {}
+    $('#acc-tit').textContent = cli ? 'Bienvenido a tu encargo' : 'Hola, equipo';
+    $('#acc-lab-u').textContent = cli ? 'Nombre del encargo' : 'Correo';
+    $('#acc-lab-c').textContent = cli ? 'Acceso' : 'Contraseña';
+    u.placeholder = cli ? 'Ej.: 20  I  PROYECTO' : '';
+    u.type = cli ? 'text' : 'email'; u.inputMode = cli ? 'text' : 'email';
+    $('#acc-pie').innerHTML = cli ? '¿No tienes tu acceso? Pídelo a regenerativo.' : '<a href="#/recuperar">Olvidé mi contraseña</a>';
+    document.querySelectorAll('.lv-acc-card .lv-seg button').forEach(b => b.classList.toggle('activo', b.dataset.m === m));
   };
-  pintar();
+  poner(modo === 'equipo' ? 'equipo' : 'cliente');
+  document.querySelectorAll('.lv-acc-card .lv-seg button').forEach(b => b.onclick = () => poner(b.dataset.m));
+  // Si el llavero llena un correo, es una cuenta del equipo: se pasa a esa pestaña sin borrar nada
+  u.addEventListener('input', () => { if (modo === 'cliente' && u.value.includes('@')) poner('equipo'); });
+  $('#f').onsubmit = async e => {
+    e.preventDefault();
+    const btn = $('#f .btn.full'), txt = btn.innerHTML; btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = 'Ingresando…'; $('#aviso').textContent = '';
+    const usuario = u.value.trim(), clave = $('#clave').value;
+    try {
+      if (!usuario.includes('@')) await D.ingresarCliente(usuario, clave);  // con correo (@) siempre entra como equipo
+      else { await D.ingresar(usuario, clave); try { localStorage.setItem('reg-modo-acceso', 'equipo'); } catch (_) {} }
+      // Chrome y Android: guardan la contraseña al confirmar que entró (Safari lo detecta solo al enviar el formulario)
+      try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: usuario, password: clave })); } catch (_) {}
+      location.hash = '#/';
+    } catch (err) { $('#aviso').textContent = msg(err); btn.disabled = false; btn.classList.remove('ocupado'); btn.innerHTML = txt; }
+  };
 }
 
 function vistaNuevaClave(enlace) {
@@ -1962,7 +1976,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   };
   const filas = (items, ruta, nivel) => ordenar(items).map(x => fila(x, ruta, nivel, items)).join('');
   if (!bloques.length) { el.innerHTML = cab() + `<p class="sub">${errOd ? (/desconocida/i.test(msg(errOd)) ? 'La conexión con OneDrive se está actualizando: en unos minutos aparecen aquí los documentos.' : 'No se pudo leer OneDrive: ' + esc(msg(errOd))) : 'Esta carpeta todavía no existe en OneDrive.'}</p>`; conNuevo(); return; }
-  const items = b => b.soloArchivos ? b.items.filter(x => !x.carpeta) : b.items;
+  const items = b => { const l = Array.isArray(b.items) ? b.items : []; return b.soloArchivos ? l.filter(x => !x.carpeta) : l; };
   const totalN = bloques.reduce((a, b) => a + items(b).length, 0);
   const uno = bloques.length === 1;
   el.innerHTML = cab(`${totalN} elemento${totalN === 1 ? '' : 's'}${uno && bloques[0].ruta ? ' · ' + esc(bloques[0].ruta.split('/').pop()) : ''}`, uno ? bloques[0].web : '') +
