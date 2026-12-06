@@ -184,14 +184,13 @@
   };
   // Textos con partes variables
   var REGLAS = [
-    [/^(.+), imagen (\d+) de (\d+)$/, function (m) { return tr(m[1]) + ', image ' + m[2] + ' of ' + m[3]; }],
+    [/^(.+), imagen (\d+) de (\d+)$/, function (m) { return (tr(m[1]) || m[1]) + ', image ' + m[2] + ' of ' + m[3]; }],
     [/^(Encargo|Estudio) (\d{4})$/, function (m) { return EN[m[1]] + ' ' + m[2]; }],
     [/^(Residencial|Comercial|Corporativo|Oficinas) · (\d{4})$/, function (m) { return EN[m[1]] + ' · ' + m[2]; }],
-    [/^Enviando… ?$/, function () { return 'Sending…'; }],
-    [/^(.+) - Colombia$/, function (m) { return m[1] + ' - Colombia'; }]
+    [/^Enviando… ?$/, function () { return 'Sending…'; }]
   ];
   function tr(t) {
-    var k = t.replace(/\s+/g, ' ').trim(); if (!k) return t;
+    var k = String(t || '').replace(/\s+/g, ' ').trim(); if (!k) return null;
     if (Object.prototype.hasOwnProperty.call(EN, k)) return EN[k];
     for (var i = 0; i < REGLAS.length; i++) { var m = REGLAS[i][0].exec(k); if (m) return REGLAS[i][1](m); }
     return null;
@@ -218,8 +217,8 @@
     // Lo que aparece después (mensajes del formulario, galerías)
     new MutationObserver(function (ms) {
       ms.forEach(function (m) {
-        if (m.type === 'characterData') { var n = m.target, r = tr(n.textContent); if (r != null && r !== n.textContent.trim()) n.textContent = r; }
-        else [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) traducirNodo(n); else if (n.nodeType === 3) { var r = tr(n.textContent); if (r != null) n.textContent = r; } });
+        if (m.type === 'characterData') { var n = m.target, r = tr(n.textContent); if (r != null && r !== n.textContent.trim()) n.textContent = r; }   // solo escribe si cambia: nunca se repite
+        else [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) traducirNodo(n); else if (n.nodeType === 3) { var r = tr(n.textContent); if (r != null && r !== n.textContent.trim()) n.textContent = r; } });
       });
     }).observe(d.body, { childList: true, subtree: true, characterData: true });
   }
