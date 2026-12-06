@@ -103,7 +103,7 @@
     'EL LUGAR': 'THE PLACE', 'EL ENCARGO': 'THE COMMISSION', 'EL DISEÑO': 'THE DESIGN', 'FICHA': 'FACT SHEET', 'Tipo': 'Type', 'Ubicación': 'Location',
     'Año': 'Year', 'Área': 'Area', 'Servicio': 'Service', 'Diseño': 'Design', 'Construcción': 'Construction', 'Cliente': 'Client', 'Asociados': 'Partners',
     'Concepto': 'Concept', 'Tiendas': 'Stores', 'Planta': 'Floor plan', 'Interior': 'Interior', 'Tienda': 'Store', 'Entrada': 'Entrance', 'Vitrina': 'Shop window',
-    'Cocina': 'Kitchen', 'Social': 'Social area', 'Comunes': 'Common areas', 'Ropas': 'Laundry', 'Despensa': 'Pantry', 'Terraza': 'Terrace', 'Alcoba': 'Bedroom',
+    'Cocina': 'Kitchen', 'Social': 'Living area', 'Comunes': 'Common areas', 'Ropas': 'Laundry', 'Despensa': 'Pantry', 'Terraza': 'Terrace', 'Alcoba': 'Bedroom',
     'Baño': 'Bathroom', 'Baños': 'Bathrooms', 'Baño privado': 'Private bathroom', 'Propuestas': 'Proposals',
     'Apoyo en diseño y construcción': 'Design and construction support', 'Consultoría regenerativo': 'regenerativo consultancy',
 
@@ -187,7 +187,9 @@
     [/^(.+), imagen (\d+) de (\d+)$/, function (m) { return (tr(m[1]) || m[1]) + ', image ' + m[2] + ' of ' + m[3]; }],
     [/^(Encargo|Estudio) (\d{4})$/, function (m) { return EN[m[1]] + ' ' + m[2]; }],
     [/^(Residencial|Comercial|Corporativo|Oficinas) · (\d{4})$/, function (m) { return EN[m[1]] + ' · ' + m[2]; }],
-    [/^Enviando… ?$/, function () { return 'Sending…'; }]
+    [/^Enviando… ?$/, function () { return 'Sending…'; }],
+    [/^Correo (.+@.+)$/, function (m) { return 'Email ' + m[1]; }],
+    [/^(\d+),(\d+) m²$/, function (m) { return m[1] + '.' + m[2] + ' m²'; }]
   ];
   function tr(t) {
     var k = String(t || '').replace(/\s+/g, ' ').trim(); if (!k) return null;
