@@ -10463,3 +10463,9 @@ html body .buscador .bus-campo input, html body .buscador .bus-campo input:focus
 /* Ajustes: notificaciones en este dispositivo */
 #avisos-disp .estado-od { margin: 4px 0 0; }
 #avisos-disp .av-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* Barra de abajo (celular y tableta): cada pestaña toma el ancho que necesita su nombre, así «Comentarios» o «Presupuesto» no se cortan */
+@media (max-width: 1023px) {
+  html body .lv .lv-tabs-in > a, html body .lv .lv-tabs-in > button { flex: 1 1 auto; padding-left: 3px; padding-right: 3px; }
+  html body .lv .lv-tabs-in > button#abrir-menu { flex: 0.6 1 auto; }
+  html body .lv .lv-tabs-in > a span, html body .lv .lv-tabs-in > button span { overflow: visible; text-overflow: clip; }
+}
