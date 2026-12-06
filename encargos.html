@@ -49,7 +49,7 @@ button {
 }
 }
 </style>
-<link rel="stylesheet" href="/assets/sitio.css?v=2">
+<link rel="stylesheet" href="/assets/sitio.css?v=3">
 <link rel="stylesheet" href="/assets/vivo.css?v=27">
 </head>
 <body>
@@ -205,6 +205,7 @@ const sb=[...document.querySelectorAll('[data-s]')];
 sb.forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.s;sb.forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);x.style.fontWeight=on?'500':'300'});
  document.querySelectorAll('[data-sector]').forEach(c=>c.style.display=(s==='Todos'||c.dataset.sector===s)?'flex':'none');}));
 </script>
-<script src="/assets/vivo.js?v=20" defer></script>
+<script src="/assets/idioma.js?v=1" defer></script>
+<script src="/assets/vivo.js?v=21" defer></script>
 </body>
 </html>

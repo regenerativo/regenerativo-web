@@ -1233,3 +1233,10 @@
 .galeria-celda {
   aspect-ratio: 1 / 1;
 }
+/* Selector de idioma ES · EN junto al logo */
+.idioma { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; letter-spacing: 0.06em; color: #7A7A7A; margin-left: 14px; }
+.idioma button { background: none; border: 0; padding: 6px 2px; font: inherit; letter-spacing: inherit; color: #7A7A7A; cursor: pointer; min-width: 24px; }
+.idioma button[aria-pressed="true"] { color: #1e221d; font-weight: 500; }
+.idioma button:hover { color: #1e221d; }
+.idioma span { color: #BFBFBF; }
+.marca-grupo { display: flex; align-items: center; }
