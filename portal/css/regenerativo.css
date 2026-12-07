@@ -10533,4 +10533,4 @@ html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center
 #dos-pasos .dp-form input { width: 9em; font-size: 18px; letter-spacing: 0.2em; text-align: center; font-variant-numeric: tabular-nums; }
 #codigo { font-size: 22px; letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
 /* Sin señal */
-#lv-sinred { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 9999; max-width: calc(100vw - 24px); background: #1e221d; color: #fff; font-size: 13px; line-height: 1.35; padding: 8px 14px; border-radius: 999px; text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); pointer-events: none; }
+#lv-sinred { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 78px); white-space: nowrap; z-index: 9999; max-width: calc(100vw - 24px); background: #1e221d; color: #fff; font-size: 13px; line-height: 1.35; padding: 8px 14px; border-radius: 999px; text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); pointer-events: none; }

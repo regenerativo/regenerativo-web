@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=205';
-import * as M from './modulos.js?v=205';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=205';
-import { vistaPersonal } from './personal.js?v=205';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=205';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=205';
+import * as D from './datos.js?v=206';
+import * as M from './modulos.js?v=206';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=206';
+import { vistaPersonal } from './personal.js?v=206';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=206';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=206';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -86,7 +86,7 @@ function franjaRed() {
   if (navigator.onLine) { if (f) f.remove(); return; }
   if (f) return;
   f = document.createElement('div'); f.id = 'lv-sinred'; f.setAttribute('role', 'status');
-  f.textContent = 'Sin conexión · ves la última información guardada en este dispositivo';
+  f.textContent = 'Sin conexión · información guardada';
   document.body.appendChild(f);
 }
 addEventListener('offline', franjaRed);
