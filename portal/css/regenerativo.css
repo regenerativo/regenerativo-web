@@ -10555,3 +10555,15 @@ html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center
   html.barra-lado .lv-claude { right: calc(112px + env(safe-area-inset-right, 0px)); bottom: calc(24px + env(safe-area-inset-bottom)); }
   html.barra-lado .lv-toast { left: calc(50% - 44px); }
 }
+/* Celulares de 320–360 px (iPhone SE de primera generación, Android pequeños): la cabecera y la barra de abajo caben enteras */
+@media (max-width: 360px) {
+  html body .lv .lv-top { gap: 2px !important; padding-left: 10px !important; padding-right: 8px !important; }
+  html body .lv .lv-top .lv-volver-top { width: 30px; min-width: 30px; margin: 0 !important; }
+  html body .lv .lv-top .logo-reg { font-size: 19px !important; min-width: 0; }
+  html body .lv .lv-top .lv-buscar-top, html body .lv .lv-top .lv-claude-top { width: 32px; height: 32px; margin-left: 2px; flex: none; }
+  html body .lv .lv-tabs { padding-left: 8px !important; padding-right: 8px !important; }
+  html body .lv .lv-tabs-in { padding: 4px !important; }
+  html body .lv .lv-tabs-in > a, html body .lv .lv-tabs-in > button { min-width: 0; padding-left: 1px !important; padding-right: 1px !important; }
+  html body .lv .lv-tabs-in > a span, html body .lv .lv-tabs-in > button span { font-size: 9px !important; letter-spacing: -0.02em; }
+  html body .lv .lv-tabs-in svg { width: 22px !important; height: 22px !important; }
+}
