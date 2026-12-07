@@ -10590,5 +10590,5 @@ html body .lv .av-prefs label.lv-check.av-pref small { display: block; color: #7
   html body .modal-fondo .modal { padding-left: 20px !important; padding-right: 20px !important; }
   html body .modal-fondo .pie-modal { display: flex; flex-wrap: wrap; gap: 8px; }
   html body .modal-fondo .pie-modal > .btn, html body .modal-fondo .pie-modal > button { flex: 1 1 auto; min-width: 0; }
-  html body .modal-fondo .btn, html body .modal-fondo button.btn { white-space: normal !important; text-align: center; max-width: 100%; height: auto; min-height: 40px; line-height: 1.2; }
+  html body .modal-fondo .btn, html body .modal-fondo button.btn { white-space: normal !important; text-align: center; justify-content: center; max-width: 100%; height: auto; min-height: 40px; line-height: 1.2; }
 }
