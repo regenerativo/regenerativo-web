@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>regenerativo · correo</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="regenerativo">
+  <link rel="stylesheet" href="css/regenerativo.css?v=210">
+  <style>
+    body { min-height: 100vh; display: grid; place-items: center; padding: 24px max(16px, env(safe-area-inset-left, 0px)); margin: 0; background: #faf8f2; }
+    .ac { max-width: 360px; width: 100%; text-align: center; display: flex; flex-direction: column; gap: 14px; }
+    .ac p { margin: 0; color: #5b5f57; font-family: var(--t-texto); }
+    .ac .btn { width: 100%; justify-content: center; }
+    .ac .sec-link { color: #5b5f57; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <!-- Aviso de correo: abre el correo en Mail de Apple (si no hay Mail, en Outlook web) -->
+  <main class="ac">
+    <a class="logo-reg" href="/portal/#/" aria-label="regenerativo, inicio del portal">regenerativo</a>
+    <p id="txt">Abriendo el correo en Mail…</p>
+    <a class="btn" id="mail" href="message://">Abrir en Mail</a>
+    <a class="sec-link" id="web" href="https://outlook.office.com/mail/inbox" target="_blank" rel="noopener">Abrir en Outlook web</a>
+    <a class="sec-link" href="/portal/#/">Ir al portal</a>
+  </main>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var id = q.get('m') || '';
+      var web = q.get('w') || '';
+      // message://<id> abre ese correo exacto en Mail; sin id, abre Mail
+      var mail = 'message://' + (id ? encodeURIComponent(id.indexOf('<') === 0 ? id : '<' + id + '>') : '');
+      document.getElementById('mail').href = mail;
+      if (/^https:\/\/(outlook\.office\.com|outlook\.office365\.com|outlook\.live\.com)\//.test(web)) document.getElementById('web').href = web;
+      setTimeout(function () { location.href = mail; }, 60);
+      setTimeout(function () { document.getElementById('txt').textContent = 'Si Mail no se abrió, toca el botón.'; }, 1800);
+    })();
+  </script>
+</body>
+</html>
