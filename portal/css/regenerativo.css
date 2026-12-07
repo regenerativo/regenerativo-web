@@ -10576,3 +10576,12 @@ html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center
   white-space: normal !important; overflow: hidden; text-overflow: clip !important;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere;
 }
+/* Ajustes · Qué avisos recibir: lista simple (casilla + nombre + explicación), no pastillas; el texto nunca se sale */
+html body .lv .av-prefs .lv-checks { display: flex; flex-direction: column; gap: 0; }
+html body .lv .av-prefs label.lv-check.av-pref {
+  display: flex !important; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 2px !important;
+  border: 0 !important; border-bottom: 1px dotted rgba(153, 153, 153, 0.55) !important; border-radius: 0 !important; background: transparent !important;
+}
+html body .lv .av-prefs label.lv-check.av-pref input { margin-top: 3px; flex: none; }
+html body .lv .av-prefs label.lv-check.av-pref span { min-width: 0; white-space: normal; }
+html body .lv .av-prefs label.lv-check.av-pref small { display: block; color: #7A7A7A; font-size: 13px; font-weight: 400; line-height: 1.35; }
