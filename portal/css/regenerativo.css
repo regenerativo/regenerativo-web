@@ -10522,3 +10522,15 @@ html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center
 .lv-card-cab:has(.rec-mas) .lv-cuenta { margin-left: auto; white-space: nowrap; }
 .lv-card-cab .rec-mas { margin-left: 0; }
 @media (max-width: 400px) { .lv-card-cab:has(.rec-mas) .lv-cuenta { display: none; } }
+/* Ajustes · verificación en dos pasos */
+#dos-pasos .dp-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+#dos-pasos .dp-paso { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+#dos-pasos .dp-qr { flex: none; width: 180px; height: 180px; background: #fff; border-radius: 12px; padding: 8px; border: 1px dotted rgba(153, 153, 153, 0.6); }
+#dos-pasos .dp-txt { flex: 1 1 260px; min-width: 0; }
+#dos-pasos .dp-txt p { margin: 0 0 10px; }
+#dos-pasos .dp-clave .clave-vis { overflow-wrap: anywhere; }
+#dos-pasos .dp-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+#dos-pasos .dp-form input { width: 9em; font-size: 18px; letter-spacing: 0.2em; text-align: center; font-variant-numeric: tabular-nums; }
+#codigo { font-size: 22px; letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
+/* Sin señal */
+#lv-sinred { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 9999; max-width: calc(100vw - 24px); background: #1e221d; color: #fff; font-size: 13px; line-height: 1.35; padding: 8px 14px; border-radius: 999px; text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); pointer-events: none; }

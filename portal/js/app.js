@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=204';
-import * as M from './modulos.js?v=204';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=204';
-import { vistaPersonal } from './personal.js?v=204';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=204';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=204';
+import * as D from './datos.js?v=205';
+import * as M from './modulos.js?v=205';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=205';
+import { vistaPersonal } from './personal.js?v=205';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=205';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=205';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -80,6 +80,18 @@ const comoApp = matchMedia('(display-mode: standalone)').matches || navigator.st
 const pushPosible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let swReg = null;
 if ('serviceWorker' in navigator && !D.MODO_DEMO) navigator.serviceWorker.register('sw.js', { scope: './' }).then(r => { swReg = r; }).catch(() => {});
+// Sin señal: franja arriba que avisa que se está viendo la última copia guardada
+function franjaRed() {
+  let f = document.getElementById('lv-sinred');
+  if (navigator.onLine) { if (f) f.remove(); return; }
+  if (f) return;
+  f = document.createElement('div'); f.id = 'lv-sinred'; f.setAttribute('role', 'status');
+  f.textContent = 'Sin conexión · ves la última información guardada en este dispositivo';
+  document.body.appendChild(f);
+}
+addEventListener('offline', franjaRed);
+addEventListener('online', () => { franjaRed(); if (!document.body.classList.contains('ingreso')) ir(); });
+if (document.body) franjaRed(); else addEventListener('DOMContentLoaded', franjaRed);
 async function pushActivo() { try { const r = swReg || await navigator.serviceWorker.getRegistration(); return !!(r && await r.pushManager.getSubscription()); } catch (_) { return false; } }
 const nomDispositivo = () => esIOS ? (/iPad/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && !/iPhone/.test(navigator.userAgent) ? 'iPad' : 'iPhone') + (comoApp ? ' · app' : ' · navegador')
   : /Android/.test(navigator.userAgent) ? 'Android' + (comoApp ? ' · app' : ' · navegador') : /Mac/.test(navigator.platform) ? 'Mac' : /Win/.test(navigator.platform) ? 'Windows' : 'Este equipo';
@@ -132,6 +144,45 @@ async function vistaAvisos(s) {
 }
 
 // Ajustes → qué avisos recibir (se aplica a la cuenta, en todos sus dispositivos)
+// Ajustes · verificación en dos pasos de la cuenta con la que se entró
+async function panelDosPasos(caja) {
+  if (!caja) return;
+  const cab = `<div class="od-cab"><h3>Verificación en dos pasos</h3><span class="sub">Al entrar con tu correo, además de la contraseña se pide un código de tu app autenticadora (Google Authenticator, Microsoft Authenticator, 1Password…)</span></div>`;
+  if (D.MODO_DEMO) { caja.innerHTML = cab + '<p class="sub">Disponible con la cuenta real.</p>'; return; }
+  let f = null; try { f = await D.mfaEstado(); } catch (_) {}
+  if (f) {
+    caja.innerHTML = cab + `<div class="dp-fila"><span class="etiqueta despego">Activa</span><span class="sub">Desde ${fecha(f.created_at)}</span><button type="button" class="btn sec mini" id="dp-quitar" style="margin-left:auto">Desactivar</button></div><div class="aviso" id="dp-aviso"></div>`;
+    $('#dp-quitar').onclick = async ev => {
+      const b = ev.currentTarget;
+      if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = '¿Seguro? Toca de nuevo'; return; }
+      b.disabled = true;
+      try { await D.mfaQuitar(f.id); panelDosPasos(caja); } catch (e) { $('#dp-aviso').textContent = msg(e); b.disabled = false; }
+    };
+    return;
+  }
+  caja.innerHTML = cab + `<div class="dp-fila"><span class="etiqueta">Sin activar</span><button type="button" class="btn mini" id="dp-activar" style="margin-left:auto">Activar</button></div><div class="aviso" id="dp-aviso"></div>`;
+  $('#dp-activar').onclick = async ev => {
+    ev.currentTarget.disabled = true;
+    let n; try { n = await D.mfaInscribir(); } catch (e) { $('#dp-aviso').textContent = msg(e); ev.currentTarget.disabled = false; return; }
+    const qr = n.qr.startsWith('data:') ? n.qr : 'data:image/svg+xml;utf8,' + encodeURIComponent(n.qr);
+    caja.innerHTML = cab + `<div class="dp-paso">
+      <img class="dp-qr" src="${qr}" alt="Código QR para la app autenticadora" width="180" height="180">
+      <div class="dp-txt">
+        <p><b>1.</b> En la app autenticadora toca «Agregar» y escanea el código. En el mismo celular, copia la clave y pégala en la app.</p>
+        <p class="dp-clave"><span class="clave-vis">${esc(n.secreto)}</span> <button type="button" class="btn mini sec copiar" data-copia="${esc(n.secreto)}">Copiar</button></p>
+        <p><b>2.</b> Escribe el código de 6 dígitos que muestra la app.</p>
+        <form id="dp-f" class="dp-form"><input id="dp-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="Código de 6 dígitos" required><button class="btn mini" type="submit">Confirmar</button><button class="btn sec mini" type="button" id="dp-cancelar">Cancelar</button></form>
+        <div class="aviso" id="dp-aviso"></div>
+      </div></div>`;
+    caja.querySelector('.copiar').onclick = e => { navigator.clipboard?.writeText(n.secreto).then(() => { e.target.textContent = 'Copiada'; }).catch(() => {}); };
+    $('#dp-cancelar').onclick = () => { D.mfaQuitar(n.id).catch(() => {}); panelDosPasos(caja); };
+    $('#dp-f').onsubmit = async e => {
+      e.preventDefault(); const b = $('#dp-f .btn'); b.disabled = true; $('#dp-aviso').textContent = '';
+      try { await D.mfaConfirmar(n.id, $('#dp-codigo').value); panelDosPasos(caja); } catch (err) { $('#dp-aviso').textContent = msg(err); b.disabled = false; }
+    };
+  };
+}
+
 async function panelPrefsAvisos(caja) {
   if (!caja) return;
   const p = await D.prefsAvisos().catch(() => ({}));
@@ -220,6 +271,7 @@ window.preguntar = (m, o = {}) => dialogo(m, { ...o, campo: true });
 // Mensajes de Supabase en español
 function msg(err) {
   const t = String(err && (err.message || err) || '');
+  if (!navigator.onLine || /failed to fetch|networkerror|load failed|network request failed/i.test(t)) return 'Sin conexión. Para guardar cambios necesitas señal; vuelve a intentarlo cuando vuelva.';
   const seg = t.match(/after (\d+) seconds?/i);
   if (seg) return `Por seguridad, puedes pedirlo de nuevo en ${seg[1]} segundos.`;
   const M = [
@@ -330,6 +382,7 @@ async function irSeguro() {
   const ruta = location.hash.replace(/^#/, '') || '/';
   document.body.classList.toggle('ingreso', ['/acceso', '/recuperar', '/nueva-clave'].includes(ruta));
   const s = await D.sesion();
+  if (s && s.mfaFalta && ruta !== '/recuperar') return vistaCodigo(s);   // verificación en dos pasos: falta el código
   if (s) { s.admin = await D.esAdmin(); s.facturacion = await D.esFacturacion(); s.soloFinanzas = s.facturacion && !s.admin; }  // se guarda en memoria por sesión (datos.js)
   if (!s && ruta !== '/acceso' && ruta !== '/recuperar') { location.hash = '#/acceso'; return; }
   if (ruta === '/acceso') return vistaAcceso();
@@ -700,6 +753,28 @@ function vistaNuevaClave(enlace) {
     if ($('#c1').value !== $('#c2').value) { $('#aviso').textContent = 'Las contraseñas no coinciden.'; return; }
     try { await D.cambiarClave($('#c1').value); history.replaceState(null, '', location.pathname + '#/'); ir(); }
     catch (err) { $('#aviso').textContent = msg(err); }
+  };
+}
+
+// Segundo paso del ingreso: código de 6 dígitos de la app autenticadora
+function vistaCodigo(s) {
+  raiz.innerHTML = marcoAcceso(`<form class="lv-acc-card" id="f" autocomplete="on">
+    <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
+    <h2>Verificación en dos pasos</h2>
+    <p class="lv-acc-txt">Escribe el código de 6 dígitos que aparece en tu app autenticadora.</p>
+    <label for="codigo">Código</label><input id="codigo" name="one-time-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus>
+    <button class="btn full" type="submit">Continuar <span aria-hidden="true">→</span></button>
+    <div class="aviso" id="aviso"></div>
+    <p class="lv-acc-pie"><a href="#" id="otra">Entrar con otra cuenta</a></p>
+  </form>`);
+  const inp = $('#codigo');
+  inp.addEventListener('input', () => { if (inp.value.replace(/\D/g, '').length === 6) $('#f').requestSubmit(); });   // al pegar o escribir los 6 dígitos, entra solo
+  $('#otra').onclick = async ev => { ev.preventDefault(); await D.salir(); location.hash = '#/acceso'; ir(); };
+  $('#f').onsubmit = async e => {
+    e.preventDefault();
+    const btn = $('#f .btn.full'); if (btn.disabled) return; btn.disabled = true; $('#aviso').textContent = '';
+    try { await D.mfaIngresar(inp.value); location.hash = location.hash.includes('/acceso') ? '#/' : location.hash; ir(); }
+    catch (err) { $('#aviso').textContent = msg(err); btn.disabled = false; inp.select(); }
   };
 }
 
@@ -2234,6 +2309,7 @@ async function vistaAjustes(s, qs) {
     ${msjOd ? `<div class="aviso-ej">${msjOd}</div>` : ''}
     <section class="panel" id="avisos-disp"></section>
     <section class="panel" id="avisos-prefs"></section>
+    <section class="panel" id="dos-pasos"></section>
     <div class="estado-od ${od?.conectado ? 'ok' : 'no'}"><span class="punto"></span>${od?.conectado ? `OneDrive conectado · ${esc(od.cuenta || '')}` : 'OneDrive sin conectar'}
       <button class="btn sec mini" id="od-conectar">${od?.conectado ? 'Volver a conectar' : 'Conectar'}</button></div>
     <section class="panel">
@@ -2265,6 +2341,7 @@ async function vistaAjustes(s, qs) {
   marco(s, { titulo: 'Ajustes', h1: 'Ajustes', eyebrow: 'Usuarios y acceso', ruta: 'Ajustes generales', activo: 'ajustes', html, bajada: 'Usuarios y acceso a las cuentas.' });
   calendarioFestivos($('#calendario'), fest);
   panelAvisos($('#avisos-disp')).then(() => panelPrefsAvisos($('#avisos-prefs')));
+  panelDosPasos($('#dos-pasos'));
   const r = $('#reiniciar'); if (r) r.onclick = () => { D.reiniciarDemo(); location.hash = '#/'; ir(); };
   $('#od-conectar').onclick = async () => { try { location.href = (await D.onedrive('url')).url; } catch (e) { alert(msg(e)); } };
   document.querySelectorAll('[data-us]').forEach(b => b.onclick = () => modalUsuario(us.find(u => u.id === b.dataset.us)));

@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=204';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=205';
 
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
@@ -71,8 +71,40 @@ export async function sesion() {
   if (MODO_DEMO) {
     try { return JSON.parse(sessionStorage.getItem('reg-demo-sesion')); } catch (e) { return null; }
   }
-  const { data } = await (await cliente()).auth.getSession();
-  return data.session ? { email: data.session.user.email, id: data.session.user.id } : null;
+  const c = await cliente();
+  const { data } = await c.auth.getSession();
+  if (!data.session) return null;
+  // Verificación en dos pasos: si la cuenta la tiene activa y esta sesión aún no puso el código, falta ese paso
+  let mfaFalta = false;
+  try { const { data: n } = await c.auth.mfa.getAuthenticatorAssuranceLevel(); mfaFalta = n?.nextLevel === 'aal2' && n?.currentLevel !== 'aal2'; } catch (_) {}
+  return { email: data.session.user.email, id: data.session.user.id, mfaFalta };
+}
+
+// ---------------- Verificación en dos pasos (código de 6 dígitos de una app autenticadora) ----------------
+export async function mfaEstado() {
+  const { data, error } = await (await cliente()).auth.mfa.listFactors();
+  if (error) throw error;
+  return (data?.totp || []).find(f => f.status === 'verified') || null;
+}
+export async function mfaInscribir() {
+  const c = await cliente();
+  const { data: l } = await c.auth.mfa.listFactors();
+  for (const f of (l?.all || []).filter(f => f.status !== 'verified')) await c.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});   // intentos anteriores sin terminar
+  const { data, error } = await c.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'regenerativo ' + new Date().toISOString().slice(0, 16) });
+  if (error) throw error;
+  return { id: data.id, qr: data.totp.qr_code, secreto: data.totp.secret };
+}
+export async function mfaConfirmar(factorId, codigo) {
+  const { error } = await (await cliente()).auth.mfa.challengeAndVerify({ factorId, code: String(codigo).replace(/\D/g, '') });
+  if (error) throw new Error(/invalid|expired/i.test(error.message) ? 'El código no es correcto o ya venció. Escribe el que aparece ahora en la app.' : error.message);
+}
+export async function mfaIngresar(codigo) {
+  const f = await mfaEstado(); if (!f) return;
+  return mfaConfirmar(f.id, codigo);
+}
+export async function mfaQuitar(factorId) {
+  const { error } = await (await cliente()).auth.mfa.unenroll({ factorId });
+  if (error) throw error;
 }
 
 export async function ingresar(email, clave) {
@@ -113,6 +145,8 @@ export async function asignarAccesoCliente(encargoId, clave, quitar = false) {
 export async function salir() {
   if (MODO_DEMO) { try { sessionStorage.removeItem('reg-demo-sesion'); } catch (e) {} return; }
   _admin = null; _festivos = null;
+  // Copias para ver sin señal: se borran al salir, para que no queden datos en el dispositivo
+  try { navigator.serviceWorker?.controller?.postMessage('borrar-datos'); await caches.delete('reg-datos-v1'); } catch (_) {}
   await (await cliente()).auth.signOut();
 }
 
