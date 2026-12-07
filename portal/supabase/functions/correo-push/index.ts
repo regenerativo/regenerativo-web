@@ -24,7 +24,7 @@ async function token() {
 async function avisar(titulo: string, cuerpo: string, url: string, clave: string) {
   await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/avisar-push`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ clave, para: "admin", titulo, cuerpo, url }),
+    body: JSON.stringify({ clave, para: "admin", titulo, cuerpo, url, tipo: "correo" }),
   });
 }
 

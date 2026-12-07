@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=199';
-import * as M from './modulos.js?v=199';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=199';
-import { vistaPersonal } from './personal.js?v=199';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=199';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=199';
+import * as D from './datos.js?v=200';
+import * as M from './modulos.js?v=200';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=200';
+import { vistaPersonal } from './personal.js?v=200';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=200';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=200';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -83,6 +83,95 @@ if ('serviceWorker' in navigator && !D.MODO_DEMO) navigator.serviceWorker.regist
 async function pushActivo() { try { const r = swReg || await navigator.serviceWorker.getRegistration(); return !!(r && await r.pushManager.getSubscription()); } catch (_) { return false; } }
 const nomDispositivo = () => esIOS ? (/iPad/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && !/iPhone/.test(navigator.userAgent) ? 'iPad' : 'iPhone') + (comoApp ? ' · app' : ' · navegador')
   : /Android/.test(navigator.userAgent) ? 'Android' + (comoApp ? ' · app' : ' · navegador') : /Mac/.test(navigator.platform) ? 'Mac' : /Win/.test(navigator.platform) ? 'Windows' : 'Este equipo';
+// ---------------- Avisos (campana): historial de notificaciones, preferencias y recordatorios ----------------
+let avisosN = 0, avisosT = 0;
+async function refrescarAvisos(forzar) {
+  if (D.MODO_DEMO || (!forzar && Date.now() - avisosT < 30000)) return;
+  avisosT = Date.now();
+  const n = await D.avisosSinLeer().catch(() => avisosN);
+  if (n === avisosN && !forzar) return;
+  avisosN = n;
+  document.querySelectorAll('.lv-badge').forEach(b => { b.hidden = !n; b.textContent = n > 99 ? '99+' : n || ''; });
+  try { if (navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch (_) {}   // número sobre el ícono de la app
+}
+setInterval(() => { if (document.visibilityState === 'visible' && document.querySelector('.lv-badge')) refrescarAvisos(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.querySelector('.lv-badge')) refrescarAvisos(true); });
+
+const TIPOS_AVISO = [
+  ['correo', 'Correos', 'Lo que llega al buzón de regenerativo (menos los avisos del banco)'],
+  ['clientes', 'Clientes', 'Comentarios y pendientes que dejan los clientes'],
+  ['finanzas', 'Finanzas', 'Gastos e ingresos por confirmar'],
+  ['equipo', 'Equipo', 'Cambios que hacen otras personas en los encargos'],
+  ['recordatorios', 'Mis recordatorios', 'Los que creas en Inicio, a su hora'],
+  ['comite', 'Comité', 'Lunes a las 8:00 a. m.'],
+  ['cuentas', 'Cuentas del día', 'Todos los días a las 9:00 p. m.'],
+];
+const NOM_TIPO = Object.fromEntries(TIPOS_AVISO.map(([k, n]) => [k, n]).concat([['prueba', 'Prueba'], ['general', 'Aviso']]));
+
+async function vistaAvisos(s) {
+  const lista = await D.avisos(150).catch(() => []);
+  const dia = f => { const d = new Date(f), h = new Date(); const a = new Date(h); a.setDate(h.getDate() - 1);
+    const k = x => x.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' });
+    return k(d) === k(h) ? 'Hoy' : k(d) === k(a) ? 'Ayer' : d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' }); };
+  const hora = f => new Date(f).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+  let ult = '';
+  const filas = lista.map(a => { const g = dia(a.fecha); const cab = g !== ult ? `<li class="av-dia">${esc(g.charAt(0).toUpperCase() + g.slice(1))}</li>` : ''; ult = g;
+    return `${cab}<li><a class="av-item${a.leido ? '' : ' nuevo'}" href="${esc(a.url || '#/')}" data-aviso="${a.id}"${/^https?:/.test(a.url || '') ? ' target="_blank" rel="noopener"' : ''}>
+      <span class="av-punto" aria-hidden="true"></span><span class="av-txt"><span class="av-tipo">${esc(NOM_TIPO[a.tipo] || 'Aviso')} · ${esc(hora(a.fecha))}</span><b>${esc(a.titulo)}</b>${a.cuerpo ? `<span class="sub">${esc(a.cuerpo)}</span>` : ''}</span></a></li>`; }).join('');
+  const sinLeer = lista.filter(a => !a.leido).length;
+  marco(s, { titulo: 'Avisos', ruta: 'Avisos', activo: 'avisos', eyebrow: sinLeer ? `${sinLeer} sin leer` : 'Todo leído',
+    acciones: `${sinLeer ? '<button type="button" class="btn sec" id="av-todos">Marcar todo como leído</button>' : ''}${s.admin ? '<a class="btn sec" href="#/ajustes">Elegir qué avisos recibo</a>' : ''}`,
+    html: `<section class="panel avisos-lista">${lista.length ? `<ul>${filas}</ul>` : '<p class="sub">Todavía no tienes avisos. Aquí quedan todas las notificaciones que te llegan al celular.</p>'}</section>` });
+  document.querySelectorAll('[data-aviso]').forEach(a => a.addEventListener('click', ev => {
+    const id = Number(a.dataset.aviso); a.classList.remove('nuevo');
+    D.marcarAvisos([id]).then(() => refrescarAvisos(true)).catch(() => {});
+    const u = a.getAttribute('href') || '';
+    if (u.startsWith('/portal/')) { ev.preventDefault(); location.hash = u.replace(/^\/portal\/?/, '').replace(/^#?/, '#') || '#/'; }
+  }));
+  const t = $('#av-todos'); if (t) t.onclick = async () => { t.disabled = true; await D.marcarAvisos(null).catch(() => {}); await refrescarAvisos(true); vistaAvisos(s); };
+}
+
+// Ajustes → qué avisos recibir (se aplica a la cuenta, en todos sus dispositivos)
+async function panelPrefsAvisos(caja) {
+  if (!caja) return;
+  const p = await D.prefsAvisos().catch(() => ({}));
+  caja.insertAdjacentHTML('beforeend', `<div class="av-prefs"><div class="od-cab"><h3>Qué avisos recibir</h3></div><p class="sub">Se aplica a tu cuenta en todos tus dispositivos. Lo que apagues no te llega ni queda en Avisos.</p>
+    ${TIPOS_AVISO.map(([k, n, d]) => `<label class="lv-check av-pref"><input type="checkbox" data-pref="${k}" ${p[k] === false ? '' : 'checked'}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}</div>`);
+  caja.querySelectorAll('[data-pref]').forEach(c => c.onchange = async () => {
+    c.disabled = true;
+    try { await D.guardarPrefAviso(c.dataset.pref, c.checked); } catch (err) { c.checked = !c.checked; alert(msg(err)); }
+    c.disabled = false;
+  });
+}
+
+// Inicio → recordatorio nuevo con fecha y hora
+function modalRecordatorio(r = null) {
+  const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+  const base = r ? new Date(r.cuando) : new Date(Date.now() + 3600e3);
+  const loc = new Date(base.getTime() - base.getTimezoneOffset() * 60000).toISOString();
+  fondo.innerHTML = `<form class="modal" id="frec"><h2>${r ? 'Recordatorio' : 'Nuevo recordatorio'}</h2>
+    <p class="sub">Te llega como notificación a la hora que elijas.</p>
+    <div class="grilla-form">
+      <div class="ancho"><label>Qué te recuerdo</label><input name="texto" required maxlength="200" placeholder="Ej.: Llamar al proveedor de madera" value="${esc(r?.texto || '')}"></div>
+      <div><label>Fecha</label><input type="date" name="fecha" required value="${loc.slice(0, 10)}"></div>
+      <div><label>Hora</label><input type="time" name="hora" required value="${r ? loc.slice(11, 16) : loc.slice(11, 13) + ':00'}"></div>
+    </div>
+    <div class="aviso" id="aviso"></div>
+    <div class="pie-modal">${r ? '<button type="button" class="btn sec" id="borrar">Eliminar</button>' : ''}<button type="button" class="btn sec" id="cancelar">Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`;
+  document.body.appendChild(fondo);
+  $('#cancelar', fondo).onclick = () => fondo.remove();
+  const b = $('#borrar', fondo); if (b) b.onclick = async () => { await D.borrarRecordatorio(r.id).catch(err => alert(msg(err))); fondo.remove(); ir(); };
+  $('#frec', fondo).onsubmit = async ev => {
+    ev.preventDefault();
+    const f = new FormData(ev.target), texto = String(f.get('texto')).trim(), cuando = new Date(`${f.get('fecha')}T${f.get('hora')}`);
+    if (!texto) return; if (isNaN(cuando)) { $('#aviso', fondo).textContent = 'Revisa la fecha y la hora.'; return; }
+    if (cuando < new Date(Date.now() - 60000)) { $('#aviso', fondo).textContent = 'Esa hora ya pasó. Elige una hora futura.'; return; }
+    try { if (r) await D.cambiarRecordatorio(r.id, { texto, cuando: cuando.toISOString(), enviado: false }); else await D.crearRecordatorio(texto, cuando.toISOString()); fondo.remove(); ir(); }
+    catch (err) { $('#aviso', fondo).textContent = msg(err); }
+  };
+  setTimeout(() => $('input[name=texto]', fondo).focus(), 50);
+}
+
 // Ajustes → Notificaciones en este dispositivo: un solo botón que hace lo que toca según el dispositivo
 async function panelAvisos(caja) {
   if (!caja) return;
@@ -255,7 +344,8 @@ async function irSeguro() {
     if (p.length === 0) return esCliente ? await vistaEncargos(s) : await vistaInicio(s);
     if (p[0] === 'encargos' && !p[1]) return await vistaEncargos(s);
     if (p[0] === 'encargos' && p[1]) return await vistaExpediente(s, decodeURIComponent(p[1]), p[2] || 'resumen', p[3]);
-    const RESERVADAS = ['personal', 'marketing', 'folders', 'finanzas', 'base-precios', 'ajustes', 'propuestas', 'acceso', 'recuperar', 'nueva-clave', 'encargos'];
+    const RESERVADAS = ['personal', 'marketing', 'folders', 'finanzas', 'base-precios', 'ajustes', 'propuestas', 'acceso', 'recuperar', 'nueva-clave', 'encargos', 'avisos'];
+    if (p[0] === 'avisos' && !esCliente) return await vistaAvisos(s);
     if (p[0] && !RESERVADAS.includes(p[0])) return await vistaExpediente(s, decodeURIComponent(p[0]), p[1] || 'resumen', p[2]);
     if (p[0] === 'finanzas' && s.facturacion) {
       const pedido = location.hash;
@@ -296,6 +386,7 @@ const esDueno = s => (s?.email || '').toLowerCase() === 'apardo@regenerativo.co'
 let firmaMarco = '', hashMarco = '';
 function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo = '', enc = null, h1 = '', bajada = '', eyebrow = '' }) {
   D.escucharCambios(programarRefresco).catch(() => {});
+  if (!s.email.endsWith('@clientes.portal.regenerativo.co')) refrescarAvisos();
   document.body.classList.remove('ingreso');  // el pie del ingreso (Por regenerativo fijo abajo) no debe quedar encima del menú
   const esCli = s.email.endsWith('@clientes.portal.regenerativo.co');
   const enlacesGen = esCli || enc ? '' : `
@@ -318,13 +409,16 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
       <span class="lv-top-sub">${enc ? '' : 'Portal de encargos'}</span>
       ${esCli ? '' : `<button type="button" class="lv-buscar-top" data-buscar aria-label="Buscar" title="Buscar">${icoMenu('buscar')}</button>`}
+      ${esCli ? '' : `<a class="lv-buscar-top lv-avisos-top" href="#/avisos" aria-label="Avisos" title="Avisos">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
       ${s.admin ? `<a class="lv-claude-top" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></a>` : ''}
     </header>
     <aside class="lado" id="lado"><div class="lv-lado">
       <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a><button type="button" class="lv-cambia" data-menu="arriba" title="Llevar el menú arriba" aria-label="Llevar el menú arriba"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button></div><span>Portal de encargos</span></div>
       <nav class="lv-nav" aria-label="Principal"><span class="lv-ind" aria-hidden="true"></span>
         ${cabEnc}
-        ${esCli ? '' : `<a href="#" data-buscar title="Buscar (Ctrl + K)">${icoMenu('buscar')}<span>Buscar</span></a>`}        ${menu || ''}
+        ${esCli ? '' : `<a href="#" data-buscar title="Buscar (Ctrl + K)">${icoMenu('buscar')}<span>Buscar</span></a>`}
+        ${esCli ? '' : `<a href="#/avisos" data-avisos class="${activo === 'avisos' ? 'activo' : ''}">${icoMenu('avisos')}<span>Avisos</span><i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
+        ${menu || ''}
         ${enlacesGen}
       </nav>
       <a class="lv-web" href="https://regenerativo.co/"><span class="lv-ico-l"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Volver a regenerativo.co</a>
@@ -334,6 +428,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
     <header class="lv-arriba" id="lv-arriba">
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
       <nav class="lv-isla" aria-label="Menú"><button type="button" class="lv-cambia" data-menu="lado" title="Llevar el menú al lado" aria-label="Llevar el menú al lado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button><div class="lv-isla-in" id="lv-isla"><span class="lv-ind-h" aria-hidden="true"></span></div></nav>
+      ${esCli ? '' : `<a class="lv-circulo lv-avisos-arriba" href="#/avisos" aria-label="Avisos" title="Avisos">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
       <div class="lv-cuenta-c"><button type="button" class="lv-circulo" id="lv-cuenta" aria-label="Cuenta"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
         <div class="lv-pop" id="lv-pop" hidden><span>${esCli ? 'Acceso de cliente' : esc(s.email)}</span><button type="button" id="salir2" class="lv-salir"><span class="lv-ico-l"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Cerrar sesión</button></div></div>
     </header>
@@ -630,9 +725,9 @@ const VERSICULOS = [   // tal como están en regenerativo.co/about
   { titulo: 'Together<br>is more.', mas: true, lead: 'Juntos es más.', texto: 'Creemos en lo colectivo: cada proyecto se hace con quienes lo habitan, con quienes lo materializan y con el lugar que lo recibe.', cita: 'Eclesiastés 4.9-12 RVC', verso: 'Dos son mejor que uno, porque sacan más provecho de sus esfuerzos. Si uno de ellos se tropieza, el otro lo levanta. ¡Pero ay de aquel que tropieza y no hay quien lo levante! Si dos se acuestan juntos, mutuamente se calientan; pero uno solo no puede calentarse. Uno solo puede ser vencido, pero dos presentan resistencia. El cordón de tres hilos no se rompe fácilmente.' },
 ];
 async function vistaInicio(s) {
-  const [festLista, lista, props, movs, honor, docs, coms, adicsMan] = await Promise.all([D.festivos(), D.encargos(), s.admin ? D.propuestas().catch(() => []) : [],
+  const [festLista, lista, props, movs, honor, docs, coms, adicsMan, misRec] = await Promise.all([D.festivos(), D.encargos(), s.admin ? D.propuestas().catch(() => []) : [],
     s.facturacion ? D.finMovimientos().catch(() => []) : [], s.facturacion ? D.finPropuestasEncargos().catch(() => []) : [], s.facturacion ? D.finDocumentosCobro().catch(() => []) : [], s.admin ? D.comentariosAbiertos() : [],
-    s.facturacion ? D.adicionalesTodos().catch(() => []) : []]);
+    s.facturacion ? D.adicionalesTodos().catch(() => []) : [], s.soloFinanzas ? [] : D.recordatorios().catch(() => [])]);
   const fest = new Set(festLista.map(f => f.fecha));
   const hoy = new Date().toISOString().slice(0, 10), mes = hoy.slice(0, 7);
   // Encargos vigentes: en curso y por iniciar (aprobados que aún no empiezan)
@@ -695,8 +790,9 @@ async function vistaInicio(s) {
         </div>
       </section>
       <section class="lv-card lv-recs">
-        <div class="lv-card-cab"><h3>Recordatorios</h3><span class="lv-cuenta">${R.length} pendiente${R.length === 1 ? '' : 's'}</span></div>
+        <div class="lv-card-cab"><h3>Recordatorios</h3><span class="lv-cuenta">${R.length + misRec.length} pendiente${R.length + misRec.length === 1 ? '' : 's'}</span><button type="button" class="btn mini sec" id="rec-nuevo">+ Recordatorio</button></div>
         <ul>
+          ${misRec.map(r => `<li class="lv-rec-propio"><button type="button" class="lv-rec ${new Date(r.cuando) < new Date() ? 'alto' : 'medio'}" data-rec="${r.id}"><span class="lv-circ"></span><span class="lv-rec-t">${esc(r.texto)}<small>${esc(new Date(r.cuando).toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' }))}${r.enviado ? ' · avisado' : ''}</small></span></button><button type="button" class="lv-rec-hecho" data-rec-hecho="${r.id}" aria-label="Marcar como hecho" title="Marcar como hecho">✓</button></li>`).join('')}
           <li><span class="lv-rec festivo"><span class="lv-punto comite${comite.hoy ? ' hoy' : ''}"></span><span class="lv-rec-t">Comité regenerativo${comite.festivo ? ' (es festivo)' : ''}<small>Todos los lunes, 8:00 a. m.</small></span></span></li>
           ${R.map(r => `<li><a class="lv-rec ${r.nivel}" href="${r.href}"><span class="lv-circ"></span><span class="lv-rec-t">${esc(r.txt)}</span><span class="lv-flecha">${ico('ver')}</span></a></li>`).join('')}
           ${prox ? `<li><span class="lv-rec festivo"><span class="lv-punto lima"></span><span class="lv-rec-t">Próximo festivo: ${fecha(prox.fecha)} — ${esc(prox.nombre)}</span></span></li>` : ''}
@@ -716,6 +812,9 @@ async function vistaInicio(s) {
       ${columnas(seis)}
     </section>` : ''}`;
   marco(s, { titulo: 'Inicio', ruta: 'Portal', activo: 'inicio', html, h1: `${saludo}, equipo.`, eyebrow: fechaLarga.charAt(0).toUpperCase() + fechaLarga.slice(1) });
+  const bn = $('#rec-nuevo'); if (bn) bn.onclick = () => modalRecordatorio();
+  document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => modalRecordatorio(misRec.find(r => String(r.id) === b.dataset.rec)));
+  document.querySelectorAll('[data-rec-hecho]').forEach(b => b.onclick = async () => { b.disabled = true; try { await D.cambiarRecordatorio(Number(b.dataset.recHecho), { hecho: true }); ir(); } catch (err) { b.disabled = false; alert(msg(err)); } });
 }
 
 // ---------- Comentarios y dudas del cliente ----------
@@ -2132,6 +2231,7 @@ async function vistaAjustes(s, qs) {
   const html = `
     ${msjOd ? `<div class="aviso-ej">${msjOd}</div>` : ''}
     <section class="panel" id="avisos-disp"></section>
+    <section class="panel" id="avisos-prefs"></section>
     <div class="estado-od ${od?.conectado ? 'ok' : 'no'}"><span class="punto"></span>${od?.conectado ? `OneDrive conectado · ${esc(od.cuenta || '')}` : 'OneDrive sin conectar'}
       <button class="btn sec mini" id="od-conectar">${od?.conectado ? 'Volver a conectar' : 'Conectar'}</button></div>
     <section class="panel">
@@ -2162,7 +2262,7 @@ async function vistaAjustes(s, qs) {
       ${D.MODO_DEMO ? '<button class="btn sec mini" id="reiniciar" style="margin-top:12px">Reiniciar datos de ejemplo</button>' : ''}</section>`;
   marco(s, { titulo: 'Ajustes', h1: 'Ajustes', eyebrow: 'Usuarios y acceso', ruta: 'Ajustes generales', activo: 'ajustes', html, bajada: 'Usuarios y acceso a las cuentas.' });
   calendarioFestivos($('#calendario'), fest);
-  panelAvisos($('#avisos-disp'));
+  panelAvisos($('#avisos-disp')).then(() => panelPrefsAvisos($('#avisos-prefs')));
   const r = $('#reiniciar'); if (r) r.onclick = () => { D.reiniciarDemo(); location.hash = '#/'; ir(); };
   $('#od-conectar').onclick = async () => { try { location.href = (await D.onedrive('url')).url; } catch (e) { alert(msg(e)); } };
   document.querySelectorAll('[data-us]').forEach(b => b.onclick = () => modalUsuario(us.find(u => u.id === b.dataset.us)));

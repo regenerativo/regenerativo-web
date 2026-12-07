@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=199';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=200';
 
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
@@ -504,7 +504,52 @@ export async function quitarPush(endpoint) {
   const { error } = await (await cliente()).from('push_suscripciones').delete().eq('endpoint', endpoint);
   if (error) throw error;
 }
-export const PUSH_PUBLICA = 'BDJ9r4Z7aTWE03JSJnCwvjUbQMbGUb5-kLChBE3gSzwr2a1DXEoGg2_8D5wn7Itwgpjoq3pHL--88DEQtVPADzo';
+// Campana: historial de notificaciones de quien entra (solo ve las suyas)
+export async function avisos(limite = 80) {
+  if (MODO_DEMO) return [];
+  const { data, error } = await (await cliente()).from('avisos').select('id,fecha,tipo,titulo,cuerpo,url,leido').order('fecha', { ascending: false }).limit(limite);
+  if (error) throw error; return data || [];
+}
+export async function avisosSinLeer() {
+  if (MODO_DEMO) return 0;
+  const { count, error } = await (await cliente()).from('avisos').select('id', { count: 'exact', head: true }).eq('leido', false);
+  if (error) return 0; return count || 0;
+}
+export async function marcarAvisos(ids) {   // ids = null → todos
+  if (MODO_DEMO) return;
+  let q = (await cliente()).from('avisos').update({ leido: true }).eq('leido', false);
+  if (ids) q = q.in('id', ids);
+  const { error } = await q; if (error) throw error;
+}
+// Qué tipos de notificación recibe (sin fila = encendido)
+export async function prefsAvisos() {
+  if (MODO_DEMO) return {};
+  const { data, error } = await (await cliente()).from('avisos_preferencias').select('tipo,activo');
+  if (error) throw error; return Object.fromEntries((data || []).map(x => [x.tipo, x.activo]));
+}
+export async function guardarPrefAviso(tipo, activo) {
+  const { error } = await (await cliente()).from('avisos_preferencias').upsert({ tipo, activo }, { onConflict: 'usuario_id,tipo' });
+  if (error) throw error;
+}
+// Recordatorios propios con fecha y hora (llegan como notificación a su hora)
+export async function recordatorios() {
+  if (MODO_DEMO) return [];
+  const { data, error } = await (await cliente()).from('recordatorios').select('id,texto,cuando,enviado,hecho').eq('hecho', false).order('cuando');
+  if (error) throw error; return data || [];
+}
+export async function crearRecordatorio(texto, cuando) {
+  const { error } = await (await cliente()).from('recordatorios').insert({ texto, cuando });
+  if (error) throw error;
+}
+export async function cambiarRecordatorio(id, cambios) {
+  const { error } = await (await cliente()).from('recordatorios').update(cambios).eq('id', id);
+  if (error) throw error;
+}
+export async function borrarRecordatorio(id) {
+  const { error } = await (await cliente()).from('recordatorios').delete().eq('id', id);
+  if (error) throw error;
+}
+export const PUSH_PUBLICA ='BDJ9r4Z7aTWE03JSJnCwvjUbQMbGUb5-kLChBE3gSzwr2a1DXEoGg2_8D5wn7Itwgpjoq3pHL--88DEQtVPADzo';
 // Buscador general (función buscar en la base: respeta los permisos de quien busca)
 export async function buscar(q) {
   if (MODO_DEMO) return [];

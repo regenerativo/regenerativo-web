@@ -10475,3 +10475,34 @@ html body .buscador .bus-campo input, html body .buscador .bus-campo input:focus
 .kpi .kpi-acc .btn { white-space: normal; max-width: 100%; text-align: left; line-height: 1.25; }
 .kpi .kpi-acc .btn::before { content: "+ "; }
 html body .lv .kpi .kpi-acc .btn { font-size: 13px; padding: 6px 12px; min-height: 0; width: auto; white-space: nowrap; }
+
+/* ---------- Avisos (campana) ---------- */
+.lv-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #00758F; color: #fff; font-size: 11px; font-style: normal; font-weight: 500; line-height: 1; margin-left: auto; }
+.lv-badge[hidden] { display: none; }
+html body .lv .lv-avisos-top, html body .lv .lv-avisos-arriba { position: relative; }
+html body .lv .lv-avisos-top .lv-badge, html body .lv .lv-avisos-arriba .lv-badge { position: absolute; top: -4px; right: -4px; margin: 0; }
+html body .lv .lv-avisos-arriba { display: none; }
+html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center; justify-content: center; margin-right: 8px; }
+@media (max-width: 1023px) { html body .lv .lv-avisos-top { margin-left: 6px; } }
+.avisos-lista ul { list-style: none; margin: 0; padding: 0; }
+.avisos-lista .av-dia { margin: 18px 4px 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #7A7A7A; }
+.avisos-lista .av-dia:first-child { margin-top: 0; }
+.avisos-lista .av-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 10px; border-radius: 12px; color: #1e221d; text-decoration: none; border-bottom: 1px dotted rgba(153, 153, 153, 0.5); }
+.avisos-lista .av-item:hover { background: rgba(30, 34, 29, 0.04); }
+.avisos-lista .av-punto { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: transparent; }
+.avisos-lista .av-item.nuevo .av-punto { background: #00758F; }
+.avisos-lista .av-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.avisos-lista .av-txt b { font-weight: 400; overflow-wrap: anywhere; }
+.avisos-lista .av-item.nuevo .av-txt b { font-weight: 500; }
+.avisos-lista .av-txt .sub { font-size: 14px; overflow-wrap: anywhere; }
+.avisos-lista .av-tipo { font-size: 12px; color: #7A7A7A; }
+.av-prefs .av-pref { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px dotted rgba(153, 153, 153, 0.5); }
+.av-prefs .av-pref span { display: flex; flex-direction: column; gap: 2px; }
+.av-prefs .av-pref b { font-weight: 500; }
+.av-prefs .av-pref small { color: #7A7A7A; font-size: 13px; }
+/* Recordatorios propios en Inicio */
+.lv-card-cab #rec-nuevo { margin-left: 10px; }
+.lv-rec-propio { display: flex; align-items: center; gap: 6px; }
+.lv-rec-propio > .lv-rec { flex: 1; min-width: 0; background: none; border: 0; padding-left: 0; padding-right: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.lv-rec-propio .lv-rec-hecho { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(30, 34, 29, 0.12); background: #fff; color: #00758F; cursor: pointer; font-size: 14px; }
+.lv-rec-propio .lv-rec-hecho:hover { background: #00758F; color: #fff; }
