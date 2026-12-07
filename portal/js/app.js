@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=210';
-import * as M from './modulos.js?v=210';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=210';
-import { vistaPersonal } from './personal.js?v=210';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=210';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=210';
+import * as D from './datos.js?v=211';
+import * as M from './modulos.js?v=211';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=211';
+import { vistaPersonal } from './personal.js?v=211';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=211';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=211';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -120,8 +120,10 @@ const TIPOS_AVISO = [
 ];
 const NOM_TIPO = Object.fromEntries(TIPOS_AVISO.map(([k, n]) => [k, n]).concat([['prueba', 'Prueba'], ['general', 'Aviso']]));
 
+// Solo se muestran los avisos sin ver. Al abrir esta página quedan vistos: se ven esta vez y ya no vuelven a salir.
 async function vistaAvisos(s) {
-  const lista = await D.avisos(150).catch(() => []);
+  const lista = (await D.avisos(150).catch(() => [])).filter(a => !a.leido);
+  if (lista.length) D.marcarAvisos(lista.map(a => a.id)).then(() => refrescarAvisos(true)).catch(() => {});
   const dia = f => { const d = new Date(f), h = new Date(); const a = new Date(h); a.setDate(h.getDate() - 1);
     const k = x => x.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' });
     return k(d) === k(h) ? 'Hoy' : k(d) === k(a) ? 'Ayer' : d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' }); };
@@ -131,16 +133,14 @@ async function vistaAvisos(s) {
     return `${cab}<li><a class="av-item${a.leido ? '' : ' nuevo'}" href="${esc(a.url || '#/')}" data-aviso="${a.id}"${/^https?:/.test(a.url || '') ? ' target="_blank" rel="noopener"' : ''}>
       <span class="av-punto" aria-hidden="true"></span><span class="av-txt"><span class="av-tipo">${esc(NOM_TIPO[a.tipo] || 'Aviso')} · ${esc(hora(a.fecha))}</span><b>${esc(a.titulo)}</b>${a.cuerpo ? `<span class="sub">${esc(a.cuerpo)}</span>` : ''}</span></a></li>`; }).join('');
   const sinLeer = lista.filter(a => !a.leido).length;
-  marco(s, { titulo: 'Avisos', ruta: 'Avisos', activo: 'avisos', eyebrow: sinLeer ? `${sinLeer} sin leer` : 'Todo leído',
-    acciones: `${sinLeer ? '<button type="button" class="btn sec" id="av-todos">Marcar todo como leído</button>' : ''}${s.admin ? '<a class="btn sec" href="#/ajustes">Elegir qué avisos recibo</a>' : ''}`,
-    html: `<section class="panel avisos-lista">${lista.length ? `<ul>${filas}</ul>` : '<p class="sub">Todavía no tienes avisos. Aquí quedan todas las notificaciones que te llegan al celular.</p>'}</section>` });
+  marco(s, { titulo: 'Avisos', ruta: 'Avisos', activo: 'avisos', eyebrow: sinLeer ? `${sinLeer} sin ver` : 'Al día',
+    acciones: `${s.admin ? '<a class="btn sec" href="#/ajustes">Elegir qué avisos recibo</a>' : ''}`,
+    html: `<section class="panel avisos-lista">${lista.length ? `<ul>${filas}</ul>` : '<p class="sub">No tienes avisos nuevos. Los que ya viste no vuelven a aparecer.</p>'}</section>` });
   document.querySelectorAll('[data-aviso]').forEach(a => a.addEventListener('click', ev => {
-    const id = Number(a.dataset.aviso); a.classList.remove('nuevo');
-    D.marcarAvisos([id]).then(() => refrescarAvisos(true)).catch(() => {});
     const u = a.getAttribute('href') || '';
-    if (u.startsWith('/portal/')) { ev.preventDefault(); location.hash = u.replace(/^\/portal\/?/, '').replace(/^#?/, '#') || '#/'; }
+    if (u.startsWith('/portal/#') || u === '/portal/') { ev.preventDefault(); location.hash = u.replace(/^\/portal\/?/, '').replace(/^#?/, '#') || '#/'; }
+    else if (u.startsWith('/portal/')) { ev.preventDefault(); location.href = u; }   // p. ej. abrir el correo en Mail
   }));
-  const t = $('#av-todos'); if (t) t.onclick = async () => { t.disabled = true; await D.marcarAvisos(null).catch(() => {}); await refrescarAvisos(true); vistaAvisos(s); };
 }
 
 // Ajustes → qué avisos recibir (se aplica a la cuenta, en todos sus dispositivos)
