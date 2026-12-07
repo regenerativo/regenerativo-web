@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=208';
-import * as M from './modulos.js?v=208';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=208';
-import { vistaPersonal } from './personal.js?v=208';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=208';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=208';
+import * as D from './datos.js?v=209';
+import * as M from './modulos.js?v=209';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=209';
+import { vistaPersonal } from './personal.js?v=209';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=209';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=209';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -712,7 +712,9 @@ function vistaAcceso() {
     $('#acc-tit').textContent = cli ? 'Bienvenido a tu encargo' : 'Hola, equipo';
     $('#acc-lab-u').textContent = cli ? 'Nombre del encargo' : 'Correo';
     $('#acc-lab-c').textContent = cli ? 'Acceso' : 'Contraseña';
-    if (!llavero) { u.placeholder = cli ? 'Ej.: 20  I  PROYECTO' : ''; u.inputMode = cli ? 'text' : 'email'; }
+    // Sin teclado de correo: con él, el iPad y el iPhone ofrecen el correo de la tarjeta de contacto (llena solo el correo)
+    // en vez de la cuenta del llavero (llena correo y contraseña)
+    if (!llavero) u.placeholder = cli ? 'Ej.: 20  I  PROYECTO' : '';
     $('#acc-pie').innerHTML = cli ? '¿No tienes tu acceso? Pídelo a regenerativo.' : '<a href="#/recuperar">Olvidé mi contraseña</a>';
     document.querySelectorAll('.lv-acc-card .lv-seg button').forEach(b => b.classList.toggle('activo', b.dataset.m === m));
   };
@@ -721,6 +723,8 @@ function vistaAcceso() {
   // Si el llavero llena un correo, es una cuenta del equipo: se pasa a esa pestaña sin borrar nada
   // (solo cambia textos; el campo y la contraseña quedan intactos)
   u.addEventListener('input', () => { if (modo === 'cliente' && u.value.includes('@')) poner('equipo', true); });
+  // Si el llavero llenó solo el usuario, se pasa a la contraseña para que el teclado ofrezca la llave ahí mismo
+  u.addEventListener('change', () => setTimeout(() => { const c = $('#clave'); if (u.value.includes('@') && c && !c.value && document.activeElement === u) c.focus(); }, 200));
   $('#f').onsubmit = async e => {
     e.preventDefault();
     const btn = $('#f .btn.full'), txt = btn.innerHTML; btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = 'Ingresando…'; $('#aviso').textContent = '';
