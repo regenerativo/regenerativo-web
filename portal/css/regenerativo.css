@@ -10571,3 +10571,8 @@ html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center
 @media (max-width: 600px) {
   html body .lv .od-cab h3, html body .lv .lv-card-cab h3, html body .lv .panel > h3 { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
 }
+/* Nombres completos: movimientos de finanzas y cliente de cada encargo bajan a una segunda línea en vez de cortarse con «…» */
+:root body .mov-txt b, html body .lv .lv-enc-cli {
+  white-space: normal !important; overflow: hidden; text-overflow: clip !important;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere;
+}
