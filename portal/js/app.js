@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=215';
-import * as M from './modulos.js?v=215';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=215';
-import { vistaPersonal } from './personal.js?v=215';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=215';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=215';
+import * as D from './datos.js?v=216';
+import * as M from './modulos.js?v=216';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=216';
+import { vistaPersonal } from './personal.js?v=216';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=216';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=216';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -281,6 +281,14 @@ async function activarAvisos(a) {
 }
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-buscar]'); if (!b) return; ev.preventDefault(); abrirBuscador(); });
 document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k' && document.querySelector('[data-buscar]')) { ev.preventDefault(); abrirBuscador(); } });
+// Escape cierra la ventana que esté encima (usa su propio botón Cancelar/Cerrar, para que limpie lo suyo)
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape' || ev.defaultPrevented) return;
+  const fondos = [...document.querySelectorAll('.modal-fondo')]; const top = fondos[fondos.length - 1]; if (!top) return;
+  const b = [...top.querySelectorAll('button, a')].find(x => /^(cancelar|cerrar|volver)$/i.test((x.getAttribute('aria-label') || x.title || x.textContent || '').trim()) || /(cerrar|cancelar)$/i.test(x.id || ''));
+  ev.preventDefault();
+  if (b) b.click(); else top.remove();
+});
 window.confirmar = (m, o) => dialogo(m, o);
 window.preguntar = (m, o = {}) => dialogo(m, { ...o, campo: true });
 
