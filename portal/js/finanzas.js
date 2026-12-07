@@ -1,8 +1,8 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=203';
-import { cop, fecha, iso } from './formato.js?v=203';
-import { btnIco, ico } from './iconos.js?v=203';
-import { leerMonai } from './monai.js?v=203';
+import * as D from './datos.js?v=204';
+import { cop, fecha, iso } from './formato.js?v=204';
+import { btnIco, ico } from './iconos.js?v=204';
+import { leerMonai } from './monai.js?v=204';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -101,7 +101,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=203');
+  const { descargarPDF } = await import('./pdf.js?v=204');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -134,7 +134,7 @@ export async function informeFinanzas(periodo) {
     <h2>Por cobrar por encargo</h2>${cobrar.length ? `<table><thead><tr>${th('ENCARGO')}${th('VALOR')}${th('RECIBIDO')}${th('POR COBRAR')}</tr></thead><tbody>
       ${cobrar.map(r => `<tr><td>${esc(r.e.nombre.replace(/^\d{2}\s+I\s+/, ''))}</td>${num(r.esperado)}${num(r.recibido)}${num(r.porCobrar)}</tr>`).join('')}</tbody></table>` : '<p>No hay saldos por cobrar.</p>'}`;
   const codigo = anual ? String(a) : `${a} ${String(m).padStart(2, '0')}`;
-  await descargarPDF({ servicio: 'Finanzas', documento: anual ? 'Informe anual' : 'Informe mensual', codigo, nombre: `${codigo} _ INFORME DE FINANZAS REGENERATIVO.pdf`, cuerpoHTML: cuerpo });
+  await descargarPDF({ servicio: 'Finanzas', subServicio: 'Portal de encargos', documento: anual ? 'Informe anual' : 'Informe mensual', codigo, nombre: `${codigo} _ INFORME DE FINANZAS REGENERATIVO.pdf`, cuerpoHTML: cuerpo });
 }
 
 export async function vistaFinanzas(mesSel, listaSel) {

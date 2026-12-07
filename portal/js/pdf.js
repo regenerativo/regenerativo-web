@@ -59,7 +59,7 @@ function ajustarTablas(nodo) {
  * Descarga el PDF.
  * @param {{servicio:string, codigo:string, nombre:string, cuerpoHTML:string}} p
  */
-export async function descargarPDF({ servicio, documento, codigo, nombre, cuerpoHTML }) {
+export async function descargarPDF({ servicio, documento, codigo, nombre, cuerpoHTML, subServicio = 'Servicios' }) {
   await preparar();
   const contenido = window.htmlToPdfmake(cuerpoHTML, {
     removeExtraBlanks: true,
@@ -92,7 +92,7 @@ export async function descargarPDF({ servicio, documento, codigo, nombre, cuerpo
     },
     header: () => ({ stack: [
       { columns: [
-        { stack: [{ text: (servicio || 'XXX').toUpperCase(), font: 'Stolzl', bold: true, fontSize: 10.5, characterSpacing: 0.6 }, { text: 'Servicios', font: 'StolzlLight', fontSize: 9.5, color: GRIS_TXT }] },
+        { stack: [{ text: (servicio || 'XXX').toUpperCase(), font: 'Stolzl', bold: true, fontSize: 10.5, characterSpacing: 0.6 }, { text: subServicio, font: 'StolzlLight', fontSize: 9.5, color: GRIS_TXT }] },
         { stack: [{ text: (documento || '').toUpperCase(), font: 'Stolzl', bold: true, fontSize: 10.5, characterSpacing: 0.6, alignment: 'right' }, { text: codigo, font: 'StolzlLight', fontSize: 9.5, color: GRIS_TXT, alignment: 'right' }], width: 'auto' },
       ], margin: [MI, 40, MD, 0] },
       { canvas: [{ type: 'rect', x: 0, y: 0, w: ANCHO, h: 22, color: GRIS }], margin: [0, 14, 0, 0] },
