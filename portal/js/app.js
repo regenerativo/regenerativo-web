@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=200';
-import * as M from './modulos.js?v=200';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=200';
-import { vistaPersonal } from './personal.js?v=200';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=200';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=200';
+import * as D from './datos.js?v=201';
+import * as M from './modulos.js?v=201';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=201';
+import { vistaPersonal } from './personal.js?v=201';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=201';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=201';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -790,7 +790,7 @@ async function vistaInicio(s) {
         </div>
       </section>
       <section class="lv-card lv-recs">
-        <div class="lv-card-cab"><h3>Recordatorios</h3><span class="lv-cuenta">${R.length + misRec.length} pendiente${R.length + misRec.length === 1 ? '' : 's'}</span><button type="button" class="btn mini sec" id="rec-nuevo">+ Recordatorio</button></div>
+        <div class="lv-card-cab"><h3>Recordatorios</h3><span class="lv-cuenta">${R.length + misRec.length} pendiente${R.length + misRec.length === 1 ? '' : 's'}</span><button type="button" class="rec-mas" id="rec-nuevo" aria-label="Nuevo recordatorio" title="Nuevo recordatorio">+</button></div>
         <ul>
           ${misRec.map(r => `<li class="lv-rec-propio"><button type="button" class="lv-rec ${new Date(r.cuando) < new Date() ? 'alto' : 'medio'}" data-rec="${r.id}"><span class="lv-circ"></span><span class="lv-rec-t">${esc(r.texto)}<small>${esc(new Date(r.cuando).toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' }))}${r.enviado ? ' · avisado' : ''}</small></span></button><button type="button" class="lv-rec-hecho" data-rec-hecho="${r.id}" aria-label="Marcar como hecho" title="Marcar como hecho">✓</button></li>`).join('')}
           <li><span class="lv-rec festivo"><span class="lv-punto comite${comite.hoy ? ' hoy' : ''}"></span><span class="lv-rec-t">Comité regenerativo${comite.festivo ? ' (es festivo)' : ''}<small>Todos los lunes, 8:00 a. m.</small></span></span></li>
