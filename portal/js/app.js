@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=206';
-import * as M from './modulos.js?v=206';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=206';
-import { vistaPersonal } from './personal.js?v=206';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=206';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=206';
+import * as D from './datos.js?v=207';
+import * as M from './modulos.js?v=207';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=207';
+import { vistaPersonal } from './personal.js?v=207';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=207';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=207';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -702,21 +702,23 @@ function vistaAcceso() {
     <p class="lv-acc-pie" id="acc-pie"></p>
   </form>`);
   const u = $('#usuario');
-  const poner = m => {
+  // El campo nunca cambia de tipo: Safari y Contraseñas de Apple sueltan el llenado de la contraseña si el campo
+  // del correo cambia de tipo justo cuando lo llenan (por eso solo quedaba uno de los dos)
+  const poner = (m, llavero) => {
     modo = m; const cli = m === 'cliente';
     try { localStorage.setItem('reg-modo-acceso', m); } catch (_) {}
     $('#acc-tit').textContent = cli ? 'Bienvenido a tu encargo' : 'Hola, equipo';
     $('#acc-lab-u').textContent = cli ? 'Nombre del encargo' : 'Correo';
     $('#acc-lab-c').textContent = cli ? 'Acceso' : 'Contraseña';
-    u.placeholder = cli ? 'Ej.: 20  I  PROYECTO' : '';
-    u.type = cli ? 'text' : 'email'; u.inputMode = cli ? 'text' : 'email';
+    if (!llavero) { u.placeholder = cli ? 'Ej.: 20  I  PROYECTO' : ''; u.inputMode = cli ? 'text' : 'email'; }
     $('#acc-pie').innerHTML = cli ? '¿No tienes tu acceso? Pídelo a regenerativo.' : '<a href="#/recuperar">Olvidé mi contraseña</a>';
     document.querySelectorAll('.lv-acc-card .lv-seg button').forEach(b => b.classList.toggle('activo', b.dataset.m === m));
   };
   poner(modo === 'equipo' ? 'equipo' : 'cliente');
   document.querySelectorAll('.lv-acc-card .lv-seg button').forEach(b => b.onclick = () => poner(b.dataset.m));
   // Si el llavero llena un correo, es una cuenta del equipo: se pasa a esa pestaña sin borrar nada
-  u.addEventListener('input', () => { if (modo === 'cliente' && u.value.includes('@')) poner('equipo'); });
+  // (solo cambia textos; el campo y la contraseña quedan intactos)
+  u.addEventListener('input', () => { if (modo === 'cliente' && u.value.includes('@')) poner('equipo', true); });
   $('#f').onsubmit = async e => {
     e.preventDefault();
     const btn = $('#f .btn.full'), txt = btn.innerHTML; btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = 'Ingresando…'; $('#aviso').textContent = '';
