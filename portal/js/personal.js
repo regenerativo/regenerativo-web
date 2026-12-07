@@ -1,9 +1,9 @@
 // Finanzas personales de Andrés: lo mismo que tenía en MONAI (categorías y etiquetas en inglés, como él las escribe),
 // con Movimientos y Rendimiento como las finanzas de regenerativo. Tres tipos: ingreso, gasto y ahorro (el ahorro no cuenta como gasto).
-import * as D from './datos.js?v=202';
-import { cop, fecha, iso } from './formato.js?v=202';
-import { btnIco, ico } from './iconos.js?v=202';
-import { barras } from './finanzas.js?v=202';
+import * as D from './datos.js?v=203';
+import { cop, fecha, iso } from './formato.js?v=203';
+import { btnIco, ico } from './iconos.js?v=203';
+import { barras } from './finanzas.js?v=203';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -1,8 +1,8 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=202';
-import { cop, fecha, iso } from './formato.js?v=202';
-import { btnIco, ico } from './iconos.js?v=202';
-import { leerMonai } from './monai.js?v=202';
+import * as D from './datos.js?v=203';
+import { cop, fecha, iso } from './formato.js?v=203';
+import { btnIco, ico } from './iconos.js?v=203';
+import { leerMonai } from './monai.js?v=203';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -97,6 +97,44 @@ function sugerenciaPorPalabras(x, cats) {
   const t = String(x.descripcion || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const r = REGLAS.find(([re]) => re.test(t)); if (!r) return null;
   const c = cats.find(k => k.tipo === 'gasto' && k.nombre === r[1]); return c ? { categoria_id: c.id, subcategoria: r[2], encargo_id: null } : null;
+}
+
+// Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
+export async function informeFinanzas(periodo) {
+  const { descargarPDF } = await import('./pdf.js?v=203');
+  const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
+  const hoy = new Date();
+  const anual = /^\d{4}$/.test(periodo || '');
+  const mes = anual ? null : /^\d{4}-\d{2}$/.test(periodo || '') ? periodo : iso(hoy).slice(0, 7);
+  const [a, m] = (anual ? `${periodo}-01` : mes).split('-').map(Number);
+  const dentro = x => anual ? (x.fecha || '').slice(0, 4) === String(a) : mesDe(x.fecha || '') === mes;
+  const ok = todos.filter(x => (x.estado || 'confirmado') === 'confirmado');
+  const del = ok.filter(dentro).sort((x, y) => (x.fecha + (x.hora || '')) < (y.fecha + (y.hora || '')) ? -1 : 1);
+  const pend = todos.filter(x => x.estado === 'por_confirmar' && dentro(x));
+  const suma = t => del.filter(x => x.tipo === t).reduce((s, x) => s + Number(x.valor), 0);
+  const ing = suma('ingreso'), gas = suma('gasto'), aho = suma('ahorro');
+  const nomCat = id => cats.find(c => c.id === id)?.nombre || 'Sin categoría';
+  const nomEnc = id => (encargos.find(e => e.id === id)?.nombre || '').replace(/^\d{2}\s+I\s+/, '') || 'General';
+  const porCat = {}; del.filter(x => x.tipo === 'gasto').forEach(x => { const k = nomCat(x.categoria_id); porCat[k] = (porCat[k] || 0) + Number(x.valor); });
+  const cobrar = encargos.map(e => ({ e, ...cuentasEncargo(e, { props, docs, adics: adicsMan, movs: ok }) })).filter(r => r.porCobrar > 0).sort((x, y) => y.porCobrar - x.porCobrar);
+  const th = t => `<th data-pdfmake='{"fillColor":"#BFBFBF"}'>${t}</th>`;
+  const num = v => `<td style="text-align:right">${cop(v)}</td>`;
+  const periodoTxt = anual ? `año ${a}` : `${MESES[m - 1]} ${a}`;
+  const filasMov = l => l.map(x => `<tr><td>${fecha(x.fecha)}</td><td>${esc(x.descripcion || '—')}</td><td>${esc(x.tipo === 'gasto' ? nomCat(x.categoria_id) : nomEnc(x.encargo_id))}</td>${num(x.valor)}</tr>`).join('');
+  const cuerpo = `<h1>Informe de finanzas · ${periodoTxt}</h1><p class="doc-sub">regenerativo · generado el ${fecha(iso(hoy))}. Solo movimientos confirmados.</p>
+    <h2>Resumen</h2><table><thead><tr>${th('CONCEPTO')}${th('VALOR')}</tr></thead><tbody>
+      <tr><td>Ingresos</td>${num(ing)}</tr><tr><td>Gastos</td>${num(gas)}</tr>${aho ? `<tr><td>Ahorro apartado</td>${num(aho)}</tr>` : ''}
+      <tr><td><b>Resultado (ingresos menos gastos)</b></td><td style="text-align:right"><b>${ing - gas < 0 ? '− ' : ''}${cop(Math.abs(ing - gas))}</b></td></tr>
+      <tr><td>Por cobrar a la fecha (todos los encargos)</td>${num(cobrar.reduce((s, r) => s + r.porCobrar, 0))}</tr></tbody></table>
+    ${pend.length ? `<p class="sub">Hay ${pend.length} movimiento${pend.length > 1 ? 's' : ''} del correo por confirmar en este periodo que no están incluidos.</p>` : ''}
+    <h2>Gastos por categoría</h2>${Object.keys(porCat).length ? `<table><thead><tr>${th('CATEGORÍA')}${th('VALOR')}${th('% DEL GASTO')}</tr></thead><tbody>
+      ${Object.entries(porCat).sort((x, y) => y[1] - x[1]).map(([k, v]) => `<tr><td>${esc(k)}</td>${num(v)}<td style="text-align:right">${gas ? Math.round(v / gas * 100) : 0} %</td></tr>`).join('')}</tbody></table>` : '<p>No hubo gastos en este periodo.</p>'}
+    <h2>Ingresos</h2>${del.some(x => x.tipo === 'ingreso') ? `<table><thead><tr>${th('FECHA')}${th('DESCRIPCIÓN')}${th('ENCARGO')}${th('VALOR')}</tr></thead><tbody>${filasMov(del.filter(x => x.tipo === 'ingreso'))}</tbody></table>` : '<p>No hubo ingresos en este periodo.</p>'}
+    <h2>Gastos</h2>${del.some(x => x.tipo === 'gasto') ? `<table><thead><tr>${th('FECHA')}${th('DESCRIPCIÓN')}${th('CATEGORÍA')}${th('VALOR')}</tr></thead><tbody>${filasMov(del.filter(x => x.tipo === 'gasto'))}</tbody></table>` : '<p>No hubo gastos en este periodo.</p>'}
+    <h2>Por cobrar por encargo</h2>${cobrar.length ? `<table><thead><tr>${th('ENCARGO')}${th('VALOR')}${th('RECIBIDO')}${th('POR COBRAR')}</tr></thead><tbody>
+      ${cobrar.map(r => `<tr><td>${esc(r.e.nombre.replace(/^\d{2}\s+I\s+/, ''))}</td>${num(r.esperado)}${num(r.recibido)}${num(r.porCobrar)}</tr>`).join('')}</tbody></table>` : '<p>No hay saldos por cobrar.</p>'}`;
+  const codigo = anual ? String(a) : `${a} ${String(m).padStart(2, '0')}`;
+  await descargarPDF({ servicio: 'Finanzas', documento: anual ? 'Informe anual' : 'Informe mensual', codigo, nombre: `${codigo} _ INFORME DE FINANZAS REGENERATIVO.pdf`, cuerpoHTML: cuerpo });
 }
 
 export async function vistaFinanzas(mesSel, listaSel) {

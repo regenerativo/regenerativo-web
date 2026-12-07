@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=202';
-import * as M from './modulos.js?v=202';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=202';
-import { vistaPersonal } from './personal.js?v=202';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=202';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=202';
+import * as D from './datos.js?v=203';
+import * as M from './modulos.js?v=203';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=203';
+import { vistaPersonal } from './personal.js?v=203';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=203';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=203';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -353,8 +353,10 @@ async function irSeguro() {
       finAntes = pedido;
       const v = await vistaFinanzas(p[1], p[2]);
       if (location.hash !== pedido) return;   // si ya se pidió otro mes, esta respuesta vieja no se pinta
-      marco(s, { titulo: 'Finanzas', ruta: 'Portal · solo perfil de facturación', activo: 'finanzas', html: v.html, acciones: v.rend ? '' : `<span class="fin-vista ${v.vista.cls}" title="${esc(v.vista.titulo)}">${esc(v.vista.txt)}</span>` + btnIco('ajustes', 'Ajustes de finanzas', 'id="fin-ajustes"'), eyebrow: v.eyebrow });
-      v.montar(ir); return;
+      marco(s, { titulo: 'Finanzas', ruta: 'Portal · solo perfil de facturación', activo: 'finanzas', html: v.html, acciones: v.rend ? '' : `<span class="fin-vista ${v.vista.cls}" title="${esc(v.vista.titulo)}">${esc(v.vista.txt)}</span>` + btnIco('descargar', 'Descargar informe del periodo (PDF)', 'id="fin-informe"') + btnIco('ajustes', 'Ajustes de finanzas', 'id="fin-ajustes"'), eyebrow: v.eyebrow });
+      v.montar(ir);
+      const bi = $('#fin-informe'); if (bi) bi.onclick = async () => { bi.disabled = true; bi.classList.add('ocupado'); try { await informeFinanzas(p[1]); } catch (err) { alert('No se pudo generar el informe: ' + msg(err)); } bi.disabled = false; bi.classList.remove('ocupado'); };
+      return;
     }
     // Finanzas personales: solo la cuenta de Andrés (y la base solo le muestra sus propias filas)
     if (p[0] === 'personal' && esDueno(s)) {
