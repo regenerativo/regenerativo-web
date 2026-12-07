@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=213';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=214';
 
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
@@ -147,7 +147,8 @@ export async function salir() {
   _admin = null; _festivos = null;
   // Copias para ver sin señal: se borran al salir, para que no queden datos en el dispositivo
   try { navigator.serviceWorker?.controller?.postMessage('borrar-datos'); await caches.delete('reg-datos-v1'); } catch (_) {}
-  await (await cliente()).auth.signOut();
+  // Solo cierra la sesión de ESTE dispositivo. Antes cerraba todas (iPhone, iPad, Mac) y obligaba a entrar de nuevo en cada uno.
+  await (await cliente()).auth.signOut({ scope: 'local' });
 }
 
 export async function recuperarClave(email) {
