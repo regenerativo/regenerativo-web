@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=214';
-import * as M from './modulos.js?v=214';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=214';
-import { vistaPersonal } from './personal.js?v=214';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=214';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=214';
+import * as D from './datos.js?v=215';
+import * as M from './modulos.js?v=215';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=215';
+import { vistaPersonal } from './personal.js?v=215';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=215';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=215';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -80,14 +80,14 @@ const comoApp = matchMedia('(display-mode: standalone)').matches || navigator.st
 const pushPosible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let swReg = null;
 if ('serviceWorker' in navigator && !D.MODO_DEMO) navigator.serviceWorker.register('sw.js', { scope: './' }).then(r => { swReg = r; }).catch(() => {});
-// iPhone Duo (plegable): como en iOS 27, la barra de pestañas va vertical en el borde derecho
-// con el teléfono cerrado (pantalla exterior) y abierto en horizontal; abierto en vertical queda abajo.
+// iPhone Duo (plegable): con el teléfono abierto (pantalla grande) la barra de pestañas va vertical en el borde derecho;
+// cerrado (pantalla exterior) queda abajo, como en cualquier iPhone.
 // Se reconoce por la forma de la pantalla: los iPhone normales son alargados (≈2:1); el Duo es casi cuadrado.
 function barraDuo() {
   const sw = screen.width, sh = screen.height, corto = Math.min(sw, sh), largo = Math.max(sw, sh);
   const duo = /iPhone/.test(navigator.userAgent) && largo / corto < 1.6;
   const exterior = duo && corto < 600;
-  const lado = duo && (exterior || innerWidth > innerHeight);
+  const lado = duo && !exterior;   // pedido de Andrés: barra a la derecha solo con el Duo abierto; cerrado, abajo
   const r = document.documentElement, antes = r.classList.contains('barra-lado');
   r.classList.toggle('duo', duo); r.classList.toggle('barra-lado', lado);
   if (antes !== lado && window.__tabInd) requestAnimationFrame(() => window.__tabInd());
