@@ -17,13 +17,16 @@
     .ac p { margin: 0; color: #5b5f57; font-family: var(--t-texto); }
     .ac .btn { width: 100%; justify-content: center; }
     .ac .sec-link { color: #5b5f57; font-size: 14px; }
+    /* Pantalla en blanco mientras salta a Mail: solo aparece si Mail no abrió */
+    .ac { opacity: 0; transition: opacity .25s; }
+    .ac.ver { opacity: 1; }
   </style>
 </head>
 <body>
   <!-- Aviso de correo: abre el correo en Mail de Apple (si no hay Mail, en Outlook web) -->
   <main class="ac">
     <a class="logo-reg" href="/portal/#/" aria-label="regenerativo, inicio del portal">regenerativo</a>
-    <p id="txt">Abriendo el correo en Mail…</p>
+    <p id="txt">Si Mail no se abrió, toca el botón.</p>
     <a class="btn" id="mail" href="message://">Abrir en Mail</a>
     <a class="sec-link" id="web" href="https://outlook.office.com/mail/inbox" target="_blank" rel="noopener">Abrir en Outlook web</a>
     <a class="sec-link" href="/portal/#/">Ir al portal</a>
@@ -37,8 +40,11 @@
       var mail = 'message://' + (id ? encodeURIComponent(id.indexOf('<') === 0 ? id : '<' + id + '>') : '');
       document.getElementById('mail').href = mail;
       if (/^https:\/\/(outlook\.office\.com|outlook\.office365\.com|outlook\.live\.com)\//.test(web)) document.getElementById('web').href = web;
-      setTimeout(function () { location.href = mail; }, 60);
-      setTimeout(function () { document.getElementById('txt').textContent = 'Si Mail no se abrió, toca el botón.'; }, 1800);
+      location.replace(mail);
+      setTimeout(function () { document.querySelector('.ac').classList.add('ver'); }, 1500);
+      // Al volver de Mail a la app, regresa al portal en vez de quedarse en esta pantalla
+      var salio = false;
+      document.addEventListener('visibilitychange', function () { if (document.hidden) salio = true; else if (salio) location.replace('/portal/#/'); });
     })();
   </script>
 </body>
