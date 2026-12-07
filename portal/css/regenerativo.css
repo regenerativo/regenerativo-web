@@ -10516,3 +10516,9 @@ html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center
   html body .lv .lv-top .logo-reg { margin-right: auto; }
 }
 @media (max-width: 400px) { html body .lv .lv-top .lv-claude-top { margin-right: 0; } }
+/* Recordatorios: el + siempre dentro de la tarjeta */
+.lv-card-cab:has(.rec-mas) { align-items: center; gap: 8px; }
+.lv-card-cab:has(.rec-mas) h3 { min-width: 0; }
+.lv-card-cab:has(.rec-mas) .lv-cuenta { margin-left: auto; white-space: nowrap; }
+.lv-card-cab .rec-mas { margin-left: 0; }
+@media (max-width: 400px) { .lv-card-cab:has(.rec-mas) .lv-cuenta { display: none; } }

@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=201';
-import * as M from './modulos.js?v=201';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=201';
-import { vistaPersonal } from './personal.js?v=201';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=201';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=201';
+import * as D from './datos.js?v=202';
+import * as M from './modulos.js?v=202';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo } from './finanzas.js?v=202';
+import { vistaPersonal } from './personal.js?v=202';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=202';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=202';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
