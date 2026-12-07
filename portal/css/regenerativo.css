@@ -10567,3 +10567,7 @@ html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center
   html body .lv .lv-tabs-in > a span, html body .lv .lv-tabs-in > button span { font-size: 9px !important; letter-spacing: -0.02em; }
   html body .lv .lv-tabs-in svg { width: 22px !important; height: 22px !important; }
 }
+/* Celular: los títulos de cada sección se leen completos (bajan de línea en vez de cortarse con «…») */
+@media (max-width: 600px) {
+  html body .lv .od-cab h3, html body .lv .lv-card-cab h3, html body .lv .panel > h3 { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+}
