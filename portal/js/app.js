@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=211';
-import * as M from './modulos.js?v=211';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=211';
-import { vistaPersonal } from './personal.js?v=211';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=211';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=211';
+import * as D from './datos.js?v=212';
+import * as M from './modulos.js?v=212';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=212';
+import { vistaPersonal } from './personal.js?v=212';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=212';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=212';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -80,6 +80,22 @@ const comoApp = matchMedia('(display-mode: standalone)').matches || navigator.st
 const pushPosible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let swReg = null;
 if ('serviceWorker' in navigator && !D.MODO_DEMO) navigator.serviceWorker.register('sw.js', { scope: './' }).then(r => { swReg = r; }).catch(() => {});
+// iPhone Duo (plegable): como en iOS 27, la barra de pestañas va vertical en el borde derecho
+// con el teléfono cerrado (pantalla exterior) y abierto en horizontal; abierto en vertical queda abajo.
+// Se reconoce por la forma de la pantalla: los iPhone normales son alargados (≈2:1); el Duo es casi cuadrado.
+function barraDuo() {
+  const sw = screen.width, sh = screen.height, corto = Math.min(sw, sh), largo = Math.max(sw, sh);
+  const duo = /iPhone/.test(navigator.userAgent) && largo / corto < 1.6;
+  const exterior = duo && corto < 600;
+  const lado = duo && (exterior || innerWidth > innerHeight);
+  const r = document.documentElement, antes = r.classList.contains('barra-lado');
+  r.classList.toggle('duo', duo); r.classList.toggle('barra-lado', lado);
+  if (antes !== lado && window.__tabInd) requestAnimationFrame(() => window.__tabInd());
+}
+barraDuo();
+addEventListener('resize', barraDuo);
+addEventListener('orientationchange', () => setTimeout(barraDuo, 150));
+
 // Sin señal: franja arriba que avisa que se está viendo la última copia guardada
 function franjaRed() {
   let f = document.getElementById('lv-sinred');
@@ -630,10 +646,15 @@ function armarTabs() {
   lado.querySelectorAll('a').forEach(a => a.addEventListener('click', cerrar));
   // Burbuja de vidrio que se desliza a la pestaña tocada (como la barra de Apple) y gesto del ícono al tocar
   const caja = tabs.querySelector('.lv-tabs-in'), ind = caja.querySelector('.lv-tab-ind');
+  // En el iPhone Duo la barra va vertical a la derecha: la burbuja se desliza de arriba a abajo
   const ir_ = (el, animar) => { if (!el) { ind.style.opacity = 0; return; }
-    const d = { x: el.offsetLeft, w: el.offsetWidth };
-    if (!animar) { ind.style.transition = 'none'; ind.style.transform = `translateX(${(tabAntes || d).x}px)`; ind.style.width = (tabAntes || d).w + 'px'; void ind.offsetWidth; ind.style.transition = ''; }
-    ind.style.opacity = 1; requestAnimationFrame(() => { ind.style.transform = `translateX(${d.x}px)`; ind.style.width = d.w + 'px'; }); tabAntes = d; };
+    const v = document.documentElement.classList.contains('barra-lado');
+    const d = v ? { x: el.offsetTop, w: el.offsetHeight, v } : { x: el.offsetLeft, w: el.offsetWidth, v };
+    const poner = q => { ind.style.transform = v ? `translateY(${q.x}px)` : `translateX(${q.x}px)`; ind.style[v ? 'height' : 'width'] = q.w + 'px'; ind.style[v ? 'width' : 'height'] = ''; };
+    const antes = tabAntes && tabAntes.v === v ? tabAntes : d;
+    if (!animar) { ind.style.transition = 'none'; poner(antes); void ind.offsetWidth; ind.style.transition = ''; }
+    ind.style.opacity = 1; requestAnimationFrame(() => poner(d)); tabAntes = d; };
+  window.__tabInd = () => ir_(caja.querySelector(':scope > .activo'), false);
   ir_(caja.querySelector(':scope > .activo'), false);
   caja.querySelectorAll(':scope > a, :scope > button').forEach(el => {
     el.addEventListener('pointerdown', () => { el.classList.remove('toca'); void el.offsetWidth; el.classList.add('toca'); if (el.tagName === 'A') ir_(el, true); });

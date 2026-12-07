@@ -10534,3 +10534,24 @@ html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center
 #codigo { font-size: 22px; letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
 /* Sin señal */
 #lv-sinred { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 78px); white-space: nowrap; z-index: 9999; max-width: calc(100vw - 24px); background: #1e221d; color: #fff; font-size: 13px; line-height: 1.35; padding: 8px 14px; border-radius: 999px; text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); pointer-events: none; }
+/* iPhone Duo: barra de pestañas vertical en el borde derecho (cerrado, y abierto en horizontal), como iOS 27 */
+@media (max-width: 1023px) {
+  html.barra-lado body .lv { padding-right: calc(88px + env(safe-area-inset-right, 0px)); }
+  html.barra-lado body .lv .lv-tabs {
+    left: auto; right: 0; top: 0; bottom: 0; width: auto;
+    display: flex; align-items: center;
+    padding: max(env(safe-area-inset-top), 12px) max(env(safe-area-inset-right), 10px) max(env(safe-area-inset-bottom), 12px) 0;
+  }
+  html.barra-lado body .lv .lv-tabs-in {
+    flex-direction: column; width: 72px; max-width: none; max-height: 100%;
+    margin: 0; padding: 5px; gap: 2px; border-radius: 36px; overflow-y: auto; scrollbar-width: none;
+  }
+  html.barra-lado body .lv .lv-tabs-in::-webkit-scrollbar { display: none; }
+  html.barra-lado body .lv .lv-tabs-in > a,
+  html.barra-lado body .lv .lv-tabs-in > button { flex: 0 0 auto; width: 100%; padding: 10px 2px 8px; border-radius: 30px; }
+  html.barra-lado body .lv .lv-tabs-in > a span,
+  html.barra-lado body .lv .lv-tabs-in > button span { font-size: 10.5px; }
+  html.barra-lado body .lv .lv-tab-ind { left: 5px; right: 5px; top: 0; bottom: auto; width: auto; }
+  html.barra-lado .lv-claude { right: calc(96px + env(safe-area-inset-right, 0px)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+  html.barra-lado .lv-toast { left: calc(50% - 44px); }
+}
