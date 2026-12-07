@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=207';
-import * as M from './modulos.js?v=207';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=207';
-import { vistaPersonal } from './personal.js?v=207';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=207';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=207';
+import * as D from './datos.js?v=208';
+import * as M from './modulos.js?v=208';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=208';
+import { vistaPersonal } from './personal.js?v=208';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=208';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=208';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -354,7 +354,9 @@ async function revisarVersion() {
     const v = ((await r.text()).match(/app\.js\?v=(\d+)/) || [])[1];
     if (VERSION_ACTUAL && v && v !== VERSION_ACTUAL) versionNueva = true;
   } catch (_) { /* sin conexión: se intenta después */ }
-  if (versionNueva && !ocupado()) location.reload();
+  // En la pantalla de ingreso también se actualiza, siempre que no se haya escrito nada todavía
+  const accesoVacio = document.body.classList.contains('ingreso') && !document.querySelector('.modal-fondo') && [...document.querySelectorAll('.lv-acc-card input')].every(i => !i.value);
+  if (versionNueva && (!ocupado() || accesoVacio)) location.reload();
 }
 setInterval(revisarVersion, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarVersion(); });
