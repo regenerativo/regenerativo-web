@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=240';
-import * as M from './modulos.js?v=240';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=240';
-import { vistaPersonal } from './personal.js?v=240';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=240';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=240';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=240';
+import * as D from './datos.js?v=241';
+import * as M from './modulos.js?v=241';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=241';
+import { vistaPersonal } from './personal.js?v=241';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=241';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=241';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=241';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1994,30 +1994,25 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         </dl>
       </section>`;
     if (esCliente) {
-      const DESC = { propuesta: 'Propuesta preliminar', contrato: 'Contrato firmado', presupuesto: 'Presupuesto de obra', gantt: 'Cronograma y avance', informes: 'Actas e informes de avance' };
-      const mods = MODULOS.filter(([k]) => visible(k) && !SIN_CONTEO.includes(k) && !NO_DOC.includes(k) && n(k) > 0);
       const conAvance = !!(e.tiene_obra && g?.filas.length);
       const pagado = pagos.reduce((a, x) => a + Number(x.valor), 0);
-      const panelPagos = V || pagos.length ? `<section class="panel"><div class="lv-card-cab"><h3>Pagos</h3><span class="lv-cuenta">${pagos.length} abono${pagos.length === 1 ? '' : 's'}</span></div>
-          <div class="barra-apilada">${V ? `<i style="width:${Math.min(100, pagado / V * 100)}%;background:#0090B0"></i>` : ''}</div>
+      // Todo lo de dinero en un solo lugar: valor del encargo, abonos, pagado y pendiente
+      const pendiente = !V ? 0 : pagado >= V || e.pagado_total ? 0 : V - pagado;
+      const panelPagos = V || pagos.length || sinCosto ? `<section class="panel pagos-cli"><div class="lv-card-cab"><h3>Pagos</h3><span class="lv-cuenta">${sinCosto ? 'Proyecto propio, sin costo' : !V ? `${pagos.length} abono${pagos.length === 1 ? '' : 's'}` : pendiente ? `${pct(pagado / V)} pagado` : 'Encargo pagado'}</span></div>
+          ${V ? `<div class="barra-apilada"><i style="width:${Math.min(100, pagado / V * 100)}%;background:#0090B0"></i></div>` : ''}
           <ul class="leyenda-valor">
+            ${V || sinCosto ? `<li class="total">Valor del encargo${valor.adic.length ? ` <span class="sub">· propuesta + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}</span>` : ''}<b>${cop(V)}</b></li>` : ''}
             ${pagos.map(x => `<li><i style="background:#0090B0"></i>Abono del ${fecha(x.fecha)}<b>${cop(x.valor)}</b></li>`).join('')}
             <li class="total">Pagado<b>${cop(pagado)}</b></li>
-            ${V ? `<li class="total">Pendiente<b>${pagado >= V || e.pagado_total ? cop(0) : cop(V - pagado)}</b></li>` : ''}
+            ${V ? `<li class="total">Pendiente<b>${cop(pendiente)}</b></li>` : ''}
           </ul></section>` : '';
       const htmlCli = `
-        <div class="kpis ${conAvance ? 'kpis-4' : 'kpis-3'}">
-          ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : valor.adic.length ? `Propuesta + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : 'Propuesta aprobada')}
-          ${kpi('Pagado hasta ahora', cop(pagado), !V ? 'Abonos registrados' : pagado >= V ? 'Encargo pagado' : e.pagado_total ? 'Saldado' : `Pendiente ${cop(V - pagado)}`, V ? Math.min(1, pagado / V) : undefined)}
+        <div class="kpis ${conAvance ? 'kpis-2' : 'kpis-1'}">
           ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), total ? `${Math.max(0, total - hechos)} días de trabajo restantes` : (e.inicio ? `Desde el ${fecha(e.inicio)}` : 'Te avisamos la fecha de inicio'), t || 0)}
           ${conAvance ? kpi('Avance de la obra', pct(g.realTotal), `Esperado a la fecha ${pct(g.esperadoTotal)}`, g.realTotal) : ''}
         </div>
-        ${detallesEnc}
         ${panelPagos}
-        <section class="panel"><h3>Tus documentos</h3>
-          <div class="tarjetas-cli">${mods.map(([k, nom]) => `<a class="tarjeta-cli" href="${base}/${k}"><span class="tc-ico">${ico('archivo')}</span><span class="tc-txt"><b>${DESC[k] || nom}</b><span class="sub">${n(k)} documento${n(k) === 1 ? '' : 's'} · ver y descargar</span></span><span class="tc-flecha">›</span></a>`).join('')}
-            <a class="tarjeta-cli" href="${base}/enviados"><span class="tc-ico">${ico('descargar')}</span><span class="tc-txt"><b>Documentos</b><span class="sub">Legales, enviados, recibidos, presupuesto y programación</span></span><span class="tc-flecha">›</span></a></div>
-        </section>
+        ${detallesEnc}
         <section class="panel lv-duda">
           <div class="lv-card-cab"><h3>¿Tienes una duda?</h3><a class="lv-link" href="${base}/comentarios">Ver conversación ${ico('ver')}</a></div>
           <p class="sub">Escríbenos aquí: le llega al equipo de regenerativo y te respondemos en el portal.</p>

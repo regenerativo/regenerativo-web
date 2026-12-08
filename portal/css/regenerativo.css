@@ -10750,3 +10750,7 @@ html body .lv .vista-cli-franja span { display: inline-flex; align-items: center
 body.vista-cliente .lv .main form, body.vista-cliente .lv .main input[type=file], body.vista-cliente .lv .main .cli-subir, body.vista-cliente .lv .main [data-com-editar], body.vista-cliente .lv .main [data-com-borrar] { pointer-events: none; opacity: 0.5; }
 body.vista-cliente .lv .main input, body.vista-cliente .lv .main textarea, body.vista-cliente .lv .main select, body.vista-cliente .lv .main .lpd button, body.vista-cliente .lv .main [data-estrella] { pointer-events: none; }
 html body .lv .acciones .ver-cli-btn { display: inline-flex; align-items: center; gap: 7px; width: auto !important; padding: 0 14px !important; white-space: nowrap; }
+/* Resumen del cliente: tiempo (y avance de obra) arriba; el dinero queda junto en Pagos */
+html body .lv .kpis.kpis-1 { grid-template-columns: minmax(0, 1fr) !important; }
+html body .lv .kpis.kpis-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html body .lv .pagos-cli .leyenda-valor li .sub { font-size: 12px; }
