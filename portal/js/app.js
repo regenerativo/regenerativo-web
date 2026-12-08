@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=225';
-import * as M from './modulos.js?v=225';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=225';
-import { vistaPersonal } from './personal.js?v=225';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=225';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=225';
+import * as D from './datos.js?v=226';
+import * as M from './modulos.js?v=226';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=226';
+import { vistaPersonal } from './personal.js?v=226';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=226';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=226';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -772,10 +772,26 @@ function vistaAcceso() {
     $('#aviso').textContent = '';
   };
   poner(modo === 'equipo' ? 'equipo' : 'cliente');
-  document.querySelectorAll('#acc-tabs button').forEach(b => b.onclick = () => poner(b.dataset.m));
+  // El correo del equipo con el que se entró la última vez en este dispositivo queda escrito (solo el correo, nunca la contraseña)
+  let ultimo = ''; try { ultimo = localStorage.getItem('reg-ultimo-correo') || ''; } catch (_) {}
+  if (modo === 'equipo' && ultimo) { u.value = ultimo; antesU = ultimo; }
+  document.querySelectorAll('#acc-tabs button').forEach(b => b.onclick = () => { poner(b.dataset.m); if (b.dataset.m === 'equipo' && !u.value && ultimo) { u.value = ultimo; antesU = ultimo; } });
   $('#acc-quien').onclick = () => irPaso(1, true);
-  // El llavero llena todo de una vez (el texto aparece completo, no letra por letra): se avanza solo
-  u.addEventListener('input', () => { const v = u.value; if (paso === 1 && v.length - antesU.length > 3 && v.trim()) setTimeout(() => { if (paso === 1 && !c.value) irPaso(2, true); }, 250); antesU = v; });
+  u.addEventListener('input', () => {
+    const v = u.value, pegado = v.length - antesU.length > 3 || (!!antesU && !!v && !v.startsWith(antesU) && !antesU.startsWith(v));   // texto puesto de una vez o reemplazado entero (no letra por letra)
+    // En la app instalada del iPhone/iPad, Contraseñas a veces pone la CONTRASEÑA en el campo del correo.
+    // Si en Equipo llega de golpe un texto sin @, es la contraseña: se pasa a su campo, el correo vuelve y se entra.
+    if (modo === 'equipo' && pegado && v && !v.includes('@')) {
+      const correo = antesU.includes('@') ? antesU : ultimo;
+      c.value = v; antesC = v; u.value = correo; antesU = correo;
+      if (correo) { irPaso(2, false); setTimeout(() => $('#f').requestSubmit(), 150); }
+      else { u.value = ''; irPaso(1, true); $('#aviso').textContent = 'Escribe tu correo y luego elige la contraseña guardada.'; c.value = v; }
+      return;
+    }
+    // El llavero llena el correo de una vez (no letra por letra): se pasa solo a la contraseña
+    if (paso === 1 && pegado && v.trim()) setTimeout(() => { if (paso === 1 && !c.value) irPaso(2, true); }, 250);
+    antesU = v;
+  });
   // Si el llavero llena correo y contraseña a la vez (el campo de contraseña existe desde el paso 1, invisible, para que el
   // iPhone/iPad reconozca el formulario como ingreso), entra de una; si solo llenó la contraseña en el paso 2, también.
   c.addEventListener('input', () => { const v = c.value; if (v.length - antesC.length > 3 && u.value.trim()) { if (paso === 1) irPaso(2, false); setTimeout(() => $('#f').requestSubmit(), 150); } antesC = v; });
@@ -787,7 +803,7 @@ function vistaAcceso() {
     const usuario = u.value.trim(), clave = c.value;
     try {
       if (!usuario.includes('@')) await D.ingresarCliente(usuario, clave);  // con correo (@) siempre entra como equipo
-      else { await D.ingresar(usuario, clave); try { localStorage.setItem('reg-modo-acceso', 'equipo'); } catch (_) {} }
+      else { await D.ingresar(usuario, clave); try { localStorage.setItem('reg-modo-acceso', 'equipo'); localStorage.setItem('reg-ultimo-correo', usuario); } catch (_) {} }
       // Chrome y Android: guardan la contraseña al confirmar que entró (Safari la toma al enviar el formulario)
       try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: usuario, password: clave })); } catch (_) {}
       location.hash = '#/';
