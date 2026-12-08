@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=230';
-import * as M from './modulos.js?v=230';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=230';
-import { vistaPersonal } from './personal.js?v=230';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=230';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=230';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=230';
+import * as D from './datos.js?v=231';
+import * as M from './modulos.js?v=231';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=231';
+import { vistaPersonal } from './personal.js?v=231';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=231';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=231';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=231';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1035,7 +1035,7 @@ function vistaHistorial(lista) {
     return `${cab}<li class="cor hist"><div class="cor-cuerpo"><div class="cor-cab"><b>${esc(h.usuario_nombre || 'Alguien del equipo')}</b> ${verbo[h.accion] || h.accion} ${esc((HIST_TABLA[h.tabla] || h.tabla).toLowerCase())}${h.registro && h.tabla !== 'encargos' ? ` · ${esc(h.registro)}` : ''}</div>
       <div class="sub">${esc(hora(h.fecha))}</div>${cambios ? `<ul class="hist-cambios">${cambios}</ul>` : ''}</div></li>`;
   }).join('');
-  return `<section class="panel"><div class="od-cab cor-top"><h3>Historial de cambios</h3><span class="sub">Quién cambió qué y cuándo · solo lo ves tú</span></div>
+  return `<section class="panel"><div class="od-cab cor-top"><h3>Historial de cambios</h3><span class="sub">Quién cambió qué y cuándo · no lo ve el cliente</span></div>
     ${lista.length ? `<ul class="cor-linea">${filas}</ul>` : '<p class="sub">Todavía no hay cambios registrados. Desde hoy queda anotado cada cambio del encargo.</p>'}</section>`;
 }
 // Trazabilidad de correos: línea de tiempo de lo enviado al cliente y lo recibido de él
@@ -1865,7 +1865,9 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const n = k => k === 'coordinacion' ? COORD.filter(([c]) => visible(c)).reduce((a, [c]) => a + n1(c), 0) : n1(k);
   const visible = k => {
     if (k === 'coordinacion') return COORD.some(([c]) => visible(c));
-    if (k === 'resumen' || k === 'comentarios') return true;
+    if (k === 'resumen') return true;
+    if (k === 'comentarios') return !interno;   // para el equipo, Comentarios e Historial están dentro del Resumen
+    if (k === 'historial') return false;
     if (k === 'presupuesto' && esCliente) return true;   // el cliente siempre ve Presupuesto (visor + icono de carpeta), en todos los encargos
     if (!e.tiene_obra && (k === 'presupuesto' || k === 'obra')) return false;
     if (e.tiene_diseno === false && k === 'tecnica') return false;
@@ -2018,7 +2020,12 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         </section>` : `<section class="panel"><h3>Documentos</h3><div class="tiles" id="tiles">${tiles()}</div></section>`}
       </div>
       ${detallesEnc}`;
-    pintar(html);
+    if (interno) {
+      // Comentarios e historial quedan dentro del Resumen (pedido de Andrés): abajo, después de los datos del encargo
+      const hist = await D.historialEncargo(e.id).catch(() => []);
+      const histHtml = vistaHistorial(hist.slice(0, 15)) + (hist.length > 15 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/historial">Ver todo el historial (${hist.length} cambios)</a></p>` : '');
+      vistaComentarios(ctx, coms, h => pintar(`${html}<div class="res-coment" id="comentarios">${h}</div>${histHtml}`), pend);
+    } else pintar(html);
     if (abrirAjustes) modalAjustesEncargo(e, prop);
     const bv = $('#editar-valor'); if (bv) bv.onclick = () => modalValores(e, prop, ir);
     // Botones de las tarjetas: completar lo que falta sin buscarlo

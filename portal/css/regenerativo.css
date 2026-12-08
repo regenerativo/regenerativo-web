@@ -10720,7 +10720,7 @@ html body .lv .lv-seg.coord-tabs button { white-space: nowrap; }
 @property --lv-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes lv-giro { to { --lv-ang: 360deg; } }
 @keyframes lv-respira { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-html body .lv .lv-orbe { position: fixed; z-index: 60; right: max(28px, env(safe-area-inset-right, 0px)); bottom: max(28px, env(safe-area-inset-bottom, 0px)); width: 58px; height: 58px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); animation: lv-giro 7s linear infinite, lv-respira 4s ease-in-out infinite; box-shadow: 0 10px 30px rgba(167, 139, 250, 0.38), 0 2px 8px rgba(30, 34, 29, 0.12); transition: box-shadow 0.3s; }
+html body .lv .lv-orbe { position: fixed; z-index: 60; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(90px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); animation: lv-giro 7s linear infinite, lv-respira 4s ease-in-out infinite; box-shadow: 0 10px 30px rgba(167, 139, 250, 0.38), 0 2px 8px rgba(30, 34, 29, 0.12); transition: box-shadow 0.3s; }
 html body .lv .lv-orbe::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08) 60%); }
 html body .lv .lv-orbe .lv-orbe-luz { position: absolute; inset: -6px; border-radius: 50%; background: inherit; filter: blur(14px); opacity: 0.55; z-index: -1; }
 html body .lv .lv-orbe svg { position: relative; width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18)); }
@@ -10729,7 +10729,7 @@ html body .lv .lv-orbe:hover { box-shadow: 0 14px 40px rgba(167, 139, 250, 0.55)
 /* en el celular el ícono de arriba también lleva la luz */
 @media (max-width: 1023px) {
   html body .lv .lv-top .lv-buscar-top[data-buscar] { color: #fff; border: 0; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); animation: lv-giro 7s linear infinite; box-shadow: 0 4px 14px rgba(167, 139, 250, 0.4); position: relative; }
-  html body .lv .lv-top .lv-buscar-top[data-buscar] svg { position: relative; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
+  html body .lv .lv-top .lv-buscar-top[data-buscar] svg { position: relative; color: #fff; fill: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
 }
 /* ventana al centro de la pantalla, con el borde de luz girando */
 html body .buscador-fondo { align-items: center; padding-top: 0; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
@@ -10740,3 +10740,5 @@ html body .buscador-fondo .bus-envoltura::before { content: ''; position: absolu
 html body .buscador-fondo .bus-luz { position: absolute; z-index: 0; inset: -12px; border-radius: 36px; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); filter: blur(28px); opacity: 0.5; animation: lv-giro 5s linear infinite; pointer-events: none; }
 @keyframes lv-aparece { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { html body .lv .lv-orbe, html body .buscador-fondo .bus-envoltura, html body .buscador-fondo .bus-envoltura::before, html body .buscador-fondo .bus-luz, html body .lv .lv-top .lv-buscar-top[data-buscar] { animation: none; } }
+
+html body .lv .lv-orbe svg { color: #fff; fill: #fff; }
