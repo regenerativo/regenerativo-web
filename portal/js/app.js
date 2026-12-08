@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=229';
-import * as M from './modulos.js?v=229';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=229';
-import { vistaPersonal } from './personal.js?v=229';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=229';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=229';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=229';
+import * as D from './datos.js?v=230';
+import * as M from './modulos.js?v=230';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=230';
+import { vistaPersonal } from './personal.js?v=230';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=230';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=230';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=230';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -40,9 +40,9 @@ function dialogo(mensaje, { ok = 'Aceptar', peligro = false, campo = false, valo
 function abrirBuscador() {
   if (document.querySelector('.buscador-fondo')) return;
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo buscador-fondo';
-  fondo.innerHTML = `<div class="modal buscador" role="dialog" aria-modal="true" aria-label="Buscar en el portal">
+  fondo.innerHTML = `<div class="bus-envoltura"><span class="bus-luz" aria-hidden="true"></span><div class="modal buscador" role="dialog" aria-modal="true" aria-label="Buscar en el portal">
     <label class="bus-campo">${icoMenu('buscar')}<input type="text" placeholder="Buscar encargos, clientes, documentos, movimientos…" autocomplete="off" enterkeyhint="search"></label>
-    <div class="bus-res" aria-live="polite"><p class="sub">Escribe al menos 2 letras.</p></div></div>`;
+    <div class="bus-res" aria-live="polite"><p class="sub">Escribe al menos 2 letras.</p></div></div></div>`;
   document.body.appendChild(fondo);
   const inp = fondo.querySelector('input'), res = fondo.querySelector('.bus-res');
   const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', tecla, true); removeEventListener('hashchange', cerrar); };
@@ -150,9 +150,9 @@ async function vistaAvisos(s) {
     return `${cab}<li><a class="av-item${a.leido ? '' : ' nuevo'}" href="${esc(a.url || '#/')}" data-aviso="${a.id}"${/^https?:/.test(a.url || '') ? ' target="_blank" rel="noopener"' : ''}>
       <span class="av-punto" aria-hidden="true"></span><span class="av-txt"><span class="av-tipo">${esc(NOM_TIPO[a.tipo] || 'Aviso')} · ${esc(hora(a.fecha))}</span><b>${esc(a.titulo)}</b>${a.cuerpo ? `<span class="sub">${esc(a.cuerpo)}</span>` : ''}</span></a></li>`; }).join('');
   const sinLeer = lista.filter(a => !a.leido).length;
-  marco(s, { titulo: 'Avisos', ruta: 'Avisos', activo: 'avisos', eyebrow: sinLeer ? `${sinLeer} sin ver` : 'Al día',
-    acciones: `${s.admin ? '<a class="btn sec" href="#/ajustes">Elegir qué avisos recibo</a>' : ''}`,
-    html: `<section class="panel avisos-lista">${lista.length ? `<ul>${filas}</ul>` : '<p class="sub">No tienes avisos nuevos. Los que ya viste no vuelven a aparecer.</p>'}</section>` });
+  marco(s, { titulo: 'Notificaciones', ruta: 'Notificaciones', activo: 'avisos', eyebrow: sinLeer ? `${sinLeer} sin ver` : 'Al día',
+    acciones: `${s.admin ? '<a class="btn sec" href="#/ajustes">Elegir qué notificaciones recibo</a>' : ''}`,
+    html: `<section class="panel avisos-lista">${lista.length ? `<ul>${filas}</ul>` : '<p class="sub">No tienes notificaciones nuevas. Las que ya viste no vuelven a aparecer.</p>'}</section>` });
   document.querySelectorAll('[data-aviso]').forEach(a => a.addEventListener('click', ev => {
     const u = a.getAttribute('href') || '';
     if (u.startsWith('/portal/#') || u === '/portal/') { ev.preventDefault(); location.hash = u.replace(/^\/portal\/?/, '').replace(/^#?/, '#') || '#/'; }
@@ -203,7 +203,7 @@ async function panelDosPasos(caja) {
 async function panelPrefsAvisos(caja) {
   if (!caja) return;
   const p = await D.prefsAvisos().catch(() => ({}));
-  caja.insertAdjacentHTML('beforeend', `<div class="av-prefs"><div class="od-cab"><h3>Qué avisos recibir</h3></div><p class="sub">Se aplica a tu cuenta en todos tus dispositivos. Lo que apagues no te llega ni queda en Avisos.</p>
+  caja.insertAdjacentHTML('beforeend', `<div class="av-prefs"><div class="od-cab"><h3>Qué notificaciones recibir</h3></div><p class="sub">Se aplica a tu cuenta en todos tus dispositivos. Lo que apagues no te llega ni queda en Notificaciones.</p>
     ${TIPOS_AVISO.map(([k, n, d]) => `<label class="lv-check av-pref"><input type="checkbox" data-pref="${k}" ${p[k] === false ? '' : 'checked'}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}</div>`);
   caja.querySelectorAll('[data-pref]').forEach(c => c.onchange = async () => {
     c.disabled = true;
@@ -491,15 +491,14 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
       <span class="lv-top-sub">${enc ? '' : 'Portal de encargos'}</span>
       ${esCli ? '' : `<button type="button" class="lv-buscar-top" data-buscar aria-label="Buscar" title="Buscar">${icoMenu('buscar')}</button>`}
-      ${esCli ? '' : `<a class="lv-buscar-top lv-avisos-top" href="#/avisos" aria-label="Avisos" title="Avisos">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
+      ${esCli ? '' : `<a class="lv-buscar-top lv-avisos-top" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
       ${s.admin ? `<a class="lv-claude-top" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></a>` : ''}
     </header>
     <aside class="lado" id="lado"><div class="lv-lado">
       <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a><button type="button" class="lv-cambia" data-menu="arriba" title="Llevar el menú arriba" aria-label="Llevar el menú arriba"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button></div><span>Portal de encargos</span></div>
       <nav class="lv-nav" aria-label="Principal"><span class="lv-ind" aria-hidden="true"></span>
         ${cabEnc}
-        ${esCli ? '' : `<a href="#" data-buscar title="Buscar (Ctrl + K)">${icoMenu('buscar')}<span>Buscar</span></a>`}
-        ${esCli ? '' : `<a href="#/avisos" data-avisos class="${activo === 'avisos' ? 'activo' : ''}">${icoMenu('avisos')}<span>Avisos</span><i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
+        ${esCli ? '' : `<a href="#/avisos" data-avisos class="${activo === 'avisos' ? 'activo' : ''}">${icoMenu('avisos')}<span>Notificaciones</span><i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
         ${menu || ''}
         ${enlacesGen}
       </nav>
@@ -510,10 +509,11 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
     <header class="lv-arriba" id="lv-arriba">
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
       <nav class="lv-isla" aria-label="Menú"><button type="button" class="lv-cambia" data-menu="lado" title="Llevar el menú al lado" aria-label="Llevar el menú al lado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button><div class="lv-isla-in" id="lv-isla"><span class="lv-ind-h" aria-hidden="true"></span></div></nav>
-      ${esCli ? '' : `<a class="lv-circulo lv-avisos-arriba" href="#/avisos" aria-label="Avisos" title="Avisos">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
+      ${esCli ? '' : `<a class="lv-circulo lv-avisos-arriba" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
       <div class="lv-cuenta-c"><button type="button" class="lv-circulo" id="lv-cuenta" aria-label="Cuenta"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
         <div class="lv-pop" id="lv-pop" hidden><span>${esCli ? 'Acceso de cliente' : esc(s.email)}</span><button type="button" id="salir2" class="lv-salir"><span class="lv-ico-l"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Cerrar sesión</button></div></div>
     </header>
+    ${esCli ? '' : `<button type="button" class="lv-orbe" data-buscar aria-label="Buscar en el portal" title="Buscar (Ctrl + K)"><span class="lv-orbe-luz" aria-hidden="true"></span>${icoMenu('buscar')}</button>`}
     <div class="main">
       ${D.MODO_DEMO ? '<div class="demo">Modo demostración: los datos son de ejemplo y se guardan solo en este navegador.</div>' : ''}
       <div class="titulo-pag">
@@ -1737,7 +1737,7 @@ const MODULOS = [
   ['resumen', 'Resumen'], ['carpetas', 'Folder'], ['legales', 'Legales'], ['propuesta', 'Propuesta preliminar'],
   ['contrato', 'Contrato'], ['adendas', 'Adendas'],
   ['finanzas', 'Finanzas'], ['presupuesto', 'Presupuesto'], ['gantt', 'Programación'],
-  ['informes', 'Coordinación administrativa'], ['tecnica', 'Coordinación técnica'], ['obra', 'Coordinación de obra'], ['enviados', 'Enviados'], ['recibidos', 'Recibidos'],
+  ['coordinacion', 'Coordinación'], ['enviados', 'Enviados'], ['recibidos', 'Recibidos'],
   ['correos', 'Correos'], ['comentarios', 'Comentarios'], ['historial', 'Historial'], ['resena', 'Reseña del proyecto'],
 ];
 // Carpetas de OneDrive de cada módulo (plantilla REG_TEM DOCUMENTAL y, como respaldo, los nombres viejos).
@@ -1757,6 +1757,7 @@ const FUENTES = {
   enviados: [['DOC _ ENV', 'DOC _ ENVIADOS']],
   recibidos: [['DOC _ REC', 'DOC _ RECIBIDOS']],
 };
+const COORD = [['informes', 'Administrativa'], ['tecnica', 'Técnica'], ['obra', 'Obra']];
 const SIN_CONTEO = ['resumen', 'carpetas', 'ajustes', 'resena', 'historial'];
 const NO_DOC = ['comentarios', 'enviados'];
 const CONTEO_TTL = 10 * 60 * 1000;
@@ -1859,8 +1860,11 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const nTipo = t => docs.filter(d => d.tipo === t && (!esCliente || d.estado !== 'borrador')).length;
   const web = { propuesta: nTipo('propuesta'), contrato: nTipo('contrato'), adendas: nTipo('adenda'), informes: nTipo('informe'), presupuesto: pres, gantt: tareas.length, finanzas: movsOk.length, comentarios: coms.filter(c => c.estado === 'abierto').length + pend.filter(p => !p.hecho).length, correos: correos.length };
   let od = interno ? (conteoGuardado(e.id) || {}) : {};
-  const n = k => (web[k] || 0) + (od[k] || 0);
+  const n1 = k => (web[k] || 0) + (od[k] || 0);
+  // Coordinación: administrativa, técnica y de obra en un solo módulo, con pestañas
+  const n = k => k === 'coordinacion' ? COORD.filter(([c]) => visible(c)).reduce((a, [c]) => a + n1(c), 0) : n1(k);
   const visible = k => {
+    if (k === 'coordinacion') return COORD.some(([c]) => visible(c));
     if (k === 'resumen' || k === 'comentarios') return true;
     if (k === 'presupuesto' && esCliente) return true;   // el cliente siempre ve Presupuesto (visor + icono de carpeta), en todos los encargos
     if (!e.tiene_obra && (k === 'presupuesto' || k === 'obra')) return false;
@@ -1881,12 +1885,25 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (k === 'presupuesto' || k === 'gantt') return interno || web[k] > 0 || (od[k] || 0) > 0;
     return interno || web[k] > 0;
   };
+  // Enlaces viejos (informes / tecnica / obra) → Coordinación con su pestaña
+  let coordSub = null;
+  if (COORD.some(([c]) => c === seccion)) { coordSub = seccion; seccion = 'coordinacion'; history.replaceState(null, '', `${base}/coordinacion/${coordSub}`); }
+  else if (seccion === 'coordinacion') {
+    const vis = COORD.filter(([c]) => visible(c)).map(([c]) => c);
+    coordSub = vis.includes(sub) ? sub : (vis.find(c => n1(c) > 0) || vis[0] || null);
+    if (!coordSub) { location.hash = base; return; }
+  }
+  const menuSec = seccion;
   const pintaMenu = () => MODULOS.filter(([k]) => visible(k)).map(([k, nom]) => {
     if (esCliente && k === 'enviados') nom = 'Documentos';
     const c = SIN_CONTEO.includes(k) || (esCliente && (k === 'enviados' || k === 'legales')) ? null : n(k);
-    if (interno && c === 0 && k !== seccion && k !== 'comentarios' && k !== 'gantt') return '';
-    return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === seccion ? 'activo' : ''} ${c === 0 ? 'mod-vacio' : ''}">${icoMenu(k)}<span>${nom}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</a>`;
+    if (interno && c === 0 && k !== menuSec && k !== 'comentarios' && k !== 'gantt') return '';
+    return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === menuSec ? 'activo' : ''} ${c === 0 ? 'mod-vacio' : ''}">${icoMenu(k)}<span>${nom}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</a>`;
   }).join('');
+  const coordTabs = () => {
+    const vis = COORD.filter(([c]) => visible(c));
+    return vis.length > 1 ? `<div class="lv-seg coord-tabs" role="tablist">${vis.map(([c, nom]) => `<button type="button" role="tab" data-coord="${c}" class="${c === coordSub ? 'activo' : ''}">${nom}${n1(c) ? ` <i>${n1(c)}</i>` : ''}</button>`).join('')}</div>` : '';
+  };
   const tiles = () => {
     const l = MODULOS.filter(([k]) => visible(k) && !SIN_CONTEO.includes(k) && k !== 'comentarios' && n(k) > 0);
     return l.length ? l.map(([k, nom]) => `<a class="tile" href="${base}/${k}"><b>${n(k)}</b><span>${nom}</span></a>`).join('') : '<p class="sub">Todavía no hay documentos en los módulos.</p>';
@@ -1894,18 +1911,22 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const nombreSec = esCliente && (seccion === 'enviados' || seccion === 'legales') ? 'Documentos' : (MODULOS.find(m => m[0] === seccion) || [, 'Resumen'])[1];
   const encMarco = { nombre: e.nombre, href: base, volver: !esCliente };
   const pintar = (html, acciones = engranaje) => {
+    if (coordSub) html = coordTabs() + html;
     marco(s, { titulo: esc(e.nombre), h1: seccion === 'resumen' ? esc(e.nombre) : nombreSec, menu: `<div id="menu-enc">${pintaMenu()}</div>`, enc: encMarco, html, acciones, eyebrow: seccion === 'resumen' ? ([e.cliente?.nombre, ...servs(e)].filter(Boolean).join(' · ') || 'Encargo') : e.nombre, bajada: seccion === 'resumen' ? [e.cliente?.nombre, e.servicio?.nombre].filter(Boolean).map(esc).join(' · ') : esc(e.nombre) });
     const bg = $('#ajustes-enc'); if (bg) bg.onclick = () => modalAjustesEncargo(e, prop);
+    document.querySelectorAll('[data-coord]').forEach(b => b.onclick = () => { location.hash = `${base}/coordinacion/${b.dataset.coord}`; });
     if (interno && !D.MODO_DEMO && !conteoGuardado(e.id)) {
       D.onedrive('conteos_encargo', { encargo_id: e.id, modulos: FUENTES }).then(c => {
         guardarConteo(e.id, c);
         if (JSON.stringify(c) === JSON.stringify(od)) return;
         od = c; const m = $('#menu-enc'); if (m) { m.innerHTML = pintaMenu(); armarTabs(); pintarIsla(); moverIndicador(); } const t = $('#tiles'); if (t) t.innerHTML = tiles();
+        const ct = $('.coord-tabs'); if (ct && coordSub) { ct.outerHTML = coordTabs(); document.querySelectorAll('[data-coord]').forEach(b => b.onclick = () => { location.hash = `${base}/coordinacion/${b.dataset.coord}`; }); }
       }).catch(() => {});
     }
   };
   const abrirAjustes = seccion === 'ajustes' && admin;
   if (seccion === 'ajustes') { seccion = 'resumen'; history.replaceState(null, '', base); }
+  if (coordSub) { seccion = coordSub; sub = undefined; }   // desde aquí se pinta la pestaña elegida
   const ctx = { e, s, admin, rol, esCliente, esEquipo, fest, base, sub, recargar: ir };
   const engranaje = admin && seccion === 'resumen' ? btnIco('ajustes', 'Ajustes del encargo', 'id="ajustes-enc"') : '';   // solo en el Resumen
   const valor = valorEncargo(prop, docs, e, adics);
