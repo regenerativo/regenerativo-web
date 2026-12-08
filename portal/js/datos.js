@@ -475,8 +475,11 @@ export async function finBorrarSoporte(s) {
 }
 
 // OneDrive (función onedrive-conexion): url | estado | despegar | subir
+const OD_ASOCIADO = ['archivos_encargo', 'conteos_encargo', 'explorar', 'archivo_encargo'];
 export async function onedrive(accion, extra = {}) {
-  const { data, error } = await (await cliente()).functions.invoke('onedrive-conexion', { body: { accion, ...extra } });
+  // El asociado (equipo) lee los documentos de su encargo por una función propia
+  const fn = OD_ASOCIADO.includes(accion) && extra.encargo_id && !(await esAdmin()) ? 'od-asociado' : 'onedrive-conexion';
+  const { data, error } = await (await cliente()).functions.invoke(fn, { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
   if (data?.error) throw new Error(data.error);
   return data;
@@ -502,7 +505,8 @@ export async function docsWord(accion, extra = {}) {
 const _enlaces = new Map();
 export async function enlaceOneDrive(url) {
   if (_enlaces.has(url)) return _enlaces.get(url);
-  const { data, error } = await (await cliente()).functions.invoke('enlace-onedrive', { body: { url } });
+  const asociado = !(await esAdmin());
+  const { data, error } = await (await cliente()).functions.invoke(asociado ? 'od-asociado' : 'enlace-onedrive', { body: asociado ? { accion: 'enlace', url } : { url } });
   if (error || data?.error || !data?.url) return url;
   _enlaces.set(url, data.url); return data.url;
 }

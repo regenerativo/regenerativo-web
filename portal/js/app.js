@@ -1457,7 +1457,7 @@ async function visorDocumento(ctx, modulo, el) {
   let r; try { r = await D.onedrive('visor', { encargo_id: ctx.e.id, modulo }); } catch (err) { el.innerHTML = `<div class="visor-cab"><p class="sub">No se pudo abrir el documento: ${esc(msg(err))}</p>${carpeta}</div>`; return false; }
   if (!r.archivo) { el.innerHTML = `<div class="visor-cab"><p class="sub">Todavía no hay un documento en la carpeta ${esc(r.carpeta || (modulo === 'gantt' ? 'PROGRAMACIÓN' : 'PRESUPUESTO'))}.</p>${carpeta}</div>`; return false; }
   const a = r.archivo;
-  el.innerHTML = `<div class="visor-cab"><div><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b><span class="sub">Actualizado ${a.fecha ? fecha(a.fecha.slice(0, 10)) : ''} · se edita en la carpeta y aquí se ve al día</span></div><div class="visor-acc">${ctx.admin ? `<a class="btn mini sec" href="${esc(a.web)}" target="_blank" rel="noopener">Abrir en OneDrive ↗</a>` : ''}${carpeta}</div></div>
+  el.innerHTML = `<div class="visor-cab"><div><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b><span class="sub">Actualizado ${a.fecha ? fecha(a.fecha.slice(0, 10)) : ''} · se edita en la carpeta y aquí se ve al día</span></div><div class="visor-acc">${ctx.admin || ctx.esEquipo ? `<a class="btn mini sec" href="${esc(a.web)}" target="_blank" rel="noopener">Abrir en OneDrive ↗</a>` : ''}${carpeta}</div></div>
     ${a.vista ? `<div class="visor-marco"><iframe src="${esc(a.vista)}" title="${esc(a.nombre)}" loading="lazy" allowfullscreen></iframe></div>` : '<p class="sub">La vista previa no está disponible para este archivo.</p>'}`;
   return true;
 }
@@ -1845,10 +1845,12 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const base = `#/${D.slugEncargo(e)}`;
   const rol = admin ? 'admin' : await D.miRol(e.id);
   const esCliente = rol === 'cliente';
+  const esEquipo = rol === 'equipo';   // asociado: ve el encargo tal cual el administrador (sin Ajustes ni edición de finanzas)
+  const interno = admin || esEquipo;
   const fest = new Set((await D.festivos()).map(f => f.fecha));
   const [docs, tareas, pres, movs, prop, coms] = await Promise.all([
     D.docsEncargo(e.id).catch(() => []), D.ganttTareas(e.id).catch(() => []), D.hayPresupuesto(e.id).catch(() => 0),
-    s.facturacion ? D.finMovimientosEncargo(e.id).catch(() => []) : [], D.propuestaDeEncargo(e.id), D.comentarios(e.id).catch(() => [])]);
+    s.facturacion || esEquipo ? D.finMovimientosEncargo(e.id).catch(() => []) : [], D.propuestaDeEncargo(e.id), D.comentarios(e.id).catch(() => [])]);
   const pend = await D.pendientes(e.id).catch(() => []);
   const correos = await D.correosEncargo(e.id).catch(() => []);
   const adics = await D.adicionalesEncargo(e.id).catch(() => []);
@@ -1856,30 +1858,33 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const movsOk = movs.filter(x => (x.estado || 'confirmado') === 'confirmado');
   const nTipo = t => docs.filter(d => d.tipo === t && (!esCliente || d.estado !== 'borrador')).length;
   const web = { propuesta: nTipo('propuesta'), contrato: nTipo('contrato'), adendas: nTipo('adenda'), informes: nTipo('informe'), presupuesto: pres, gantt: tareas.length, finanzas: movsOk.length, comentarios: coms.filter(c => c.estado === 'abierto').length + pend.filter(p => !p.hecho).length, correos: correos.length };
-  let od = admin ? (conteoGuardado(e.id) || {}) : {};
+  let od = interno ? (conteoGuardado(e.id) || {}) : {};
   const n = k => (web[k] || 0) + (od[k] || 0);
   const visible = k => {
     if (k === 'resumen' || k === 'comentarios') return true;
     if (k === 'presupuesto' && esCliente) return true;   // el cliente siempre ve Presupuesto (visor + icono de carpeta), en todos los encargos
     if (!e.tiene_obra && (k === 'presupuesto' || k === 'obra')) return false;
     if (e.tiene_diseno === false && k === 'tecnica') return false;
-    if (k === 'historial') return admin;   // historial de cambios: solo el administrador
+    if (k === 'historial') return interno;   // historial de cambios: administrador y asociados
     if (k === 'resena') return false;   // el cliente la ve al final de Comentarios
     if (k === 'enviados' && esCliente) return true;
     if (k === 'recibidos' && esCliente) return false;
     if (k === 'legales' && esCliente) return false;   // el cliente ve Legales dentro de Documentos
-    if (k === 'ajustes' || k === 'carpetas' || k === 'legales' || k === 'obra' || k === 'tecnica') return admin;
-    if (k === 'finanzas') return s.facturacion;
+    if (k === 'ajustes') return admin;
+    if (k === 'carpetas') return interno;
+    if (k === 'legales' || k === 'obra' || k === 'tecnica') return interno;
+    if (k === 'finanzas') return s.facturacion || esEquipo;
+    if (k === 'gantt' && interno) return true;   // Programación siempre en el menú, aunque esté vacía
     if (['contrato', 'adendas'].includes(k)) return false;
     if (k === 'propuesta') return false;   // el cliente ve la propuesta en Legales
     if (k === 'gantt' && esCliente) return true;   // el cliente siempre ve Programación (si no hay cronograma, se le dice)
-    if (k === 'presupuesto' || k === 'gantt') return admin || web[k] > 0 || (od[k] || 0) > 0;
-    return admin || web[k] > 0;
+    if (k === 'presupuesto' || k === 'gantt') return interno || web[k] > 0 || (od[k] || 0) > 0;
+    return interno || web[k] > 0;
   };
   const pintaMenu = () => MODULOS.filter(([k]) => visible(k)).map(([k, nom]) => {
     if (esCliente && k === 'enviados') nom = 'Documentos';
     const c = SIN_CONTEO.includes(k) || (esCliente && (k === 'enviados' || k === 'legales')) ? null : n(k);
-    if (admin && c === 0 && k !== seccion && k !== 'comentarios') return '';
+    if (interno && c === 0 && k !== seccion && k !== 'comentarios' && k !== 'gantt') return '';
     return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === seccion ? 'activo' : ''} ${c === 0 ? 'mod-vacio' : ''}">${icoMenu(k)}<span>${nom}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</a>`;
   }).join('');
   const tiles = () => {
@@ -1891,7 +1896,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const pintar = (html, acciones = engranaje) => {
     marco(s, { titulo: esc(e.nombre), h1: seccion === 'resumen' ? esc(e.nombre) : nombreSec, menu: `<div id="menu-enc">${pintaMenu()}</div>`, enc: encMarco, html, acciones, eyebrow: seccion === 'resumen' ? ([e.cliente?.nombre, ...servs(e)].filter(Boolean).join(' · ') || 'Encargo') : e.nombre, bajada: seccion === 'resumen' ? [e.cliente?.nombre, e.servicio?.nombre].filter(Boolean).map(esc).join(' · ') : esc(e.nombre) });
     const bg = $('#ajustes-enc'); if (bg) bg.onclick = () => modalAjustesEncargo(e, prop);
-    if (admin && !D.MODO_DEMO && !conteoGuardado(e.id)) {
+    if (interno && !D.MODO_DEMO && !conteoGuardado(e.id)) {
       D.onedrive('conteos_encargo', { encargo_id: e.id, modulos: FUENTES }).then(c => {
         guardarConteo(e.id, c);
         if (JSON.stringify(c) === JSON.stringify(od)) return;
@@ -1901,7 +1906,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   };
   const abrirAjustes = seccion === 'ajustes' && admin;
   if (seccion === 'ajustes') { seccion = 'resumen'; history.replaceState(null, '', base); }
-  const ctx = { e, s, admin, rol, esCliente, fest, base, sub, recargar: ir };
+  const ctx = { e, s, admin, rol, esCliente, esEquipo, fest, base, sub, recargar: ir };
   const engranaje = admin && seccion === 'resumen' ? btnIco('ajustes', 'Ajustes del encargo', 'id="ajustes-enc"') : '';   // solo en el Resumen
   const valor = valorEncargo(prop, docs, e, adics);
 
@@ -1987,7 +1992,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
               <ul class="leyenda-valor"><li><i style="background:#0090B0"></i>Recibido<b>${cop(rec)}</b></li><li><i style="background:#E6E6E6"></i>Por cobrar<b>${cop(Math.max(0, V - rec))}</b></li></ul>` : ''}`
           : sinCosto ? '<p class="sub">Proyecto propio, sin costo (valor 0 COP).</p>' : `<p class="sub">No hay valor registrado.${admin ? ' Usa «Editar valor, adicionales e ingresos» para escribirlo.' : ''}</p>`}
         </section>
-        ${admin ? `<section class="panel folder-proy"><h3>Folder del proyecto</h3>
+        ${interno ? `<section class="panel folder-proy"><h3>Folder del proyecto</h3>
           ${webCarpeta(e) ? `<a class="folder-link" href="${esc(webCarpeta(e))}" target="_blank" rel="noopener"><span class="folder-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span><b>${esc(e.nombre)}</b><small>Abrir en OneDrive</small></span><span class="folder-flecha">↗</span></a>` : '<p class="sub">El encargo aún no tiene carpeta conectada.</p>'}
         </section>` : `<section class="panel"><h3>Documentos</h3><div class="tiles" id="tiles">${tiles()}</div></section>`}
       </div>
@@ -2016,27 +2021,27 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     return;
   }
 
-  if (seccion === 'carpetas' && admin) {
+  if (seccion === 'carpetas' && interno) {
     pintar('<section class="panel od" id="od"></section>');
     return panelOneDrive($('#od'), e, [['']], { titulo: 'Folders del encargo' });
   }
   if (seccion === 'comentarios') return vistaComentarios(ctx, coms, pintar, pend);
-  if (seccion === 'correos') return pintar(vistaCorreos(correos, admin, e));
-  if (seccion === 'historial' && admin) return pintar(vistaHistorial(await D.historialEncargo(e.id).catch(() => [])));
-  if (seccion === 'enviados' && !admin) return enviadosCliente(ctx, pintar);
+  if (seccion === 'correos') return pintar(vistaCorreos(correos, interno, e));
+  if (seccion === 'historial' && interno) return pintar(vistaHistorial(await D.historialEncargo(e.id).catch(() => [])));
+  if (seccion === 'enviados' && !interno) return enviadosCliente(ctx, pintar);
   if (seccion === 'enviados' || seccion === 'recibidos') {
-    if (!admin) { location.hash = base; return; }
+    if (!interno) { location.hash = base; return; }
     pintar('<section class="panel od" id="od"></section>');
     return panelOneDrive($('#od'), e, FUENTES[seccion], { titulo: seccion === 'enviados' ? 'Enviados al cliente · DOC _ ENV' : 'Recibidos del cliente · DOC _ REC', envios: true });
   }
-  if (seccion === 'finanzas' && s.facturacion) return finanzasEncargo(ctx, movsOk, valor, pintar);
-  if ((seccion === 'obra' || seccion === 'tecnica') && admin) {
+  if (seccion === 'finanzas' && (s.facturacion || esEquipo)) return finanzasEncargo(ctx, movsOk, valor, pintar);
+  if ((seccion === 'obra' || seccion === 'tecnica') && interno) {
     pintar('<section class="panel od" id="od"></section>');
     return panelOneDrive($('#od'), e, FUENTES[seccion], { titulo: seccion === 'obra' ? 'Coordinación de obra · 00 INFORMES OBRA y personal' : 'Coordinación técnica · 00 INFORMES TÉCNICOS, ARQ, MEP y STR' });
   }
-  if (seccion === 'legales' && admin) {
+  if (seccion === 'legales' && interno) {
     pintar('<section class="panel od" id="od"></section>');
-    return panelOneDrive($('#od'), e, FUENTES.legales, { titulo: 'Documentos', legales: true, nuevo: true });
+    return panelOneDrive($('#od'), e, FUENTES.legales, { titulo: 'Documentos', legales: admin, nuevo: admin });
   }
   if (seccion === 'resena') {
     pintar(htmlResena(coms));
@@ -2072,7 +2077,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   if (M.VISTAS[seccion]) {
     const conWeb = web[seccion] > 0;
     const v = conWeb ? await M.VISTAS[seccion](ctx) : null;
-    const conOd = admin && FUENTES[seccion];
+    const conOd = interno && FUENTES[seccion];
     pintar((conOd ? '<section class="panel od" id="od"></section>' : '') + (v ? v.html : conOd ? '' : `<div class="vacio">Todavía no hay documentos en este módulo.</div>`));
     if (v?.montar) v.montar();
     if (conOd) panelOneDrive($('#od'), e, FUENTES[seccion], { titulo: 'Documentos en OneDrive' });
@@ -2084,6 +2089,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
 // ---------------- Finanzas del encargo ----------------
 async function finanzasEncargo(ctx, movs, valor, pintar) {
   const { e, admin } = ctx;
+  const edita = admin || ctx.s.facturacion;   // el asociado solo consulta
   const [cats, encs] = await Promise.all([D.finCategorias(), D.encargos()]);
   const de = t => movs.filter(x => x.tipo === t);
   const suma = l => l.reduce((a, x) => a + Number(x.valor), 0);
@@ -2094,10 +2100,10 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
   gass.forEach(x => { const c = x.categoria?.nombre || 'Sin categoría'; const sc = x.subcategoria || 'Sin subcategoría'; (grupos[c] ||= { total: 0, subs: {} }).total += Number(x.valor); grupos[c].subs[sc] = (grupos[c].subs[sc] || 0) + Number(x.valor); });
   const ordenG = Object.entries(grupos).sort((a, b) => b[1].total - a[1].total);
   const tabla = (l, tipo) => l.length ? `<div class="tabla-cont"><table class="t-compacta t-fin-enc"><thead><tr><th>Fecha</th><th>Concepto</th><th class="num">Valor</th></tr></thead><tbody>
-      ${l.map(x => `<tr class="clic" data-mov="${x.id}"><td>${fecha(x.fecha)}</td><td>${esc(x.descripcion || '')}<span class="sub fin-fecha">${fecha(x.fecha)}</span><span class="sub fin-det">${tipo === 'gasto' ? esc([x.categoria?.nombre, x.subcategoria].filter(Boolean).join(' · ')) : esc(x.medio || '')}</span></td>
+      ${l.map(x => `<tr class="${edita ? 'clic' : ''}" data-mov="${x.id}"><td>${fecha(x.fecha)}</td><td>${esc(x.descripcion || '')}<span class="sub fin-fecha">${fecha(x.fecha)}</span><span class="sub fin-det">${tipo === 'gasto' ? esc([x.categoria?.nombre, x.subcategoria].filter(Boolean).join(' · ')) : esc(x.medio || '')}</span></td>
         <td class="num ${x.tipo}">${x.tipo === 'ingreso' ? '+' : '−'}&nbsp;${cop(x.valor)}</td></tr>`).join('')}
       <tr class="total"><td></td><td>Total</td><td class="num">${cop(suma(l))}</td></tr></tbody></table></div>`
-    : `<p class="sub">${tipo === 'gasto' ? 'Sin gastos asignados a este encargo. En Finanzas, al registrar o editar un gasto, elige «Pertenece a» este encargo; o agrégalo aquí.' : 'Sin ingresos registrados para este encargo.'}</p>`;
+    : `<p class="sub">${tipo === 'gasto' ? 'Sin gastos asignados a este encargo.' + (edita ? ' En Finanzas, al registrar o editar un gasto, elige «Pertenece a» este encargo; o agrégalo aquí.' : '') :'Sin ingresos registrados para este encargo.'}</p>`;
   const html = `
     <div class="kpis">
       ${kpi('Recibido', cop(rec), V ? `${pct(rec / V)} de ${cop(V)}` : 'Ingresos del encargo', V ? Math.min(1, rec / V) : undefined)}
@@ -2110,17 +2116,17 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
         <div class="gc-barra"><i style="width:${gas ? g.total / gas * 100 : 0}%"></i></div>
         <div class="gc-subs">${Object.entries(g.subs).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<span>${esc(n)} <b>${cop(v)}</b></span>`).join('')}</div></div>`).join('')}</div></section>` : ''}
     <div class="dos">
-      <section class="panel"><div class="od-cab"><h3 class="tit-ing">Ingresos</h3><button class="btn sec mini btn-ing" data-nuevo="ingreso">+ Ingreso</button></div>${tabla(ings, 'ingreso')}</section>
-      <section class="panel"><div class="od-cab"><h3 class="tit-gas">Gastos</h3><button class="btn mini btn-gas" data-nuevo="gasto">+ Gasto</button></div>${tabla(gass, 'gasto')}</section>
+      <section class="panel"><div class="od-cab"><h3 class="tit-ing">Ingresos</h3>${edita ? '<button class="btn sec mini btn-ing" data-nuevo="ingreso">+ Ingreso</button>' : ''}</div>${tabla(ings, 'ingreso')}</section>
+      <section class="panel"><div class="od-cab"><h3 class="tit-gas">Gastos</h3>${edita ? '<button class="btn mini btn-gas" data-nuevo="gasto">+ Gasto</button>' : ''}</div>${tabla(gass, 'gasto')}</section>
     </div>
     ${admin ? `<section class="panel cc-nueva"><div class="od-cab"><h3>Cuenta de cobro</h3>${e.pagado_total ? '' : '<button class="btn mini" id="cc-nueva" aria-label="Nueva cuenta de cobro"><span class="mas">+</span> Nueva<span class="cc-largo"> cuenta de cobro</span></button>'}</div>
       <p class="sub">${e.pagado_total ? 'Este encargo ya está pagado: no lleva más cuentas de cobro.' : 'Se arma con el membrete de regenerativo y los datos del encargo, y queda en Word y PDF en LEGALES / 04 CUENTAS DE COBRO.'}</p></section>` : ''}
-    ${admin ? '<section class="panel od" id="od"></section>' : ''}`;
+    ${admin || ctx.esEquipo ? '<section class="panel od" id="od"></section>' : ''}`;
   pintar(html);
   if ($('#cc-nueva')) $('#cc-nueva').onclick = () => modalCuentaCobro(e);
   document.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = () => modalMov({ tipo: b.dataset.nuevo, fecha: new Date().toISOString().slice(0, 10), encargo_id: e.id }, cats, encs, ir));
-  document.querySelectorAll('[data-mov]').forEach(tr => tr.onclick = () => modalMov(movs.find(x => x.id === tr.dataset.mov), cats, encs, ir));
-  if (admin) panelOneDrive($('#od'), e, FUENTES.finanzas, { titulo: 'Cuentas de cobro', legales: true });
+  if (edita) document.querySelectorAll('[data-mov]').forEach(tr => tr.onclick = () => modalMov(movs.find(x => x.id === tr.dataset.mov), cats, encs, ir));
+  if (admin || ctx.esEquipo) panelOneDrive($('#od'), e, FUENTES.finanzas, { titulo: 'Cuentas de cobro', legales: admin });
 }
 
 // ---------------- Cuenta de cobro: formulario corto; el documento se arma en el servidor ----------------
