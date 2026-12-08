@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=246';
-import * as M from './modulos.js?v=246';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=246';
-import { vistaPersonal } from './personal.js?v=246';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=246';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=246';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=246';
+import * as D from './datos.js?v=247';
+import * as M from './modulos.js?v=247';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=247';
+import { vistaPersonal } from './personal.js?v=247';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=247';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=247';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=247';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1009,7 +1009,7 @@ function itemComentario(c, admin) {
 }
 function montarComentario(ctx) {
   const f = $('#f-com'); if (!f) return;
-  let tipo = ctx.admin ? 'comentario' : 'duda';
+  let tipo = ctx.admin || ctx.esEquipo ? 'comentario' : 'duda';
   f.querySelectorAll('#tipo-com button').forEach(b => b.onclick = () => { tipo = b.dataset.t; f.querySelectorAll('#tipo-com button').forEach(x => x.classList.toggle('activo', x === b)); });
   f.onsubmit = async ev => {
     ev.preventDefault();
@@ -1122,9 +1122,9 @@ function vistaComentarios(ctx, coms, pintar, pend = []) {
   pend.forEach(p => p.puedeBorrar = admin || (uid && p.autor === uid && !p.hecho));
   pintar(`
     ${panelPendientes(pend)}
-    <section class="panel lv-duda"><h3>${admin ? 'Mensaje al cliente' : '¿Tienes una duda o un comentario?'}</h3>
-      <p class="sub">${admin ? 'Queda en el historial del encargo y el cliente la ve.' : 'Le llega al equipo de regenerativo y te respondemos aquí mismo.'}</p>
-      ${formComentario(admin)}</section>
+    <section class="panel lv-duda"><h3>${admin || ctx.esEquipo ? 'Mensaje al cliente' : '¿Tienes una duda o un comentario?'}</h3>
+      <p class="sub">${admin ? 'Queda en el historial del encargo y el cliente la ve.' : ctx.esEquipo ? 'El cliente lo ve y al equipo de regenerativo le llega el aviso.' : 'Le llega al equipo de regenerativo y te respondemos aquí mismo.'}</p>
+      ${formComentario(admin || ctx.esEquipo)}</section>
     <section class="panel"><div class="lv-card-cab"><h3>Conversación</h3><span class="lv-cuenta">${ab} sin resolver</span></div>
       ${coms.length ? `<ul class="lv-hilo">${coms.map(c => itemComentario(c, admin)).join('')}</ul>` : '<p class="sub">Todavía no hay comentarios en este encargo.</p>'}</section>
     ${ctx.esCliente ? htmlResena(coms) : ''}`);
