@@ -10749,3 +10749,4 @@ html body .lv .vista-cli-franja span { display: inline-flex; align-items: center
 @media (max-width: 420px) { html body .lv .vista-cli-franja { border-radius: 18px; padding: 12px 14px; } html body .lv .vista-cli-franja .btn { width: 100%; } }
 body.vista-cliente .lv .main form, body.vista-cliente .lv .main input[type=file], body.vista-cliente .lv .main .cli-subir, body.vista-cliente .lv .main [data-com-editar], body.vista-cliente .lv .main [data-com-borrar] { pointer-events: none; opacity: 0.5; }
 body.vista-cliente .lv .main input, body.vista-cliente .lv .main textarea, body.vista-cliente .lv .main select, body.vista-cliente .lv .main .lpd button, body.vista-cliente .lv .main [data-estrella] { pointer-events: none; }
+html body .lv .acciones .ver-cli-btn { display: inline-flex; align-items: center; gap: 7px; width: auto !important; padding: 0 14px !important; white-space: nowrap; }

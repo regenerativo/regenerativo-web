@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=238';
-import * as M from './modulos.js?v=238';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=238';
-import { vistaPersonal } from './personal.js?v=238';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=238';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=238';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=238';
+import * as D from './datos.js?v=239';
+import * as M from './modulos.js?v=239';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=239';
+import { vistaPersonal } from './personal.js?v=239';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=239';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=239';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=239';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1942,7 +1942,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const encMarco = { nombre: e.nombre, href: base, volver: !esCliente };
   const pintar = (html, acciones = engranaje) => {
     if (coordSub) html = coordTabs() + html;
-    if (verCli) html = `<div class="vista-cli-franja" role="status"><span>${ico('ver')} Así ve el portal el cliente · solo para mirar</span><button type="button" class="btn mini" id="salir-vista-cli">Volver al proyecto</button></div>` + html;
+    if (verCli) html = `<div class="vista-cli-franja" role="status"><span>${ico('ojo')} Así ve el portal el cliente · solo para mirar</span><button type="button" class="btn mini" id="salir-vista-cli">Volver al proyecto</button></div>` + html;
     marco(s, { titulo: esc(e.nombre), h1: seccion === 'resumen' ? esc(e.nombre) : nombreSec, menu: `<div id="menu-enc">${pintaMenu()}</div>`, enc: encMarco, html, acciones, eyebrow: seccion === 'resumen' ? ([e.cliente?.nombre, ...servs(e)].filter(Boolean).join(' · ') || 'Encargo') : e.nombre, bajada: seccion === 'resumen' ? [e.cliente?.nombre, e.servicio?.nombre].filter(Boolean).map(esc).join(' · ') : esc(e.nombre) });
     const bg = $('#ajustes-enc'); if (bg) bg.onclick = () => modalAjustesEncargo(e, prop);
     const vc = $('#ver-cliente'); if (vc) vc.onclick = () => { try { sessionStorage.setItem('reg-ver-cliente', e.id); sessionStorage.setItem('reg-ver-cliente-slug', D.slugEncargo(e)); } catch (_) {} location.hash = base; ir(); };
@@ -1964,7 +1964,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   if (seccion === 'ajustes') { seccion = 'resumen'; history.replaceState(null, '', base); }
   if (coordSub) { seccion = coordSub; sub = undefined; }   // desde aquí se pinta la pestaña elegida
   const ctx = { e, s, admin, rol, esCliente, esEquipo, fest, base, sub, recargar: ir };
-  const engranaje = admin && seccion === 'resumen' ? btnIco('ver', 'Ver como el cliente', 'id="ver-cliente"') + btnIco('ajustes', 'Ajustes del encargo', 'id="ajustes-enc"') : '';   // solo en el Resumen
+  const engranaje = admin && seccion === 'resumen' ? `<button type="button" class="btn sec mini ver-cli-btn" id="ver-cliente" title="Ver el encargo como lo ve el cliente">${ico('ojo')}<span>Ver como cliente</span></button>` + btnIco('ajustes', 'Ajustes del encargo', 'id="ajustes-enc"') : '';   // solo en el Resumen
   const valor = valorEncargo(prop, docs, e, adics);
 
   if (seccion === 'resumen') {
