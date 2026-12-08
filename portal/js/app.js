@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=223';
-import * as M from './modulos.js?v=223';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=223';
-import { vistaPersonal } from './personal.js?v=223';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=223';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=223';
+import * as D from './datos.js?v=224';
+import * as M from './modulos.js?v=224';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=224';
+import { vistaPersonal } from './personal.js?v=224';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=224';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=224';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1357,9 +1357,11 @@ async function programacionExcel(ctx, pintar) {
   const alGuardar = async () => { const r = await D.onedrive('gantt_excel', { encargo_id: ctx.e.id, crear: true }); if (!r?.archivo) throw new Error('No se pudo escribir en el Excel.'); };
   const pintarGantt = async (cab, nota = '') => {
     const v = await M.VISTAS.gantt({ ...ctx, editarTodo: true, alGuardar });
-    el.innerHTML = cab + nota; $('#g-web').innerHTML = v.html; if (v.montar) v.montar();
+    const g = $('#g-web'); if (!el.isConnected || !g) return;   // ya se pasó a otra página mientras cargaba
+    el.innerHTML = cab + nota; g.innerHTML = v.html; if (v.montar) v.montar();
   };
-  let r; try { r = await D.onedrive('visor', { encargo_id: ctx.e.id, modulo: 'gantt' }); } catch (err) { el.innerHTML = `<p class="sub">No se pudo abrir la carpeta: ${esc(msg(err))}</p>`; return; }
+  let r; try { r = await D.onedrive('visor', { encargo_id: ctx.e.id, modulo: 'gantt' }); } catch (err) { if (el.isConnected) el.innerHTML = `<p class="sub">No se pudo abrir la carpeta: ${esc(msg(err))}</p>`; return; }
+  if (!el.isConnected) return;
   const a = r.archivo && /\.xlsx$/i.test(r.archivo.nombre) ? r.archivo : null;
   if (!a) {
     const cab0 = `<div class="visor-cab"><div><b>Cronograma</b><span class="sub">Todavía no hay Excel del cronograma en ${esc(r.carpeta || 'PROGRAMACIÓN')}. Se crea desde la plantilla de regenerativo al guardar el primer cambio, o con el botón.</span></div><button class="btn sec mini" id="g-crear">Crear Excel</button></div>`;
