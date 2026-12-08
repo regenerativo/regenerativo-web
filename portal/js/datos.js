@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=226';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=227';
 
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
@@ -393,6 +393,8 @@ export async function decidirIdea(id, estado, nota) {
   const c = await cliente(); const { data: u } = await c.auth.getUser();
   return q(k => k.from('marketing_ideas').update({ estado, nota: nota ?? null, decidido_por: estado === 'pendiente' ? null : u?.user?.id, decidido_en: estado === 'pendiente' ? null : new Date().toISOString() }).eq('id', id)).then(ok);
 }
+export const marketingPlan = () => q(c => c.from('marketing_plan').select('*').order('actualizado', { ascending: false }).limit(1).single()).then(ok);
+export const guardarPlan = (id, datos) => q(c => c.from('marketing_plan').update({ datos, actualizado: new Date().toISOString() }).eq('id', id)).then(ok);
 export const crearIdea = i => q(c => c.from('marketing_ideas').insert(i)).then(ok);
 export const documentos = (encargoId, tipo) => q(c => c.from('documentos').select('*').eq('encargo_id', encargoId).eq('tipo', tipo).order('numero').order('version')).then(ok);
 export const hayPresupuesto = encargoId => q(c => c.from('presupuestos').select('id', { count: 'exact', head: true }).eq('encargo_id', encargoId)).then(r => { if (r.error) throw r.error; return r.count || 0; });

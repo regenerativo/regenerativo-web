@@ -1,9 +1,10 @@
-import * as D from './datos.js?v=226';
-import * as M from './modulos.js?v=226';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=226';
-import { vistaPersonal } from './personal.js?v=226';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=226';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=226';
+import * as D from './datos.js?v=227';
+import * as M from './modulos.js?v=227';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=227';
+import { vistaPersonal } from './personal.js?v=227';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=227';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=227';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=227';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -448,7 +449,7 @@ async function irSeguro() {
     if (p[0] === 'base-precios' && s.admin) return await vistaBasePrecios(s, p[1]);
     if (p[0] === 'ajustes' && s.admin) return await vistaAjustes(s, qs);
     if (p[0] === 'propuestas' && s.admin) return await vistaPropuestas(s);
-    if (p[0] === 'marketing' && s.admin) return await vistaMarketing(s);
+    if (p[0] === 'marketing' && s.admin) return await vistaMarketing(s, p[1]);
     if (p[0] === 'folders' && s.admin) {
       marco(s, { titulo: 'Folders', ruta: 'Folders', activo: 'folders', html: '<section class="panel od" id="od"></section>', eyebrow: 'OneDrive · REG', bajada: 'Toda la carpeta REG de OneDrive: encargos, gestión integral y librerías.' });
       return panelOneDrive($('#od'), null, [['']], { titulo: 'REG' });
@@ -2507,11 +2508,25 @@ function modalUsuario(u) {
 // ---------------- Marketing: ideas de mejora para la web, se aprueban o descartan ----------------
 const EST_IDEA = { pendiente: 'Por decidir', aprobada: 'Aprobada', hecha: 'Hecha', descartada: 'Descartada' };
 let mkFiltro = 'pendiente';
-async function vistaMarketing(s) {
+const mkTabs = act => `<nav class="lv-seg mk-tabs" aria-label="Marketing">${MK_TABS.map(([k, t]) => `<a href="#/marketing/${k}" class="${act === k ? 'activo' : ''}">${t}</a>`).join('')}</nav>`;
+let mkPlan = null;
+async function vistaMarketing(s, tab) {
+  tab = MK_TABS.some(([k]) => k === tab) ? tab : 'resumen';
+  if (tab === 'ideas') return vistaIdeas(s);
+  try { mkPlan = mkPlan || await D.marketingPlan(); }
+  catch (e) { return marco(s, { titulo: 'Marketing', ruta: 'Portal', activo: 'marketing', eyebrow: 'Plan de contenido', html: `${mkTabs(tab)}<div class="vacio">${/marketing_plan|relation|schema cache/i.test(msg(e)) ? 'El plan de contenido se está activando. Vuelve a abrirlo en un momento.' : esc(msg(e))}</div>` }); }
+  const d = mkPlan.datos;
+  const pintar = () => {
+    marco(s, { titulo: 'Marketing', ruta: 'Portal', activo: 'marketing', eyebrow: 'Plan de contenido · ' + d.ciclo, html: `${mkTabs(tab)}<div class="mk-plan mk-${tab}">${planHTML(d, tab)}</div>` });
+    enlazarPlan(d, async x => { try { await D.guardarPlan(mkPlan.id, x); } catch (e) { alert(msg(e)); } }, pintar);
+  };
+  pintar();
+}
+async function vistaIdeas(s) {
   let lista = [];
   try { lista = await D.marketingIdeas(); } catch (e) { return marco(s, { titulo: 'Marketing', ruta: 'Portal', activo: 'marketing', eyebrow: 'Ideas para la web', html: `<div class="vacio">${/marketing_ideas|relation|schema cache/i.test(msg(e)) ? 'La pestaña de Marketing se está activando. Vuelve a abrirla en un momento.' : esc(msg(e))}</div>` }); }
   const n = k => lista.filter(x => x.estado === k).length;
-  const html = `
+  const html = `${mkTabs('ideas')}
     <p class="sub mk-intro">Ideas para mejorar cada parte de la web. Apruébalas o descártalas; las aprobadas se montan en regenerativo.co.</p>
     <div class="lv-filtros"><div class="lv-seg" id="mk-seg">${['pendiente', 'aprobada', 'hecha', 'descartada', ''].map(k => `<button type="button" data-f="${k}" class="${mkFiltro === k ? 'activo' : ''}">${k ? { pendiente: 'Por decidir', aprobada: 'Aprobadas', hecha: 'Hechas', descartada: 'Descartadas' }[k] : 'Todas'}<i>${k ? n(k) : lista.length}</i></button>`).join('')}</div></div>
     <div id="mk-lista"></div>`;
@@ -2535,7 +2550,7 @@ async function vistaMarketing(s) {
       let nota = null;
       if (est === 'descartada') { nota = await preguntar('¿Por qué la descartas?\n\nOpcional: una nota corta para no volver a proponerla.', { opcional: true, ok: 'Descartar' }); if (nota === null) return; }
       b.disabled = true;
-      try { await D.decidirIdea(id, est, nota || null); const x = lista.find(y => y.id === id); Object.assign(x, { estado: est, nota: nota || null }); vistaMarketing(s); }
+      try { await D.decidirIdea(id, est, nota || null); const x = lista.find(y => y.id === id); Object.assign(x, { estado: est, nota: nota || null }); vistaIdeas(s); }
       catch (e) { b.disabled = false; alert(msg(e)); }
     });
   };
@@ -2543,7 +2558,7 @@ async function vistaMarketing(s) {
   $('#mk-nueva').onclick = async () => {
     const titulo = await preguntar('Nueva idea para la web\n\nEscribe la idea en una frase.', { ok: 'Siguiente' }); if (!titulo) return;
     const area = await preguntar('¿En qué parte de la web?\n\nInicio, Encargos, About, Contacto, Google o Instagram.', { valor: 'Inicio', ok: 'Guardar' }); if (!area) return;
-    try { await D.crearIdea({ titulo: titulo.trim(), area: area.trim(), detalle: '', orden: 1000 }); mkFiltro = 'pendiente'; vistaMarketing(s); } catch (e) { alert(msg(e)); }
+    try { await D.crearIdea({ titulo: titulo.trim(), area: area.trim(), detalle: '', orden: 1000 }); mkFiltro = 'pendiente'; vistaIdeas(s); } catch (e) { alert(msg(e)); }
   };
   pintar();
 }
