@@ -10742,3 +10742,10 @@ html body .buscador-fondo .bus-luz { position: absolute; z-index: 0; inset: -12p
 @media (prefers-reduced-motion: reduce) { html body .lv .lv-orbe, html body .buscador-fondo .bus-envoltura, html body .buscador-fondo .bus-envoltura::before, html body .buscador-fondo .bus-luz, html body .lv .lv-top .lv-buscar-top[data-buscar] { animation: none; } }
 
 html body .lv .lv-orbe svg { color: #fff; fill: #fff; }
+
+/* Ver como el cliente: franja arriba para volver al proyecto; lo que escribe o sube queda inactivo (solo para mirar) */
+html body .lv .vista-cli-franja { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 22px; padding: 10px 10px 10px 18px; border-radius: 99px; background: rgba(0, 117, 143, 0.08); border: 1px dotted rgba(0, 117, 143, 0.35); color: #1e221d; font-size: 14px; }
+html body .lv .vista-cli-franja span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+@media (max-width: 420px) { html body .lv .vista-cli-franja { border-radius: 18px; padding: 12px 14px; } html body .lv .vista-cli-franja .btn { width: 100%; } }
+body.vista-cliente .lv .main form, body.vista-cliente .lv .main input[type=file], body.vista-cliente .lv .main .cli-subir, body.vista-cliente .lv .main [data-com-editar], body.vista-cliente .lv .main [data-com-borrar] { pointer-events: none; opacity: 0.5; }
+body.vista-cliente .lv .main input, body.vista-cliente .lv .main textarea, body.vista-cliente .lv .main select, body.vista-cliente .lv .main .lpd button, body.vista-cliente .lv .main [data-estrella] { pointer-events: none; }

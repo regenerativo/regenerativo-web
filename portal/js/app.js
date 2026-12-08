@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=233';
-import * as M from './modulos.js?v=233';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=233';
-import { vistaPersonal } from './personal.js?v=233';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=233';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=233';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=233';
+import * as D from './datos.js?v=234';
+import * as M from './modulos.js?v=234';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=234';
+import { vistaPersonal } from './personal.js?v=234';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=234';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=234';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=234';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -418,6 +418,9 @@ async function irSeguro() {
   const p = ruta.split('?')[0].split('/').filter(Boolean);
   const qs = new URLSearchParams(ruta.split('?')[1] || '');
   if (s.soloFinanzas && p[0] !== 'finanzas') { location.hash = '#/finanzas'; return; }   // facturacion@ solo ve Finanzas
+  // Al salir del encargo se termina la vista del cliente
+  try { const vs = sessionStorage.getItem('reg-ver-cliente-slug'); if (vs && decodeURIComponent(p[0] === 'encargos' ? p[1] || '' : p[0] || '') !== vs) { sessionStorage.removeItem('reg-ver-cliente'); sessionStorage.removeItem('reg-ver-cliente-slug'); } } catch (_) {}
+  try { if (!sessionStorage.getItem('reg-ver-cliente')) document.body.classList.remove('vista-cliente'); } catch (_) { document.body.classList.remove('vista-cliente'); }
   try {
     let esCliente = s.email.endsWith('@clientes.portal.regenerativo.co');
     if (!esCliente && !s.admin && p.length === 0) { const l = await D.encargos(); const roles = await Promise.all(l.slice(0, 5).map(e => D.miRol(e.id))); esCliente = roles.length > 0 && roles.every(r => r === 'cliente'); }
@@ -1857,9 +1860,12 @@ async function modalValores(e, prop, onListo) {
 async function vistaExpediente(s, codigo, seccion, sub) {
   const e = await D.encargo(codigo);
   if (!e) return marco(s, { titulo: 'Encargo no encontrado', html: `<div class="vacio">No existe el encargo ${esc(codigo)} o no tienes acceso. <a href="#/">Volver</a></div>` });
+  // «Ver como el cliente»: el administrador recorre el encargo tal cual lo ve el cliente (solo para mirar)
+  const verCli = s.admin && (() => { try { return sessionStorage.getItem('reg-ver-cliente') === e.id; } catch (_) { return false; } })();
+  if (verCli) s = { ...s, admin: false, facturacion: false, soloFinanzas: false, vistaCliente: true };
   const admin = s.admin;
   const base = `#/${D.slugEncargo(e)}`;
-  const rol = admin ? 'admin' : await D.miRol(e.id);
+  const rol = verCli ? 'cliente' : admin ? 'admin' : await D.miRol(e.id);
   const esCliente = rol === 'cliente';
   const esEquipo = rol === 'equipo';   // asociado: ve el encargo tal cual el administrador (sin Ajustes ni edición de finanzas)
   const interno = admin || esEquipo;
@@ -1894,7 +1900,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (k === 'ajustes') return admin;
     if (k === 'carpetas') return interno;
     if (k === 'legales' || k === 'obra' || k === 'tecnica') return interno;
-    if (k === 'finanzas') return s.facturacion || esEquipo;
+    if (k === 'finanzas') return !esCliente && (s.facturacion || esEquipo);
     if (k === 'gantt' && interno) return true;   // Programación siempre en el menú, aunque esté vacía
     if (['contrato', 'adendas'].includes(k)) return false;
     if (k === 'propuesta') return false;   // el cliente ve la propuesta en Legales
@@ -1929,8 +1935,14 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const encMarco = { nombre: e.nombre, href: base, volver: !esCliente };
   const pintar = (html, acciones = engranaje) => {
     if (coordSub) html = coordTabs() + html;
+    if (verCli) html = `<div class="vista-cli-franja" role="status"><span>${ico('ver')} Así ve el portal el cliente · solo para mirar</span><button type="button" class="btn mini" id="salir-vista-cli">Volver al proyecto</button></div>` + html;
     marco(s, { titulo: esc(e.nombre), h1: seccion === 'resumen' ? esc(e.nombre) : nombreSec, menu: `<div id="menu-enc">${pintaMenu()}</div>`, enc: encMarco, html, acciones, eyebrow: seccion === 'resumen' ? ([e.cliente?.nombre, ...servs(e)].filter(Boolean).join(' · ') || 'Encargo') : e.nombre, bajada: seccion === 'resumen' ? [e.cliente?.nombre, e.servicio?.nombre].filter(Boolean).map(esc).join(' · ') : esc(e.nombre) });
     const bg = $('#ajustes-enc'); if (bg) bg.onclick = () => modalAjustesEncargo(e, prop);
+    const vc = $('#ver-cliente'); if (vc) vc.onclick = () => { try { sessionStorage.setItem('reg-ver-cliente', e.id); sessionStorage.setItem('reg-ver-cliente-slug', D.slugEncargo(e)); } catch (_) {} location.hash = base; ir(); };
+    const salirVista = ev => { ev?.preventDefault(); try { sessionStorage.removeItem('reg-ver-cliente'); } catch (_) {} if (location.hash === base) ir(); else location.hash = base; };
+    const sv = $('#salir-vista-cli'); if (sv) sv.onclick = salirVista;
+    if (verCli) document.querySelectorAll('.lv-volver-top').forEach(a => a.onclick = salirVista);   // la flecha de arriba vuelve al proyecto, no al portal
+    document.body.classList.toggle('vista-cliente', !!verCli);
     document.querySelectorAll('[data-coord]').forEach(b => b.onclick = () => { location.hash = `${base}/coordinacion/${b.dataset.coord}`; });
     if (interno && !D.MODO_DEMO && !conteoGuardado(e.id)) {
       D.onedrive('conteos_encargo', { encargo_id: e.id, modulos: FUENTES }).then(c => {
@@ -1945,7 +1957,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   if (seccion === 'ajustes') { seccion = 'resumen'; history.replaceState(null, '', base); }
   if (coordSub) { seccion = coordSub; sub = undefined; }   // desde aquí se pinta la pestaña elegida
   const ctx = { e, s, admin, rol, esCliente, esEquipo, fest, base, sub, recargar: ir };
-  const engranaje = admin && seccion === 'resumen' ? btnIco('ajustes', 'Ajustes del encargo', 'id="ajustes-enc"') : '';   // solo en el Resumen
+  const engranaje = admin && seccion === 'resumen' ? btnIco('ver', 'Ver como el cliente', 'id="ver-cliente"') + btnIco('ajustes', 'Ajustes del encargo', 'id="ajustes-enc"') : '';   // solo en el Resumen
   const valor = valorEncargo(prop, docs, e, adics);
 
   if (seccion === 'resumen') {
