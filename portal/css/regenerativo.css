@@ -10754,3 +10754,4 @@ html body .lv .acciones .ver-cli-btn { display: inline-flex; align-items: center
 html body .lv .kpis.kpis-1 { grid-template-columns: minmax(0, 1fr) !important; }
 html body .lv .kpis.kpis-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 html body .lv .pagos-cli .leyenda-valor li .sub { font-size: 12px; }
+html body .modal .mov-fijo { margin: 6px 0 0; padding: 10px 14px; border: 1px dotted var(--linea, #cfcfcf); border-radius: 12px; }

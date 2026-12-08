@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=243';
-import * as M from './modulos.js?v=243';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=243';
-import { vistaPersonal } from './personal.js?v=243';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=243';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=243';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=243';
+import * as D from './datos.js?v=244';
+import * as M from './modulos.js?v=244';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=244';
+import { vistaPersonal } from './personal.js?v=244';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=244';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=244';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=244';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2146,7 +2146,8 @@ async function vistaExpediente(s, codigo, seccion, sub) {
 // ---------------- Finanzas del encargo ----------------
 async function finanzasEncargo(ctx, movs, valor, pintar) {
   const { e, admin } = ctx;
-  const edita = admin || ctx.s.facturacion;   // el asociado solo consulta
+  const edita = admin || ctx.s.facturacion || ctx.esEquipo;   // el asociado administra las finanzas de ESTE encargo (nada general ni de otros)
+  const opMov = ctx.esEquipo && !admin && !ctx.s.facturacion ? { encargoFijo: e } : undefined;
   const [cats, encs] = await Promise.all([D.finCategorias(), D.encargos()]);
   const de = t => movs.filter(x => x.tipo === t);
   const suma = l => l.reduce((a, x) => a + Number(x.valor), 0);
@@ -2160,7 +2161,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
       ${l.map(x => `<tr class="${edita ? 'clic' : ''}" data-mov="${x.id}"><td>${fecha(x.fecha)}</td><td>${esc(x.descripcion || '')}<span class="sub fin-fecha">${fecha(x.fecha)}</span><span class="sub fin-det">${tipo === 'gasto' ? esc([x.categoria?.nombre, x.subcategoria].filter(Boolean).join(' · ')) : esc(x.medio || '')}</span></td>
         <td class="num ${x.tipo}">${x.tipo === 'ingreso' ? '+' : '−'}&nbsp;${cop(x.valor)}</td></tr>`).join('')}
       <tr class="total"><td></td><td>Total</td><td class="num">${cop(suma(l))}</td></tr></tbody></table></div>`
-    : `<p class="sub">${tipo === 'gasto' ? 'Sin gastos asignados a este encargo.' + (edita ? ' En Finanzas, al registrar o editar un gasto, elige «Pertenece a» este encargo; o agrégalo aquí.' : '') :'Sin ingresos registrados para este encargo.'}</p>`;
+    : `<p class="sub">${tipo === 'gasto' ? 'Sin gastos asignados a este encargo.' + (edita ? (opMov ? ' Agrégalo con «+ Gasto».' : ' En Finanzas, al registrar o editar un gasto, elige «Pertenece a» este encargo; o agrégalo aquí.') : '') :'Sin ingresos registrados para este encargo.'}</p>`;
   const html = `
     <div class="kpis">
       ${kpi('Recibido', cop(rec), V ? `${pct(rec / V)} de ${cop(V)}` : 'Ingresos del encargo', V ? Math.min(1, rec / V) : undefined)}
@@ -2181,8 +2182,8 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
     ${admin || ctx.esEquipo ? '<section class="panel od" id="od"></section>' : ''}`;
   pintar(html);
   if ($('#cc-nueva')) $('#cc-nueva').onclick = () => modalCuentaCobro(e);
-  document.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = () => modalMov({ tipo: b.dataset.nuevo, fecha: new Date().toISOString().slice(0, 10), encargo_id: e.id }, cats, encs, ir));
-  if (edita) document.querySelectorAll('[data-mov]').forEach(tr => tr.onclick = () => modalMov(movs.find(x => x.id === tr.dataset.mov), cats, encs, ir));
+  document.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = () => modalMov({ tipo: b.dataset.nuevo, fecha: new Date().toISOString().slice(0, 10), encargo_id: e.id }, cats, encs, ir, undefined, opMov));
+  if (edita) document.querySelectorAll('[data-mov]').forEach(tr => tr.onclick = () => modalMov(movs.find(x => x.id === tr.dataset.mov), cats, encs, ir, undefined, opMov));
   if (admin || ctx.esEquipo) panelOneDrive($('#od'), e, FUENTES.finanzas, { titulo: 'Cuentas de cobro', legales: admin });
 }
 
