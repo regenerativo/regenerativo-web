@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=242';
-import * as M from './modulos.js?v=242';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=242';
-import { vistaPersonal } from './personal.js?v=242';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=242';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=242';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=242';
+import * as D from './datos.js?v=243';
+import * as M from './modulos.js?v=243';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=243';
+import { vistaPersonal } from './personal.js?v=243';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=243';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=243';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=243';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1928,7 +1928,6 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const pintaMenu = () => MODULOS.filter(([k]) => visible(k)).map(([k, nom]) => {
     if (esCliente && k === 'enviados') nom = 'Documentos';
     const c = SIN_CONTEO.includes(k) || (esCliente && (k === 'enviados' || k === 'legales')) ? null : n(k);
-    if (interno && c === 0 && k !== menuSec && k !== 'comentarios' && k !== 'gantt') return '';
     return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === menuSec ? 'activo' : ''} ${c === 0 ? 'mod-vacio' : ''}">${icoMenu(k)}<span>${nom}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</a>`;
   }).join('');
   const coordTabs = () => {
