@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=226';
-import * as M from './modulos.js?v=226';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=226';
-import { vistaPersonal } from './personal.js?v=226';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=226';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=226';
+import * as D from './datos.js?v=227';
+import * as M from './modulos.js?v=227';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=227';
+import { vistaPersonal } from './personal.js?v=227';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=227';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=227';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1618,6 +1618,7 @@ async function modalDesdeCotizacion() {
   fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal" id="fc">
     <h2>Nuevo encargo</h2>
+    <div class="lv-seg ancho" role="tablist" style="margin:4px 0 14px"><button type="button" class="activo">Desde una propuesta</button><button type="button" id="sin-prop">Sin propuesta</button></div>
     <p class="sub">Elige la propuesta que el cliente aceptó. El encargo se crea con su código de proyecto, toda su información y su carpeta en OneDrive.</p>
     ${lista.length ? `
     <label for="cot">Propuesta</label>
@@ -1625,12 +1626,13 @@ async function modalDesdeCotizacion() {
       ${lista.map(p => `<option value="${p.id}">${esc(p.codigo)} · ${esc(p.nombre)}${p.cliente ? ' · ' + esc(p.cliente.nombre) : ''}</option>`).join('')}
     </select>
     <dl class="datos" id="vista" style="margin-top:18px"></dl>` :
-    `<div class="vacio">No hay propuestas pendientes. Primero crea la propuesta en <a href="#/propuestas">Propuestas preliminares</a>.</div>`}
+    `<div class="vacio">No hay propuestas pendientes. Crea el encargo en <b>Sin propuesta</b>, o primero la propuesta en <a href="#/propuestas">Propuestas</a>.</div>`}
     <div class="aviso" id="aviso"></div>
     <div class="pie-modal"><button type="button" class="btn sec" id="cancelar">Cancelar</button>${lista.length ? '<button class="btn" type="submit">Crear encargo</button>' : ''}</div>
   </form>`;
   document.body.appendChild(fondo);
   $('#cancelar', fondo).onclick = () => fondo.remove();
+  $('#sin-prop', fondo).onclick = () => { fondo.remove(); modalEncargo(null); };   // encargo directo, sin propuesta
   fondo.querySelectorAll('a').forEach(a => a.addEventListener('click', () => fondo.remove()));
   if (!lista.length) return;
   const sel = $('#cot', fondo);
@@ -1660,11 +1662,12 @@ async function modalEncargo(e = null) {
   const fondo = document.createElement('div');
   fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal" id="fe">
-    <h2>${e ? 'Datos generales del encargo' : 'Nuevo encargo'}</h2>
-    <p class="sub">Se escriben una sola vez y se usan en todos los documentos del encargo.</p>
+    <h2>${e ? 'Datos generales del encargo' : 'Nuevo encargo sin propuesta'}</h2>
+    <p class="sub">${e ? 'Se escriben una sola vez y se usan en todos los documentos del encargo.' : 'Para proyectos que no salen de una propuesta (con un asociado, propios o acordados directamente). Se crea con su código, su carpeta en OneDrive y sus finanzas, igual que los demás.'}</p>
     <div class="grilla-form">
       <div><label>Código</label><input name="codigo" value="${esc(codigo)}" required ${e ? 'readonly' : ''}></div>
-      <div><label>Nombre del encargo</label><input name="nombre" value="${esc(e?.nombre || '')}" placeholder="20  I  PROYECTO" required></div>
+      <div><label>${e ? 'Nombre del encargo' : 'Nombre del proyecto'}</label><input name="nombre" value="${esc(e?.nombre || '')}" placeholder="${e ? '20  I  PROYECTO' : 'Ej.: Casa Montaña'}" required></div>
+      ${e ? '' : '<div><label>Valor acordado (COP)</label><input name="valor_base" inputmode="numeric" placeholder="Opcional, se puede poner después"></div>'}
       <div><label>Cliente</label><select name="cliente_id"><option value="">— Elegir —</option>${op(cli, e?.cliente_id)}<option value="__nuevo">+ Nuevo cliente…</option></select></div>
       ${checksServicios(svc, e)}
       <input type="hidden" name="tipo" value="${e?.tipo || 'ambos'}">
@@ -1700,13 +1703,29 @@ async function modalEncargo(e = null) {
     if (v.estado === 'activo' && !v.inicio) v.inicio = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });  // En curso sin fecha: empieza hoy
     if (v.area_m2 !== null) v.area_m2 = Number(v.area_m2);
     if (v.inicio && v.fin && v.fin < v.inicio) { $('#aviso', fondo).textContent = 'La fecha de fin no puede ser anterior al inicio.'; return; }
+    if (!e) {
+      // Nombre con el formato de regenerativo: «26  I  NOMBRE» (año del código, dos espacios a cada lado, mayúsculas)
+      const aa = (v.codigo.match(/^SCREG_(\d{2})/) || [])[1] || String(new Date().getFullYear()).slice(2);
+      v.nombre = /^\d{2}\s+I\s+/.test(v.nombre.trim()) ? v.nombre.trim().toUpperCase() : `${aa}  I  ${v.nombre.trim().toUpperCase()}`;
+      const n = Number(String(v.valor_base || '').replace(/\D/g, ''));
+      v.valor_base = String(v.valor_base || '').trim() === '' ? null : n;
+    }
+    const btnG = $('button[type=submit]', fondo); btnG.disabled = true;
     try {
+      let nuevo = null;
       if (e) { delete v.codigo; await D.actualizarEncargo(e.id, v); }
-      else await D.crearEncargo(v);
+      else {
+        nuevo = await D.crearEncargo(v);
+        // Su carpeta en OneDrive, con la estructura de la plantilla (igual que cuando sale de una propuesta)
+        if (!D.MODO_DEMO) {
+          try { const r2 = await D.onedrive('despegar', { encargo_id: nuevo.id }); alert(`Encargo creado.\nCarpeta en OneDrive: ${r2.carpeta}`); }
+          catch (e2) { alert('El encargo se creó, pero no se pudo crear la carpeta en OneDrive: ' + msg(e2)); }
+        }
+      }
       fondo.remove();
-      location.hash = `#/${e ? D.slugEncargo(e) : encodeURIComponent(v.codigo)}`;
+      location.hash = `#/${D.slugEncargo(e || nuevo || v)}`;
       ir();
-    } catch (err) { $('#aviso', fondo).textContent = msg(err); }
+    } catch (err) { $('#aviso', fondo).textContent = msg(err); btnG.disabled = false; }
   };
 }
 
