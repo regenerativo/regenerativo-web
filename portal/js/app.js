@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=231';
-import * as M from './modulos.js?v=231';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=231';
-import { vistaPersonal } from './personal.js?v=231';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=231';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=231';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=231';
+import * as D from './datos.js?v=232';
+import * as M from './modulos.js?v=232';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=232';
+import { vistaPersonal } from './personal.js?v=232';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=232';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=232';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=232';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1031,7 +1031,8 @@ function vistaHistorial(lista) {
   let ult = '';
   const filas = lista.map(h => {
     const m = mes(h.fecha); const cab = m !== ult ? `<li class="cor-mes">${esc(m)}</li>` : ''; ult = m;
-    const cambios = h.cambios ? Object.entries(h.cambios).map(([k, [a, b]]) => `<li><span class="sub">${esc(HIST_CAMPO[k] || k.replace(/_/g, ' '))}:</span> ${esc(val(a))} → <b>${esc(val(b))}</b></li>`).join('') : '';
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;   // los identificadores internos no se muestran
+    const cambios = h.cambios ? Object.entries(h.cambios).filter(([, [a, b]]) => !UUID.test(String(a ?? '')) && !UUID.test(String(b ?? ''))).map(([k, [a, b]]) => `<li><span class="sub">${esc(HIST_CAMPO[k] || k.replace(/_/g, ' '))}:</span> ${esc(val(a))} → <b>${esc(val(b))}</b></li>`).join('') : '';
     return `${cab}<li class="cor hist"><div class="cor-cuerpo"><div class="cor-cab"><b>${esc(h.usuario_nombre || 'Alguien del equipo')}</b> ${verbo[h.accion] || h.accion} ${esc((HIST_TABLA[h.tabla] || h.tabla).toLowerCase())}${h.registro && h.tabla !== 'encargos' ? ` · ${esc(h.registro)}` : ''}</div>
       <div class="sub">${esc(hora(h.fecha))}</div>${cambios ? `<ul class="hist-cambios">${cambios}</ul>` : ''}</div></li>`;
   }).join('');
