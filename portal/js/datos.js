@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=235';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=236';
 
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
@@ -72,8 +72,17 @@ export async function sesion() {
     try { return JSON.parse(sessionStorage.getItem('reg-demo-sesion')); } catch (e) { return null; }
   }
   const c = await cliente();
-  const { data } = await c.auth.getSession();
-  if (!data.session) return null;
+  let { data, error } = await c.auth.getSession();
+  // La sesión guardada no se pierde por un fallo de red al abrir (app que despierta, Safari que reabre):
+  // se reintenta la renovación; solo se pide la contraseña si el servidor dice que la sesión ya no existe.
+  const guardada = () => { try { return !!localStorage.getItem('sb-vevhopknufhfglfqribk-auth-token'); } catch (_) { return false; } };
+  for (let i = 0; !data.session && guardada() && i < 3; i++) {
+    await new Promise(r => setTimeout(r, 700 * (i + 1)));
+    const r = await c.auth.refreshSession().catch(e => ({ data: { session: null }, error: e }));
+    data = r.data; error = r.error;
+    if (r.error && !/fetch|network|timeout|load failed|retryable/i.test(`${r.error.name} ${r.error.message}`)) break;   // la sesión ya no vale
+  }
+  if (!data.session) return guardada() && error ? { sinRed: true } : null;
   // Verificación en dos pasos: si la cuenta la tiene activa y esta sesión aún no puso el código, falta ese paso
   let mfaFalta = false;
   try { const { data: n } = await c.auth.mfa.getAuthenticatorAssuranceLevel(); mfaFalta = n?.nextLevel === 'aal2' && n?.currentLevel !== 'aal2'; } catch (_) {}

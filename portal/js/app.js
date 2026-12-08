@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=235';
-import * as M from './modulos.js?v=235';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=235';
-import { vistaPersonal } from './personal.js?v=235';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=235';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=235';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=235';
+import * as D from './datos.js?v=236';
+import * as M from './modulos.js?v=236';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=236';
+import { vistaPersonal } from './personal.js?v=236';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=236';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=236';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=236';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -406,12 +406,18 @@ async function irSeguro() {
   const enlace = await D.procesarEnlace();
   if (enlace && (enlace.error || enlace.tipo === 'invite' || enlace.tipo === 'recovery')) return vistaNuevaClave(enlace);
   if (enlace) { history.replaceState(null, '', location.pathname + '#/'); }
-  const ruta = location.hash.replace(/^#/, '') || '/';
-  document.body.classList.toggle('ingreso', ['/acceso', '/recuperar', '/nueva-clave'].includes(ruta));
+  let ruta = location.hash.replace(/^#/, '') || '/';
   const s = await D.sesion();
+  // Con la sesión abierta nunca se muestra el ingreso (Safari o la app pueden reabrir la última dirección, #/acceso)
+  if (s && ruta === '/acceso') { let v = '#/'; try { v = sessionStorage.getItem('reg-volver-a') || '#/'; sessionStorage.removeItem('reg-volver-a'); } catch (_) {} history.replaceState(null, '', location.pathname + v); ruta = v.replace(/^#/, '') || '/'; }
+  if (s?.sinRed) {   // la sesión sigue guardada pero no se pudo confirmar: se reintenta solo, sin pedir la contraseña
+    raiz.innerHTML = `<div class="acceso"><div class="acceso-caja"><img src="/assets/33b2a586a276.png" alt=""><h1>Conectando…</h1><p>Tu sesión sigue abierta. En cuanto haya conexión entras solo.</p><button class="btn full" id="reintentar">Reintentar</button></div></div>`;
+    $('#reintentar').onclick = () => ir(); setTimeout(() => { if ($('#reintentar')) ir(); }, 4000); return;
+  }
+  document.body.classList.toggle('ingreso', ['/acceso', '/recuperar', '/nueva-clave'].includes(ruta));
   if (s && s.mfaFalta && ruta !== '/recuperar') return vistaCodigo(s);   // verificación en dos pasos: falta el código
   if (s) { s.admin = await D.esAdmin(); s.facturacion = await D.esFacturacion(); s.soloFinanzas = s.facturacion && !s.admin; }  // se guarda en memoria por sesión (datos.js)
-  if (!s && ruta !== '/acceso' && ruta !== '/recuperar') { location.hash = '#/acceso'; return; }
+  if (!s && ruta !== '/acceso' && ruta !== '/recuperar') { try { if (ruta !== '/') sessionStorage.setItem('reg-volver-a', '#' + ruta); } catch (_) {} location.hash = '#/acceso'; return; }
   if (ruta === '/acceso') return vistaAcceso();
   if (ruta === '/recuperar') return vistaRecuperar();
   if (ruta === '/nueva-clave') return vistaNuevaClave({ tipo: 'recovery' });
@@ -810,7 +816,8 @@ function vistaAcceso() {
       else { await D.ingresar(usuario, clave); try { localStorage.setItem('reg-modo-acceso', 'equipo'); localStorage.setItem('reg-ultimo-correo', usuario); } catch (_) {} }
       // Chrome y Android: guardan la contraseña al confirmar que entró (Safari la toma al enviar el formulario)
       try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: usuario, password: clave })); } catch (_) {}
-      location.hash = '#/';
+      let v = '#/'; try { v = sessionStorage.getItem('reg-volver-a') || '#/'; sessionStorage.removeItem('reg-volver-a'); } catch (_) {}
+      location.hash = v;   // vuelve a la página donde estaba
     } catch (err) { $('#aviso').textContent = msg(err); btn.disabled = false; btn.classList.remove('ocupado'); btn.innerHTML = txt; c.select(); }
   };
 }
