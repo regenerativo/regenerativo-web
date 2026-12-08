@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=234';
-import * as M from './modulos.js?v=234';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=234';
-import { vistaPersonal } from './personal.js?v=234';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=234';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=234';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=234';
+import * as D from './datos.js?v=235';
+import * as M from './modulos.js?v=235';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=235';
+import { vistaPersonal } from './personal.js?v=235';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=235';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=235';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=235';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -494,14 +494,14 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
       <span class="lv-top-sub">${enc ? '' : 'Portal de encargos'}</span>
       ${esCli ? '' : `<button type="button" class="lv-buscar-top" data-buscar aria-label="Buscar" title="Buscar">${icoMenu('buscar')}</button>`}
-      ${esCli ? '' : `<a class="lv-buscar-top lv-avisos-top" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
+      ${esCli || enc ? '' : `<a class="lv-buscar-top lv-avisos-top" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
       ${s.admin ? `<a class="lv-claude-top" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></a>` : ''}
     </header>
     <aside class="lado" id="lado"><div class="lv-lado">
       <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a><button type="button" class="lv-cambia" data-menu="arriba" title="Llevar el menú arriba" aria-label="Llevar el menú arriba"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button></div><span>Portal de encargos</span></div>
       <nav class="lv-nav" aria-label="Principal"><span class="lv-ind" aria-hidden="true"></span>
         ${cabEnc}
-        ${esCli ? '' : `<a href="#/avisos" data-avisos class="${activo === 'avisos' ? 'activo' : ''}">${icoMenu('avisos')}<span>Notificaciones</span><i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
+        ${esCli || enc ? '' : `<a href="#/avisos" data-avisos class="${activo === 'avisos' ? 'activo' : ''}">${icoMenu('avisos')}<span>Notificaciones</span><i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
         ${menu || ''}
         ${enlacesGen}
       </nav>
@@ -512,7 +512,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
     <header class="lv-arriba" id="lv-arriba">
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
       <nav class="lv-isla" aria-label="Menú"><button type="button" class="lv-cambia" data-menu="lado" title="Llevar el menú al lado" aria-label="Llevar el menú al lado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button><div class="lv-isla-in" id="lv-isla"><span class="lv-ind-h" aria-hidden="true"></span></div></nav>
-      ${esCli ? '' : `<a class="lv-circulo lv-avisos-arriba" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
+      ${esCli || enc ? '' : `<a class="lv-circulo lv-avisos-arriba" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
       <div class="lv-cuenta-c"><button type="button" class="lv-circulo" id="lv-cuenta" aria-label="Cuenta"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
         <div class="lv-pop" id="lv-pop" hidden><span>${esCli ? 'Acceso de cliente' : esc(s.email)}</span><button type="button" id="salir2" class="lv-salir"><span class="lv-ico-l"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Cerrar sesión</button></div></div>
     </header>
@@ -1876,7 +1876,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const pend = await D.pendientes(e.id).catch(() => []);
   const correos = await D.correosEncargo(e.id).catch(() => []);
   const adics = await D.adicionalesEncargo(e.id).catch(() => []);
-  const pagos = esCliente ? await D.pagosEncargo(e.id).catch(() => []) : [];
+  const pagos = esCliente ? (await D.pagosEncargo(e.id).catch(() => [])) || [] : [];
   const movsOk = movs.filter(x => (x.estado || 'confirmado') === 'confirmado');
   const nTipo = t => docs.filter(d => d.tipo === t && (!esCliente || d.estado !== 'borrador')).length;
   const web = { propuesta: nTipo('propuesta'), contrato: nTipo('contrato'), adendas: nTipo('adenda'), informes: nTipo('informe'), presupuesto: pres, gantt: tareas.length, finanzas: movsOk.length, comentarios: coms.filter(c => c.estado === 'abierto').length + pend.filter(p => !p.hecho).length, correos: correos.length };
