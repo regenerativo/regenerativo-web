@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=241';
-import * as M from './modulos.js?v=241';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=241';
-import { vistaPersonal } from './personal.js?v=241';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=241';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=241';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=241';
+import * as D from './datos.js?v=242';
+import * as M from './modulos.js?v=242';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=242';
+import { vistaPersonal } from './personal.js?v=242';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=242';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=242';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=242';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1759,10 +1759,11 @@ async function modalEncargo(e = null) {
 // Módulos del encargo. Cada módulo junta lo del portal (web) y su carpeta de OneDrive.
 // Menú del encargo según la gestión documental (REG_TEM DOCUMENTAL): Legales reúne propuesta, contratos, adendas, actas, cobros y facturación
 const MODULOS = [
-  ['resumen', 'Resumen'], ['carpetas', 'Folder'], ['legales', 'Legales'], ['propuesta', 'Propuesta preliminar'],
-  ['contrato', 'Contrato'], ['adendas', 'Adendas'],
+  // Orden como las carpetas del encargo en OneDrive: COOR _ … · DOC _ ENV / DOC _ REC · LEGALES (y cobros) · PRESUPUESTO · PROGRAMACIÓN
+  ['resumen', 'Resumen'], ['carpetas', 'Folder'],
+  ['coordinacion', 'Coordinación'], ['enviados', 'Documentos'], ['recibidos', 'Recibidos'],   // Documentos = legales, enviados y recibidos juntos, como lo ve el cliente
+  ['legales', 'Legales'], ['propuesta', 'Propuesta preliminar'], ['contrato', 'Contrato'], ['adendas', 'Adendas'],
   ['finanzas', 'Finanzas'], ['presupuesto', 'Presupuesto'], ['gantt', 'Programación'],
-  ['coordinacion', 'Coordinación'], ['enviados', 'Documentos'], ['recibidos', 'Recibidos'],   // Documentos = enviados y recibidos juntos, como lo ve el cliente
   ['correos', 'Correos'], ['comentarios', 'Comentarios'], ['historial', 'Historial'], ['resena', 'Reseña del proyecto'],
 ];
 // Carpetas de OneDrive de cada módulo (plantilla REG_TEM DOCUMENTAL y, como respaldo, los nombres viejos).
@@ -1782,7 +1783,7 @@ const FUENTES = {
   enviados: [['DOC _ ENV', 'DOC _ ENVIADOS']],
   recibidos: [['DOC _ REC', 'DOC _ RECIBIDOS']],
 };
-const COORD = [['informes', 'Administrativa'], ['tecnica', 'Técnica'], ['obra', 'Obra']];
+const COORD = [['informes', 'Administrativa'], ['obra', 'Obra'], ['tecnica', 'Técnica']];   // orden de OneDrive: COOR _ ADMIN, COOR _ OBRA, COOR _ TÉCNICA
 const SIN_CONTEO = ['resumen', 'carpetas', 'ajustes', 'resena', 'historial'];
 const NO_DOC = ['comentarios', 'enviados'];
 const CONTEO_TTL = 10 * 60 * 1000;
