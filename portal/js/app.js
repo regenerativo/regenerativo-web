@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=232';
-import * as M from './modulos.js?v=232';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=232';
-import { vistaPersonal } from './personal.js?v=232';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=232';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=232';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=232';
+import * as D from './datos.js?v=233';
+import * as M from './modulos.js?v=233';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=233';
+import { vistaPersonal } from './personal.js?v=233';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=233';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=233';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=233';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1021,18 +1021,32 @@ const HIST_TABLA = { encargos: 'Encargo', propuestas: 'Propuesta', encargo_adici
 const HIST_CAMPO = { estado: 'Estado', nombre: 'Nombre', valor: 'Valor', valor_base: 'Valor base', honorarios: 'Honorarios', fecha: 'Fecha', inicio: 'Inicio', fin: 'Fin',
   ciudad: 'Ciudad', direccion: 'Dirección', descripcion: 'Descripción', avance: 'Avance', inicio_real: 'Inicio real', fin_real: 'Fin real', inicio_esperado: 'Inicio esperado',
   dias_esperados: 'Días esperados', pagado_total: 'Pagado total', tiene_obra: 'Tiene obra', tiene_diseno: 'Tiene diseño', servicios: 'Servicios', contenido: 'Contenido',
-  version: 'Versión', titulo: 'Título', categoria_id: 'Categoría', encargo_id: 'Encargo', medio: 'Medio', tipo: 'Tipo', rol: 'Rol', notas: 'Notas', motivo: 'Motivo',
+  version: 'Versión', titulo: 'Título', categoria_id: 'Categoría', subcategoria: 'Subcategoría', encargo_id: 'Encargo', medio: 'Medio', tipo: 'Tipo', rol: 'Rol', notas: 'Notas', motivo: 'Motivo',
   cliente_id: 'Cliente', cliente_usuario_id: 'Usuario del cliente', onedrive_carpeta: 'Carpeta de OneDrive', area_m2: 'Área m²', dias_trabajo: 'Días de trabajo', fecha_corte: 'Fecha de corte' };
-function vistaHistorial(lista) {
+const HIST_VALOR = { por_confirmar: 'Por confirmar', confirmado: 'Confirmado', descartado: 'Descartado', activo: 'En curso', por_iniciar: 'Por iniciar', pausado: 'Pausado', cerrado: 'Finalizado', cancelado: 'Cancelado',
+  borrador: 'Borrador', enviado: 'Enviado', aprobado: 'Aprobado', firmado: 'Firmado', ingreso: 'Ingreso', gasto: 'Gasto', equipo: 'Asociado', cliente: 'Cliente', admin: 'Administración', true: 'Sí', false: 'No' };
+function vistaHistorial(lista, cats = []) {
   const hora = f => new Date(f).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
   const mes = f => new Date(f).toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'America/Bogota' });
-  const val = v => v == null || v === '' ? '—' : /^-?\d+(\.\d+)?$/.test(v) && Math.abs(+v) >= 1000 ? `${(+v).toLocaleString('es-CO')} COP` : v.length > 80 ? v.slice(0, 80) + '…' : v;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;   // los identificadores internos no se muestran tal cual
+  const nomCat = id => (cats.find(c => c.id === id) || {}).nombre;
+  const val = v => { if (v == null || v === '') return '—'; v = String(v);
+    if (HIST_VALOR[v]) return HIST_VALOR[v];
+    if (/^\d{4}-\d{2}-\d{2}/.test(v)) return fecha(v.slice(0, 10));
+    if (/^-?\d+(\.\d+)?$/.test(v) && Math.abs(+v) >= 1000) return `${(+v).toLocaleString('es-CO')} COP`;
+    return v.length > 80 ? v.slice(0, 80) + '…' : v; };
+  // Cada cambio en palabras: los campos que guardan un código se explican o se omiten
+  const linea = (k, a, b) => {
+    if (k === 'encargo_id') return a ? (b ? null : 'Se quitó de este encargo') : 'Se asignó a este encargo';
+    if (k === 'categoria_id') { const x = nomCat(a), y = nomCat(b); return y || x ? `<span class="sub">Categoría:</span> ${esc(x || '—')} → <b>${esc(y || '—')}</b>` : null; }
+    if (UUID.test(String(a ?? '')) || UUID.test(String(b ?? ''))) return null;
+    return `<span class="sub">${esc(HIST_CAMPO[k] || (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, ' '))}:</span> ${esc(val(a))} → <b>${esc(val(b))}</b>`;
+  };
   const verbo = { crear: 'agregó', editar: 'editó', borrar: 'eliminó' };
   let ult = '';
   const filas = lista.map(h => {
     const m = mes(h.fecha); const cab = m !== ult ? `<li class="cor-mes">${esc(m)}</li>` : ''; ult = m;
-    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;   // los identificadores internos no se muestran
-    const cambios = h.cambios ? Object.entries(h.cambios).filter(([, [a, b]]) => !UUID.test(String(a ?? '')) && !UUID.test(String(b ?? ''))).map(([k, [a, b]]) => `<li><span class="sub">${esc(HIST_CAMPO[k] || k.replace(/_/g, ' '))}:</span> ${esc(val(a))} → <b>${esc(val(b))}</b></li>`).join('') : '';
+    const cambios = h.cambios ? Object.entries(h.cambios).map(([k, [a, b]]) => linea(k, a, b)).filter(Boolean).map(t => `<li>${t}</li>`).join('') : '';
     return `${cab}<li class="cor hist"><div class="cor-cuerpo"><div class="cor-cab"><b>${esc(h.usuario_nombre || 'Alguien del equipo')}</b> ${verbo[h.accion] || h.accion} ${esc((HIST_TABLA[h.tabla] || h.tabla).toLowerCase())}${h.registro && h.tabla !== 'encargos' ? ` · ${esc(h.registro)}` : ''}</div>
       <div class="sub">${esc(hora(h.fecha))}</div>${cambios ? `<ul class="hist-cambios">${cambios}</ul>` : ''}</div></li>`;
   }).join('');
@@ -2023,8 +2037,8 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       ${detallesEnc}`;
     if (interno) {
       // Comentarios e historial quedan dentro del Resumen (pedido de Andrés): abajo, después de los datos del encargo
-      const hist = await D.historialEncargo(e.id).catch(() => []);
-      const histHtml = vistaHistorial(hist.slice(0, 15)) + (hist.length > 15 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/historial">Ver todo el historial (${hist.length} cambios)</a></p>` : '');
+      const [hist, catsH] = await Promise.all([D.historialEncargo(e.id).catch(() => []), D.finCategorias().catch(() => [])]);
+      const histHtml = vistaHistorial(hist.slice(0, 15), catsH) + (hist.length > 15 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/historial">Ver todo el historial (${hist.length} cambios)</a></p>` : '');
       vistaComentarios(ctx, coms, h => pintar(`${html}<div class="res-coment" id="comentarios">${h}</div>${histHtml}`), pend);
     } else pintar(html);
     if (abrirAjustes) modalAjustesEncargo(e, prop);
@@ -2056,7 +2070,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   }
   if (seccion === 'comentarios') return vistaComentarios(ctx, coms, pintar, pend);
   if (seccion === 'correos') return pintar(vistaCorreos(correos, interno, e));
-  if (seccion === 'historial' && interno) return pintar(vistaHistorial(await D.historialEncargo(e.id).catch(() => [])));
+  if (seccion === 'historial' && interno) return pintar(vistaHistorial(await D.historialEncargo(e.id).catch(() => []), await D.finCategorias().catch(() => [])));
   if (seccion === 'enviados' && !interno) return enviadosCliente(ctx, pintar);
   if (seccion === 'enviados' || seccion === 'recibidos') {
     if (!interno) { location.hash = base; return; }
