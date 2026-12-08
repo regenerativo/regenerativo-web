@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=236';
-import * as M from './modulos.js?v=236';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=236';
-import { vistaPersonal } from './personal.js?v=236';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=236';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=236';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=236';
+import * as D from './datos.js?v=237';
+import * as M from './modulos.js?v=237';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=237';
+import { vistaPersonal } from './personal.js?v=237';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=237';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=237';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=237';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1762,7 +1762,7 @@ const MODULOS = [
   ['resumen', 'Resumen'], ['carpetas', 'Folder'], ['legales', 'Legales'], ['propuesta', 'Propuesta preliminar'],
   ['contrato', 'Contrato'], ['adendas', 'Adendas'],
   ['finanzas', 'Finanzas'], ['presupuesto', 'Presupuesto'], ['gantt', 'Programación'],
-  ['coordinacion', 'Coordinación'], ['enviados', 'Enviados'], ['recibidos', 'Recibidos'],
+  ['coordinacion', 'Coordinación'], ['enviados', 'Documentos'], ['recibidos', 'Recibidos'],   // Documentos = enviados y recibidos juntos, como lo ve el cliente
   ['correos', 'Correos'], ['comentarios', 'Comentarios'], ['historial', 'Historial'], ['resena', 'Reseña del proyecto'],
 ];
 // Carpetas de OneDrive de cada módulo (plantilla REG_TEM DOCUMENTAL y, como respaldo, los nombres viejos).
@@ -1890,7 +1890,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   let od = interno ? (conteoGuardado(e.id) || {}) : {};
   const n1 = k => (web[k] || 0) + (od[k] || 0);
   // Coordinación: administrativa, técnica y de obra en un solo módulo, con pestañas
-  const n = k => k === 'coordinacion' ? COORD.filter(([c]) => visible(c)).reduce((a, [c]) => a + n1(c), 0) : n1(k);
+  const n = k => k === 'coordinacion' ? COORD.filter(([c]) => visible(c)).reduce((a, [c]) => a + n1(c), 0) : k === 'enviados' ? n1('enviados') + n1('recibidos') : n1(k);
   const visible = k => {
     if (k === 'coordinacion') return COORD.some(([c]) => visible(c));
     if (k === 'resumen') return true;
@@ -1902,7 +1902,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (k === 'historial') return interno;   // historial de cambios: administrador y asociados
     if (k === 'resena') return false;   // el cliente la ve al final de Comentarios
     if (k === 'enviados' && esCliente) return true;
-    if (k === 'recibidos' && esCliente) return false;
+    if (k === 'recibidos') return false;   // va dentro de Documentos
     if (k === 'legales' && esCliente) return false;   // el cliente ve Legales dentro de Documentos
     if (k === 'ajustes') return admin;
     if (k === 'carpetas') return interno;
@@ -1923,7 +1923,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     coordSub = vis.includes(sub) ? sub : (vis.find(c => n1(c) > 0) || vis[0] || null);
     if (!coordSub) { location.hash = base; return; }
   }
-  const menuSec = seccion;
+  const menuSec = seccion === 'recibidos' ? 'enviados' : seccion;
   const pintaMenu = () => MODULOS.filter(([k]) => visible(k)).map(([k, nom]) => {
     if (esCliente && k === 'enviados') nom = 'Documentos';
     const c = SIN_CONTEO.includes(k) || (esCliente && (k === 'enviados' || k === 'legales')) ? null : n(k);
@@ -1938,7 +1938,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     const l = MODULOS.filter(([k]) => visible(k) && !SIN_CONTEO.includes(k) && k !== 'comentarios' && n(k) > 0);
     return l.length ? l.map(([k, nom]) => `<a class="tile" href="${base}/${k}"><b>${n(k)}</b><span>${nom}</span></a>`).join('') : '<p class="sub">Todavía no hay documentos en los módulos.</p>';
   };
-  const nombreSec = esCliente && (seccion === 'enviados' || seccion === 'legales') ? 'Documentos' : (MODULOS.find(m => m[0] === seccion) || [, 'Resumen'])[1];
+  const nombreSec = (esCliente && seccion === 'legales') || seccion === 'enviados' || seccion === 'recibidos' ? 'Documentos' : (MODULOS.find(m => m[0] === seccion) || [, 'Resumen'])[1];
   const encMarco = { nombre: e.nombre, href: base, volver: !esCliente };
   const pintar = (html, acciones = engranaje) => {
     if (coordSub) html = coordTabs() + html;
@@ -2093,8 +2093,11 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   if (seccion === 'enviados' && !interno) return enviadosCliente(ctx, pintar);
   if (seccion === 'enviados' || seccion === 'recibidos') {
     if (!interno) { location.hash = base; return; }
-    pintar('<section class="panel od" id="od"></section>');
-    return panelOneDrive($('#od'), e, FUENTES[seccion], { titulo: seccion === 'enviados' ? 'Enviados al cliente · DOC _ ENV' : 'Recibidos del cliente · DOC _ REC', envios: true });
+    // Una sola pestaña, como la ve el cliente: arriba lo enviado y abajo lo recibido
+    pintar('<section class="panel od" id="od-env"></section><section class="panel od" id="od-rec"></section>');
+    if (seccion === 'recibidos') setTimeout(() => $('#od-rec')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    panelOneDrive($('#od-rec'), e, FUENTES.recibidos, { titulo: 'Recibidos del cliente · DOC _ REC', envios: true });
+    return panelOneDrive($('#od-env'), e, FUENTES.enviados, { titulo: 'Enviados al cliente · DOC _ ENV', envios: true });
   }
   if (seccion === 'finanzas' && (s.facturacion || esEquipo)) return finanzasEncargo(ctx, movsOk, valor, pintar);
   if ((seccion === 'obra' || seccion === 'tecnica') && interno) {
