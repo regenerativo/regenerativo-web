@@ -10602,3 +10602,6 @@ body.ingreso .lv-acc-card .acc-quien {
 }
 body.ingreso .lv-acc-card .acc-quien span { min-width: 0; overflow-wrap: anywhere; }
 body.ingreso .lv-acc-card .acc-quien small { flex: none; font-size: 13px; color: #00758F; }
+/* Paso 1 del ingreso: la contraseña existe pero no se ve (sigue en la página para que el llavero reconozca el ingreso) */
+.lv-acc-card #paso2.acc-escondido { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; opacity: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+.lv-acc-card #paso2.acc-escondido .acc-quien { display: none; }
