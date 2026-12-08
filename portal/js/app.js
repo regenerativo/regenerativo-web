@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=237';
-import * as M from './modulos.js?v=237';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=237';
-import { vistaPersonal } from './personal.js?v=237';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=237';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=237';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=237';
+import * as D from './datos.js?v=238';
+import * as M from './modulos.js?v=238';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=238';
+import { vistaPersonal } from './personal.js?v=238';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=238';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=238';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=238';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2092,7 +2092,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   if (seccion === 'historial' && interno) return pintar(vistaHistorial(await D.historialEncargo(e.id).catch(() => []), await D.finCategorias().catch(() => [])));
   if (seccion === 'enviados' && !interno) return enviadosCliente(ctx, pintar);
   if (seccion === 'enviados' || seccion === 'recibidos') {
-    if (!interno) { location.hash = base; return; }
+    if (!interno) { location.hash = base + '/enviados'; return; }   // el cliente ve lo recibido dentro de Documentos
     // Una sola pestaña, como la ve el cliente: arriba lo enviado y abajo lo recibido
     pintar('<section class="panel od" id="od-env"></section><section class="panel od" id="od-rec"></section>');
     if (seccion === 'recibidos') setTimeout(() => $('#od-rec')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
