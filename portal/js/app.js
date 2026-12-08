@@ -1,9 +1,9 @@
-import * as D from './datos.js?v=222';
-import * as M from './modulos.js?v=222';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=222';
-import { vistaPersonal } from './personal.js?v=222';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=222';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=222';
+import * as D from './datos.js?v=223';
+import * as M from './modulos.js?v=223';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=223';
+import { vistaPersonal } from './personal.js?v=223';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=223';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=223';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -712,59 +712,85 @@ function marcoAcceso(form) {
     ${form}
   </div>`;
 }
-// Ingreso. Pensado para los gestores de contraseñas (llavero de Apple, Google, 1Password…):
-// un solo formulario que no se vuelve a dibujar al cambiar de pestaña (no se borra lo que el llavero llenó),
-// campos con name y autocomplete estándar, sin mayúsculas ni autocorrección, y la pestaña elegida se recuerda en el dispositivo.
+// Ingreso en dos pasos, como lo pide Apple para Contraseñas (y lo hacen Apple, Google o Microsoft):
+// 1) correo (o nombre del encargo)  2) contraseña. En cada paso hay UN solo campo a la vista, así el llavero llena
+// cada dato en su campo y nunca la contraseña en el del correo. En el paso 2 el correo sigue en el formulario
+// (oculto, autocomplete="username") para que el iPhone sepa de qué cuenta es la contraseña y la guarde completa.
+// Si el llavero llena el correo, pasa solo al paso 2; si llena la contraseña, entra solo.
 function vistaAcceso() {
   let modo = 'cliente';
   try { modo = localStorage.getItem('reg-modo-acceso') || sessionStorage.getItem('reg-modo-acceso') || 'cliente'; } catch (_) {}
-  const sinAuto = 'autocapitalize="none" autocorrect="off" spellcheck="false"';
-  raiz.innerHTML = marcoAcceso(`<form class="lv-acc-card" id="f" method="post" action="#/acceso" autocomplete="on">
+  raiz.innerHTML = marcoAcceso(`<div class="lv-acc-card">
     <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
     <h2 id="acc-tit"></h2>
-    <div class="lv-seg ancho" role="tablist">
+    <div class="lv-seg ancho" role="tablist" id="acc-tabs">
       <button type="button" data-m="cliente">Clientes</button>
       <button type="button" data-m="equipo">Equipo regenerativo</button>
     </div>
-    <label for="usuario" id="acc-lab-u"></label><input id="usuario" name="username" autocomplete="username" ${sinAuto} required>
-    <label for="clave" id="acc-lab-c"></label><input id="clave" name="password" type="password" autocomplete="current-password" ${sinAuto} ${D.MODO_DEMO ? '' : 'required'}>
-    <button class="btn full" type="submit">Ingresar <span aria-hidden="true">→</span></button>
-    <div class="aviso" id="aviso"></div>
+    <form id="f" method="post" action="#/acceso" autocomplete="on" class="acc-form">
+      <div id="paso1">
+        <label for="usuario" id="acc-lab-u"></label>
+        <input id="usuario" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      </div>
+      <div id="paso2" hidden>
+        <button type="button" class="acc-quien" id="acc-quien" title="Cambiar"><span id="acc-quien-txt"></span><small>Cambiar</small></button>
+        <label for="clave" id="acc-lab-c"></label>
+        <input id="clave" name="password" type="password" autocomplete="current-password">
+      </div>
+      <button class="btn full" type="submit" id="acc-btn">Continuar <span aria-hidden="true">→</span></button>
+      <div class="aviso" id="aviso"></div>
+    </form>
     <p class="lv-acc-pie" id="acc-pie"></p>
-  </form>`);
-  const u = $('#usuario');
-  // El campo nunca cambia de tipo: Safari y Contraseñas de Apple sueltan el llenado de la contraseña si el campo
-  // del correo cambia de tipo justo cuando lo llenan (por eso solo quedaba uno de los dos)
-  const poner = (m, llavero) => {
+  </div>`);
+  const u = $('#usuario'), c = $('#clave'), p1 = $('#paso1'), p2 = $('#paso2'), btn = $('#acc-btn');
+  let paso = 1;
+  const poner = m => {
     modo = m; const cli = m === 'cliente';
     try { localStorage.setItem('reg-modo-acceso', m); } catch (_) {}
     $('#acc-tit').textContent = cli ? 'Bienvenido a tu encargo' : 'Hola, equipo';
     $('#acc-lab-u').textContent = cli ? 'Nombre del encargo' : 'Correo';
     $('#acc-lab-c').textContent = cli ? 'Acceso' : 'Contraseña';
-    // Sin teclado de correo: con él, el iPad y el iPhone ofrecen el correo de la tarjeta de contacto (llena solo el correo)
-    // en vez de la cuenta del llavero (llena correo y contraseña)
-    if (!llavero) u.placeholder = cli ? 'Ej.: 20  I  PROYECTO' : '';
+    u.placeholder = cli ? 'Ej.: 20  I  PROYECTO' : '';
     $('#acc-pie').innerHTML = cli ? '¿No tienes tu acceso? Pídelo a regenerativo.' : '<a href="#/recuperar">Olvidé mi contraseña</a>';
-    document.querySelectorAll('.lv-acc-card .lv-seg button').forEach(b => b.classList.toggle('activo', b.dataset.m === m));
+    document.querySelectorAll('#acc-tabs button').forEach(b => b.classList.toggle('activo', b.dataset.m === m));
+  };
+  const irPaso = (n, enfocar) => {
+    paso = n;
+    if (n === 2) {
+      if (u.value.includes('@') && modo !== 'equipo') poner('equipo');
+      $('#acc-quien-txt').textContent = u.value.trim();
+      p1.hidden = true; p2.hidden = false; c.required = !D.MODO_DEMO;
+      $('#acc-tabs').hidden = true;
+      btn.innerHTML = 'Ingresar <span aria-hidden="true">→</span>';
+      if (enfocar) c.focus();
+    } else {
+      p2.hidden = true; p1.hidden = false; c.required = false; c.value = '';
+      $('#acc-tabs').hidden = false;
+      btn.innerHTML = 'Continuar <span aria-hidden="true">→</span>';
+      if (enfocar) u.focus();
+    }
+    $('#aviso').textContent = '';
   };
   poner(modo === 'equipo' ? 'equipo' : 'cliente');
-  document.querySelectorAll('.lv-acc-card .lv-seg button').forEach(b => b.onclick = () => poner(b.dataset.m));
-  // Si el llavero llena un correo, es una cuenta del equipo: se pasa a esa pestaña sin borrar nada
-  // (solo cambia textos; el campo y la contraseña quedan intactos)
-  u.addEventListener('input', () => { if (modo === 'cliente' && u.value.includes('@')) poner('equipo', true); });
-  // Si el llavero llenó solo el usuario, se pasa a la contraseña para que el teclado ofrezca la llave ahí mismo
-  u.addEventListener('change', () => setTimeout(() => { const c = $('#clave'); if (u.value.includes('@') && c && !c.value && document.activeElement === u) c.focus(); }, 200));
+  document.querySelectorAll('#acc-tabs button').forEach(b => b.onclick = () => poner(b.dataset.m));
+  $('#acc-quien').onclick = () => irPaso(1, true);
+  // El llavero llena todo de una vez (el texto aparece completo, no letra por letra): se avanza solo
+  let antesU = '', antesC = '';
+  u.addEventListener('input', () => { const v = u.value; if (paso === 1 && v.length - antesU.length > 3 && v.trim()) setTimeout(() => irPaso(2, true), 60); antesU = v; });
+  c.addEventListener('input', () => { const v = c.value; if (paso === 2 && v.length - antesC.length > 3) setTimeout(() => $('#f').requestSubmit(), 120); antesC = v; });
   $('#f').onsubmit = async e => {
     e.preventDefault();
-    const btn = $('#f .btn.full'), txt = btn.innerHTML; btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = 'Ingresando…'; $('#aviso').textContent = '';
-    const usuario = u.value.trim(), clave = $('#clave').value;
+    if (paso === 1) { if (u.value.trim()) irPaso(2, true); return; }
+    if (btn.disabled) return;
+    const txt = btn.innerHTML; btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = 'Ingresando…'; $('#aviso').textContent = '';
+    const usuario = u.value.trim(), clave = c.value;
     try {
       if (!usuario.includes('@')) await D.ingresarCliente(usuario, clave);  // con correo (@) siempre entra como equipo
       else { await D.ingresar(usuario, clave); try { localStorage.setItem('reg-modo-acceso', 'equipo'); } catch (_) {} }
-      // Chrome y Android: guardan la contraseña al confirmar que entró (Safari lo detecta solo al enviar el formulario)
+      // Chrome y Android: guardan la contraseña al confirmar que entró (Safari la toma al enviar el formulario)
       try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: usuario, password: clave })); } catch (_) {}
       location.hash = '#/';
-    } catch (err) { $('#aviso').textContent = msg(err); btn.disabled = false; btn.classList.remove('ocupado'); btn.innerHTML = txt; }
+    } catch (err) { $('#aviso').textContent = msg(err); btn.disabled = false; btn.classList.remove('ocupado'); btn.innerHTML = txt; c.select(); }
   };
 }
 
