@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=245';
-import * as M from './modulos.js?v=245';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=245';
-import { vistaPersonal } from './personal.js?v=245';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=245';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=245';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=245';
+import * as D from './datos.js?v=246';
+import * as M from './modulos.js?v=246';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=246';
+import { vistaPersonal } from './personal.js?v=246';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=246';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=246';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=246';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1760,7 +1760,7 @@ async function modalEncargo(e = null) {
 // Menú del encargo según la gestión documental (REG_TEM DOCUMENTAL): Legales reúne propuesta, contratos, adendas, actas, cobros y facturación
 const MODULOS = [
   // Orden como las carpetas del encargo en OneDrive: COOR _ … · DOC _ ENV / DOC _ REC · LEGALES (y cobros) · PRESUPUESTO · PROGRAMACIÓN
-  ['resumen', 'Resumen'], ['carpetas', 'Folder'],
+  ['resumen', 'Inicio'], ['carpetas', 'Folder'],
   ['coordinacion', 'Coordinación'], ['enviados', 'Documentos'], ['recibidos', 'Recibidos'],   // Documentos = legales, enviados y recibidos juntos, como lo ve el cliente
   ['legales', 'Legales'], ['propuesta', 'Propuesta preliminar'], ['contrato', 'Contrato'], ['adendas', 'Adendas'],
   ['finanzas', 'Finanzas'], ['presupuesto', 'Presupuesto'], ['gantt', 'Programación'],
@@ -1902,6 +1902,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (e.tiene_diseno === false && k === 'tecnica') return false;
     if (k === 'historial') return interno;   // historial de cambios: administrador y asociados
     if (k === 'resena') return false;   // el cliente la ve al final de Comentarios
+    if (k === 'correos') return false;   // los correos van dentro de Inicio (equipo y cliente)
     if (k === 'enviados' && esCliente) return true;
     if (k === 'recibidos') return false;   // va dentro de Documentos
     if (k === 'legales') return false;   // Legales va dentro de Documentos (equipo y cliente, igual)
@@ -1938,7 +1939,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     const l = MODULOS.filter(([k]) => visible(k) && !SIN_CONTEO.includes(k) && k !== 'comentarios' && n(k) > 0);
     return l.length ? l.map(([k, nom]) => `<a class="tile" href="${base}/${k}"><b>${n(k)}</b><span>${nom}</span></a>`).join('') : '<p class="sub">Todavía no hay documentos en los módulos.</p>';
   };
-  const nombreSec = seccion === 'legales' || seccion === 'enviados' || seccion === 'recibidos' ? 'Documentos' : (MODULOS.find(m => m[0] === seccion) || [, 'Resumen'])[1];
+  const nombreSec = seccion === 'legales' || seccion === 'enviados' || seccion === 'recibidos' ? 'Documentos' : (MODULOS.find(m => m[0] === seccion) || [, 'Inicio'])[1];
   const encMarco = { nombre: e.nombre, href: base, volver: !esCliente };
   const pintar = (html, acciones = engranaje) => {
     if (coordSub) html = coordTabs() + html;
@@ -2018,7 +2019,8 @@ async function vistaExpediente(s, codigo, seccion, sub) {
           <p class="sub">Escríbenos aquí: le llega al equipo de regenerativo y te respondemos en el portal.</p>
           ${formComentario()}
           ${coms.length ? `<ul class="lv-hilo corto">${coms.slice(0, 2).map(c => itemComentario(c, false)).join('')}</ul>` : ''}
-        </section>`;
+        </section>
+        ${correos.length ? vistaCorreos(correos.slice(0, 10), false, e) + (correos.length > 10 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/correos">Ver todos los correos (${correos.length})</a></p>` : '') : ''}`;
       pintar(htmlCli);
       return montarComentario(ctx);
     }
@@ -2053,7 +2055,9 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       // Comentarios e historial quedan dentro del Resumen (pedido de Andrés): abajo, después de los datos del encargo
       const [hist, catsH] = await Promise.all([D.historialEncargo(e.id).catch(() => []), D.finCategorias().catch(() => [])]);
       const histHtml = vistaHistorial(hist.slice(0, 15), catsH) + (hist.length > 15 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/historial">Ver todo el historial (${hist.length} cambios)</a></p>` : '');
-      vistaComentarios(ctx, coms, h => pintar(`${html}<div class="res-coment" id="comentarios">${h}</div>${histHtml}`), pend);
+      // Correos con el cliente también en Inicio (los 10 más recientes; el resto en «Ver todos»)
+      const corHtml = vistaCorreos(correos.slice(0, 10), interno, e) + (correos.length > 10 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/correos">Ver todos los correos (${correos.length})</a></p>` : '');
+      vistaComentarios(ctx, coms, h => pintar(`${html}<div class="res-coment" id="comentarios">${h}</div><div id="correos">${corHtml}</div>${histHtml}`), pend);
     } else pintar(html);
     if (abrirAjustes) modalAjustesEncargo(e, prop);
     const bv = $('#editar-valor'); if (bv) bv.onclick = () => modalValores(e, prop, ir);
