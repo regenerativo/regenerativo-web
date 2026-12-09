@@ -1,6 +1,7 @@
 // Trazabilidad del cliente en PDF, armada con lo registrado en el portal y con el Word de trazabilidad del equipo como molde
-// (mismo membrete, letra, tamaños y tablas). No guarda ningún Word: devuelve solo el PDF.
-//   POST {encargo_id} → {nombre, base64}   (administración o asociado del encargo)
+// (mismo membrete, letra, tamaños y tablas). No guarda ningún Word: el PDF queda en LEGALES/02 ADENDAS junto al molde.
+//   POST {encargo_id} → {nombre, base64, web}   (administración o asociado del encargo; la descarga y el Drive llevan el mismo PDF)
+//   POST {clave, encargo_id, guardar:true} → solo lo guarda en el Drive (lo llama la base de datos cuando cambia un ingreso o un adicional)
 // Molde: la trazabilidad en Word más reciente (…TRAZABILIDAD….docx) en LEGALES/02 ADENDAS de los encargos del cliente.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "npm:fflate@0.8.2";
@@ -190,7 +191,7 @@ Deno.serve(async (req) => {
     for (const x of encs || []) {
       const base = x.onedrive_carpeta || `REG/${String(x.nombre).toUpperCase()}`;
       const l = (await GJ(at, `/me/drive/root:/${enc(`${base}/LEGALES/02 ADENDAS`)}:/children?$top=200&$select=id,name,file,lastModifiedDateTime`))?.value || [];
-      for (const f of l) if (f.file && /TRAZABILIDAD.*\.docx$/i.test(f.name) && !f.name.startsWith("~$") && (!molde || f.lastModifiedDateTime > molde.lastModifiedDateTime)) molde = f;
+      for (const f of l) if (f.file && /TRAZABILIDAD.*\.docx$/i.test(f.name) && !f.name.startsWith("~$") && (!molde || f.lastModifiedDateTime > molde.lastModifiedDateTime)) molde = { ...f, carpeta: `${base}/LEGALES/02 ADENDAS` };
     }
     if (!molde) return json({ error: "No encontré una trazabilidad en Word (LEGALES / 02 ADENDAS) para usar de molde con este cliente." }, 400);
     const r = await G(at, `/me/drive/items/${molde.id}/content`); if (!r.ok) throw new Error("No se pudo leer el Word de trazabilidad.");
@@ -214,8 +215,14 @@ Deno.serve(async (req) => {
       let b64 = ""; for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       // Revisión interna (solo con la clave del servidor): deja una copia en la carpeta de la app, que no ve ningún cliente
       if (conClave && b.prueba) { const c = await G(at, `/me/drive/special/approot:/PRUEBA_TRAZABILIDAD.pdf:/content`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: bytes }); const cj = await c.json(); return json({ ok: true, prueba: cj.id, drive: cj.parentReference?.driveId }); }
-      const cliente = String((e as any).cliente?.nombre || corto(e.nombre)).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9 ]/g, "").trim().replace(/\s+/g, "_");
-      return json({ ok: true, nombre: `${hoy.replaceAll("-", "_")}_REG_TRAZABILIDAD_${cliente}.pdf`, base64: btoa(b64), molde: molde.name, ingresos: ingresos.length, costos: costos.length });
+      // Nombre como los del equipo: el del molde con la fecha de hoy (p. ej. 2026_12_09_REG_HPA_ADENDA_TRAZABILIDAD.pdf); se reemplaza si ya hay uno de hoy
+      const conFecha = /^\d{4}[ _]\d{2}[ _]\d{2}/.test(molde.name);
+      const nombre = (conFecha ? molde.name.replace(/^(\d{4})([ _])(\d{2})\2(\d{2})/, (_m: string, _a: string, sep: string) => hoy.replaceAll("-", sep)) : `${hoy.replaceAll("-", "_")}_${molde.name}`).replace(/\.docx$/i, ".pdf");
+      const g = await G(at, `/me/drive/root:/${enc(`${molde.carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: bytes });
+      if (!g.ok) throw new Error("Se armó el PDF pero no se pudo guardar en el Drive.");
+      const web = (await g.json()).webUrl;
+      if (b.guardar) return json({ ok: true, nombre, web, molde: molde.name });
+      return json({ ok: true, nombre, web, base64: btoa(b64), molde: molde.name, ingresos: ingresos.length, costos: costos.length });
     } finally { await G(at, `/me/drive/items/${t.id}`, { method: "DELETE" }).catch(() => {}); }
   } catch (err) { return json({ error: (err as Error).message }, 500); }
 });

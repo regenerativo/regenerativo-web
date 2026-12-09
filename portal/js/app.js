@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=255';
-import * as M from './modulos.js?v=255';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=255';
-import { vistaPersonal } from './personal.js?v=255';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=255';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=255';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=255';
+import * as D from './datos.js?v=256';
+import * as M from './modulos.js?v=256';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=256';
+import { vistaPersonal } from './personal.js?v=256';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=256';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=256';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=256';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2217,7 +2217,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
 // ---------------- Trazabilidad del cliente: PDF armado con lo registrado en el portal (siempre al día) ----------------
 // Ingresos y costos de inversión (honorarios de las propuestas + adicionales) de TODOS los encargos del mismo cliente.
 const panelTrazabilidad = e => `<section class="panel traz"><div class="od-cab"><h3>Trazabilidad</h3><button type="button" class="btn mini" data-traz>${ico('descargar')} Descargar PDF</button></div>
-  <p class="sub">Ingresos y costos de inversión de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}, con lo registrado en el portal hasta hoy. Cada ingreso o adicional que registres aparece en el siguiente PDF.</p><p class="aviso traz-aviso" role="status"></p></section>`;
+  <p class="sub">Ingresos y costos de inversión de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}, con lo registrado en el portal. Queda en PDF en LEGALES / 02 ADENDAS y se rehace sola unos minutos después de cada ingreso o adicional que registres; el cliente recibe el aviso en su correo de documentos.</p><p class="aviso traz-aviso" role="status"></p></section>`;
 function armarTrazabilidad(e) {
   document.querySelectorAll('[data-traz]').forEach(b => b.onclick = async () => {
     const av = b.closest('.traz')?.querySelector('.traz-aviso'), t = b.innerHTML;
