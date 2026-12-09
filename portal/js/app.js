@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=256';
-import * as M from './modulos.js?v=256';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=256';
-import { vistaPersonal } from './personal.js?v=256';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=256';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=256';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=256';
+import * as D from './datos.js?v=257';
+import * as M from './modulos.js?v=257';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=257';
+import { vistaPersonal } from './personal.js?v=257';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=257';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=257';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=257';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {

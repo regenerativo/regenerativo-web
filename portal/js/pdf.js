@@ -9,7 +9,8 @@ const FUENTES = { 'stolzl-light.ttf': 'assets/fonts/stolzl-light.ttf', 'stolzl-b
   'metronic-regular.otf': 'assets/fonts/metronic-regular.otf', 'metronic-semibold.otf': 'assets/fonts/metronic-semibold.otf', 'metronic-italic.otf': 'assets/fonts/metronic-italic.otf', 'metronic-light.otf': 'assets/fonts/metronic-light.otf' };
 const FIRMA_Y = 10.2; // base del texto a 11 pt
 // Orden de la marca: Stolzl en títulos, membrete y firma; Metronic Pro en el texto
-const GRIS = '#D9D9D9', TINTA = '#1E221D', GRIS_TXT = '#8A8A8A';
+// Gris de regenerativo: textos delgados #7A7A7A; encabezados de tabla #BFBFBF; la franja del membrete sigue en #D9D9D9
+const GRIS = '#D9D9D9', GRIS_TABLA = '#BFBFBF', TINTA = '#1E221D', GRIS_TXT = '#7A7A7A';
 const ANCHO = 612, MI = 57, MD = 42;   // papel legal 8.5 in = 612 pt; márgenes 0.79 in / 0.59 in
 
 let listo = null;
@@ -69,7 +70,7 @@ export async function descargarPDF({ servicio, documento, codigo, nombre, cuerpo
       h2: { font: 'Stolzl', fontSize: 13, bold: false, marginTop: 14, marginBottom: 4 },
       h3: { font: 'Stolzl', fontSize: 10.5, bold: true, marginTop: 12, marginBottom: 4 },
       p: { marginBottom: 6, lineHeight: 1.25 },
-      th: { font: 'Stolzl', bold: true, fillColor: GRIS, fontSize: 7.5, characterSpacing: 0.4 },
+      th: { font: 'Stolzl', bold: true, fillColor: GRIS_TABLA, fontSize: 7.5, characterSpacing: 0.4 },
       td: { fontSize: 9 },
       b: { bold: true }, strong: { bold: true },
       ul: { marginBottom: 6 }, ol: { marginBottom: 6 },

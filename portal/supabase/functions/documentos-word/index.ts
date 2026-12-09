@@ -78,9 +78,13 @@ const sinSintetico = (t: string) => t.replace(/<w:rPr>([\s\S]*?)<\/w:rPr>/g, (m:
   if (/Bold/.test(f)) x = x.replace(/<w:b(Cs)?(\s+w:val="(1|true|on)")?\s*\/>/g, "");
   return `<w:rPr>${x}</w:rPr>`;
 });
+// Gris de regenerativo en el PDF: textos delgados (Stolzl Light, Metronic Light) en #7A7A7A; gruesos y encabezados de tabla siguen en #BFBFBF
+const grisDelgado = (xml: string) => xml.replace(/<w:rPr>[\s\S]*?<\/w:rPr>/g, (rpr) =>
+  /w:ascii="[^"]*light[^"]*"/i.test(rpr) ? rpr.replace(/<w:color w:val="(BFBFBF|7F7F7F|808080|A6A6A6|999999|8A8A8A|595959|767171|AEAAAA|6E6E6E)"[^>]*\/>/gi, '<w:color w:val="7A7A7A"/>') : rpr);
 async function incrustarFuentes(z: Record<string, Uint8Array>) {
   for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*|styles|numbering|fontTable|footnotes|endnotes)\.xml$/.test(k)) {
     let t = strFromU8(z[k]); const t0 = t;
+    if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) t = grisDelgado(t);
     t = sinSintetico(t.replace(/"(Metronic ?Pro[^"]*|METRONICPRO[^"]*)"/g, (_m, n) => `"${NOMBRE_MP(n)}"`));
     if (k === "word/fontTable.xml") { const vistos = new Set<string>(); t = t.replace(/<w:font w:name="([^"]*)">[\s\S]*?<\/w:font>/g, (m: string, n: string) => vistos.has(n) ? "" : (vistos.add(n), m)); }
     if (t !== t0) z[k] = strToU8(t);
