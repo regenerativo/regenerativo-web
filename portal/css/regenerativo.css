@@ -10759,3 +10759,19 @@ html body .modal .mov-fijo { margin: 6px 0 0; padding: 10px 14px; border: 1px do
 @media (max-width: 699px) { html body .lv .lv-top .lv-top-sub { display: none !important; } }
 /* Clave escrita con puntos sin ser un campo de contraseña: así el navegador no ofrece guardarla ni autocompletarla */
 input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-family: inherit; letter-spacing: .08em; }
+
+/* Valor del encargo · adicionales: cada campo con su título, descripción amplia y el valor con puntos de miles */
+html body .modal-valores .mv-ad { display: grid; grid-template-columns: minmax(0, 1fr) 170px 170px auto; gap: 12px; align-items: end; padding: 12px 14px; border-radius: 12px; background: #f7f7f5; }
+html body .modal-valores .mv-ad.nuevo { background: transparent; border: 1px dashed rgba(153, 153, 153, 0.55); }
+html body .modal-valores .mv-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin: 0; }
+html body .modal-valores .mv-c > span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #7A7A7A; }
+html body .modal-valores .mv-c input { width: 100%; min-width: 0; padding: 9px 10px; font-size: 16px; }
+html body .modal-valores .mv-ad .mv-acc { display: flex; align-items: center; gap: 8px; justify-content: flex-end; min-height: 40px; }
+html body .modal-valores .mv-estado { font-size: 12px; color: #7A7A7A; white-space: nowrap; }
+html body .modal-valores .mv-aviso-ad { margin: 0; font-size: 12.5px; }
+html body .modal-valores .mv-aviso-ad:empty { display: none; }
+@media (max-width: 900px) {
+  html body .modal-valores .mv-ad { grid-template-columns: 1fr 1fr; }
+  html body .modal-valores .mv-ad .mv-desc, html body .modal-valores .mv-ad .mv-acc { grid-column: 1 / -1; }
+}
+@media (max-width: 380px) { html body .modal-valores .mv-ad { grid-template-columns: 1fr; } }

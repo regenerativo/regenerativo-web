@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=249';
-import * as M from './modulos.js?v=249';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=249';
-import { vistaPersonal } from './personal.js?v=249';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=249';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=249';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=249';
+import * as D from './datos.js?v=250';
+import * as M from './modulos.js?v=250';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=250';
+import { vistaPersonal } from './personal.js?v=250';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=250';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=250';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=250';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1766,6 +1766,7 @@ function valorEncargo(prop, docs, e = {}, adics = []) {
 
 const numCOP = v => Number(String(v || '').replace(/\D/g, '')) || 0;
 const fmtCOP = n => n ? Number(n).toLocaleString('es-CO').replace(/,/g, '.') : '';
+const hoyLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };   // hoy en la hora del equipo, no en hora universal
 
 /** Valor, adicionales e ingresos del encargo, editables a mano en el portal (sin depender de documentos). */
 window.regModalValores = (...a) => modalValores(...a);
@@ -1787,8 +1788,16 @@ async function modalValores(e, prop, onListo) {
       <h3>Adicionales</h3>
       <div class="mv-lista">
         ${docAd.map(a => `<div class="mv-item"><span><b>${esc(a.nombre || 'Adenda')}</b><small>Adenda aprobada (documento)</small></span><b class="num">+ ${cop(a.valor)}</b><span></span></div>`).join('')}
-        ${adics.map(a => `<form class="mv-item ed" data-ad="${a.id}"><input name="descripcion" value="${esc(a.descripcion)}" required><input name="fecha" type="date" value="${a.fecha || ''}"><input name="valor" inputmode="numeric" value="${fmtCOP(a.valor)}" required class="num"><span class="mv-acc"><button class="btn mini sec" title="Guardar">Guardar</button><button type="button" class="btn mini sec peligro" data-borrar-ad="${a.id}" title="Borrar">Borrar</button></span></form>`).join('')}
-        <form class="mv-item ed nuevo" id="f-ad"><input name="descripcion" placeholder="Nuevo adicional (p. ej. Ajuste de área)" required><input name="fecha" type="date" value="${new Date().toISOString().slice(0, 10)}"><input name="valor" inputmode="numeric" placeholder="Valor COP" required class="num"><span class="mv-acc"><button class="btn mini"><span class="mas">+</span> Agregar</button></span></form>
+        ${adics.map(a => `<form class="mv-ad" data-ad="${a.id}" novalidate>
+          <label class="mv-c mv-desc"><span>Descripción</span><input name="descripcion" value="${esc(a.descripcion)}" autocomplete="off"></label>
+          <label class="mv-c"><span>Fecha</span><input name="fecha" type="date" value="${a.fecha || ''}"></label>
+          <label class="mv-c"><span>Valor COP</span><input name="valor" type="text" inputmode="numeric" value="${fmtCOP(a.valor)}" class="num" autocomplete="off"></label>
+          <span class="mv-acc"><small class="mv-estado" aria-live="polite"></small><button type="button" class="btn mini sec peligro" data-borrar-ad="${a.id}">Borrar</button></span></form>`).join('')}
+        <form class="mv-ad nuevo" id="f-ad" novalidate>
+          <label class="mv-c mv-desc"><span>Nuevo adicional</span><input name="descripcion" placeholder="Ej.: Ajuste de área" autocomplete="off"></label>
+          <label class="mv-c"><span>Fecha</span><input name="fecha" type="date" value="${hoyLocal()}"></label>
+          <label class="mv-c"><span>Valor COP</span><input name="valor" type="text" inputmode="numeric" placeholder="0" class="num" autocomplete="off"></label>
+          <span class="mv-acc"><span class="aviso mv-aviso-ad" id="ad-aviso"></span><button class="btn mini" type="submit"><span class="mas">+</span> Agregar</button></span></form>
       </div>
       <h3>Ingresos recibidos</h3>
       <div class="mv-lista">
@@ -1808,11 +1817,39 @@ async function modalValores(e, prop, onListo) {
         pintarM();
       } catch (err) { avisar(msg(err)); }
     };
-    const leerAd = f => ({ encargo_id: e.id, descripcion: f.descripcion.value.trim(), fecha: f.fecha.value || null, valor: numCOP(f.valor.value) });
-    $('#f-ad', fondo).onsubmit = async ev => { ev.preventDefault(); const a = leerAd(ev.target); if (!a.valor) return avisar('Escribe el valor del adicional.');
-      try { await D.guardarAdicional(a); adics = await D.adicionalesEncargo(e.id); pintarM(); } catch (err) { avisar(msg(err)); } };
-    fondo.querySelectorAll('[data-ad]').forEach(f => f.onsubmit = async ev => { ev.preventDefault();
-      try { await D.guardarAdicional({ ...leerAd(f), id: f.dataset.ad }); adics = await D.adicionalesEncargo(e.id); pintarM(); } catch (err) { avisar(msg(err)); } });
+    const leerAd = f => ({ encargo_id: e.id, descripcion: f.descripcion.value.trim(), fecha: f.fecha.value || hoyLocal(), valor: numCOP(f.valor.value) });
+    // El valor se escribe con puntos de miles mientras se teclea (2.400.000), sin que el cursor salte al final
+    fondo.querySelectorAll('.mv-ad input[name=valor]').forEach(i => i.addEventListener('input', () => {
+      const dig = i.value.slice(0, i.selectionStart ?? i.value.length).replace(/\D/g, '').length;
+      i.value = fmtCOP(numCOP(i.value)) || '';
+      let pos = 0, n = 0; while (pos < i.value.length && n < dig) { if (/\d/.test(i.value[pos])) n++; pos++; }
+      try { i.setSelectionRange(pos, pos); } catch (_) {}
+    }));
+    const avAd = t => { $('#ad-aviso', fondo).textContent = t; };   // el aviso sale junto al botón, no abajo de la ventana
+    $('#f-ad', fondo).onsubmit = async ev => {
+      ev.preventDefault(); const f = ev.target, a = leerAd(f);
+      if (!a.descripcion) { avAd('Escribe la descripción.'); return f.descripcion.focus(); }
+      if (!a.valor) { avAd('Escribe el valor.'); return f.valor.focus(); }
+      const b = f.querySelector('[type=submit]'); b.disabled = true; avAd('');
+      try { await D.guardarAdicional(a); adics = await D.adicionalesEncargo(e.id); pintarM(); } catch (err) { b.disabled = false; avAd(msg(err)); }
+    };
+    // Los adicionales ya creados se guardan solos al cambiar un dato (sin botón Guardar)
+    fondo.querySelectorAll('[data-ad]').forEach(f => {
+      const est = f.querySelector('.mv-estado');
+      const guardar = async () => {
+        const a = leerAd(f), previo = adics.find(x => x.id === f.dataset.ad);
+        if (!a.descripcion || !a.valor) { est.textContent = 'Falta descripción o valor'; return; }
+        if (previo && previo.descripcion === a.descripcion && String(previo.fecha || '') === a.fecha && Number(previo.valor) === a.valor) return;
+        est.textContent = 'Guardando…';
+        try {
+          await D.guardarAdicional({ ...a, id: f.dataset.ad }); if (previo) Object.assign(previo, a);
+          est.textContent = 'Guardado ✓'; setTimeout(() => { if (est.textContent === 'Guardado ✓') est.textContent = ''; }, 2000);
+          const vv = valorEncargo(prop, docs, e, adics); const tot = $('.mv-resumen b', fondo); if (tot) tot.textContent = cop(vv.total);
+        } catch (err) { est.textContent = ''; avisar(msg(err)); }
+      };
+      f.addEventListener('change', guardar);
+      f.onsubmit = ev => { ev.preventDefault(); guardar(); };
+    });
     fondo.querySelectorAll('[data-borrar-ad]').forEach(b => b.onclick = async () => { if (!await confirmar('¿Borrar este adicional?', { ok: 'Borrar', peligro: true })) return;
       try { await D.borrarAdicional(b.dataset.borrarAd); adics = await D.adicionalesEncargo(e.id); pintarM(); } catch (err) { avisar(msg(err)); } });
     const recargarMovs = async () => { movs = await D.finMovimientosEncargo(e.id).catch(() => movs); document.body.appendChild(fondo); pintarM(); };
