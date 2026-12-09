@@ -157,6 +157,9 @@ function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: stri
   return out;
 }
 const corto = (n: string) => String(n || "").replace(/^\s*\d{2}\s+I\s+/, "").trim();
+// Gris de regenerativo: los textos delgados (Stolzl Light, Metronic Light) van en #7A7A7A; los gruesos y los encabezados de tabla siguen en #BFBFBF
+const grisDelgado = (xml: string) => xml.replace(/<w:rPr>[\s\S]*?<\/w:rPr>/g, (rpr) =>
+  /w:ascii="[^"]*light[^"]*"/i.test(rpr) ? rpr.replace(/<w:color w:val="(BFBFBF|7F7F7F|808080|A6A6A6|999999|8A8A8A)"[^>]*\/>/gi, '<w:color w:val="7A7A7A"/>') : rpr);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -205,6 +208,7 @@ Deno.serve(async (req) => {
       let h = strFromU8(z[kk]); const vieja = (texto(h).match(/TRAZABILIDAD _ (\d{4} \d{2} \d{2})/) || [])[1];
       if (vieja) { h = cambiarEnRuns(h, vieja, periodo); z[kk] = strToU8(h); }
     }
+    for (const kk of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(kk)) z[kk] = strToU8(grisDelgado(strFromU8(z[kk])));
     await incrustarFuentes(z);
     const tmp = await G(at, `/me/drive/special/approot:/TRAZ_${crypto.randomUUID()}.docx:/content`, { method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: zipSync(z) });
     if (!tmp.ok) throw new Error("No se pudo preparar el PDF.");
