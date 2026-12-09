@@ -10775,3 +10775,4 @@ html body .modal-valores .mv-aviso-ad:empty { display: none; }
   html body .modal-valores .mv-ad .mv-desc, html body .modal-valores .mv-ad .mv-acc { grid-column: 1 / -1; }
 }
 @media (max-width: 380px) { html body .modal-valores .mv-ad { grid-template-columns: 1fr; } }
+@media (min-width: 901px) { html body .modal-valores .mv-ad { grid-template-columns: minmax(0, 1fr) 160px 160px 210px; } }
