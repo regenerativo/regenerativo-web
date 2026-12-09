@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=248';
-import * as M from './modulos.js?v=248';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=248';
-import { vistaPersonal } from './personal.js?v=248';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=248';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=248';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=248';
+import * as D from './datos.js?v=249';
+import * as M from './modulos.js?v=249';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=249';
+import { vistaPersonal } from './personal.js?v=249';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=249';
+import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=249';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=249';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -722,10 +722,15 @@ function marcoAcceso(form) {
     ${form}
   </div>`;
 }
-// Ingreso: un formulario estándar, con el usuario y la contraseña SIEMPRE a la vista en el mismo formulario.
-// Es lo que Contraseñas de Apple (iPhone, iPad, Mac), Chrome y Android reconocen sin fallar: al tocar cualquiera de los
-// dos campos ofrecen la cuenta guardada y llenan los dos a la vez. Sin pasos, sin campos ocultos y sin mover texto
-// de un campo a otro (eso era lo que confundía al llavero).
+// Ingreso SIN guardar ni autocompletar contraseñas (decisión de regenerativo: cada vez se escribe).
+// El navegador solo ofrece guardar/llenar cuando ve un campo type="password": por eso la clave es un campo de texto
+// enmascarado con puntos (-webkit-text-security) y sin nombres que el llavero reconozca. Así Safari, Chrome, iPhone,
+// iPad y Mac no ofrecen guardarla ni la llenan solos. Donde el navegador no sabe enmascarar, se usa type="password"
+// con autocompletado apagado.
+const ENMASCARA = (() => { try { return CSS.supports('-webkit-text-security', 'disc') || CSS.supports('text-security', 'disc'); } catch (_) { return false; } })();
+const campoClave = (id, extra = '') => ENMASCARA
+  ? `<input id="${id}" name="${id}-${Math.random().toString(36).slice(2, 7)}" type="text" class="clave-oculta" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" ${extra}>`
+  : `<input id="${id}" name="${id}-${Math.random().toString(36).slice(2, 7)}" type="password" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" ${extra}>`;
 function vistaAcceso() {
   let modo = 'cliente';
   try { modo = localStorage.getItem('reg-modo-acceso') || sessionStorage.getItem('reg-modo-acceso') || 'cliente'; } catch (_) {}
@@ -736,11 +741,11 @@ function vistaAcceso() {
       <button type="button" data-m="cliente">Clientes</button>
       <button type="button" data-m="equipo">Equipo regenerativo</button>
     </div>
-    <form id="f" method="post" action="#/acceso" class="acc-form">
+    <form id="f" class="acc-form" autocomplete="off" novalidate>
       <label for="usuario" id="acc-lab-u"></label>
-      <input id="usuario" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      <input id="usuario" name="reg-u-${Math.random().toString(36).slice(2, 7)}" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
       <label for="clave" id="acc-lab-c"></label>
-      <input id="clave" name="password" type="password" autocomplete="current-password" required>
+      ${campoClave('clave')}
       <button class="btn full" type="submit" id="acc-btn">Ingresar <span aria-hidden="true">→</span></button>
       <div class="aviso" id="aviso"></div>
     </form>
@@ -769,8 +774,7 @@ function vistaAcceso() {
     try {
       if (!usuario.includes('@')) await D.ingresarCliente(usuario, clave);  // con correo (@) siempre entra como equipo
       else { await D.ingresar(usuario, clave); try { localStorage.setItem('reg-modo-acceso', 'equipo'); } catch (_) {} }
-      // Chrome y Android: guardan la contraseña al confirmar que entró (Safari la toma al enviar el formulario)
-      try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: usuario, password: clave })); } catch (_) {}
+      u.value = ''; c.value = '';   // no queda nada escrito en la página
       let v = '#/'; try { v = sessionStorage.getItem('reg-volver-a') || '#/'; sessionStorage.removeItem('reg-volver-a'); } catch (_) {}
       location.hash = v;   // vuelve a la página donde estaba
     } catch (err) { $('#aviso').textContent = msg(err); btn.disabled = false; btn.classList.remove('ocupado'); btn.innerHTML = txt; c.select(); }
@@ -785,12 +789,12 @@ function vistaNuevaClave(enlace) {
     return;
   }
   const bienvenida = enlace.tipo === 'invite';
-  raiz.innerHTML = marcoAcceso(`<form class="lv-acc-card" id="f">
+  raiz.innerHTML = marcoAcceso(`<form class="lv-acc-card" id="f" autocomplete="off">
     <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
     <h2>${bienvenida ? 'Bienvenido al portal' : 'Nueva contraseña'}</h2>
     <p class="lv-acc-txt">${bienvenida ? 'Crea tu contraseña para entrar a tus encargos.' : 'Escribe tu nueva contraseña.'}</p>
-    <label for="c1">Contraseña (mínimo 8 caracteres)</label><input id="c1" type="password" autocomplete="new-password" minlength="8" required>
-    <label for="c2">Repítela</label><input id="c2" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="c1">Contraseña (mínimo 8 caracteres)</label>${campoClave('c1', 'minlength="8" required')}
+    <label for="c2">Repítela</label>${campoClave('c2', 'minlength="8" required')}
     <button class="btn full" type="submit">Guardar y entrar</button>
     <div class="aviso" id="aviso"></div>
   </form>`);
@@ -825,7 +829,7 @@ function vistaCodigo(s) {
 }
 
 function vistaRecuperar() {
-  raiz.innerHTML = marcoAcceso(`<form class="lv-acc-card" id="f">
+  raiz.innerHTML = marcoAcceso(`<form class="lv-acc-card" id="f" autocomplete="off">
     <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
     <h2>Recuperar contraseña</h2>
     <p class="lv-acc-txt">Te enviaremos un enlace para crear una nueva.</p>

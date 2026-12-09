@@ -10757,3 +10757,5 @@ html body .lv .pagos-cli .leyenda-valor li .sub { font-size: 12px; }
 html body .modal .mov-fijo { margin: 6px 0 0; padding: 10px 14px; border: 1px dotted var(--linea, #cfcfcf); border-radius: 12px; }
 /* En el celular no cabe completo: se quita «Portal de encargos» y queda solo regenerativo */
 @media (max-width: 699px) { html body .lv .lv-top .lv-top-sub { display: none !important; } }
+/* Clave escrita con puntos sin ser un campo de contraseña: así el navegador no ofrece guardarla ni autocompletarla */
+input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-family: inherit; letter-spacing: .08em; }
