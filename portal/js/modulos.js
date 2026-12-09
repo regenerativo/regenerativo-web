@@ -1,11 +1,10 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=251';
-import { descargarPDF } from './pdf.js?v=251';
-import { btnIco } from './iconos.js?v=251';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO } from './formato.js?v=251';
+import * as D from './datos.js?v=252';
+import { descargarPDF } from './pdf.js?v=252';
+import { btnIco } from './iconos.js?v=252';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=252';
 
 const $ = (s, r = document) => r.querySelector(s);
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
 const ESTADOS_DOC = { borrador: 'Borrador', enviado: 'Enviado', aprobado: 'Aprobado', firmado: 'Firmado' };
 const NOMBRE_DOC = { brief: 'BRIEF', propuesta: 'PROPUESTA', contrato: 'CONTRATO', adenda: 'ADENDA', informe: 'INFORME DE AVANCE' };
@@ -368,14 +367,15 @@ async function gantt(ctx) {
   const lineas = Array.from({ length: dias }, (_, i) => { const d = new Date(min); d.setDate(d.getDate() + i); return d; });
   const resp = ctx.e.responsables || [];
   const selResp = f => `<select data-t="${f.id}" data-k="responsable_id"><option value="">—</option>${resp.map(r => `<option value="${r.id}"${r.id === f.responsable_id ? ' selected' : ''}>${r.numero}. ${esc(r.nombre)}</option>`).join('')}</select>`;
-  const tabla = `<div class="tabla-cont"><table class="tabla-gantt"><thead><tr><th>N°</th><th>Actividad</th><th class="col-opc">Resp.</th><th class="num">Peso</th>
-    <th class="col-opc">Inicio esp.</th><th class="num col-opc">Días</th><th class="col-opc">Fin esp.</th><th>Inicio real</th><th>Fin real</th><th class="num">Avance</th><th class="num col-opc">Esperado</th><th>Estado</th>${todo ? '<th></th>' : ''}</tr></thead><tbody>
+  const ed = todo ? '' : 'col-opc';   // en edición, los campos editables nunca se esconden (antes en iPad no se podían editar)
+  const tabla = `<div class="tabla-cont"><table class="tabla-gantt"><thead><tr><th>N°</th><th>Actividad</th><th class="${ed}">Resp.</th><th class="num">Peso</th>
+    <th class="${ed}">Inicio esp.</th><th class="num ${ed}">Días</th><th class="col-opc">Fin esp.</th><th>Inicio real</th><th>Fin real</th><th class="num">Avance</th><th class="num col-opc">Esperado</th><th>Estado</th>${todo ? '<th></th>' : ''}</tr></thead><tbody>
     ${filas.map((f, i) => `<tr><td>${i + 1}</td>
       <td>${todo ? `<input class="g-nom" data-t="${f.id}" data-k="nombre" value="${esc(f.nombre)}">` : esc(f.nombre)}</td>
-      <td class="col-opc">${todo ? selResp(f) : (f.resp ? `${f.resp.numero}. ${esc(f.resp.nombre)}` : '—')}</td>
+      <td class="${ed}">${todo ? selResp(f) : (f.resp ? `${f.resp.numero}. ${esc(f.resp.nombre)}` : '—')}</td>
       <td class="num">${todo ? `<input class="cant" data-t="${f.id}" data-k="peso_manual" value="${Math.round(f.peso * 1000) / 10}" inputmode="decimal">%` : pct(f.peso)}</td>
-      <td class="col-opc">${todo ? `<input type="date" data-t="${f.id}" data-k="inicio_esperado" value="${f.inicio_esperado || ''}">` : fecha(f.inicio_esperado)}</td>
-      <td class="num col-opc">${todo ? `<input class="cant" data-t="${f.id}" data-k="dias_esperados" value="${f.dias_esperados || ''}" inputmode="numeric">` : f.dias_esperados}</td><td class="col-opc">${fecha(f.finEsp)}</td>
+      <td class="${ed}">${todo ? `<input type="date" data-t="${f.id}" data-k="inicio_esperado" value="${f.inicio_esperado || ''}">` : fecha(f.inicio_esperado)}</td>
+      <td class="num ${ed}">${todo ? `<input class="cant" data-t="${f.id}" data-k="dias_esperados" value="${f.dias_esperados || ''}" inputmode="numeric">` : f.dias_esperados}</td><td class="col-opc">${fecha(f.finEsp)}</td>
       <td>${editable ? `<input type="date" data-t="${f.id}" data-k="inicio_real" value="${f.inicio_real || ''}">` : fecha(f.inicio_real)}</td>
       <td>${editable ? `<input type="date" data-t="${f.id}" data-k="fin_real" value="${f.fin_real || ''}">` : fecha(f.fin_real)}</td>
       <td class="num">${editable ? `<input class="cant" data-t="${f.id}" data-k="avance" value="${Math.round(f.avance * 100)}" inputmode="numeric">%` : pct(f.avance)}</td>
@@ -521,12 +521,3 @@ export async function vistaBase(admin, pestaña = 'apu') {
 }
 const tabs = act => `<div class="filtros"><a class="btn ${act === 'apu' ? '' : 'sec'} mini" href="#/base-precios">APU</a><a class="btn ${act === 'insumos' ? '' : 'sec'} mini" href="#/base-precios/insumos">Insumos</a></div>`;
 
-// ---------------- Resumen del encargo: avance y valor del contrato ----------------
-export async function indicadores(ctx) {
-  try {
-    const [g, props, adendas] = await Promise.all([datosGantt(ctx), D.documentos(ctx.e.id, 'propuesta'), D.documentos(ctx.e.id, 'adenda')]);
-    const inicial = props.at(-1)?.contenido?.honorarios || 0;
-    const ad = adendas.filter(a => ['aprobado', 'firmado'].includes(a.estado)).reduce((s, a) => s + (a.contenido.valor || 0), 0);
-    return { avance: g.filas.length ? g.realTotal : null, esperado: g.esperadoTotal, contrato: inicial ? inicial + ad : null };
-  } catch (e) { return {}; }
-}

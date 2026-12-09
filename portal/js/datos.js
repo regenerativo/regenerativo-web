@@ -1,5 +1,26 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=251';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=252';
+// Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
+const TRAD = [
+  [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
+  [/permission denied|row-level security|42501/i, 'No tienes permiso para hacer este cambio.'],
+  [/jwt expired|session.*expired|refresh token|auth session missing/i, 'Tu sesión venció. Vuelve a entrar.'],
+  [/duplicate key|23505/i, 'Ese dato ya existe; no se puede repetir.'],
+  [/null value in column "?([\w_]+)/i, m => `Falta un dato obligatorio (${m[1].replace(/_id$/, '').replace(/_/g, ' ')}).`],
+  [/violates check constraint|23514/i, 'Uno de los valores no es válido. Revisa los datos.'],
+  [/violates foreign key|23503/i, 'Ese registro está ligado a otros datos y no se puede cambiar así.'],
+  [/invalid input syntax for type (\w+)/i, m => /date|time/.test(m[1]) ? 'Revisa la fecha.' : /numeric|integer|bigint/.test(m[1]) ? 'Revisa el valor: solo números.' : 'Revisa los datos.'],
+  [/value too long/i, 'Uno de los textos es demasiado largo.'],
+  [/payload too large|exceeded the maximum allowed size|413/i, 'El archivo es demasiado pesado.'],
+  [/rate limit|too many requests/i, 'Demasiados intentos. Espera un momento y vuelve a intentarlo.'],
+  [/timeout|timed out|57014/i, 'El servidor tardó demasiado. Vuelve a intentarlo.'],
+];
+const enEspanol = error => {
+  const t = String(error?.message || error || '');
+  for (const [re, es] of TRAD) { const m = t.match(re); if (m) { const e = new Error(typeof es === 'function' ? es(m) : es); e.code = error?.code; e.status = error?.status; e.original = t; return e; } }
+  return error instanceof Error ? error : Object.assign(new Error(t || 'No se pudo completar.'), { code: error?.code, status: error?.status });
+};
+const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };   // hoy en hora local, no UTC
 
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
@@ -92,7 +113,7 @@ export async function sesion() {
 // ---------------- Verificación en dos pasos (código de 6 dígitos de una app autenticadora) ----------------
 export async function mfaEstado() {
   const { data, error } = await (await cliente()).auth.mfa.listFactors();
-  if (error) throw error;
+  if (error) throw enEspanol(error);
   return (data?.totp || []).find(f => f.status === 'verified') || null;
 }
 export async function mfaInscribir() {
@@ -100,7 +121,7 @@ export async function mfaInscribir() {
   const { data: l } = await c.auth.mfa.listFactors();
   for (const f of (l?.all || []).filter(f => f.status !== 'verified')) await c.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});   // intentos anteriores sin terminar
   const { data, error } = await c.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'regenerativo ' + new Date().toISOString().slice(0, 16) });
-  if (error) throw error;
+  if (error) throw enEspanol(error);
   return { id: data.id, qr: data.totp.qr_code, secreto: data.totp.secret };
 }
 export async function mfaConfirmar(factorId, codigo) {
@@ -113,7 +134,7 @@ export async function mfaIngresar(codigo) {
 }
 export async function mfaQuitar(factorId) {
   const { error } = await (await cliente()).auth.mfa.unenroll({ factorId });
-  if (error) throw error;
+  if (error) throw enEspanol(error);
 }
 
 export async function ingresar(email, clave) {
@@ -163,7 +184,7 @@ export async function salir() {
 export async function recuperarClave(email) {
   if (MODO_DEMO) return;
   const { error } = await (await cliente()).auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-  if (error) throw error;
+  if (error) throw enEspanol(error);
 }
 
 /** Enlaces de invitación o recuperación: Supabase vuelve con #access_token=…&type=invite|recovery */
@@ -206,29 +227,29 @@ export async function esAdmin() {
 export async function servicios() {
   if (MODO_DEMO) return leer().servicios;
   const { data, error } = await (await cliente()).from('servicios').select('*').eq('activo', true).order('orden');
-  if (error) throw error; return data;
+  if (error) throw enEspanol(error); return data;
 }
 export async function clientes() {
   if (MODO_DEMO) return leer().clientes;
   const { data, error } = await (await cliente()).from('clientes').select('*').order('nombre');
-  if (error) throw error; return data;
+  if (error) throw enEspanol(error); return data;
 }
 export async function festivos() {
   if (MODO_DEMO) return leer().festivos;
   if (_festivos) return _festivos;
   const { data, error } = await (await cliente()).from('festivos').select('fecha,nombre').order('fecha');
-  if (error) throw error; _festivos = data; return data;
+  if (error) throw enEspanol(error); _festivos = data; return data;
 }
 export async function crearCliente(c) {
   if (MODO_DEMO) { const d = leer(); const n = { ...c, id: nuevoId() }; d.clientes.push(n); guardar(d); return n; }
   const { data, error } = await (await cliente()).from('clientes').insert(c).select().single();
-  if (error) throw error; return data;
+  if (error) throw enEspanol(error); return data;
 }
 
 export async function actualizarCliente(id, cambios) {
   if (MODO_DEMO) { const d = leer(); const c = d.clientes.find(x => x.id === id); Object.assign(c, cambios); guardar(d); return c; }
   const { data, error } = await (await cliente()).from('clientes').update(cambios).eq('id', id).select().single();
-  if (error) throw error; return data;
+  if (error) throw enEspanol(error); return data;
 }
 /** Usuarios del portal: perfil, rol general y encargos donde participa (solo administración). */
 export async function usuarios() {
@@ -243,7 +264,7 @@ export async function usuarios() {
 }
 export async function actualizarPerfil(id, cambios) {
   const { data, error } = await (await cliente()).from('perfiles').update(cambios).eq('id', id).select().single();
-  if (error) throw error; return data;
+  if (error) throw enEspanol(error); return data;
 }
 
 // ---------------- Encargos ----------------
@@ -256,7 +277,7 @@ export async function encargos() {
   }
   const { data, error } = await (await cliente()).from('encargos')
     .select('*, cliente:clientes(*), servicio:servicios(*)').order('codigo', { ascending: false });
-  if (error) throw error; return data;
+  if (error) throw enEspanol(error); return data;
 }
 
 /** Dirección limpia del encargo: "26  I  PRUEBA ENCARGO DEMO" → "prueba-encargo-demo" */
@@ -294,7 +315,7 @@ export async function crearEncargo(e) {
 export async function actualizarEncargo(id, cambios) {
   if (MODO_DEMO) { const d = leer(); const e = d.encargos.find(x => x.id === id); Object.assign(e, cambios); guardar(d); return e; }
   const { data, error } = await (await cliente()).from('encargos').update(cambios).eq('id', id).select().single();
-  if (error) throw error; return data;
+  if (error) throw enEspanol(error); return data;
 }
 
 export const responsablesEncargo = encargoId => q(c => c.from('encargo_responsables').select('*').eq('encargo_id', encargoId).order('numero')).then(ok);
@@ -309,7 +330,7 @@ export async function guardarResponsables(encargoId, lista) {
   }
   const c = await cliente();
   const { error } = await c.rpc('guardar_responsables', { p_encargo: encargoId, p_lista: lista.map((r, i) => ({ ...r, numero: i + 1 })) });
-  if (error) throw error;
+  if (error) throw enEspanol(error);
 }
 
 export async function invitar(email, encargoId, rol) {
@@ -332,7 +353,7 @@ export const ESTADOS_PROPUESTA = { borrador: 'Borrador', en_espera: 'En espera',
 export async function propuestas() {
   if (MODO_DEMO) {
     const d = leer(); d.propuestas = d.propuestas || [];
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyISO();
     d.propuestas.forEach(p => { if (p.estado === 'en_espera' && p.fecha_envio && diasEntre(p.fecha_envio, hoy) >= 30) { p.estado = 'no_despego'; p.motivo = p.motivo || 'Sin respuesta en 30 días'; } });
     guardar(d);
     return d.propuestas.map(p => ({ ...p, cliente: d.clientes.find(c => c.id === p.cliente_id) || null, servicio: d.servicios.find(x => x.id === p.servicio_id) || null }));
@@ -340,11 +361,11 @@ export async function propuestas() {
   const c = await cliente();
   await c.rpc('vencer_propuestas');
   const { data, error } = await c.from('propuestas').select('*, cliente:clientes(*), servicio:servicios(*)').order('codigo', { ascending: false });
-  if (error) throw error; return data;
+  if (error) throw enEspanol(error); return data;
 }
 
 export async function crearPropuesta(p) {
-  if (MODO_DEMO) { const d = leer(); d.propuestas = d.propuestas || []; const n = { ...p, id: nuevoId(), estado: 'borrador', fecha: new Date().toISOString().slice(0, 10) }; d.propuestas.push(n); guardar(d); return n; }
+  if (MODO_DEMO) { const d = leer(); d.propuestas = d.propuestas || []; const n = { ...p, id: nuevoId(), estado: 'borrador', fecha: hoyISO() }; d.propuestas.push(n); guardar(d); return n; }
   const { data, error } = await (await cliente()).from('propuestas').insert(p).select().single();
   if (error) throw new Error(error.message.includes('duplicate') ? 'Ya existe una propuesta con ese código.' : error.message);
   return data;
@@ -353,7 +374,7 @@ export async function crearPropuesta(p) {
 export async function actualizarPropuesta(id, cambios) {
   if (MODO_DEMO) { const d = leer(); const p = d.propuestas.find(x => x.id === id); Object.assign(p, cambios); guardar(d); return p; }
   const { data, error } = await (await cliente()).from('propuestas').update(cambios).eq('id', id).select().single();
-  if (error) throw error; return data;
+  if (error) throw enEspanol(error); return data;
 }
 
 /** Propuesta (cotización) de la que nació el encargo: ahí vive la información del proyecto. */
@@ -375,7 +396,7 @@ export async function despegarPropuesta(id) {
   if (MODO_DEMO) {
     const d = leer(); const p = d.propuestas.find(x => x.id === id);
     const e = { id: nuevoId(), codigo: p.codigo, nombre: `${p.codigo.slice(6, 8)}  I  ${p.nombre.toUpperCase()}`, cliente_id: p.cliente_id, servicio_id: p.servicio_id,
-      tipo: p.tipo, inicio: new Date().toISOString().slice(0, 10), fin: null, dias_trabajo: 'lv', estado: 'activo' };
+      tipo: p.tipo, inicio: hoyISO(), fin: null, dias_trabajo: 'lv', estado: 'activo' };
     d.encargos.push(e); Object.assign(p, { estado: 'despego', encargo_id: e.id, fecha_decision: e.inicio }); guardar(d); return p.codigo;
   }
   const { data, error } = await (await cliente()).rpc('despegar_propuesta', { p_id: id });
@@ -387,7 +408,7 @@ function diasEntre(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400
 
 // ================= Módulos del encargo =================
 async function q(fn) { if (MODO_DEMO) throw new Error('Este módulo funciona con la base de datos conectada.'); return fn(await cliente()); }
-const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+const ok = ({ data, error }) => { if (error) throw enEspanol(error); return data; };
 
 // Cuenta de cobro: se arma en el servidor con el membrete y queda en LEGALES/04 CUENTAS DE COBRO (Word y PDF)
 export async function cuentaCobro(body) {
@@ -409,7 +430,6 @@ export const documentos = (encargoId, tipo) => q(c => c.from('documentos').selec
 export const hayPresupuesto = encargoId => q(c => c.from('presupuestos').select('id', { count: 'exact', head: true }).eq('encargo_id', encargoId)).then(r => { if (r.error) throw r.error; return r.count || 0; });
 export const docsEncargo = encargoId => q(c => c.from('documentos').select('id, tipo, estado, numero, version, contenido').eq('encargo_id', encargoId)).then(ok);
 export const actualizarDocumento = (id, cambios) => q(c => c.from('documentos').update(cambios).eq('id', id).select().single()).then(ok);
-export const crearDocumento = doc => q(c => c.from('documentos').insert(doc).select().single()).then(ok);
 export const aprobarDocumento = (id, nombre, cedula) => q(c => c.rpc('aprobar_documento', { p_doc: id, p_nombre: nombre, p_cedula: cedula })).then(ok);
 
 export async function presupuestoCompleto(encargoId) {
@@ -426,8 +446,6 @@ export async function presupuestoResumen(encargoId) {
   return p;
 }
 export const actualizarItem = (id, cambios) => q(c => c.from('presupuesto_items').update(cambios).eq('id', id)).then(ok);
-export const eliminarItem = id => q(c => c.from('presupuesto_items').delete().eq('id', id)).then(ok);
-export const agregarItem = item => q(c => c.from('presupuesto_items').insert(item)).then(ok);
 export const actualizarPresupuesto = (id, cambios) => q(c => c.from('presupuestos').update(cambios).eq('id', id)).then(ok);
 
 export const apus = () => q(c => c.from('v_apus').select('*').order('codigo')).then(ok).then(l => l.sort((a, b) => ordenCodigo(a.codigo, b.codigo)));
@@ -471,12 +489,12 @@ export async function finSubirSoporte(movId, archivo) {
   const ruta = `${movId}/${Date.now()}_${limpio}`;
   const c = await cliente();
   const { error } = await c.storage.from('soportes').upload(ruta, archivo, { contentType: archivo.type || 'application/octet-stream' });
-  if (error) throw error;
+  if (error) throw enEspanol(error);
   return q(c2 => c2.from('fin_soportes').insert({ movimiento_id: movId, nombre: archivo.name, ruta })).then(ok);
 }
 export async function finUrlSoporte(ruta) {
   const { data, error } = await (await cliente()).storage.from('soportes').createSignedUrl(ruta, 300);
-  if (error) throw error; return data.signedUrl;
+  if (error) throw enEspanol(error); return data.signedUrl;
 }
 export async function finBorrarSoporte(s) {
   await (await cliente()).storage.from('soportes').remove([s.ruta]);
@@ -543,22 +561,22 @@ export async function carpetaDescarga(encargoId, ruta) {
 export async function guardarPush(sub, dispositivo) {
   const j = sub.toJSON(); const c = await cliente();
   const { error } = await c.from('push_suscripciones').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, dispositivo }, { onConflict: 'endpoint' });
-  if (error) throw error;
+  if (error) throw enEspanol(error);
   return probarPush();
 }
 export async function probarPush() {
   const { data, error } = await (await cliente()).functions.invoke('avisar-push', { body: { prueba: true } });
-  if (error) throw error; return data;
+  if (error) throw enEspanol(error); return data;
 }
 export async function quitarPush(endpoint) {
   const { error } = await (await cliente()).from('push_suscripciones').delete().eq('endpoint', endpoint);
-  if (error) throw error;
+  if (error) throw enEspanol(error);
 }
 // Campana: historial de notificaciones de quien entra (solo ve las suyas)
 export async function avisos(limite = 80) {
   if (MODO_DEMO) return [];
   const { data, error } = await (await cliente()).from('avisos').select('id,fecha,tipo,titulo,cuerpo,url,leido').order('fecha', { ascending: false }).limit(limite);
-  if (error) throw error; return data || [];
+  if (error) throw enEspanol(error); return data || [];
 }
 export async function avisosSinLeer() {
   if (MODO_DEMO) return 0;
@@ -569,48 +587,48 @@ export async function marcarAvisos(ids) {   // ids = null → todos
   if (MODO_DEMO) return;
   let q = (await cliente()).from('avisos').update({ leido: true }).eq('leido', false);
   if (ids) q = q.in('id', ids);
-  const { error } = await q; if (error) throw error;
+  const { error } = await q; if (error) throw enEspanol(error);
 }
 // Qué tipos de notificación recibe (sin fila = encendido)
 export async function prefsAvisos() {
   if (MODO_DEMO) return {};
   const { data, error } = await (await cliente()).from('avisos_preferencias').select('tipo,activo');
-  if (error) throw error; return Object.fromEntries((data || []).map(x => [x.tipo, x.activo]));
+  if (error) throw enEspanol(error); return Object.fromEntries((data || []).map(x => [x.tipo, x.activo]));
 }
 export async function guardarPrefAviso(tipo, activo) {
   const { error } = await (await cliente()).from('avisos_preferencias').upsert({ tipo, activo }, { onConflict: 'usuario_id,tipo' });
-  if (error) throw error;
+  if (error) throw enEspanol(error);
 }
 // Recordatorios propios con fecha y hora (llegan como notificación a su hora)
 export async function recordatorios() {
   if (MODO_DEMO) return [];
   const { data, error } = await (await cliente()).from('recordatorios').select('id,texto,cuando,enviado,hecho').eq('hecho', false).order('cuando');
-  if (error) throw error; return data || [];
+  if (error) throw enEspanol(error); return data || [];
 }
 export async function crearRecordatorio(texto, cuando) {
   const { error } = await (await cliente()).from('recordatorios').insert({ texto, cuando });
-  if (error) throw error;
+  if (error) throw enEspanol(error);
 }
 export async function cambiarRecordatorio(id, cambios) {
   const { error } = await (await cliente()).from('recordatorios').update(cambios).eq('id', id);
-  if (error) throw error;
+  if (error) throw enEspanol(error);
 }
 export async function borrarRecordatorio(id) {
   const { error } = await (await cliente()).from('recordatorios').delete().eq('id', id);
-  if (error) throw error;
+  if (error) throw enEspanol(error);
 }
 export const PUSH_PUBLICA ='BDJ9r4Z7aTWE03JSJnCwvjUbQMbGUb5-kLChBE3gSzwr2a1DXEoGg2_8D5wn7Itwgpjoq3pHL--88DEQtVPADzo';
 // Buscador general (función buscar en la base: respeta los permisos de quien busca)
 export async function buscar(q) {
   if (MODO_DEMO) return [];
   const { data, error } = await (await cliente()).rpc('buscar', { q });
-  if (error) throw error; return data || [];
+  if (error) throw enEspanol(error); return data || [];
 }
 // Historial de cambios del encargo (solo administrador): quién cambió qué y cuándo
 export async function historialEncargo(encargoId) {
   if (MODO_DEMO) return [];
   const { data, error } = await (await cliente()).from('historial_encargo').select('id,fecha,usuario_nombre,tabla,accion,registro,cambios').eq('encargo_id', encargoId).order('fecha', { ascending: false }).limit(400);
-  if (error) throw error; return data || [];
+  if (error) throw enEspanol(error); return data || [];
 }
 
 // ---------------- Comentarios y dudas del cliente ----------------
@@ -618,12 +636,12 @@ export async function historialEncargo(encargoId) {
 export async function correosEncargo(encargoId) {
   if (MODO_DEMO) return [];
   const { data, error } = await (await cliente()).from('correos_encargo').select('id,fecha,direccion,de,para,asunto,resumen,web,adjuntos').eq('encargo_id', encargoId).order('fecha', { ascending: false });
-  if (error) throw error; return data || [];
+  if (error) throw enEspanol(error); return data || [];
 }
 export async function comentarios(encargoId) {
   if (MODO_DEMO) return [];
   const { data, error } = await (await cliente()).from('comentarios').select('*').eq('encargo_id', encargoId).order('creado', { ascending: false });
-  if (error) throw error; return data || [];
+  if (error) throw enEspanol(error); return data || [];
 }
 export async function comentariosAbiertos() {
   if (MODO_DEMO) return [];
@@ -635,7 +653,7 @@ export async function comentar(encargoId, texto, tipo = 'comentario', autorNombr
   const c = await cliente();
   const { data: u } = await c.auth.getUser();
   const { data, error } = await c.from('comentarios').insert({ encargo_id: encargoId, texto, tipo, autor: u.user.id, autor_nombre: autorNombre || u.user.email, estado: avisar ? 'abierto' : 'resuelto', ...(calificacion ? { calificacion } : {}) }).select().single();
-  if (error) throw error;
+  if (error) throw enEspanol(error);
   const aviso = avisar ? await onedrive('aviso_comentario', { comentario_id: data.id }).catch(e => ({ enviado: false, motivo: e.message })) : null;
   return { comentario: data, aviso };
 }
@@ -643,35 +661,35 @@ export async function comentar(encargoId, texto, tipo = 'comentario', autorNombr
 export async function pendientes(encargoId) {
   if (MODO_DEMO) return [];
   const { data, error } = await (await cliente()).from('pendientes').select('*').eq('encargo_id', encargoId).order('creado');
-  if (error) throw error; return data || [];
+  if (error) throw enEspanol(error); return data || [];
 }
 export async function crearPendiente(encargoId, texto, autorNombre) {
-  const { error } = await (await cliente()).from('pendientes').insert({ encargo_id: encargoId, texto: texto.trim(), autor_nombre: autorNombre }); if (error) throw error;
+  const { error } = await (await cliente()).from('pendientes').insert({ encargo_id: encargoId, texto: texto.trim(), autor_nombre: autorNombre }); if (error) throw enEspanol(error);
 }
 export async function chulearPendiente(id, hecho) {
-  const { error } = await (await cliente()).from('pendientes').update({ hecho }).eq('id', id); if (error) throw error;
+  const { error } = await (await cliente()).from('pendientes').update({ hecho }).eq('id', id); if (error) throw enEspanol(error);
 }
 export async function borrarPendiente(id) {
-  const { error } = await (await cliente()).from('pendientes').delete().eq('id', id); if (error) throw error;
+  const { error } = await (await cliente()).from('pendientes').delete().eq('id', id); if (error) throw enEspanol(error);
 }
 // El cliente corrige o borra su propio comentario mientras no esté respondido
 export async function editarMiComentario(id, texto) {
-  const { error } = await (await cliente()).rpc('editar_mi_comentario', { p_id: id, p_texto: texto }); if (error) throw error;
+  const { error } = await (await cliente()).rpc('editar_mi_comentario', { p_id: id, p_texto: texto }); if (error) throw enEspanol(error);
 }
 export async function borrarMiComentario(id) {
-  const { error } = await (await cliente()).rpc('borrar_mi_comentario', { p_id: id }); if (error) throw error;
+  const { error } = await (await cliente()).rpc('borrar_mi_comentario', { p_id: id }); if (error) throw enEspanol(error);
 }
 // Historial de cambios de los movimientos (solo administración)
 export async function finHistorial(limite = 60) {
   const { data, error } = await (await cliente()).from('fin_historial').select('*').order('creado', { ascending: false }).limit(limite);
-  if (error) throw error; return data || [];
+  if (error) throw enEspanol(error); return data || [];
 }
 export async function responderComentario(id, cambios) {
   const c = await cliente();
   const { data: u } = await c.auth.getUser();
   const extra = cambios.respuesta ? { respondido_por: u.user.id, respondido: new Date().toISOString() } : {};
   const { error } = await c.from('comentarios').update({ ...cambios, ...extra }).eq('id', id);
-  if (error) throw error;
+  if (error) throw enEspanol(error);
   // Si hay respuesta, le llega por correo al cliente (si tiene correo para avisos)
   // El correo al cliente sale con copia a proyectos@ (función correo-cliente)
   if (cambios.respuesta && !MODO_DEMO) return (await cliente()).functions.invoke('correo-cliente', { body: { accion: 'aviso_respuesta', comentario_id: id } })
@@ -729,14 +747,6 @@ export const perBorrarNota = id => q(c => c.from('per_notas').delete().eq('id', 
 export const perAjustes = () => q(c => c.from('per_ajustes').select('*').maybeSingle()).then(ok);
 export const perGuardarAjustes = a => q(c => c.from('per_ajustes').upsert(a)).then(ok);
 export const perProbarAlertas = () => q(c => c.functions.invoke('alertas-personales', { body: { prueba: true } })).then(({ data, error }) => { if (error) throw new Error(error.message); if (data?.error) throw new Error(data.error); return data; });
-// Importación de MONAI: inserta/actualiza por ref (id de MONAI) y quita los de MONAI que ya no están en el archivo
-export async function perImportar({ nuevos, cambios, quitar }) {
-  const c = await cliente();
-  for (let i = 0; i < nuevos.length; i += 300) { const { error } = await c.from('per_movimientos').insert(nuevos.slice(i, i + 300)); if (error) throw new Error(error.message); }
-  for (const x of cambios) { const { id, ...r } = x; const { error } = await c.from('per_movimientos').update(r).eq('id', id); if (error) throw new Error(error.message); }
-  for (let i = 0; i < quitar.length; i += 300) { const { error } = await c.from('per_movimientos').delete().in('id', quitar.slice(i, i + 300)); if (error) throw new Error(error.message); }
-}
-
 // Tiempo real: avisa cuando cambia algo en la base de datos (propuestas, encargos, finanzas, comentarios…)
 let _canal = null;
 export async function escucharCambios(cb) {

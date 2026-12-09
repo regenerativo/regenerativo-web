@@ -1,6 +1,9 @@
 // Formatos de regenerativo y calendario de días de trabajo.
 
 /** 8200000 -> "8.200.000 COP" (punto de miles, sin símbolo de peso, sin decimales). */
+/** Escapa texto para meterlo en HTML. */
+export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 export function cop(valor) {
   if (valor === null || valor === undefined || valor === '' || isNaN(valor)) return '—';
   const n = Math.round(Number(valor));

@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=251';
-import * as M from './modulos.js?v=251';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=251';
-import { vistaPersonal } from './personal.js?v=251';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=251';
-import { cop, fecha, pct, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo } from './formato.js?v=251';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=251';
+import * as D from './datos.js?v=252';
+import * as M from './modulos.js?v=252';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=252';
+import { vistaPersonal } from './personal.js?v=252';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=252';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=252';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=252';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -329,7 +329,6 @@ function esperaReenvio(err, btn, aviso) {
 }
 
 const $ = (s, r = document) => r.querySelector(s);
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
 const raiz = $('#raiz');
 // Mensajes de validación del navegador en español (el navegador los muestra en su idioma por defecto)
@@ -341,6 +340,31 @@ document.addEventListener('invalid', ev => {
 }, true);
 document.addEventListener('input', ev => { if (ev.target.setCustomValidity) ev.target.setCustomValidity(''); }, true);
 document.addEventListener('change', ev => { if (ev.target.setCustomValidity) ev.target.setCustomValidity(''); }, true);
+// Red de seguridad: si algo falla al guardar y nadie lo atrapó, se avisa en pantalla (antes no pasaba nada y parecía que el botón no servía)
+function errorVisible(err) {
+  const m = String(err?.message || err || '');
+  if (!m || /AbortError|ResizeObserver|Load failed.*\.(png|jpg|svg)/i.test(m)) return;
+  const txt = /fetch|network|conexi|Load failed/i.test(m) ? 'Sin conexión. Revisa el internet e inténtalo de nuevo.'
+    : /row-level security|permission|42501|403/i.test(m) ? 'No tienes permiso para hacer este cambio.'
+    : /JWT|token|sesi/i.test(m) ? 'Tu sesión venció. Vuelve a entrar.'
+    : /duplicate key|23505/i.test(m) ? 'Ese dato ya existe.'
+    : /violates (not-null|check)|23502|23514/i.test(m) ? 'Falta un dato obligatorio o un valor no es válido.'
+    : 'No se pudo completar: ' + m.slice(0, 140);
+  document.querySelectorAll('.modal-fondo button[type=submit][disabled], .modal-fondo form button:not([type])[disabled]').forEach(b => b.disabled = false);
+  let t = document.querySelector('.lv-error-toast');
+  if (!t) { t = document.createElement('div'); t.className = 'lv-error-toast'; t.setAttribute('role', 'alert'); document.body.appendChild(t); }
+  t.textContent = txt; t.hidden = false; clearTimeout(errorVisible.t); errorVisible.t = setTimeout(() => { t.hidden = true; }, 7000);
+  t.onclick = () => { t.hidden = true; };
+}
+window.addEventListener('unhandledrejection', ev => errorVisible(ev.reason));
+// Avisos del portal con el diseño del portal (antes salía la ventana del sistema «regenerativo.co dice…»)
+window.alert = mensaje => {
+  const t = String(mensaje ?? ''); if (!t) return;
+  let a = document.querySelector('.lv-aviso-toast');
+  if (!a) { a = document.createElement('div'); a.className = 'lv-aviso-toast'; a.setAttribute('role', 'status'); a.innerHTML = '<p></p><button type="button" aria-label="Cerrar aviso">×</button>'; document.body.appendChild(a); a.querySelector('button').onclick = () => { a.hidden = true; }; }
+  a.querySelector('p').textContent = t; a.hidden = false;
+  clearTimeout(window.alert.t); window.alert.t = setTimeout(() => { a.hidden = true; }, Math.min(15000, 4000 + t.length * 60));
+};
 let cargando = null;
 let finAntes = '';
 
@@ -641,7 +665,8 @@ function armarIsla() {
   });
   const pop = $('#lv-pop');
   $('#lv-cuenta').onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; };
-  document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target)) pop.hidden = true; });
+  if (!armarIsla.oye) { armarIsla.oye = true;   // un solo oyente aunque el marco se vuelva a pintar
+    document.addEventListener('click', e => { const p = $('#lv-pop'); if (p && !p.hidden && !p.contains(e.target)) p.hidden = true; }); }
   const act = isla.querySelector('a.activo'); if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
@@ -856,7 +881,7 @@ async function vistaInicio(s) {
     s.facturacion ? D.finMovimientos().catch(() => []) : [], s.facturacion ? D.finPropuestasEncargos().catch(() => []) : [], s.facturacion ? D.finDocumentosCobro().catch(() => []) : [], s.admin ? D.comentariosAbiertos() : [],
     s.facturacion ? D.adicionalesTodos().catch(() => []) : [], s.soloFinanzas ? [] : D.recordatorios().catch(() => [])]);
   const fest = new Set(festLista.map(f => f.fecha));
-  const hoy = new Date().toISOString().slice(0, 10), mes = hoy.slice(0, 7);
+  const hoy = iso(new Date()), mes = hoy.slice(0, 7);
   // Encargos vigentes: en curso y por iniciar (aprobados que aún no empiezan)
   const activos = lista.filter(e => e.estado === 'activo' || e.estado === 'por_iniciar').map(e => ({ ...e, tiempo: tiempoTranscurrido(e, fest) }));
   const espera = props.filter(p => p.estado === 'en_espera'), borrador = props.filter(p => p.estado === 'borrador');
@@ -892,8 +917,8 @@ async function vistaInicio(s) {
     const d = new Date(), h = d.getHours() * 60 + d.getMinutes();
     const dias = d.getDay() === 1 && h < 9 * 60 ? 0 : (8 - d.getDay()) % 7 || 7;
     d.setDate(d.getDate() + dias);
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return { hoy: dias === 0, txt: dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `el lunes ${fecha(iso)}`, festivo: fest.has(iso) };
+    const dia = iso(d);
+    return { hoy: dias === 0, txt: dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `el lunes ${fecha(dia)}`, festivo: fest.has(dia) };
   })();
   const orden = { alto: 0, medio: 1, bajo: 2 };
   R.sort((a, b) => orden[a.nivel] - orden[b.nivel]);
@@ -1567,7 +1592,7 @@ async function vistaEncargos(s) {
 // Semáforo del tiempo: rojo si ya pasó la fecha de fin y sigue activo, amarillo al pasar el 85 %
 function semaforo(e) {
   if (e.estado !== 'activo' || !e.fin) return '';
-  if (e.fin < new Date().toISOString().slice(0, 10)) return 'sem-rojo';
+  if (e.fin < iso(new Date())) return 'sem-rojo';
   return (e.tiempo || 0) >= 0.85 ? 'sem-amarillo' : 'sem-verde';
 }
 function kpi(et, va, su, barra, accion) {
@@ -1766,7 +1791,7 @@ function valorEncargo(prop, docs, e = {}, adics = []) {
 
 const numCOP = v => Number(String(v || '').replace(/\D/g, '')) || 0;
 const fmtCOP = n => n ? Number(n).toLocaleString('es-CO').replace(/,/g, '.') : '';
-const hoyLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };   // hoy en la hora del equipo, no en hora universal
+const hoyLocal = () => iso(new Date());   // hoy en la hora del equipo, no en hora universal
 
 /** Valor, adicionales e ingresos del encargo, editables a mano en el portal (sin depender de documentos). */
 window.regModalValores = (...a) => modalValores(...a);
@@ -1854,7 +1879,7 @@ async function modalValores(e, prop, onListo) {
       try { await D.borrarAdicional(b.dataset.borrarAd); adics = await D.adicionalesEncargo(e.id); pintarM(); } catch (err) { avisar(msg(err)); } });
     const recargarMovs = async () => { movs = await D.finMovimientosEncargo(e.id).catch(() => movs); document.body.appendChild(fondo); pintarM(); };
     fondo.querySelectorAll('[data-mov]').forEach(b => b.onclick = () => { fondo.remove(); modalMov(movs.find(m => m.id === b.dataset.mov), cats, encs, recargarMovs, () => document.body.appendChild(fondo)); });
-    $('#nuevo-ing', fondo).onclick = () => { fondo.remove(); modalMov({ tipo: 'ingreso', fecha: new Date().toISOString().slice(0, 10), encargo_id: e.id }, cats, encs, recargarMovs, () => document.body.appendChild(fondo)); };
+    $('#nuevo-ing', fondo).onclick = () => { fondo.remove(); modalMov({ tipo: 'ingreso', fecha: iso(new Date()), encargo_id: e.id }, cats, encs, recargarMovs, () => document.body.appendChild(fondo)); };
     $('#mv-cerrar', fondo).onclick = () => { fondo.remove(); onListo?.(); };
   };
   fondo.onclick = ev => { if (ev.target === fondo) { fondo.remove(); onListo?.(); } };
@@ -2182,7 +2207,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
     ${admin || ctx.esEquipo ? '<section class="panel od" id="od"></section>' : ''}`;
   pintar(html);
   if ($('#cc-nueva')) $('#cc-nueva').onclick = () => modalCuentaCobro(e);
-  document.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = () => modalMov({ tipo: b.dataset.nuevo, fecha: new Date().toISOString().slice(0, 10), encargo_id: e.id }, cats, encs, ir, undefined, opMov));
+  document.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = () => modalMov({ tipo: b.dataset.nuevo, fecha: iso(new Date()), encargo_id: e.id }, cats, encs, ir, undefined, opMov));
   if (edita) document.querySelectorAll('[data-mov]').forEach(tr => tr.onclick = () => modalMov(movs.find(x => x.id === tr.dataset.mov), cats, encs, ir, undefined, opMov));
   if (admin || ctx.esEquipo) panelOneDrive($('#od'), e, FUENTES.finanzas, { titulo: 'Cuentas de cobro', legales: admin });
 }
@@ -2194,7 +2219,7 @@ async function modalCuentaCobro(e) {
     <div class="campos-cc" hidden>
       <label>Concepto<input name="concepto" required placeholder="Ej.: Anticipo, 50 % del valor total del trabajo"></label>
       <label>Valor (COP)<input name="valor" inputmode="numeric" required placeholder="Ej.: 2.200.000"></label>
-      <label>Fecha<input type="date" name="fecha" lang="es-CO" value="${new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10)}"></label>
+      <label>Fecha<input type="date" name="fecha" lang="es-CO" value="${iso(new Date())}"></label>
       <p class="sub" style="margin:14px 0 4px">Datos del cliente (lo que cambies queda guardado en su ficha; lo vacío sale como XXX)</p>
       <label>Documento (NIT o C.C.)<input name="documento"></label>
       <label>Correo<input name="email" type="email"></label>
@@ -2381,7 +2406,7 @@ function modalAjustesEncargo(e, prop) {
         <section class="panel">
           <h3>Responsables</h3>
           <p class="sub" style="margin-top:-6px">El Gantt elige al responsable por su número; si cambias un nombre aquí, se actualiza en todo el encargo.</p>
-          <div class="tabla-cont"><table><thead><tr><th style="width:52px">N°</th><th>Nombre</th><th class="col-opc">Cargo</th><th style="width:40px"></th></tr></thead>
+          <div class="tabla-cont"><table><thead><tr><th style="width:52px">N°</th><th>Nombre</th><th>Cargo</th><th style="width:40px"></th></tr></thead>
           <tbody id="resp"></tbody></table></div>
           <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sec" id="agregar"><span class="mas">+</span> Agregar responsable</button><button class="btn" id="guardar-resp">Guardar</button></div>
           <div class="aviso" id="aviso-resp"></div>
@@ -2436,7 +2461,7 @@ function modalAjustesEncargo(e, prop) {
       $f('#resp').innerHTML = resp.length ? resp.map((r, i) => `<tr>
         <td>${i + 1}</td>
         <td><input data-i="${i}" data-k="nombre" value="${esc(r.nombre || '')}" placeholder="Nombre"></td>
-        <td class="col-opc"><input data-i="${i}" data-k="cargo" value="${esc(r.cargo || '')}" placeholder="Cargo"></td>
+        <td><input data-i="${i}" data-k="cargo" value="${esc(r.cargo || '')}" placeholder="Cargo"></td>
         <td><button class="btn sec" data-quitar="${i}" title="Quitar" style="padding:6px 10px">×</button></td></tr>`).join('')
         : `<tr><td colspan="4" class="sub">Sin responsables todavía.</td></tr>`;
       fondo.querySelectorAll('#resp input').forEach(inp => inp.oninput = () => resp[inp.dataset.i][inp.dataset.k] = inp.value);
@@ -2519,7 +2544,7 @@ async function vistaAjustes(s, qs) {
 // Calendario mensual de festivos: un punto en cada festivo, flechas para cambiar de mes
 function calendarioFestivos(el, fest) {
   const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = iso(new Date());
   const porFecha = Object.fromEntries(fest.map(f => [f.fecha, f.nombre]));
   let a = new Date().getFullYear(), m = new Date().getMonth();
   const pintar = () => {
@@ -2699,7 +2724,7 @@ async function vistaPropuestas(s) {
   };
   const accion = async (acc, p) => {
     try {
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = iso(new Date());
       if (acc === 'enviar') await D.actualizarPropuesta(p.id, { estado: 'en_espera', fecha_envio: hoy });
       if (acc === 'no') {
         const motivo = await preguntar('¿Por qué no despegó?\n\nOpcional: escribe el motivo o deja el espacio vacío.', { ok: 'Guardar', opcional: true });

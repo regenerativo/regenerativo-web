@@ -1,12 +1,11 @@
 // Finanzas personales de Andrés: lo mismo que tenía en MONAI (categorías y etiquetas en inglés, como él las escribe),
 // con Movimientos y Rendimiento como las finanzas de regenerativo. Tres tipos: ingreso, gasto y ahorro (el ahorro no cuenta como gasto).
-import * as D from './datos.js?v=251';
-import { cop, fecha, iso } from './formato.js?v=251';
-import { btnIco, ico } from './iconos.js?v=251';
-import { barras } from './finanzas.js?v=251';
+import * as D from './datos.js?v=252';
+import { cop, fecha, iso, esc } from './formato.js?v=252';
+import { btnIco, ico } from './iconos.js?v=252';
+import { barras } from './finanzas.js?v=252';
 
 const $ = (s, r = document) => r.querySelector(s);
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const mesDe = f => (f || '').slice(0, 7);
 const compacto = n => { const a = Math.abs(n), s = n < 0 ? '−' : ''; return s + (a >= 1e6 ? (a / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' M' : a >= 1e3 ? Math.round(a / 1e3) + ' mil' : String(Math.round(a))); };
