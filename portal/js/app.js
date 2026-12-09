@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=252';
-import * as M from './modulos.js?v=252';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=252';
-import { vistaPersonal } from './personal.js?v=252';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=252';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=252';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=252';
+import * as D from './datos.js?v=253';
+import * as M from './modulos.js?v=253';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=253';
+import { vistaPersonal } from './personal.js?v=253';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=253';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=253';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=253';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2118,7 +2118,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (seccion !== 'enviados') setTimeout(() => $(seccion === 'legales' ? '#od-leg' : '#od-rec')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
     panelOneDrive($('#od-leg'), e, FUENTES.legales, { titulo: 'Legales', legales: admin, nuevo: admin });
     panelOneDrive($('#od-rec'), e, FUENTES.recibidos, { titulo: 'Recibidos del cliente · DOC _ REC', envios: true });
-    return panelOneDrive($('#od-env'), e, FUENTES.enviados, { titulo: 'Enviados al cliente · DOC _ ENV', envios: true });
+    return panelOneDrive($('#od-env'), e, FUENTES.enviados, { titulo: 'Enviados al cliente · DOC _ ENV', envios: true, subir: true });
   }
   if (seccion === 'finanzas' && (s.facturacion || esEquipo)) return finanzasEncargo(ctx, movsOk, valor, pintar);
   if ((seccion === 'obra' || seccion === 'tecnica') && interno) {
@@ -2312,9 +2312,29 @@ const fechaLlegada = x => /^X{4}/i.test(x.nombre || '') ? '' : fechaNombre(x.nom
 const porLlegada = (a, b) => fechaLlegada(b).localeCompare(fechaLlegada(a)) || (b.fecha || '').localeCompare(a.fecha || '') || a.nombre.localeCompare(b.nombre);
 const MAX_DESCARGA = 25e6;
 
-async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = false, legales = false, nuevo = false } = {}) {
-  const cab = (extra = '', abrir = '') => `<div class="od-cab"><h3>${titulo}</h3><span class="sub">${extra}</span>${nuevo ? '<button class="btn mini" id="doc-nuevo"><span class="mas">+</span> Nuevo<span class="cc-largo"> documento</span></button>' : ''}${abrir ? enlaceIco('abrir', 'Abrir folder en OneDrive', esc(abrir)) : ''}</div>`;
-  const conNuevo = () => { const b = el.querySelector('#doc-nuevo'); if (b) b.onclick = () => modalNuevoDoc(e, () => panelOneDrive(el, e, grupos, { titulo, envios, legales, nuevo })); };
+async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = false, legales = false, nuevo = false, subir = false } = {}) {
+  const op = { titulo, envios, legales, nuevo, subir };
+  const cab = (extra = '', abrir = '') => `<div class="od-cab"><h3>${titulo}</h3><span class="sub">${extra}</span>${nuevo ? '<button class="btn mini" id="doc-nuevo"><span class="mas">+</span> Nuevo<span class="cc-largo"> documento</span></button>' : ''}${subir ? `<button type="button" class="btn mini" data-od-subir title="Subir archivos a Enviados">${ico('subir')} Subir</button><input type="file" multiple hidden data-od-arch aria-hidden="true" tabindex="-1">` : ''}${abrir ? enlaceIco('abrir', 'Abrir folder en OneDrive', esc(abrir)) : ''}</div>`;
+  const conNuevo = () => {
+    const b = el.querySelector('#doc-nuevo'); if (b) b.onclick = () => modalNuevoDoc(e, () => panelOneDrive(el, e, grupos, op));
+    // Subir a Enviados (administración y asociado): el cliente lo ve en Documentos y le llega el aviso por correo en la siguiente hora
+    const bs = el.querySelector('[data-od-subir]'), ia = el.querySelector('[data-od-arch]'); if (!bs || !ia) return;
+    bs.onclick = ev => { ev.stopPropagation(); ia.click(); };
+    ia.onchange = async () => {
+      const arch = [...ia.files]; ia.value = ''; if (!arch.length) return;
+      let av = el.querySelector('.od-subir-aviso'); if (!av) { av = document.createElement('p'); av.className = 'sub od-subir-aviso'; av.setAttribute('role', 'status'); el.querySelector('.od-cab').after(av); }
+      bs.disabled = true; let ok = 0; const malos = [];
+      for (const [i, f] of arch.entries()) {
+        av.textContent = `Subiendo ${arch.length > 1 ? `${i + 1} de ${arch.length}: ` : ''}${f.name}…`;
+        if (f.size > MAX_DESCARGA) { malos.push(`${f.name} (supera 25 MB)`); continue; }
+        try { await conLimite(D.subirEnviado(e.id, f.name, await aBase64(f)), 120000); ok++; } catch (err) { malos.push(`${f.name}: ${msg(err)}`); }
+      }
+      bs.disabled = false; olvidarConteos();
+      const txt = [ok ? `Listo: ${ok === 1 ? 'se subió 1 archivo' : `se subieron ${ok} archivos`} a Enviados. El cliente lo ve en Documentos y recibe el aviso por correo en la próxima hora.` : '', malos.length ? `No se pudo subir ${malos.join(' · ')}` : ''].filter(Boolean).join(' ');
+      if (ok) { await panelOneDrive(el, e, grupos, op); av = document.createElement('p'); av.className = 'sub od-subir-aviso'; av.setAttribute('role', 'status'); el.querySelector('.od-cab')?.after(av); }
+      av.textContent = txt;
+    };
+  };
   if (D.MODO_DEMO) { el.innerHTML = cab() + '<p class="sub">En el portal real aquí aparecen los archivos de esta carpeta de OneDrive.</p>'; return; }
   el.innerHTML = cab('Leyendo OneDrive…');
   const explorarOd = ruta => e ? D.onedrive('explorar', { encargo_id: e.id, ruta }) : D.onedrive('explorar_reg', { ruta });
@@ -2365,7 +2385,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
     const bp = ev.target.closest('[data-pdf]');
     if (bp) {
       bp.disabled = true; bp.textContent = 'Armando PDF…';
-      try { await D.docsWord('pdf', { encargo_id: e.id, ruta: bp.dataset.pdf }); panelOneDrive(el, e, grupos, { titulo, envios, legales, nuevo }); }
+      try { await D.docsWord('pdf', { encargo_id: e.id, ruta: bp.dataset.pdf }); panelOneDrive(el, e, grupos, op); }
       catch (err) { alert(msg(err)); bp.disabled = false; bp.textContent = 'Actualizar PDF'; }
       return;
     }
