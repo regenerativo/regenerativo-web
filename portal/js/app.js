@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=254';
-import * as M from './modulos.js?v=254';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=254';
-import { vistaPersonal } from './personal.js?v=254';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=254';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=254';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=254';
+import * as D from './datos.js?v=255';
+import * as M from './modulos.js?v=255';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=255';
+import { vistaPersonal } from './personal.js?v=255';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=255';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=255';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=255';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2228,38 +2228,9 @@ function armarTrazabilidad(e) {
   });
 }
 async function descargarTrazabilidad(e) {
-  const todos = await D.encargos();
-  const encs = e.cliente_id ? todos.filter(x => x.cliente_id === e.cliente_id) : [e];
-  const corto = n => String(n || '').replace(/^\d{2}\s+I\s+/, '');
-  const datos = await Promise.all(encs.map(async x => ({ x,
-    movs: await D.finMovimientosEncargo(x.id).catch(() => []),
-    adics: await D.adicionalesEncargo(x.id).catch(() => []),
-    prop: await D.propuestaDeEncargo(x.id).catch(() => null) })));
-  const ingresos = datos.flatMap(d => d.movs.filter(m => m.tipo === 'ingreso').map(m => ({ fecha: m.fecha, txt: m.descripcion || 'Ingreso', enc: corto(d.x.nombre), valor: Number(m.valor) })))
-    .sort((a, b) => a.fecha.localeCompare(b.fecha));
-  const costos = [
-    ...datos.filter(d => d.prop && Number(d.prop.honorarios) > 0).map(d => ({ fecha: d.prop.fecha_envio || d.x.inicio || '', txt: `${d.prop.nombre || corto(d.x.nombre)} · propuesta ${d.prop.codigo || ''}`.trim(), enc: corto(d.x.nombre), valor: Number(d.prop.honorarios) })),
-    ...datos.flatMap(d => d.adics.map(a => ({ fecha: a.fecha || '', txt: a.descripcion || 'Adicional', enc: corto(d.x.nombre), valor: Number(a.valor) }))),
-  ].sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
-  const suma = l => l.reduce((s, x) => s + x.valor, 0);
-  const hoy = iso(new Date()), codigoFecha = hoy.replace(/-/g, ' ');
-  const varios = encs.length > 1;
-  const fila = x => `<tr><td>${esc(x.fecha ? fecha(x.fecha) : '—')}</td><td>${esc(x.txt)}${varios ? `<br><span class="sub">${esc(x.enc)}</span>` : ''}</td><td class="num">${cop(x.valor)}</td></tr>`;
-  // Ingresos agrupados por año, con subtotal por año cuando hay más de uno
-  const anios = [...new Set(ingresos.map(x => x.fecha.slice(0, 4)))];
-  const filasIng = anios.map(a => { const l = ingresos.filter(x => x.fecha.startsWith(a));
-    return `${anios.length > 1 ? `<tr><td colspan="3"><b>Ingresos ${a}</b></td></tr>` : ''}${l.map(fila).join('')}${anios.length > 1 ? `<tr><td></td><td><b>Subtotal ${a}</b></td><td class="num"><b>${cop(suma(l))}</b></td></tr>` : ''}`; }).join('');
-  const cliente = e.cliente?.nombre || corto(e.nombre);
-  const cuerpo = `<h1>Trazabilidad general de proyectos</h1>
-    <p class="doc-sub">${esc(cliente)} · corte ${esc(codigoFecha)}${varios ? ` · ${encs.length} encargos: ${esc(encs.map(x => corto(x.nombre)).join(', '))}` : ''}</p>
-    <h2>Ingresos</h2>
-    ${ingresos.length ? `<table><tr><th>FECHA</th><th>DESCRIPCIÓN</th><th>VALOR (COP)</th></tr>${filasIng}<tr><td></td><td><b>Total ingresos</b></td><td class="num"><b>${cop(suma(ingresos))}</b></td></tr></table>` : '<p class="sub">Sin ingresos registrados.</p>'}
-    <h2>Costos de inversión</h2>
-    ${costos.length ? `<table><tr><th>FECHA</th><th>DESCRIPCIÓN</th><th>VALOR (COP)</th></tr>${costos.map(fila).join('')}<tr><td></td><td><b>Total proyectos y costos de inversión</b></td><td class="num"><b>${cop(suma(costos))}</b></td></tr></table>` : '<p class="sub">Sin costos registrados.</p>'}
-    <p class="cierre">Cordialmente.</p><p>Área de Proyectos<br><b>regenerativo</b></p>`;
-  const { descargarPDF } = await import('./pdf.js?v=254');
-  await descargarPDF({ servicio: 'Gestión documental', subServicio: 'Administrativo', documento: 'Trazabilidad', codigo: `Periodo: ${codigoFecha}`, cuerpoHTML: cuerpo,
-    nombre: `${hoy.replace(/-/g, '_')}_REG_TRAZABILIDAD_${cliente.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ ]/g, '').trim().replace(/\s+/g, '_')}.pdf` });
+  // El PDF lo arma el servidor desde el Word de trazabilidad del equipo (mismo membrete, letra y tablas), con los datos del portal
+  const r = await conLimite(D.trazabilidadPDF(e.id), 120000);
+  bajarBase64(r.base64, r.nombre);
 }
 
 // ---------------- Cuenta de cobro: formulario corto; el documento se arma en el servidor ----------------
@@ -2894,7 +2865,8 @@ const cargarJSZip = async () => { if (!window.JSZip) await new Promise((ok, mal)
 
 function bajarBase64(base64, nombre) {
   const b = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b])); a.download = nombre;
+  const tipo = /\.pdf$/i.test(nombre) ? 'application/pdf' : /\.docx$/i.test(nombre) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/octet-stream';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: tipo })); a.download = nombre;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 

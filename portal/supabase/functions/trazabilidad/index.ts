@@ -1,0 +1,221 @@
+// Trazabilidad del cliente en PDF, armada con lo registrado en el portal y con el Word de trazabilidad del equipo como molde
+// (mismo membrete, letra, tamaños y tablas). No guarda ningún Word: devuelve solo el PDF.
+//   POST {encargo_id} → {nombre, base64}   (administración o asociado del encargo)
+// Molde: la trazabilidad en Word más reciente (…TRAZABILIDAD….docx) en LEGALES/02 ADENDAS de los encargos del cliente.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { unzipSync, zipSync, strFromU8, strToU8 } from "npm:fflate@0.8.2";
+
+const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
+const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
+const URL_SB = Deno.env.get("SUPABASE_URL")!;
+const admin = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (c: unknown, s = 200) => new Response(JSON.stringify(c), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const enc = (p: string) => p.split("/").map(encodeURIComponent).join("/");
+async function acceso() {
+  const { data } = await admin.from("integraciones").select("refresh_token").eq("id", "onedrive").maybeSingle();
+  if (!data?.refresh_token) throw new Error("OneDrive no está conectado.");
+  const r = await fetch(`https://login.microsoftonline.com/${TENANT}/oauth2/v2.0/token`, {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: CLIENTE, client_secret: Deno.env.get("MS_CLIENT_SECRET") ?? "", scope: "offline_access Files.ReadWrite User.Read", grant_type: "refresh_token", refresh_token: data.refresh_token }),
+  });
+  const t = await r.json(); if (!r.ok) throw new Error(t.error_description || "Microsoft rechazó la conexión.");
+  if (t.refresh_token) await admin.from("integraciones").update({ refresh_token: t.refresh_token, actualizado: new Date().toISOString() }).eq("id", "onedrive");
+  return t.access_token as string;
+}
+const G = (at: string, ruta: string, init: RequestInit = {}) => fetch(`https://graph.microsoft.com/v1.0${ruta}`, { ...init, headers: { Authorization: `Bearer ${at}`, ...(init.headers || {}) } });
+const GJ = async (at: string, ruta: string) => { const r = await G(at, ruta); return r.ok ? await r.json() : null; };
+
+// ---------------- Fuentes de regenerativo en el PDF ----------------
+// Microsoft no acepta Metronic Pro incrustada con su nombre original: en la copia temporal va como «MetronicREG» (misma letra).
+const FUENTES_URL = "https://regenerativo.co/portal/assets/docfonts";
+const FUENTES_DOC: [string, Record<string, string>][] = [
+  ["MetronicREG", { Regular: "rg-r", Bold: "rg-bb", Italic: "rg-ii" }],
+  ["MetronicREG SemiBold", { Regular: "rg-sb" }], ["MetronicREG Bold", { Regular: "rg-b" }], ["MetronicREG Italic", { Regular: "rg-i" }],
+  ["MetronicREG Light", { Regular: "rg-l" }], ["MetronicREG Light Italic", { Regular: "rg-li" }],
+  ["Stolzl Medium", { Regular: "st-m" }], ["Stolzl Light", { Regular: "st-l" }], ["Stolzl Book", { Regular: "st-b" }],
+];
+const LLAVES: Record<string, string> = { "rg-r": "{996EE876-59BB-475E-8893-E1A14C2BA38D}", "rg-bb": "{E27761BC-CFA2-4638-82A1-735E3BA18C59}", "rg-ii": "{2E8C5BF7-133E-4719-BA25-76DD52366BD6}",
+  "rg-b": "{1688DD98-DF92-43A1-A1EF-04930ECF249E}", "rg-i": "{E8973237-A4CB-4900-9B6D-D452F799EA47}", "rg-sb": "{FD859686-2B77-4D9F-B69F-2121387CFF30}",
+  "rg-l": "{C859EB41-0AB7-4714-8375-86C96EC8B605}", "rg-li": "{2131C083-B51E-4498-8BD1-930424682B51}",
+  "st-m": "{EDCC2940-515B-579A-8722-FC430542FE11}", "st-l": "{6FD71215-F7DA-52FA-9492-3F4ED3D458A3}", "st-b": "{BF43B586-7C5D-5FEE-ADC1-B9250A255B91}" };
+const NOMBRE_MP = (n: string) => { const x = n.toUpperCase().replace(/[^A-Z]/g, "");
+  return x.includes("SEMIBOLD") ? "MetronicREG SemiBold" : x.includes("LIGHTITALIC") ? "MetronicREG Light Italic" : x.includes("LIGHT") ? "MetronicREG Light"
+    : x.includes("BOLD") ? "MetronicREG Bold" : x.includes("ITALIC") ? "MetronicREG Italic" : "MetronicREG"; };
+const cache: Record<string, Uint8Array> = {};
+// La Metronic ya trae su cursiva y su negrita: si el Word además marca cursiva o negrita, Microsoft la inclina o engruesa de nuevo
+const sinSintetico = (t: string) => t.replace(/<w:rPr>([\s\S]*?)<\/w:rPr>/g, (m: string, d: string) => {
+  const f = (d.match(/w:ascii="([^"]*)"/) || [])[1] || "";
+  if (!/^MetronicREG /.test(f)) return m;
+  let x = d;
+  if (/Italic/.test(f)) x = x.replace(/<w:i(Cs)?(\s+w:val="(1|true|on)")?\s*\/>/g, "");
+  if (/Bold/.test(f)) x = x.replace(/<w:b(Cs)?(\s+w:val="(1|true|on)")?\s*\/>/g, "");
+  return `<w:rPr>${x}</w:rPr>`;
+});
+async function incrustarFuentes(z: Record<string, Uint8Array>) {
+  for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*|styles|numbering|fontTable|footnotes|endnotes)\.xml$/.test(k)) {
+    let t = strFromU8(z[k]); const t0 = t;
+    t = sinSintetico(t.replace(/"(Metronic ?Pro[^"]*|METRONICPRO[^"]*)"/g, (_m, n) => `"${NOMBRE_MP(n)}"`));
+    if (k === "word/fontTable.xml") { const vistos = new Set<string>(); t = t.replace(/<w:font w:name="([^"]*)">[\s\S]*?<\/w:font>/g, (m: string, n: string) => vistos.has(n) ? "" : (vistos.add(n), m)); }
+    if (t !== t0) z[k] = strToU8(t);
+  }
+  if (!z["word/fontTable.xml"]) return z;
+  let ft = strFromU8(z["word/fontTable.xml"]);
+  if (!/xmlns:r=/.test(ft)) ft = ft.replace("<w:fonts ", '<w:fonts xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ');
+  const usadas = new Set<string>(), rels: string[] = [];
+  for (const [nombre, tipos] of FUENTES_DOC) {
+    const emb = Object.entries(tipos).map(([t, k]) => { usadas.add(k); return `<w:embed${t} r:id="rIdF${k.replace("-", "")}" w:fontKey="${LLAVES[k]}"/>`; }).join("");
+    const re = new RegExp(`<w:font w:name="${nombre}">([\\s\\S]*?)</w:font>`);
+    if (re.test(ft)) ft = ft.replace(re, (_m: string, d: string) => `<w:font w:name="${nombre}">${d.replace(/<w:embed(Regular|Bold|Italic|BoldItalic) [^>]*\/>/g, "")}${emb}</w:font>`);
+    else ft = ft.replace("</w:fonts>", `<w:font w:name="${nombre}"><w:charset w:val="00"/><w:family w:val="auto"/><w:pitch w:val="variable"/>${emb}</w:font></w:fonts>`);
+  }
+  for (const k of Object.keys(z)) if (/^word\/fonts\/.+\.odttf$/.test(k)) delete z[k];
+  for (const k of usadas) {
+    if (!cache[k]) { const r = await fetch(`${FUENTES_URL}/${k}.odttf?v=3`); if (!r.ok) throw new Error("No se pudieron cargar las fuentes de regenerativo."); cache[k] = new Uint8Array(await r.arrayBuffer()); }
+    z[`word/fonts/${k}.odttf`] = cache[k];
+    rels.push(`<Relationship Id="rIdF${k.replace("-", "")}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/${k}.odttf"/>`);
+  }
+  z["word/fontTable.xml"] = strToU8(ft);
+  z["word/_rels/fontTable.xml.rels"] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join("")}</Relationships>`);
+  let ct = strFromU8(z["[Content_Types].xml"]);
+  if (!/Extension="odttf"/.test(ct)) ct = ct.replace("<Default ", '<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/><Default ');
+  z["[Content_Types].xml"] = strToU8(ct);
+  if (z["word/settings.xml"]) { let st = strFromU8(z["word/settings.xml"]);
+    if (!/<w:embedTrueTypeFonts/.test(st)) st = /<w:zoom [^>]*\/>/.test(st) ? st.replace(/(<w:zoom [^>]*\/>)/, "$1<w:embedTrueTypeFonts/>") : st.replace(/(<w:settings [^>]*>)/, "$1<w:embedTrueTypeFonts/>");
+    z["word/settings.xml"] = strToU8(st.replace(/<w:saveSubsetFonts\/>/, "")); }
+  return z;
+}
+
+
+// ---------------- Armado del documento ----------------
+const E = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const des = (t: string) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+const RE_T = /<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g;
+const texto = (x: string) => des([...x.matchAll(RE_T)].map((m) => m[1]).join(""));
+const cop = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " COP";
+const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const fechaTxt = (f: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f || ""); return m ? `${Number(m[3])} ${MES[Number(m[2]) - 1]} ${m[1]}` : ""; };
+// Texto de un párrafo (o celda): un solo run con el formato del primero
+function ponerTexto(p: string, t: string) {
+  const r = (p.match(/<w:r[ >][\s\S]*?<\/w:r>/) || [""])[0];
+  const rpr = (r.match(/<w:rPr>[\s\S]*?<\/w:rPr>/) || [""])[0];
+  const limpio = p.replace(/<w:r[ >][\s\S]*?<\/w:r>|<w:proofErr [^>]*\/>|<w:bookmark(Start|End) [^>]*\/>/g, "");
+  return limpio.replace(/<\/w:p>$/, `<w:r>${rpr}<w:t xml:space="preserve">${E(t)}</w:t></w:r></w:p>`);
+}
+// Cambia un texto aunque Word lo haya partido en varios runs
+function cambiarEnRuns(xml: string, viejo: string, nuevo: string) {
+  return xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => {
+    const ts = [...p.matchAll(RE_T)]; const todo = ts.map((m) => des(m[1])).join(""); const i = todo.indexOf(viejo);
+    if (i < 0) return p;
+    let pos = 0, k = 0;
+    return p.replace(RE_T, (m, t) => {
+      const s = des(t), ini = pos, fin = pos + s.length; pos = fin; k++;
+      if (fin <= i || ini >= i + viejo.length) return m;
+      const antes = ini < i ? s.slice(0, i - ini) : "", despues = fin > i + viejo.length ? s.slice(i + viejo.length - ini) : "";
+      const dentro = ini <= i ? nuevo : "";
+      return `<w:t xml:space="preserve">${E(antes + dentro + despues)}</w:t>`;
+    });
+  });
+}
+const celdas = (tr: string) => tr.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || [];
+const ponerCeldas = (tr: string, textos: string[]) => { let i = 0; return tr.replace(/<w:tc>[\s\S]*?<\/w:tc>/g, (tc) => { const t = textos[i++]; return t === undefined ? tc : tc.replace(/<w:p[ >][\s\S]*?<\/w:p>/, (p) => ponerTexto(p, t)).replace(/(<\/w:p>)[\s\S]*?(?=<\/w:tc>)/, "$1"); }); };
+const sinIds = (x: string) => x.replace(/ w14:(paraId|textId)="[^"]*"/g, "");
+
+type Fila = { fecha: string; txt: string; valor: number };
+function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: string; periodoViejo: string; original: string }) {
+  const tbls = xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) || [];
+  if (tbls.length < 2) throw new Error("El Word de trazabilidad no tiene las dos tablas (ingresos y costos).");
+  // Tabla de ingresos: encabezado, fila de grupo (3 celdas unidas), fila de dato (3 celdas), fila de total (2 celdas)
+  const [t1, t2] = tbls;
+  const f1 = t1.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || [];
+  const enc1 = f1[0], grupo = f1.find((r) => celdas(r).length === 1), dato = f1.find((r, i) => i > 0 && celdas(r).length === 3), total1 = [...f1].reverse().find((r) => celdas(r).length === 2);
+  if (!enc1 || !dato || !total1) throw new Error("No reconocí las filas de la tabla de ingresos.");
+  const anios = [...new Set(d.ingresos.map((x) => x.fecha.slice(0, 4)))];
+  const suma = (l: Fila[]) => l.reduce((s, x) => s + x.valor, 0);
+  let filas1 = "";
+  for (const a of anios) {
+    const l = d.ingresos.filter((x) => x.fecha.startsWith(a));
+    if (grupo) filas1 += sinIds(ponerCeldas(grupo, [`Ingresos ${a}`]));
+    filas1 += l.map((x) => sinIds(ponerCeldas(dato, [fechaTxt(x.fecha), x.txt, cop(x.valor)]))).join("");
+    filas1 += sinIds(ponerCeldas(total1, [`Total, ingresos ${a}`, cop(suma(l))]));
+  }
+  if (anios.length > 1) filas1 += sinIds(ponerCeldas(total1, ["Total, ingresos", cop(suma(d.ingresos))]));
+  if (!anios.length) filas1 = sinIds(ponerCeldas(total1, ["Sin ingresos registrados", cop(0)]));
+  const n1 = t1.replace(/<w:tr[ >][\s\S]*<\/w:tr>/, enc1 + filas1);
+  // Tabla de costos: encabezado, fila de dato (2 celdas), fila de total (2 celdas)
+  const f2 = t2.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || [];
+  const enc2 = f2[0], dato2 = f2[1], total2 = f2[f2.length - 1];
+  if (!enc2 || !dato2 || f2.length < 3) throw new Error("No reconocí las filas de la tabla de costos.");
+  const filas2 = d.costos.map((x) => sinIds(ponerCeldas(dato2, [x.txt, cop(x.valor)]))).join("") + sinIds(ponerCeldas(total2, ["Total, proyectos y costos de inversión", cop(suma(d.costos))]));
+  const n2 = t2.replace(/<w:tr[ >][\s\S]*<\/w:tr>/, enc2 + filas2);
+  let out = xml.replace(t1, () => n1).replace(t2, () => n2);
+  if (d.periodoViejo) out = cambiarEnRuns(out, d.periodoViejo, d.periodo);
+  // En la línea «Periodo» el título se empuja con espacios: unos números más anchos lo harían saltar de renglón
+  out = out.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => /^Periodo:/.test(texto(p).trim()) ? p.replace(/(<w:t xml:space="preserve">)( {12,})(<\/w:t>)/, (_m, a, s, c) => a + s.slice(6) + c) : p);
+  out = out.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => /^Original:/.test(texto(p).trim()) ? ponerTexto(p, `Original: ${d.original}`) : p);
+  return out;
+}
+const corto = (n: string) => String(n || "").replace(/^\s*\d{2}\s+I\s+/, "").trim();
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const b = await req.json().catch(() => ({}));
+    const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
+    const conClave = !!k?.refresh_token && b.clave === k.refresh_token;
+    const encargoId = String(b.encargo_id || "");
+    if (!conClave) {
+      const usuario = createClient(URL_SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+      const { data: esAdmin } = await usuario.rpc("es_admin");
+      const { data: rol } = esAdmin ? { data: "admin" } : await usuario.rpc("rol_en_encargo", { p_encargo: encargoId });
+      if (!esAdmin && rol !== "equipo") return json({ error: "Sin acceso." }, 403);
+    }
+    const { data: e } = await admin.from("encargos").select("id,nombre,cliente_id,onedrive_carpeta,cliente:clientes(nombre)").eq("id", encargoId).single();
+    if (!e) return json({ error: "Encargo no encontrado." }, 404);
+    const { data: encs } = e.cliente_id ? await admin.from("encargos").select("id,nombre,onedrive_carpeta").eq("cliente_id", e.cliente_id) : { data: [e] };
+    const ids = (encs || []).map((x: any) => x.id);
+    const [{ data: movs }, { data: adics }, { data: props }] = await Promise.all([
+      admin.from("fin_movimientos").select("fecha,valor,descripcion,encargo_id").in("encargo_id", ids).eq("tipo", "ingreso").order("fecha"),
+      admin.from("encargo_adicionales").select("fecha,valor,descripcion,encargo_id").in("encargo_id", ids),
+      admin.from("propuestas").select("codigo,nombre,honorarios,fecha_envio,encargo_id").in("encargo_id", ids),
+    ]);
+    const ingresos: Fila[] = (movs || []).map((m: any) => ({ fecha: m.fecha, txt: m.descripcion || "Ingreso", valor: Number(m.valor) }));
+    const costos: Fila[] = [
+      ...(props || []).filter((p: any) => Number(p.honorarios) > 0).map((p: any) => ({ fecha: p.fecha_envio || "", txt: `${p.nombre || ""} · propuesta ${p.codigo || ""}`.trim(), valor: Number(p.honorarios) })),
+      ...(adics || []).map((a: any) => ({ fecha: a.fecha || "", txt: a.descripcion || "Adicional", valor: Number(a.valor) })),
+    ].sort((a, c) => (a.fecha || "").localeCompare(c.fecha || ""));
+    // Molde: la trazabilidad en Word más reciente de los encargos del cliente
+    const at = await acceso();
+    let molde: any = null;
+    for (const x of encs || []) {
+      const base = x.onedrive_carpeta || `REG/${String(x.nombre).toUpperCase()}`;
+      const l = (await GJ(at, `/me/drive/root:/${enc(`${base}/LEGALES/02 ADENDAS`)}:/children?$top=200&$select=id,name,file,lastModifiedDateTime`))?.value || [];
+      for (const f of l) if (f.file && /TRAZABILIDAD.*\.docx$/i.test(f.name) && !f.name.startsWith("~$") && (!molde || f.lastModifiedDateTime > molde.lastModifiedDateTime)) molde = f;
+    }
+    if (!molde) return json({ error: "No encontré una trazabilidad en Word (LEGALES / 02 ADENDAS) para usar de molde con este cliente." }, 400);
+    const r = await G(at, `/me/drive/items/${molde.id}/content`); if (!r.ok) throw new Error("No se pudo leer el Word de trazabilidad.");
+    const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
+    const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }), periodo = hoy.replaceAll("-", " ");
+    const doc = strFromU8(z["word/document.xml"]);
+    const periodoViejo = (texto(doc).match(/Periodo:\s*(\d{4} \d{2} \d{2})/) || [])[1] || "";
+    z["word/document.xml"] = strToU8(armar(doc, { ingresos, costos, periodo, periodoViejo, original: `${String(e.nombre).toUpperCase()} _ PORTAL REGENERATIVO` }));
+    // Encabezado: el código del documento lleva la fecha de hoy
+    for (const kk of Object.keys(z)) if (/^word\/header\d*\.xml$/.test(kk)) {
+      let h = strFromU8(z[kk]); const vieja = (texto(h).match(/TRAZABILIDAD _ (\d{4} \d{2} \d{2})/) || [])[1];
+      if (vieja) { h = cambiarEnRuns(h, vieja, periodo); z[kk] = strToU8(h); }
+    }
+    await incrustarFuentes(z);
+    const tmp = await G(at, `/me/drive/special/approot:/TRAZ_${crypto.randomUUID()}.docx:/content`, { method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: zipSync(z) });
+    if (!tmp.ok) throw new Error("No se pudo preparar el PDF.");
+    const t = await tmp.json();
+    try {
+      const p = await G(at, `/me/drive/items/${t.id}/content?format=pdf`); if (!p.ok) throw new Error("Microsoft no pudo convertir la trazabilidad a PDF.");
+      const bytes = new Uint8Array(await p.arrayBuffer());
+      let b64 = ""; for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      // Revisión interna (solo con la clave del servidor): deja una copia en la carpeta de la app, que no ve ningún cliente
+      if (conClave && b.prueba) { const c = await G(at, `/me/drive/special/approot:/PRUEBA_TRAZABILIDAD.pdf:/content`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: bytes }); const cj = await c.json(); return json({ ok: true, prueba: cj.id, drive: cj.parentReference?.driveId }); }
+      const cliente = String((e as any).cliente?.nombre || corto(e.nombre)).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9 ]/g, "").trim().replace(/\s+/g, "_");
+      return json({ ok: true, nombre: `${hoy.replaceAll("-", "_")}_REG_TRAZABILIDAD_${cliente}.pdf`, base64: btoa(b64), molde: molde.name, ingresos: ingresos.length, costos: costos.length });
+    } finally { await G(at, `/me/drive/items/${t.id}`, { method: "DELETE" }).catch(() => {}); }
+  } catch (err) { return json({ error: (err as Error).message }, 500); }
+});

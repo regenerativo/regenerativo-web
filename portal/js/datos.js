@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=254';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=255';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -509,6 +509,14 @@ export async function onedrive(accion, extra = {}) {
   const { data, error } = await (await cliente()).functions.invoke(fn, { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
   if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+/** Trazabilidad del cliente en PDF (la arma el servidor con el Word de trazabilidad como molde). */
+export async function trazabilidadPDF(encargoId) {
+  const { data, error } = await (await cliente()).functions.invoke('trazabilidad', { body: { encargo_id: encargoId } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
+  if (data?.error) throw enEspanol(new Error(data.error));
   return data;
 }
 
