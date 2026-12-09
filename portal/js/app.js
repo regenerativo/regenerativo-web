@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=253';
-import * as M from './modulos.js?v=253';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=253';
-import { vistaPersonal } from './personal.js?v=253';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=253';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=253';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=253';
+import * as D from './datos.js?v=254';
+import * as M from './modulos.js?v=254';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=254';
+import { vistaPersonal } from './personal.js?v=254';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=254';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=254';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=254';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2114,7 +2114,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   if (seccion === 'recibidos' && !interno) { location.hash = base + '/enviados'; return; }   // el cliente ve lo recibido dentro de Documentos
   if (interno && (seccion === 'enviados' || seccion === 'recibidos' || seccion === 'legales')) {
     // Una sola pestaña, en el mismo orden que la ve el cliente: Legales, Enviados y Recibidos
-    pintar('<section class="panel od" id="od-leg"></section><section class="panel od" id="od-env"></section><section class="panel od" id="od-rec"></section>');
+    pintar(panelTrazabilidad(e) + '<section class="panel od" id="od-leg"></section><section class="panel od" id="od-env"></section><section class="panel od" id="od-rec"></section>'); armarTrazabilidad(e);
     if (seccion !== 'enviados') setTimeout(() => $(seccion === 'legales' ? '#od-leg' : '#od-rec')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
     panelOneDrive($('#od-leg'), e, FUENTES.legales, { titulo: 'Legales', legales: admin, nuevo: admin });
     panelOneDrive($('#od-rec'), e, FUENTES.recibidos, { titulo: 'Recibidos del cliente · DOC _ REC', envios: true });
@@ -2204,12 +2204,62 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
     </div>
     ${admin ? `<section class="panel cc-nueva"><div class="od-cab"><h3>Cuenta de cobro</h3>${e.pagado_total ? '' : '<button class="btn mini" id="cc-nueva" aria-label="Nueva cuenta de cobro"><span class="mas">+</span> Nueva<span class="cc-largo"> cuenta de cobro</span></button>'}</div>
       <p class="sub">${e.pagado_total ? 'Este encargo ya está pagado: no lleva más cuentas de cobro.' : 'Se arma con el membrete de regenerativo y los datos del encargo, y queda en Word y PDF en LEGALES / 04 CUENTAS DE COBRO.'}</p></section>` : ''}
+    ${admin || ctx.esEquipo ? panelTrazabilidad(e) : ''}
     ${admin || ctx.esEquipo ? '<section class="panel od" id="od"></section>' : ''}`;
   pintar(html);
+  armarTrazabilidad(e);
   if ($('#cc-nueva')) $('#cc-nueva').onclick = () => modalCuentaCobro(e);
   document.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = () => modalMov({ tipo: b.dataset.nuevo, fecha: iso(new Date()), encargo_id: e.id }, cats, encs, ir, undefined, opMov));
   if (edita) document.querySelectorAll('[data-mov]').forEach(tr => tr.onclick = () => modalMov(movs.find(x => x.id === tr.dataset.mov), cats, encs, ir, undefined, opMov));
   if (admin || ctx.esEquipo) panelOneDrive($('#od'), e, FUENTES.finanzas, { titulo: 'Cuentas de cobro', legales: admin });
+}
+
+// ---------------- Trazabilidad del cliente: PDF armado con lo registrado en el portal (siempre al día) ----------------
+// Ingresos y costos de inversión (honorarios de las propuestas + adicionales) de TODOS los encargos del mismo cliente.
+const panelTrazabilidad = e => `<section class="panel traz"><div class="od-cab"><h3>Trazabilidad</h3><button type="button" class="btn mini" data-traz>${ico('descargar')} Descargar PDF</button></div>
+  <p class="sub">Ingresos y costos de inversión de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}, con lo registrado en el portal hasta hoy. Cada ingreso o adicional que registres aparece en el siguiente PDF.</p><p class="aviso traz-aviso" role="status"></p></section>`;
+function armarTrazabilidad(e) {
+  document.querySelectorAll('[data-traz]').forEach(b => b.onclick = async () => {
+    const av = b.closest('.traz')?.querySelector('.traz-aviso'), t = b.innerHTML;
+    b.disabled = true; b.textContent = 'Armando PDF…'; if (av) av.textContent = '';
+    try { await descargarTrazabilidad(e); }
+    catch (err) { if (av) av.textContent = 'No se pudo armar el PDF: ' + msg(err); }
+    finally { b.disabled = false; b.innerHTML = t; }
+  });
+}
+async function descargarTrazabilidad(e) {
+  const todos = await D.encargos();
+  const encs = e.cliente_id ? todos.filter(x => x.cliente_id === e.cliente_id) : [e];
+  const corto = n => String(n || '').replace(/^\d{2}\s+I\s+/, '');
+  const datos = await Promise.all(encs.map(async x => ({ x,
+    movs: await D.finMovimientosEncargo(x.id).catch(() => []),
+    adics: await D.adicionalesEncargo(x.id).catch(() => []),
+    prop: await D.propuestaDeEncargo(x.id).catch(() => null) })));
+  const ingresos = datos.flatMap(d => d.movs.filter(m => m.tipo === 'ingreso').map(m => ({ fecha: m.fecha, txt: m.descripcion || 'Ingreso', enc: corto(d.x.nombre), valor: Number(m.valor) })))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const costos = [
+    ...datos.filter(d => d.prop && Number(d.prop.honorarios) > 0).map(d => ({ fecha: d.prop.fecha_envio || d.x.inicio || '', txt: `${d.prop.nombre || corto(d.x.nombre)} · propuesta ${d.prop.codigo || ''}`.trim(), enc: corto(d.x.nombre), valor: Number(d.prop.honorarios) })),
+    ...datos.flatMap(d => d.adics.map(a => ({ fecha: a.fecha || '', txt: a.descripcion || 'Adicional', enc: corto(d.x.nombre), valor: Number(a.valor) }))),
+  ].sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  const suma = l => l.reduce((s, x) => s + x.valor, 0);
+  const hoy = iso(new Date()), codigoFecha = hoy.replace(/-/g, ' ');
+  const varios = encs.length > 1;
+  const fila = x => `<tr><td>${esc(x.fecha ? fecha(x.fecha) : '—')}</td><td>${esc(x.txt)}${varios ? `<br><span class="sub">${esc(x.enc)}</span>` : ''}</td><td class="num">${cop(x.valor)}</td></tr>`;
+  // Ingresos agrupados por año, con subtotal por año cuando hay más de uno
+  const anios = [...new Set(ingresos.map(x => x.fecha.slice(0, 4)))];
+  const filasIng = anios.map(a => { const l = ingresos.filter(x => x.fecha.startsWith(a));
+    return `${anios.length > 1 ? `<tr><td colspan="3"><b>Ingresos ${a}</b></td></tr>` : ''}${l.map(fila).join('')}${anios.length > 1 ? `<tr><td></td><td><b>Subtotal ${a}</b></td><td class="num"><b>${cop(suma(l))}</b></td></tr>` : ''}`; }).join('');
+  const cliente = e.cliente?.nombre || corto(e.nombre);
+  const cuerpo = `<h1>Trazabilidad general de proyectos</h1>
+    <p class="doc-sub">${esc(cliente)} · corte ${esc(codigoFecha)}${varios ? ` · ${encs.length} encargos: ${esc(encs.map(x => corto(x.nombre)).join(', '))}` : ''}</p>
+    <h2>Ingresos</h2>
+    ${ingresos.length ? `<table><tr><th>FECHA</th><th>DESCRIPCIÓN</th><th>VALOR (COP)</th></tr>${filasIng}<tr><td></td><td><b>Total ingresos</b></td><td class="num"><b>${cop(suma(ingresos))}</b></td></tr></table>` : '<p class="sub">Sin ingresos registrados.</p>'}
+    <h2>Costos de inversión</h2>
+    ${costos.length ? `<table><tr><th>FECHA</th><th>DESCRIPCIÓN</th><th>VALOR (COP)</th></tr>${costos.map(fila).join('')}<tr><td></td><td><b>Total proyectos y costos de inversión</b></td><td class="num"><b>${cop(suma(costos))}</b></td></tr></table>` : '<p class="sub">Sin costos registrados.</p>'}
+    <p class="cierre">Cordialmente.</p><p>Área de Proyectos<br><b>regenerativo</b></p>`;
+  const { descargarPDF } = await import('./pdf.js?v=254');
+  await descargarPDF({ servicio: 'Gestión documental', subServicio: 'Administrativo', documento: 'Trazabilidad', codigo: `Periodo: ${codigoFecha}`, cuerpoHTML: cuerpo,
+    nombre: `${hoy.replace(/-/g, '_')}_REG_TRAZABILIDAD_${cliente.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ ]/g, '').trim().replace(/\s+/g, '_')}.pdf` });
 }
 
 // ---------------- Cuenta de cobro: formulario corto; el documento se arma en el servidor ----------------

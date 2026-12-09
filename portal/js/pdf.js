@@ -45,6 +45,7 @@ function ajustarTablas(nodo) {
     const mayor = largo.indexOf(Math.max(...largo));
     nodo.table.widths = largo.map((_, i) => i === mayor ? '*' : 'auto');
     nodo.table.headerRows = filas[0]?.some(c => (c?.nodeName || '') === 'TH') ? 1 : 0;
+    nodo.table.dontBreakRows = true;   // una fila nunca queda partida entre dos páginas
     nodo.layout = {
       hLineWidth: i => (i === 0 ? 0 : 0.5), vLineWidth: () => 0, hLineColor: () => '#9A9A9A',
       hLineStyle: () => ({ dash: { length: 1, space: 1.5 } }),
