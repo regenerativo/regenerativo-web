@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=257';
-import * as M from './modulos.js?v=257';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=257';
-import { vistaPersonal } from './personal.js?v=257';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=257';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=257';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=257';
+import * as D from './datos.js?v=258';
+import * as M from './modulos.js?v=258';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=258';
+import { vistaPersonal } from './personal.js?v=258';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=258';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=258';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=258';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1873,6 +1873,7 @@ async function modalValores(e, prop, onListo) {
         } catch (err) { est.textContent = ''; avisar(msg(err)); }
       };
       f.addEventListener('change', guardar);
+      let t; f.addEventListener('input', () => { clearTimeout(t); t = setTimeout(guardar, 900); });   // guarda mientras se escribe, sin esperar a salir del campo
       f.onsubmit = ev => { ev.preventDefault(); guardar(); };
     });
     fondo.querySelectorAll('[data-borrar-ad]').forEach(b => b.onclick = async () => { if (!await confirmar('¿Borrar este adicional?', { ok: 'Borrar', peligro: true })) return;
@@ -1880,9 +1881,41 @@ async function modalValores(e, prop, onListo) {
     const recargarMovs = async () => { movs = await D.finMovimientosEncargo(e.id).catch(() => movs); document.body.appendChild(fondo); pintarM(); };
     fondo.querySelectorAll('[data-mov]').forEach(b => b.onclick = () => { fondo.remove(); modalMov(movs.find(m => m.id === b.dataset.mov), cats, encs, recargarMovs, () => document.body.appendChild(fondo)); });
     $('#nuevo-ing', fondo).onclick = () => { fondo.remove(); modalMov({ tipo: 'ingreso', fecha: iso(new Date()), encargo_id: e.id }, cats, encs, recargarMovs, () => document.body.appendChild(fondo)); };
-    $('#mv-cerrar', fondo).onclick = () => { fondo.remove(); onListo?.(); };
+    $('#mv-cerrar', fondo).onclick = () => cerrarM();
   };
-  fondo.onclick = ev => { if (ev.target === fondo) { fondo.remove(); onListo?.(); } };
+  // Al cerrar se guarda todo lo escrito (antes se perdía si no se tocaba «Agregar» o «Guardar»)
+  const cerrarM = async () => {
+    const btn = $('#mv-cerrar', fondo); if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    const listo = () => { if (btn) { btn.disabled = false; btn.textContent = 'Listo'; } };
+    try { document.activeElement?.blur?.(); } catch (_) {}
+    // adicionales ya creados con cambios sin guardar
+    for (const f of fondo.querySelectorAll('[data-ad]')) {
+      const a = leerAdF(f), previo = adics.find(x => x.id === f.dataset.ad);
+      if (previo && (previo.descripcion !== a.descripcion || String(previo.fecha || '') !== a.fecha || Number(previo.valor) !== a.valor)) {
+        if (!a.descripcion || !a.valor) { $('#mv-aviso', fondo).textContent = 'Un adicional quedó sin descripción o sin valor: complétalo o bórralo.'; listo(); return; }
+        try { await D.guardarAdicional({ ...a, id: f.dataset.ad }); Object.assign(previo, a); } catch (err) { $('#mv-aviso', fondo).textContent = msg(err); listo(); return; }
+      }
+    }
+    // adicional nuevo escrito sin tocar «Agregar»
+    const fa = $('#f-ad', fondo);
+    if (fa && (fa.descripcion.value.trim() || fa.valor.value.trim())) {
+      const a = leerAdF(fa);
+      if (!a.descripcion || !a.valor) { $('#ad-aviso', fondo).textContent = !a.descripcion ? 'Escribe la descripción o borra el valor.' : 'Escribe el valor o borra la descripción.'; (!a.descripcion ? fa.descripcion : fa.valor).focus(); listo(); return; }
+      try { await D.guardarAdicional(a); } catch (err) { $('#ad-aviso', fondo).textContent = msg(err); listo(); return; }
+    }
+    // valor base cambiado sin tocar «Guardar»
+    const fb = $('#f-base', fondo);
+    if (fb && fb.base.value.trim() !== fb.base.defaultValue.trim()) {
+      const crudo = fb.base.value.trim(), n = crudo === '' ? null : numCOP(crudo);
+      try {
+        if (prop?.id) { await D.actualizarPropuesta(prop.id, { honorarios: n }); prop.honorarios = n; if (e.valor_base != null) { await D.actualizarEncargo(e.id, { valor_base: null }); e.valor_base = null; } }
+        else { await D.actualizarEncargo(e.id, { valor_base: n }); e.valor_base = n; }
+      } catch (err) { $('#mv-aviso', fondo).textContent = msg(err); listo(); return; }
+    }
+    fondo.remove(); onListo?.();
+  };
+  const leerAdF = f => ({ encargo_id: e.id, descripcion: f.descripcion.value.trim(), fecha: f.fecha.value || hoyLocal(), valor: numCOP(f.valor.value) });
+  fondo.onclick = ev => { if (ev.target === fondo) cerrarM(); };
   pintarM(); document.body.appendChild(fondo);
 }
 
