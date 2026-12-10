@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=258';
-import * as M from './modulos.js?v=258';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=258';
-import { vistaPersonal } from './personal.js?v=258';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=258';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=258';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=258';
+import * as D from './datos.js?v=259';
+import * as M from './modulos.js?v=259';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=259';
+import { vistaPersonal } from './personal.js?v=259';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=259';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=259';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=259';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1861,9 +1861,9 @@ async function modalValores(e, prop, onListo) {
     // Los adicionales ya creados se guardan solos al cambiar un dato (sin botón Guardar)
     fondo.querySelectorAll('[data-ad]').forEach(f => {
       const est = f.querySelector('.mv-estado');
-      const guardar = async () => {
+      const guardar = async (escribiendo) => {
         const a = leerAd(f), previo = adics.find(x => x.id === f.dataset.ad);
-        if (!a.descripcion || !a.valor) { est.textContent = 'Falta descripción o valor'; return; }
+        if (!a.descripcion || !a.valor) { est.textContent = escribiendo === true ? '' : 'Falta descripción o valor'; return; }   // mientras se escribe no se regaña
         if (previo && previo.descripcion === a.descripcion && String(previo.fecha || '') === a.fecha && Number(previo.valor) === a.valor) return;
         est.textContent = 'Guardando…';
         try {
@@ -1872,8 +1872,8 @@ async function modalValores(e, prop, onListo) {
           const vv = valorEncargo(prop, docs, e, adics); const tot = $('.mv-resumen b', fondo); if (tot) tot.textContent = cop(vv.total);
         } catch (err) { est.textContent = ''; avisar(msg(err)); }
       };
-      f.addEventListener('change', guardar);
-      let t; f.addEventListener('input', () => { clearTimeout(t); t = setTimeout(guardar, 900); });   // guarda mientras se escribe, sin esperar a salir del campo
+      f.addEventListener('change', () => guardar());
+      let t; f.addEventListener('input', () => { clearTimeout(t); est.textContent = ''; t = setTimeout(() => guardar(true), 900); });   // guarda mientras se escribe, sin esperar a salir del campo
       f.onsubmit = ev => { ev.preventDefault(); guardar(); };
     });
     fondo.querySelectorAll('[data-borrar-ad]').forEach(b => b.onclick = async () => { if (!await confirmar('¿Borrar este adicional?', { ok: 'Borrar', peligro: true })) return;
