@@ -165,6 +165,12 @@ function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: stri
   out = out.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => /^Original:/.test(texto(p).trim()) ? ponerTexto(p, `Original: ${d.original}`) : p);
   return out;
 }
+// Texto en el gris de regenerativo (#7A7A7A), cualquiera que fuera su color en el Word
+const enGris = (p: string) => p.replace(/<w:r>(<w:rPr>[\s\S]*?<\/w:rPr>)?/g, (_m, rpr) => {
+  const d = (rpr || "").replace(/^<w:rPr>|<\/w:rPr>$/g, "").replace(/<w:color [^>]*\/>/g, ""), c = '<w:color w:val="7A7A7A"/>';
+  const i = d.search(/<w:(spacing|w|kern|position|sz|szCs|highlight|u|effect|bdr|shd|fitText|vertAlign|rtl|cs|em|lang|eastAsianLayout|specVanish|oMath)[ />]/);
+  return `<w:r><w:rPr>${i < 0 ? d + c : d.slice(0, i) + c + d.slice(i)}</w:rPr>`;
+});
 const corto = (n: string) => String(n || "").replace(/^\s*\d{2}\s+I\s+/, "").trim();
 // Gris de regenerativo: los textos delgados (Stolzl Light, Metronic Light) van en #7A7A7A; los gruesos y los encabezados de tabla siguen en #BFBFBF
 const grisDelgado = (xml: string) => xml.replace(/<w:rPr>[\s\S]*?<\/w:rPr>/g, (rpr) =>
@@ -183,7 +189,7 @@ Deno.serve(async (req) => {
       const { data: rol } = esAdmin ? { data: "admin" } : await usuario.rpc("rol_en_encargo", { p_encargo: encargoId });
       if (!esAdmin && rol !== "equipo") return json({ error: "Sin acceso." }, 403);
     }
-    const { data: e } = await admin.from("encargos").select("id,nombre,cliente_id,onedrive_carpeta,cliente:clientes(nombre)").eq("id", encargoId).single();
+    const { data: e } = await admin.from("encargos").select("id,nombre,codigo,servicios,cliente_id,onedrive_carpeta,cliente:clientes(nombre),servicio:servicio_id(nombre)").eq("id", encargoId).single();
     if (!e) return json({ error: "Encargo no encontrado." }, 404);
     const { data: encs } = e.cliente_id ? await admin.from("encargos").select("id,nombre,onedrive_carpeta").eq("cliente_id", e.cliente_id) : { data: [e] };
     const ids = (encs || []).map((x: any) => x.id);
@@ -213,13 +219,27 @@ Deno.serve(async (req) => {
     const r = await G(at, `/me/drive/items/${molde.id}/content`); if (!r.ok) throw new Error("No se pudo leer el Word de trazabilidad.");
     const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
     const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }), periodo = hoy.replaceAll("-", " ");
+    // Nombre como los del equipo: el del molde con la fecha de hoy (p. ej. 2026_12_09_REG_HPA_ADENDA_TRAZABILIDAD.pdf); se reemplaza si ya hay uno de hoy
+    const conFecha = /^\d{4}[ _]\d{2}[ _]\d{2}/.test(molde.name);
+    const nombre = (conFecha ? molde.name.replace(/^(\d{4})([ _])(\d{2})\2(\d{2})/, (_m: string, _a: string, sep: string) => hoy.replaceAll("-", sep)) : `${hoy.replaceAll("-", "_")}_${molde.name}`).replace(/\.docx$/i, ".pdf");
     const doc = strFromU8(z["word/document.xml"]);
     const periodoViejo = (texto(doc).match(/Periodo:\s*(\d{4} \d{2} \d{2})/) || [])[1] || "";
-    z["word/document.xml"] = strToU8(armar(doc, { ingresos, costos, periodo, periodoViejo, original: `${String(e.nombre).toUpperCase()} _ PORTAL REGENERATIVO` }));
-    // Encabezado: el código del documento lleva la fecha de hoy
+    z["word/document.xml"] = strToU8(armar(doc, { ingresos, costos, periodo, periodoViejo, original: `${String(e.nombre).toUpperCase()} _ ${nombre}` }));
+    // Encabezado estándar de las adendas: a la izquierda el servicio del encargo y «Servicios» (como en la propuesta);
+    // a la derecha la dependencia y el código del proyecto. El nombre del archivo va abajo, en «Original».
+    const servicio = ((e as any).servicio?.nombre || ((e as any).servicios || []).find((x: string) => x && x !== "Otro") || "").toUpperCase();
+    const derecha = `LEGALES | ADENDAS${(e as any).codigo ? ` | ${(e as any).codigo}` : ""}`;
     for (const kk of Object.keys(z)) if (/^word\/header\d*\.xml$/.test(kk)) {
-      let h = strFromU8(z[kk]); const vieja = (texto(h).match(/TRAZABILIDAD _ (\d{4} \d{2} \d{2})/) || [])[1];
-      if (vieja) { h = cambiarEnRuns(h, vieja, periodo); z[kk] = strToU8(h); }
+      let h = strFromU8(z[kk]); const t0 = h;
+      // solo párrafos sin otros párrafos dentro (el encabezado trae cuadros de texto con párrafos anidados)
+      h = h.replace(/<w:p[ >](?:(?!<w:p[ >])[\s\S])*?<\/w:p>/g, (p) => {
+        const tx = texto(p).trim();
+        if (/^GESTI[ÓO]N DOCUMENTAL$/i.test(tx) && servicio) return ponerTexto(p, servicio);
+        if (/^Administrativo$/i.test(tx)) return ponerTexto(p, "Servicios");
+        if (/_ADENDA_|TRAZABILIDAD _ \d{4}/.test(tx)) return enGris(ponerTexto(p, derecha));
+        return p;
+      });
+      if (h !== t0) z[kk] = strToU8(h);
     }
     for (const kk of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(kk)) z[kk] = strToU8(grisDelgado(strFromU8(z[kk])));
     await incrustarFuentes(z);
@@ -232,9 +252,6 @@ Deno.serve(async (req) => {
       let b64 = ""; for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       // Revisión interna (solo con la clave del servidor): deja una copia en la carpeta de la app, que no ve ningún cliente
       if (conClave && b.prueba) { const c = await G(at, `/me/drive/special/approot:/PRUEBA_TRAZABILIDAD.pdf:/content`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: bytes }); const cj = await c.json(); return json({ ok: true, prueba: cj.id, drive: cj.parentReference?.driveId }); }
-      // Nombre como los del equipo: el del molde con la fecha de hoy (p. ej. 2026_12_09_REG_HPA_ADENDA_TRAZABILIDAD.pdf); se reemplaza si ya hay uno de hoy
-      const conFecha = /^\d{4}[ _]\d{2}[ _]\d{2}/.test(molde.name);
-      const nombre = (conFecha ? molde.name.replace(/^(\d{4})([ _])(\d{2})\2(\d{2})/, (_m: string, _a: string, sep: string) => hoy.replaceAll("-", sep)) : `${hoy.replaceAll("-", "_")}_${molde.name}`).replace(/\.docx$/i, ".pdf");
       const g = await G(at, `/me/drive/root:/${enc(`${molde.carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: bytes });
       if (!g.ok) throw new Error("Se armó el PDF pero no se pudo guardar en el Drive.");
       const web = (await g.json()).webUrl;
