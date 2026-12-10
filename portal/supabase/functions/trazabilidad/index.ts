@@ -133,30 +133,32 @@ function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: stri
   if (!enc1 || !dato || !total1) throw new Error("No reconocí las filas de la tabla de ingresos.");
   const anios = [...new Set(d.ingresos.map((x) => x.fecha.slice(0, 4)))];
   const suma = (l: Fila[]) => l.reduce((s, x) => s + x.valor, 0);
-  // «Pagos del año anterior» no están en el portal: se conservan tal cual vienen en el Word del equipo
+  // Como en el Word del equipo: la descripción de los pagos y el formato de los valores («COP 1.500.000») se toman del molde
+  const datos1 = f1.filter((r, i) => i > 0 && celdas(r).length === 3).map((r) => celdas(r).map((x) => texto(x).trim()));
+  const ult = datos1[datos1.length - 1] || [];
+  const txtIng = ult[1] || "";
+  const copAntes = /^COP\s/i.test(ult[2] || "");
+  const val = (n: number) => copAntes ? "COP " + cop(n).replace(/ COP$/, "") : cop(n);
   let filas1 = "";
-  const iAnt = f1.findIndex((r) => celdas(r).length === 1 && /^Pagos del año anterior/i.test(texto(r).trim()));
-  if (iAnt > 0) { const iSub = f1.findIndex((r, i) => i > iAnt && /^Subtotal/i.test(texto(r).trim())); if (iSub > iAnt) {
-    // mismo formato que el resto: «1.500.000 COP» y la descripción igual a los demás pagos
-    const val = (t: string) => cop(Number(t.replace(/\D/g, "")) || 0);
-    filas1 += sinIds(ponerCeldas(grupo || f1[iAnt], ["Pagos del año anterior"]));
-    for (const r of f1.slice(iAnt + 1, iSub)) { const c = celdas(r).map((x) => texto(x).trim()); if (c.length === 3) filas1 += sinIds(ponerCeldas(dato, [c[0], `${d.ingresos[0]?.txt || "Ingreso"} · pago del año anterior`, val(c[2])])); }
-    const cs = celdas(f1[iSub]).map((x) => texto(x).trim()); filas1 += sinIds(ponerCeldas(total1, ["Subtotal, pagos del año anterior", val(cs[cs.length - 1])]));
-  } }
   for (const a of anios) {
     const l = d.ingresos.filter((x) => x.fecha.startsWith(a));
     if (grupo) filas1 += sinIds(ponerCeldas(grupo, [`Ingresos ${a}`]));
-    filas1 += l.map((x) => sinIds(ponerCeldas(dato, [fechaTxt(x.fecha), x.txt, cop(x.valor)]))).join("");
-    filas1 += sinIds(ponerCeldas(total1, [`Total, ingresos ${a}`, cop(suma(l))]));
+    filas1 += l.map((x) => sinIds(ponerCeldas(dato, [fechaTxt(x.fecha), txtIng || x.txt, val(x.valor)]))).join("");
+    filas1 += sinIds(ponerCeldas(total1, [`Total, ingresos ${a}`, val(suma(l))]));
   }
-  if (anios.length > 1) filas1 += sinIds(ponerCeldas(total1, ["Total, ingresos", cop(suma(d.ingresos))]));
-  if (!anios.length) filas1 += sinIds(ponerCeldas(total1, ["Sin ingresos registrados", cop(0)]));
+  if (anios.length > 1) filas1 += sinIds(ponerCeldas(total1, ["Total, ingresos", val(suma(d.ingresos))]));
+  if (!anios.length) filas1 += sinIds(ponerCeldas(total1, ["Sin ingresos registrados", val(0)]));
   const n1 = t1.replace(/<w:tr[ >][\s\S]*<\/w:tr>/, enc1 + filas1);
   // Tabla de costos: encabezado, fila de dato (2 celdas), fila de total (2 celdas)
   const f2 = t2.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || [];
   const enc2 = f2[0], dato2 = f2[1], total2 = f2[f2.length - 1];
   if (!enc2 || !dato2 || f2.length < 3) throw new Error("No reconocí las filas de la tabla de costos.");
-  const filas2 = d.costos.map((x) => sinIds(ponerCeldas(dato2, [x.txt, cop(x.valor)]))).join("") + sinIds(ponerCeldas(total2, ["Total, proyectos y costos de inversión", cop(suma(d.costos))]));
+  // Mismo orden del Word del equipo; lo nuevo va al final, por fecha
+  const clave = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  const orden = f2.slice(1, -1).map((r) => clave(texto(celdas(r)[0] || "")));
+  const pos = (x: Fila) => { const i = orden.indexOf(clave(x.txt)); return i < 0 ? 1e6 : i; };
+  const costos = [...d.costos].sort((a, c) => pos(a) - pos(c));
+  const filas2 = costos.map((x) => sinIds(ponerCeldas(dato2, [x.txt, val(x.valor)]))).join("") + sinIds(ponerCeldas(total2, ["Total, proyectos y costos de inversión", val(suma(d.costos))]));
   const n2 = t2.replace(/<w:tr[ >][\s\S]*<\/w:tr>/, enc2 + filas2);
   let out = xml.replace(t1, () => n1).replace(t2, () => n2);
   if (d.periodoViejo) out = cambiarEnRuns(out, d.periodoViejo, d.periodo);
