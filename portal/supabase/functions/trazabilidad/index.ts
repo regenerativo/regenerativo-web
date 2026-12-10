@@ -158,7 +158,10 @@ function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: stri
   const orden = f2.slice(1, -1).map((r) => clave(texto(celdas(r)[0] || "")));
   const pos = (x: Fila) => { const i = orden.indexOf(clave(x.txt)); return i < 0 ? 1e6 : i; };
   const costos = [...d.costos].sort((a, c) => pos(a) - pos(c));
-  const filas2 = costos.map((x) => sinIds(ponerCeldas(dato2, [x.txt, val(x.valor)]))).join("") + sinIds(ponerCeldas(total2, ["Total, proyectos y costos de inversión", val(suma(d.costos))]));
+  const filas2 = costos.map((x) => sinIds(ponerCeldas(dato2, [x.txt, val(x.valor)]))).join("") + sinIds(ponerCeldas(total2, ["Total, proyectos y costos de inversión", val(suma(d.costos))]))
+    // Deuda a hoy: costos menos ingresos (si el cliente pagó de más, queda como saldo a favor)
+    + (() => { const saldo = suma(d.costos) - suma(d.ingresos), f = fechaTxt(d.periodo.replaceAll(" ", "-"));
+        return sinIds(ponerCeldas(total2, [saldo >= 0 ? `Saldo pendiente por pagar a hoy, ${f}` : `Saldo a favor del cliente a hoy, ${f}`, val(Math.abs(saldo))])); })();
   const n2 = t2.replace(/<w:tr[ >][\s\S]*<\/w:tr>/, enc2 + filas2);
   let out = xml.replace(t1, () => n1).replace(t2, () => n2);
   if (d.periodoViejo) out = cambiarEnRuns(out, d.periodoViejo, d.periodo);
