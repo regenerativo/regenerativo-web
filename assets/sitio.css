@@ -811,6 +811,11 @@
   grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 48px 24px;
 }
+@media (min-width: 1000px) {
+  .equipo-rejilla {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .persona {
   display: flex;
   flex-direction: column;
