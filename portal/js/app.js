@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=259';
-import * as M from './modulos.js?v=259';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=259';
-import { vistaPersonal } from './personal.js?v=259';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=259';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=259';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=259';
+import * as D from './datos.js?v=261';
+import * as M from './modulos.js?v=261';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=261';
+import { vistaPersonal } from './personal.js?v=261';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=261';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=261';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=261';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2600,12 +2600,12 @@ async function vistaAjustes(s, qs) {
     <div class="estado-od ${od?.conectado ? 'ok' : 'no'}"><span class="punto"></span>${od?.conectado ? `OneDrive conectado · ${esc(od.cuenta || '')}` : 'OneDrive sin conectar'}
       <button class="btn sec mini" id="od-conectar">${od?.conectado ? 'Volver a conectar' : 'Conectar'}</button></div>
     <section class="panel">
-      <div class="od-cab"><h3>Usuarios</h3><span class="sub">${us.length} · las invitaciones se envían desde el engranaje de cada encargo</span></div>
+      <div class="od-cab"><h3>Usuarios</h3><span class="sub">${us.length} · cuentas con acceso al portal</span><button type="button" class="btn mini sec" id="us-nuevo" style="margin-left:auto">+ Nueva cuenta</button></div>
       <div class="tabla-cont"><table class="t-compacta t-ajustes"><thead><tr><th>Usuario</th><th>Rol</th><th class="col-opc">Encargos</th><th></th></tr></thead>
       <tbody>${us.map(u => `<tr><td><b>${esc(u.nombre || u.email)}</b>${u.nombre || u.telefono ? `<div class="sub">${u.nombre ? esc(u.email || '') : ''}${u.nombre && u.telefono ? ' · ' : ''}${u.telefono ? esc(u.telefono) : ''}</div>` : ''}</td>
         <td>${u.roles.length ? u.roles.map(r => `<span class="etiqueta">${ROL[r] || esc(r)}</span>`).join(' ') : u.encargos.length ? `<span class="etiqueta">${ROL[u.encargos[0].rol] || esc(u.encargos[0].rol)}</span>` : '—'}</td>
         <td class="col-opc sub">${u.encargos.map(x => esc(x.nombre)).join(', ') || '—'}</td>
-        <td class="acciones-fila">${btnIco('editar', 'Editar usuario', `data-us="${u.id}"`)}</td></tr>`).join('') || '<tr><td colspan="4" class="sub">Sin usuarios.</td></tr>'}</tbody></table></div>
+        <td class="acciones-fila">${btnIco('editar', 'Editar usuario', `data-us="${u.id}"`)}${u.id !== s.id ? btnIco('borrar', 'Quitar cuenta', `data-quitar-us="${u.id}"`) : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="sub">Sin usuarios.</td></tr>'}</tbody></table></div>
     </section>
     <section class="panel">
       <div class="od-cab"><h3>Accesos de clientes</h3><span class="sub">Pestaña Clientes del acceso · nombre del encargo y contraseña</span></div>
@@ -2632,6 +2632,8 @@ async function vistaAjustes(s, qs) {
   const r = $('#reiniciar'); if (r) r.onclick = () => { D.reiniciarDemo(); location.hash = '#/'; ir(); };
   $('#od-conectar').onclick = async () => { try { location.href = (await D.onedrive('url')).url; } catch (e) { alert(msg(e)); } };
   document.querySelectorAll('[data-us]').forEach(b => b.onclick = () => modalUsuario(us.find(u => u.id === b.dataset.us)));
+  $('#us-nuevo').onclick = () => modalNuevaCuenta(encs, us);
+  document.querySelectorAll('[data-quitar-us]').forEach(b => b.onclick = () => quitarCuenta(us.find(u => u.id === b.dataset.quitarUs), us, encs, b));
   document.querySelectorAll('[data-cli]').forEach(b => b.onclick = () => modalCliente(clis.find(c => c.id === b.dataset.cli)));
   $('#cli-nuevo').onclick = () => modalCliente(null);
   document.querySelectorAll('[data-copia]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copia); } catch (err) {} const o = b.textContent; b.textContent = 'Copiado ✓'; setTimeout(() => b.textContent = o, 1600); });
@@ -2691,11 +2693,69 @@ function modalCliente(c) {
   };
 }
 
+// Quitar una cuenta: pide confirmación y nunca deja el portal sin Administración (la función lo vuelve a revisar)
+async function quitarCuenta(u, us, encs, b) {
+  if (!u) return;
+  const ROL = { admin: 'Administración', facturacion: 'Facturación' };
+  if (u.roles.includes('admin') && us.filter(x => x.roles.includes('admin')).length <= 1)
+    return dialogo('No se puede quitar esta cuenta\n\nEs la única cuenta de Administración y el portal necesita al menos una.', { ok: 'Entendido' });
+  const accesos = encs.filter(x => x.cliente_usuario_id === u.id).map(x => x.nombre);
+  const efecto = accesos.length ? `Es el acceso de cliente de ${accesos.join(', ')}. Esa contraseña deja de servir y el encargo queda sin acceso hasta que le asignes una nueva en Accesos de clientes.`
+    : u.encargos.length ? `Deja de ver ${u.encargos.map(x => x.nombre).join(', ')}.`
+    : u.roles.length ? `Pierde el acceso de ${u.roles.map(r => ROL[r] || r).join(' y ')}.` : 'Ya no podrá entrar al portal.';
+  if (!await confirmar(`¿Quitar la cuenta ${u.email}?\n\n${efecto} No se puede deshacer: para volver a darle acceso hay que crear la cuenta otra vez.`, { ok: 'Quitar cuenta', peligro: true })) return;
+  b.disabled = true;
+  try { await D.quitarCuenta(u.id); ir(); }
+  catch (err) { b.disabled = false; dialogo('No se pudo quitar la cuenta\n\n' + msg(err), { ok: 'Entendido' }); }
+}
+
+// Nueva cuenta: usa la misma invitación del engranaje del encargo (le llega un correo para crear su contraseña)
+function modalNuevaCuenta(encs, us) {
+  const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+  const lista = encs.filter(x => x.estado !== 'cerrado');
+  fondo.innerHTML = `<form class="modal" id="fnc"><h2>Nueva cuenta</h2>
+    <p class="sub">Le llega un correo para crear su contraseña. El acceso de un cliente con el nombre del encargo y una contraseña se asigna en Accesos de clientes.</p>
+    <div class="grilla-form">
+      <div><label>Correo</label><input name="email" type="email" inputmode="email" autocomplete="off" required></div>
+      <div><label>Nombre (opcional)</label><input name="nombre" autocomplete="off"></div>
+      <div class="ancho"><label>Rol</label><select name="rol" id="nc-rol">
+        <option value="equipo">Equipo · edita avances y fechas reales de sus encargos</option>
+        <option value="cliente">Cliente · solo ve sus encargos, con su propio correo</option>
+        <option value="facturacion">Facturación · solo ve Finanzas</option></select></div>
+      <div class="ancho" id="nc-encs"><label>Encargos</label>${lista.length ? `<div class="lv-checks">${lista.map(x => `<label class="lv-check"><input type="checkbox" name="enc" value="${x.id}"> ${esc(x.nombre)}</label>`).join('')}</div>` : '<p class="sub">No hay encargos activos.</p>'}</div>
+      <p class="sub ancho" id="nc-fact" hidden>La cuenta de Facturación debe ser un correo de regenerativo.co.</p>
+    </div>
+    <div class="aviso" id="aviso"></div>
+    <div class="pie-modal"><button type="button" class="btn sec" id="cancelar">Cancelar</button><button class="btn" type="submit" id="nc-crear">Crear y enviar invitación</button></div></form>`;
+  document.body.appendChild(fondo);
+  const $f = q => $(q, fondo), aviso = t => { $f('#aviso').style.color = ''; $f('#aviso').textContent = t; };
+  $f('#cancelar').onclick = () => fondo.remove();
+  $f('#nc-rol').onchange = ev => { const fact = ev.target.value === 'facturacion'; $f('#nc-encs').hidden = fact; $f('#nc-fact').hidden = !fact; };
+  $f('#fnc').onsubmit = async ev => {
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    const email = String(f.get('email') || '').trim().toLowerCase(), nombre = String(f.get('nombre') || '').trim(), rol = f.get('rol');
+    const sel = f.getAll('enc');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return aviso('Revisa el correo: no parece válido.');
+    if (rol === 'facturacion' && !/@regenerativo\.co$/.test(email)) return aviso('La cuenta de Facturación debe ser un correo de regenerativo.co.');
+    if (rol !== 'facturacion' && !sel.length) return aviso('Elige al menos un encargo.');
+    const ya = us.find(x => (x.email || '').toLowerCase() === email);
+    if (ya && rol === 'facturacion') return aviso('Ese correo ya tiene cuenta.');
+    const btn = $f('#nc-crear'); btn.disabled = true; btn.textContent = 'Creando…';
+    try {
+      if (rol === 'facturacion') await D.invitar(email, null, 'facturacion');
+      else for (const id of sel) await D.invitar(email, id, rol);
+      if (nombre) { const u = (await D.usuarios()).find(x => (x.email || '').toLowerCase() === email); if (u) await D.actualizarPerfil(u.id, { nombre }); }
+      fondo.remove(); ir();
+    } catch (err) { btn.disabled = false; btn.textContent = 'Crear y enviar invitación'; aviso(msg(err)); }
+  };
+}
+
 function modalUsuario(u) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal" id="fus"><h2>Usuario</h2><p class="sub">${esc(u.email || '')}</p>
     <div class="grilla-form"><div><label>Nombre</label><input name="nombre" value="${esc(u.nombre || '')}"></div><div><label>Teléfono</label><input name="telefono" value="${esc(u.telefono || '')}"></div></div>
-    <p class="sub" style="margin-top:14px">Para dar acceso a un encargo, invita a la persona desde el engranaje (Ajustes) del encargo.</p>
+    <p class="sub" style="margin-top:14px">Para darle otro encargo, invítala desde el engranaje (Ajustes) del encargo. Para quitar la cuenta, usa la papelera de su fila.</p>
     <div class="aviso" id="aviso"></div>
     <div class="pie-modal"><button type="button" class="btn sec" id="cancelar">Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`;
   document.body.appendChild(fondo);

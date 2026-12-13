@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=259';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=261';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -339,6 +339,18 @@ export async function invitar(email, encargoId, rol) {
     { body: { email, encargo_id: encargoId, rol, redirect: location.origin + location.pathname } });
   if (error) {
     let msg = 'No se pudo enviar la invitación.';
+    try { msg = (await error.context.json()).error || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  return data;
+}
+
+/** Quita una cuenta del portal (Ajustes → Usuarios). La función cuida que siempre quede una cuenta de Administración. */
+export async function quitarCuenta(usuarioId) {
+  if (MODO_DEMO) throw new Error('Quitar cuentas se activa cuando el portal esté conectado a la base de datos.');
+  const { data, error } = await (await cliente()).functions.invoke('quitar-cuenta', { body: { usuario_id: usuarioId } });
+  if (error) {
+    let msg = 'No se pudo quitar la cuenta.';
     try { msg = (await error.context.json()).error || msg; } catch (e) {}
     throw new Error(msg);
   }
