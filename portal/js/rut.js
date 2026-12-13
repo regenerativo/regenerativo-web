@@ -1,11 +1,11 @@
 // Lectura del RUT (formulario 001 de la DIAN) en el navegador, con pdf.js.
 // El PDF no se sube ni se guarda: solo se leen sus textos para prellenar la ficha, que la persona revisa antes de guardar.
-const LIB = 'js/lib/pdfjs/pdf-4.10.38.min.js', WORKER = 'js/lib/pdfjs/pdf.worker-4.10.38.min.js';
+const LIB = './lib/pdfjs/pdf-4.10.38.min.js', WORKER = './lib/pdfjs/pdf.worker-4.10.38.min.js';
 let pdfjs = null;
 async function cargar() {
   if (!pdfjs) {
-    pdfjs = await import(new URL(LIB, location.href).href);
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL(WORKER, location.href).href;
+    pdfjs = await import(new URL(LIB, import.meta.url).href);
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL(WORKER, import.meta.url).href;
   }
   return pdfjs;
 }

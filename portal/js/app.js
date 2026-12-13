@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=266';
-import * as M from './modulos.js?v=266';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=266';
-import { vistaPersonal } from './personal.js?v=266';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=266';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=266';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=266';
+import * as D from './datos.js?v=267';
+import * as M from './modulos.js?v=267';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=267';
+import { vistaPersonal } from './personal.js?v=267';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=267';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=267';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=267';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2861,7 +2861,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=266'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=267'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
