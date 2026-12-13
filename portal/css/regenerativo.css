@@ -10294,3 +10294,8 @@ html body .lv .rh-nueva { display: flex; gap: 10px; margin-top: 14px; padding-to
 html body .lv .rh-nueva input { flex: 1 1 auto; min-width: 0; }
 html body .lv .rh-nueva .btn { flex: none; }
 html body .campo-persona[hidden] { display: none !important; }
+
+/* Textos largos (correos de cuentas) no se salen de diálogos, formularios ni de la tabla de Usuarios */
+html body .modal { max-width: calc(100vw - 24px); box-sizing: border-box; }
+html body .modal h2, html body .modal p, html body .modal label, html body .modal .sub, html body .modal .lv-check { overflow-wrap: anywhere; min-width: 0; }
+html body .t-usuarios td:first-child, html body .t-usuarios td:first-child b, html body .t-usuarios td:first-child .sub { overflow-wrap: anywhere; min-width: 0; }

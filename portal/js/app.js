@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=262';
-import * as M from './modulos.js?v=262';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=262';
-import { vistaPersonal } from './personal.js?v=262';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=262';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=262';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=262';
+import * as D from './datos.js?v=263';
+import * as M from './modulos.js?v=263';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=263';
+import { vistaPersonal } from './personal.js?v=263';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=263';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=263';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=263';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2603,7 +2603,7 @@ async function vistaAjustes(s, qs) {
       <button class="btn sec mini" id="od-conectar">${od?.conectado ? 'Volver a conectar' : 'Conectar'}</button></div>
     <section class="panel">
       <div class="od-cab"><h3>Usuarios</h3><span class="sub">${us.length} · cuentas con acceso al portal</span><button type="button" class="btn mini sec" id="us-nuevo" style="margin-left:auto">+ Nueva cuenta</button></div>
-      <div class="tabla-cont"><table class="t-compacta t-ajustes"><thead><tr><th>Usuario</th><th>Rol</th><th class="col-opc">Encargos</th><th></th></tr></thead>
+      <div class="tabla-cont"><table class="t-compacta t-ajustes t-usuarios"><thead><tr><th>Usuario</th><th>Rol</th><th class="col-opc">Encargos</th><th></th></tr></thead>
       <tbody>${us.map(u => `<tr><td><b>${esc(u.nombre || u.email)}</b>${u.nombre || u.telefono ? `<div class="sub">${u.nombre ? esc(u.email || '') : ''}${u.nombre && u.telefono ? ' · ' : ''}${u.telefono ? esc(u.telefono) : ''}</div>` : ''}</td>
         <td>${u.roles.length ? u.roles.map(r => `<span class="etiqueta">${ROL[r] || esc(r)}</span>`).join(' ') : u.encargos.length ? `<span class="etiqueta">${ROL[u.encargos[0].rol] || esc(u.encargos[0].rol)}</span>` : '—'}</td>
         <td class="col-opc sub">${u.encargos.map(x => esc(x.nombre)).join(', ') || '—'}</td>
