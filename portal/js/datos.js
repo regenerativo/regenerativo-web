@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=265';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=266';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -485,12 +485,12 @@ export const miRol = encargoId => MODO_DEMO ? Promise.resolve(demoCliente() ? 'c
 // ================= Finanzas (solo perfil de facturación) =================
 export const esFacturacion = () => MODO_DEMO ? Promise.resolve(false) : q(c => c.rpc('es_facturacion')).then(ok);
 export const finCategorias = () => q(c => c.from('fin_categorias').select('*').eq('activa', true).order('tipo').order('orden')).then(ok);
-export const finMovimientos = () => q(c => c.from('fin_movimientos').select('*, categoria:fin_categorias(nombre,icono), encargo:encargos(codigo,nombre), persona:rh_personas(nombre)').order('fecha', { ascending: false })).then(ok);
+export const finMovimientos = () => q(c => c.from('fin_movimientos').select('*, categoria:fin_categorias(nombre,icono), encargo:encargos(codigo,nombre), persona:rh_personas(nombre,nombre_corto)').order('fecha', { ascending: false })).then(ok);
 export const finGuardarMovimiento = m => q(c => m.id ? c.from('fin_movimientos').update(m).eq('id', m.id) : c.from('fin_movimientos').insert(m)).then(ok);
 export const finBorrarMovimiento = id => q(c => c.from('fin_movimientos').delete().eq('id', id)).then(ok);
 export const finBorrarEjemplos = () => q(c => c.from('fin_movimientos').delete().eq('ejemplo', true)).then(ok);
 export const finActualizarCategoria = (id, cambios) => q(c => c.from('fin_categorias').update(cambios).eq('id', id)).then(ok);
-export const finMovimientosEncargo = encargoId => q(c => c.from('fin_movimientos').select('*, categoria:fin_categorias(nombre,icono), persona:rh_personas(nombre)').eq('encargo_id', encargoId).order('fecha', { ascending: false })).then(ok);
+export const finMovimientosEncargo = encargoId => q(c => c.from('fin_movimientos').select('*, categoria:fin_categorias(nombre,icono), persona:rh_personas(nombre,nombre_corto)').eq('encargo_id', encargoId).order('fecha', { ascending: false })).then(ok);
 // ---- Recurso humano: personas que se eligen en cada pago de Nómina y honorarios (solo nombres por ahora) ----
 export const rhPersonas = () => q(c => c.from('rh_personas').select('*').order('orden').order('nombre')).then(ok);
 export const rhGuardarPersona = p => q(c => p.id ? c.from('rh_personas').update(p).eq('id', p.id) : c.from('rh_personas').insert(p)).then(ok);

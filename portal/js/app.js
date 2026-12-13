@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=265';
-import * as M from './modulos.js?v=265';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=265';
-import { vistaPersonal } from './personal.js?v=265';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=265';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=265';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=265';
+import * as D from './datos.js?v=266';
+import * as M from './modulos.js?v=266';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=266';
+import { vistaPersonal } from './personal.js?v=266';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=266';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=266';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=266';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2832,6 +2832,7 @@ async function vistaIdeas(s) {
 // ---------------- Recurso humano ----------------
 // Por ahora solo nombres. Es la lista que se elige en cada pago de Nómina y honorarios (Finanzas).
 // Quitar a alguien que ya tiene pagos lo saca de la lista sin borrarlo: su nombre se queda en esos pagos.
+const RH_TIPOS = { empleado: 'Empleado', contratista: 'Contratista', proveedor: 'Proveedor' };
 async function vistaRecursoHumano(s) {
   let lista = [], pagos = [];
   try { lista = await D.rhPersonas(); }
@@ -2843,38 +2844,87 @@ async function vistaRecursoHumano(s) {
   const resumen = p => { const l = deP(p.id); return l.length ? `${l.length} ${l.length === 1 ? 'pago' : 'pagos'} · ${cop(l.reduce((t, x) => t + Number(x.valor), 0))}` : 'Sin pagos registrados'; };
   const fila = (p, quitada) => `<li class="rh-fila${quitada ? ' quitada' : ''}" data-id="${p.id}">
       <span class="rh-ini" aria-hidden="true">${esc(ini(p.nombre))}</span>
-      <div class="rh-txt"><b>${esc(p.nombre)}</b><span class="sub">${resumen(p)}</span></div>
+      <div class="rh-txt"><b>${esc(p.nombre)}</b><span class="sub">${RH_TIPOS[p.tipo] || 'Empleado'}${p.nombre_corto ? ' · En pagos: ' + esc(p.nombre_corto) : ''} · ${resumen(p)}</span></div>
       <div class="rh-acc">${quitada ? '<button type="button" class="btn sec mini" data-rh="volver">Volver a la lista</button>'
-        : btnIco('editar', 'Cambiar nombre', 'data-rh="editar"') + btnIco('borrar', 'Quitar de la lista', 'data-rh="quitar"', 'sec peligro')}</div></li>`;
-  const html = `<p class="sub rh-intro">Las personas de esta lista son las que eliges en cada pago de Nómina y honorarios, en Finanzas. Si quitas a alguien que ya tiene pagos, su nombre se queda en esos pagos.</p>
-    <section class="panel rh"><h3>Personas</h3>
-      ${activas.length ? `<ul class="rh-lista">${activas.map(p => fila(p)).join('')}</ul>` : '<p class="sub">Todavía no hay personas en la lista.</p>'}
-      <form class="rh-nueva" id="rh-nueva" autocomplete="off"><input name="nombre" placeholder="Nombre de la persona" aria-label="Nombre de la persona" required maxlength="80"><button class="btn"><span class="mas">+</span> Agregar</button></form>
+        : btnIco('editar', 'Ver y editar la ficha', 'data-rh="editar"') + btnIco('borrar', 'Quitar de la lista', 'data-rh="quitar"', 'sec peligro')}</div></li>`;
+  const grupo = t => { const l = activas.filter(p => (p.tipo || 'empleado') === t); return l.length ? `<h4 class="rh-grupo">${RH_TIPOS[t]}${l.length === 1 ? '' : (t === 'proveedor' ? 'es' : 's')}</h4><ul class="rh-lista">${l.map(p => fila(p)).join('')}</ul>` : ''; };
+  const html = `<p class="sub rh-intro">Las personas y empresas de esta lista son las que eliges en cada pago de Nómina y honorarios o de Proveedores, en Finanzas. Si quitas a alguien que ya tiene pagos, su nombre se queda en esos pagos.</p>
+    <section class="panel rh"><div class="rh-cab"><h3>Personas y proveedores</h3>
+      <div class="rh-botones"><label class="btn sec" id="rh-rut-l">${ico('subir')}Ingresar desde RUT<input type="file" id="rh-rut" accept="application/pdf,.pdf" hidden></label><button type="button" class="btn" id="rh-nueva"><span class="mas">+</span> Agregar</button></div></div>
+      ${activas.length ? ['empleado', 'contratista', 'proveedor'].map(grupo).join('') : '<p class="sub">Todavía no hay nadie en la lista.</p>'}
     </section>
     ${quitadas.length ? `<section class="panel rh"><h3>Quitadas de la lista</h3><p class="sub">No aparecen al registrar pagos nuevos.</p><ul class="rh-lista">${quitadas.map(p => fila(p, true)).join('')}</ul></section>` : ''}`;
-  marco(s, { titulo: 'Recurso humano', ruta: 'Portal', activo: 'rrhh', eyebrow: `Equipo · ${activas.length} ${activas.length === 1 ? 'persona' : 'personas'}`, html });
-  $('#rh-nueva').onsubmit = async ev => {
-    ev.preventDefault(); const f = ev.target, nombre = f.nombre.value.trim().replace(/\s+/g, ' '); if (!nombre) return;
-    if (lista.some(p => p.nombre.toLowerCase() === nombre.toLowerCase())) { alert(`${nombre} ya está en la lista${lista.find(p => p.nombre.toLowerCase() === nombre.toLowerCase()).activa ? '' : ' de quitadas; usa «Volver a la lista»'}.`); return; }
-    const b = f.querySelector('button'); b.disabled = true;
-    try { await D.rhGuardarPersona({ nombre, orden: Math.max(0, ...lista.map(p => p.orden || 0)) + 1 }); vistaRecursoHumano(s); }
-    catch (e) { b.disabled = false; alert(msg(e)); }
+  marco(s, { titulo: 'Recurso humano', ruta: 'Portal', activo: 'rrhh', eyebrow: `Equipo · ${activas.length} en la lista`, html });
+  const recargar = () => vistaRecursoHumano(s);
+  $('#rh-nueva').onclick = () => fichaPersona({}, lista, recargar);
+  $('#rh-rut').onchange = async ev => {
+    const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
+    const l = $('#rh-rut-l'); l.classList.add('cargando');
+    let datos = {}, aviso = '';
+    try { const { leerRut } = await import('./rut.js?v=266'); datos = await leerRut(a); }
+    catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
+    l.classList.remove('cargando');
+    const n = Object.keys(datos).length;
+    if (!aviso) aviso = !n ? 'No encontré texto en este PDF; puede ser un RUT escaneado. Llena los datos a mano.' : !datos.nombre || !datos.nit ? 'Leí parte del RUT. Completa lo que falte y revisa todo antes de guardar.' : 'Datos leídos del RUT. Revísalos antes de guardar.';
+    fichaPersona({ ...datos, tipo: datos.tipo_persona === 'juridica' ? 'proveedor' : 'empleado' }, lista, recargar, aviso);
   };
   document.querySelectorAll('[data-rh]').forEach(b => b.onclick = async () => {
     const p = lista.find(x => x.id === b.closest('[data-id]').dataset.id), acc = b.dataset.rh;
     try {
-      if (acc === 'editar') {
-        const n = await preguntar('Cambiar nombre\n\nEl nombre nuevo también se ve en los pagos que ya tiene.', { valor: p.nombre, ok: 'Guardar' });
-        if (!n || !n.trim() || n.trim() === p.nombre) return;
-        await D.rhGuardarPersona({ id: p.id, nombre: n.trim().replace(/\s+/g, ' ') });
-      } else if (acc === 'quitar') {
+      if (acc === 'editar') return fichaPersona(p, lista, recargar);
+      if (acc === 'quitar') {
         const n = deP(p.id).length;
         if (!await confirmar(n ? `¿Quitar a ${p.nombre} de la lista?\n\nTiene ${n} ${n === 1 ? 'pago' : 'pagos'}: su nombre se queda en ellos. Ya no aparece al registrar pagos nuevos.` : `¿Quitar a ${p.nombre} de la lista?`, { ok: 'Quitar', peligro: true })) return;
         if (n) await D.rhGuardarPersona({ id: p.id, activa: false }); else await D.rhBorrarPersona(p.id);
       } else if (acc === 'volver') await D.rhGuardarPersona({ id: p.id, activa: true });
-      vistaRecursoHumano(s);
+      recargar();
     } catch (e) { alert(msg(e)); }
   });
+}
+
+// Ficha de una persona o proveedor: nombre, nombre corto para pagos, tipo y datos del RUT.
+// El NIT y el contacto solo los pueden leer Administración y Facturación (lo controla la base de datos).
+function fichaPersona(p, lista, recargar, aviso = '') {
+  const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+  const v = k => esc(p[k] || '');
+  const op = (val, txt, sel) => `<option value="${val}" ${val === (sel || '') ? 'selected' : ''}>${txt}</option>`;
+  fondo.innerHTML = `<form class="modal rh-ficha" id="rh-f" autocomplete="off">
+    <h2>${p.id ? 'Ficha' : 'Nueva ficha'}</h2>
+    ${aviso ? `<p class="rh-aviso">${esc(aviso)}</p>` : ''}
+    <div class="grilla-form">
+      <div class="ancho"><label>Nombre o razón social</label><input name="nombre" required maxlength="120" value="${v('nombre')}"></div>
+      <div class="ancho"><label>Nombre para pagos <span class="sub">(opcional)</span></label><input name="nombre_corto" maxlength="40" value="${v('nombre_corto')}" placeholder="Cómo aparece en Finanzas"></div>
+      <div><label>Tipo</label><select name="tipo">${Object.entries(RH_TIPOS).map(([k, t]) => op(k, t, p.tipo || 'empleado')).join('')}</select></div>
+      <div><label>Persona</label><select name="tipo_persona">${op('', '—', p.tipo_persona)}${op('natural', 'Natural', p.tipo_persona)}${op('juridica', 'Jurídica', p.tipo_persona)}</select></div>
+      <div><label>NIT o cédula</label><input name="nit" inputmode="numeric" maxlength="15" value="${v('nit')}"></div>
+      <div><label>DV</label><input name="dv" inputmode="numeric" maxlength="1" value="${v('dv')}"></div>
+      <div><label>Actividad (código CIIU)</label><input name="actividad" inputmode="numeric" maxlength="4" value="${v('actividad')}"></div>
+      <div><label>Teléfono</label><input name="telefono" inputmode="tel" maxlength="20" value="${v('telefono')}"></div>
+      <div class="ancho"><label>Correo</label><input name="correo" type="email" maxlength="120" value="${v('correo')}"></div>
+      <div class="ancho"><label>Dirección</label><input name="direccion" maxlength="160" value="${v('direccion')}"></div>
+      <div class="ancho"><label>Ciudad</label><input name="ciudad" maxlength="80" value="${v('ciudad')}"></div>
+    </div>
+    <p class="sub">El NIT y el contacto solo los ven Administración y Facturación.</p>
+    <div class="aviso" id="rh-av"></div>
+    <div class="pie-modal"><button type="button" class="btn sec" id="rh-cancelar">Cancelar</button><button class="btn" type="submit">Guardar</button></div>
+  </form>`;
+  document.body.appendChild(fondo);
+  const f = $('#rh-f', fondo);
+  $('#rh-cancelar', fondo).onclick = () => fondo.remove();
+  f.nit.oninput = () => { f.nit.value = f.nit.value.replace(/\D/g, ''); };
+  f.dv.oninput = () => { f.dv.value = f.dv.value.replace(/\D/g, ''); };
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const d = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, String(x).trim().replace(/\s+/g, ' ') || null]));
+    const otros = lista.filter(x => x.id !== p.id);
+    const igual = d.nit ? otros.find(x => x.nit && x.nit === d.nit) : otros.find(x => x.nombre.toLowerCase() === (d.nombre || '').toLowerCase());
+    if (igual) { $('#rh-av', fondo).textContent = `${igual.nombre} ya está en la lista${igual.activa ? '' : ' de quitadas; usa «Volver a la lista»'}.`; return; }
+    const reg = { ...d, tipo: d.tipo || 'empleado' };
+    if (p.id) reg.id = p.id; else reg.orden = Math.max(0, ...lista.map(x => x.orden || 0)) + 1;
+    const b = f.querySelector('[type=submit]'); b.disabled = true;
+    try { await D.rhGuardarPersona(reg); fondo.remove(); recargar(); }
+    catch (e) { b.disabled = false; $('#rh-av', fondo).textContent = msg(e); }
+  };
 }
 
 async function vistaPropuestas(s) {

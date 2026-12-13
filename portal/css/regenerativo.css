@@ -10301,3 +10301,12 @@ html body .t-usuarios td:first-child, html body .t-usuarios td:first-child b, ht
 @media (max-width: 760px) {
   html body .lv table.t-prop td.prop-nombre > b { padding-right: 118px; box-sizing: border-box; overflow-wrap: anywhere; }
 }
+/* Recurso humano: botones de la lista y ficha leída del RUT */
+html body .lv .rh-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+html body .lv .rh-cab h3 { margin: 0; }
+html body .lv .rh-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+html body .lv .rh-botones .btn svg { margin-right: 6px; vertical-align: -3px; }
+html body .lv .rh-botones .btn.cargando { opacity: .55; pointer-events: none; }
+html body .lv .rh-grupo { margin: 18px 0 2px; font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--lv-gris, #7a7a7a); }
+html body .rh-ficha .rh-aviso { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #f2f2f2; font-size: 13px; }
+@media (max-width: 560px) { html body .lv .rh-botones { width: 100%; } html body .lv .rh-botones .btn { flex: 1 1 0; justify-content: center; text-align: center; } }
