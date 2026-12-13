@@ -5,7 +5,8 @@
 //   'estado'   → si está conectado
 //   'despegar' → {encargo_id}: crea "REG/26  I  NOMBRE" desde la plantilla; copia Word+PDF de la propuesta a LEGALES/00 PROPUESTA y solo el PDF a DOC _ ENV/AAAA MM DD _ PROPUESTA ECONÓMICA
 //   'subir'    → {encargo_id, carpeta, nombre, base64}: guarda un archivo en la carpeta del encargo
-//   'propuesta'→ {propuesta_id}: crea la carpeta de la propuesta "SCREG_26xxx_NOMBRE" en ZL_REG_PROPUESTAS
+//   'propuesta'→ {propuesta_id}: crea la carpeta de la propuesta "SCREG_26xxx_NOMBRE" en ZL_REG_PROPUESTAS y su Word desde la plantilla de ZL_REG_GESTION DOCUMENTAL, con los [CAMPOS] llenos
+//   'rellenar_propuesta' → {propuesta_id}: llena en su Word los [CAMPOS] que sigan entre corchetes con los datos actuales de la propuesta
 //   'subir_propuesta' → {propuesta_id, nombre, base64}: guarda el Word de la propuesta en su carpeta (y su ruta en la propuesta)
 //   'descargar_propuesta' → {propuesta_id}: devuelve el Word de la propuesta en base64
 //   'archivos_propuesta' → {propuesta_id}: lista Word/PDF/Excel de la carpeta de la propuesta
@@ -20,6 +21,8 @@
 //   'gantt_excel'     → {encargo_id, crear?}: (administración y equipo) pasa el cronograma del portal al Excel de PROGRAMACIÓN; crear=true lo crea desde la plantilla
 //   'revisar_envios'  → {clave}: (cada hora, pg_cron) correo al cliente con los documentos nuevos de DOC _ ENV
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { unzipSync, zipSync, strFromU8, strToU8 } from "npm:fflate@0.8.2";
+import { GESTION, PLANTILLAS_REG, llenarDocx, resolverComun, datosPropuesta } from "./plantillas.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -197,26 +200,48 @@ async function propuestaEnviados(at: string, encargoId: string, ap?: Awaited<Ret
 }
 
 async function carpetaPropuesta(at: string, propuestaId: string) {
-  const { data: p } = await admin.from("propuestas").select("codigo,nombre,archivo_ruta").eq("id", propuestaId).single();
+  const { data: p } = await admin.from("propuestas").select("*").eq("id", propuestaId).single();
   if (!p) throw new Error("Propuesta no encontrada");
   const ruta = `${PROPUESTAS}/${p.codigo.toUpperCase()}_${p.nombre.toUpperCase()}`;
   await asegurarCarpeta(at, ruta);
-  // Propuesta nueva sin Word: se crea su Word desde la plantilla SCREG_2XXXX_PROPUESTA.docx
+  // Propuesta nueva sin Word: se crea desde la plantilla de ZL_REG_GESTION DOCUMENTAL con sus [CAMPOS] llenos con los datos del portal
   if (!p.archivo_ruta) {
-    const t = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${PROPUESTAS}/SCREG_2XXXX_PROPUESTA.docx`)}:/content`, { headers: { Authorization: `Bearer ${at}` } });
+    const t = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${GESTION}/${PLANTILLAS_REG.propuesta}`)}:/content`, { headers: { Authorization: `Bearer ${at}` } });
     if (t.ok) {
+      const { data: c } = p.cliente_id ? await admin.from("clientes").select("*").eq("id", p.cliente_id).maybeSingle() : { data: null };
+      const z = unzipSync(new Uint8Array(await t.arrayBuffer()));
+      const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
+      for (const [k, v] of Object.entries(llenarDocx(textos, resolverComun(datosPropuesta(p, c || {}))))) z[k] = strToU8(v);
       const nombre = `${p.codigo.toUpperCase()}_${p.nombre.toUpperCase()}.docx`;
       const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${ruta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=fail`, {
-        method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/octet-stream" }, body: await t.arrayBuffer(),
+        method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/octet-stream" }, body: zipSync(z),
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok || r.status === 409) {   // 409: ya había un Word con ese nombre; se enlaza sin pisarlo
         await admin.from("propuestas").update({ archivo_ruta: `${ruta}/${nombre}`, archivo_web: d.webUrl, archivo_nombre: nombre }).eq("id", propuestaId);
-        return { carpeta: ruta, ruta: `${ruta}/${nombre}`, word: true };
+        return { carpeta: ruta, ruta: `${ruta}/${nombre}`, word: true, llena: r.ok };
       }
     }
   }
   return { carpeta: ruta };
+}
+
+// Word de la propuesta ya creado: llena los [CAMPOS] que sigan entre corchetes con los datos actuales del portal (no toca lo ya escrito)
+async function rellenarPropuesta(at: string, propuestaId: string) {
+  const { data: p } = await admin.from("propuestas").select("*").eq("id", propuestaId).single();
+  if (!p?.archivo_ruta) return { ok: true, cambios: 0 };
+  const t = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(p.archivo_ruta)}:/content`, { headers: { Authorization: `Bearer ${at}` } });
+  if (!t.ok) throw new Error("No encontré el Word de la propuesta.");
+  const { data: c } = p.cliente_id ? await admin.from("clientes").select("*").eq("id", p.cliente_id).maybeSingle() : { data: null };
+  const z = unzipSync(new Uint8Array(await t.arrayBuffer()));
+  const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
+  const listo = llenarDocx(textos, resolverComun(datosPropuesta(p, c || {})));
+  if (!Object.keys(listo).length) return { ok: true, cambios: 0 };
+  for (const [k, v] of Object.entries(listo)) z[k] = strToU8(v);
+  const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(p.archivo_ruta)}:/content?@microsoft.graph.conflictBehavior=replace`, {
+    method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/octet-stream" }, body: zipSync(z) });
+  if (!r.ok) throw new Error("No se pudo actualizar el Word de la propuesta.");
+  return { ok: true, cambios: Object.keys(listo).length };
 }
 
 // Carpeta donde está el Word de la propuesta (o la carpeta por código si aún no tiene)
@@ -680,6 +705,22 @@ Deno.serve(async (req) => {
       if (!esAdmin && rol !== "equipo") return json({ error: "Sin acceso." }, 403);
       return json(await ganttExcel(await accesoGraph(), b.encargo_id, !!b.crear && !!esAdmin));
     }
+    // Mantenimiento (clave de cron): la propuesta llena desde la plantilla, sin guardar nada
+    if (b.accion === "propuesta_prueba") {
+      const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
+      if (!k?.refresh_token || b.clave !== k.refresh_token) return json({ error: "Sin acceso." }, 403);
+      const at = await accesoGraph();
+      const { data: p } = await admin.from("propuestas").select("*").eq("id", String(b.propuesta_id || "")).single();
+      if (!p) return json({ error: "Propuesta no encontrada" }, 404);
+      const { data: c } = p.cliente_id ? await admin.from("clientes").select("*").eq("id", p.cliente_id).maybeSingle() : { data: null };
+      const t = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${GESTION}/${PLANTILLAS_REG.propuesta}`)}:/content`, { headers: { Authorization: `Bearer ${at}` } });
+      if (!t.ok) return json({ error: "No encontré la plantilla de propuesta." }, 404);
+      const z = unzipSync(new Uint8Array(await t.arrayBuffer()));
+      const textos: Record<string, string> = {}; for (const kk of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(kk)) textos[kk] = strFromU8(z[kk]);
+      for (const [kk, v] of Object.entries(llenarDocx(textos, resolverComun(datosPropuesta(p, c || {}))))) z[kk] = strToU8(v);
+      const u = zipSync(z); let s64 = ""; for (let i = 0; i < u.length; i += 0x8000) s64 += String.fromCharCode(...u.subarray(i, i + 0x8000));
+      return json({ ok: true, prueba: true, docx: btoa(s64) });
+    }
     if (!esAdmin) return json({ error: "Solo administración." }, 403);
     if (b.accion === "url") {
       const estado = crypto.randomUUID();
@@ -708,6 +749,7 @@ Deno.serve(async (req) => {
     if (b.accion === "archivo_reg") return json(await descargarEn(at, `${RAIZ}/${rutaSegura(b.ruta)}`, !!b.pdf));
     if (b.accion === "archivo_encargo") return json(await archivoEncargo(at, b.encargo_id, b.carpeta, b.ruta, !!b.pdf));
     if (b.accion === "propuesta") return json(await carpetaPropuesta(at, b.propuesta_id));
+    if (b.accion === "rellenar_propuesta") return json(await rellenarPropuesta(at, b.propuesta_id));
     if (b.accion === "subir") return json(await subir(at, b.encargo_id, b.carpeta, b.nombre, b.base64));
     return json({ error: "Acción desconocida" }, 400);
   } catch (err) {

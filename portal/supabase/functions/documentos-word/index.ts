@@ -1,12 +1,18 @@
 // Documentos en Word de regenerativo conectados con el portal (legales y propuestas preliminares).
 // Se empiezan en el portal (Word desde la plantilla) y se terminan a mano en el archivo; el PDF se rehace solo.
 //   {accion:'plantillas'}                              → plantillas de ZL_REG_LEGALES/REG_TEMPLATES
-//   {accion:'crear', encargo_id, tipo, plantilla}      → Word nuevo en la carpeta de LEGALES que toca (contrato, adenda, acta, facturación)
+//   {accion:'crear', encargo_id, tipo, plantilla}      → contrato o facturación: Word nuevo desde REG_TEMPLATES en su carpeta de LEGALES
+//   {accion:'crear', encargo_id, tipo, asunto?, subtipo?} → adenda, acta, informe o carta: Word desde la plantilla de ZL_REG_GESTION DOCUMENTAL
+//        con sus [CAMPOS] llenos con los datos del encargo (lo que no se sabe queda entre corchetes para terminarlo a mano)
+//        adenda → LEGALES/02 ADENDAS (ADREG_CÓDIGO_NOMBRE) · acta → LEGALES/03 ACTAS DE ENTREGA (ACREG_CÓDIGO_NOMBRE_NN)
+//        informe → COOR _ ADMIN/00 INFORMES ADMIN (INREG_CÓDIGO_NOMBRE_NN) · carta → COOR _ ADMIN (CTREG_NN_ASUNTO; nunca en DOC _ ENV, que se le manda al cliente)
 //   {accion:'pdf', encargo_id, ruta} | {propuesta_id, nombre} → PDF de ese Word ahora
-//   {accion:'revisar', clave}                          → (cada hora) PDF nuevo de cada Word que cambió en LEGALES y en las propuestas
+//   {accion:'revisar', clave}                          → (cada hora) PDF nuevo de cada Word que cambió en LEGALES, COOR _ ADMIN y las propuestas
+//        (un Word que todavía tiene [CAMPOS] sin llenar no saca PDF solo: así el cliente no ve borradores)
 // El PDF se arma desde una copia temporal del Word con Metronic Pro y Stolzl incrustadas: el Word del equipo no se toca.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "npm:fflate@0.8.2";
+import { GESTION, PLANTILLAS_REG, llenarDocx, resolverComun, pendientes, datosDocumento, nombreArchivo, hoyBogota, ACTA_SUBTIPOS } from "./plantillas.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -19,6 +25,15 @@ const CARPETAS: Record<string, { nombre: string; carpetas: string[] }> = {
   acta: { nombre: "ACTA DE ENTREGA", carpetas: ["LEGALES/03 ACTAS DE ENTREGA", "LEGALES/04 ACTAS DE ENTREGA"] },
   facturacion: { nombre: "FACTURA", carpetas: ["LEGALES/05 FACTURACION"] },
 };
+// Documentos con plantilla nueva: carpeta (la primera que exista) y prefijo del nombre
+const NUEVOS: Record<string, { carpetas: string[]; prefijo: string }> = {
+  adenda: { carpetas: ["LEGALES/02 ADENDAS"], prefijo: "ADREG" },
+  acta: { carpetas: ["LEGALES/03 ACTAS DE ENTREGA", "LEGALES/04 ACTAS DE ENTREGA"], prefijo: "ACREG" },
+  informe: { carpetas: ["COOR _ ADMIN/00 INFORMES ADMIN"], prefijo: "INREG" },
+  carta: { carpetas: ["COOR _ ADMIN"], prefijo: "CTREG" },
+};
+// Documentos hechos con las plantillas nuevas (los únicos que esperan a no tener [CAMPOS] para sacar PDF)
+const PLANTILLA_NUEVA = /^(\d{6}_)?(AD|AC|IN|CT|CC|SC)REG_/i;
 const CUENTAS = ["LEGALES/04 CUENTAS DE COBRO", "LEGALES/05 CUENTAS DE COBRO", "LEGALES/CUENTAS DE COBRO"];
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -80,7 +95,7 @@ const sinSintetico = (t: string) => t.replace(/<w:rPr>([\s\S]*?)<\/w:rPr>/g, (m:
 });
 // Gris de regenerativo en el PDF: textos delgados (Stolzl Light, Metronic Light) en #7A7A7A; gruesos y encabezados de tabla siguen en #BFBFBF
 const grisDelgado = (xml: string) => xml.replace(/<w:rPr>[\s\S]*?<\/w:rPr>/g, (rpr) =>
-  /w:ascii="[^"]*light[^"]*"/i.test(rpr) ? rpr.replace(/<w:color w:val="(BFBFBF|7F7F7F|808080|A6A6A6|999999|8A8A8A|595959|767171|AEAAAA|6E6E6E)"[^>]*\/>/gi, '<w:color w:val="7A7A7A"/>') : rpr);
+  /w:ascii="[^"]*light[^"]*"/i.test(rpr) ? rpr.replace(/<w:color w:val="(BFBFBF|7F7F7F|808080|A6A6A6|8A8A8A|595959|767171|AEAAAA|6E6E6E)"[^>]*\/>/gi, '<w:color w:val="7A7A7A"/>') : rpr);
 async function incrustarFuentes(z: Record<string, Uint8Array>) {
   for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*|styles|numbering|fontTable|footnotes|endnotes)\.xml$/.test(k)) {
     let t = strFromU8(z[k]); const t0 = t;
@@ -122,17 +137,19 @@ const parrafos = (xml: string) => (xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || [])
   .map((p) => desXml((p.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>/g) || []).map((t) => t.replace(/<[^>]+>/g, "")).join("")).trim()).filter(Boolean);
 function leerCuenta(xml: string) {
   const ps = parrafos(xml);
-  const tras = (et: string) => { const i = ps.findIndex((p) => p.toLowerCase().startsWith(et)); return i >= 0 ? ps[i + 1] || "" : ""; };
-  const valor = Number(((tras("la suma de").match(/\d[\d.]*/) || [""])[0]).replace(/\./g, "")) || null;
-  const concepto = tras("por concepto de");
-  return { valor, concepto: concepto && !/^X+$/.test(concepto) ? concepto : null };
+  // Etiquetas «LA SUMA DE» y «POR CONCEPTO DE» (apiladas en la plantilla nueva: el texto llega como «LA SUMADE»)
+  const tras = (et: RegExp) => { const i = ps.findIndex((p) => et.test(p)); return i >= 0 ? ps[i + 1] || "" : ""; };
+  const valor = Number(((tras(/^la suma\s*de:?$/i).match(/\d[\d.]*/) || [""])[0]).replace(/\./g, "")) || null;
+  const concepto = tras(/^por concepto\s*de:?$/i);
+  return { valor, concepto: concepto && !/^X+$/.test(concepto) && !/\[[^\]]*[A-ZÁÉÍÓÚ]{2}[^\]]*\]/.test(concepto) ? concepto : null };
 }
 
 // PDF de un Word (mismo nombre, misma carpeta) armado desde una copia temporal con las fuentes incrustadas
-async function pdfDeWord(at: string, ruta: string) {
+async function pdfDeWord(at: string, ruta: string, soloTerminado = false) {
   const r = await G(at, `/me/drive/root:/${enc(ruta)}:/content`); if (!r.ok) throw new Error("No encontré el Word.");
   const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
   const xml = z["word/document.xml"] ? strFromU8(z["word/document.xml"]) : "";
+  if (soloTerminado && pendientes(xml).length) return null;   // borrador con [CAMPOS] sin llenar: sin PDF por ahora
   await incrustarFuentes(z);
   const tmp = await G(at, `/me/drive/special/approot:/PDF_${crypto.randomUUID()}.docx:/content`, { method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: zipSync(z) });
   if (!tmp.ok) throw new Error("No se pudo preparar el PDF.");
@@ -153,7 +170,7 @@ async function despuesDelPdf(encargoId: string | null, ruta: string, x: { pdf: a
   const nombre = ruta.split("/").pop()!.replace(/\.docx$/i, "");
   if (!/^(CCREG_|CUENTA DE COBRO)/i.test(nombre)) return null;
   const d = leerCuenta(x.xml);
-  const numero = (nombre.match(/_ (\d{1,3})$/) || [])[1] || null;
+  const numero = (nombre.match(/_ ?(\d{1,3})$/) || [])[1] || null;
   await admin.from("cuentas_cobro").upsert({ encargo_id: encargoId, nombre, numero, valor: d.valor, ...(d.concepto ? { concepto: d.concepto } : {}),
     word_web: x.word?.webUrl, pdf_web: x.pdf.webUrl, actualizado: new Date().toISOString() }, { onConflict: "encargo_id,nombre" });
   return d;
@@ -175,12 +192,12 @@ async function revisar() {
     const ws: { ruta: string; mod: number; pdf: number }[] = []; await recorrer(at, base, prof, ws);
     for (const w of ws) {
       if (w.mod - w.pdf < 120e3 || Date.now() - w.mod < 10 * 60e3) continue;
-      try { const x = await pdfDeWord(at, w.ruta); const c = await despuesDelPdf(encargoId, w.ruta, x); res.push({ de: quien, word: w.ruta.split("/").pop(), ...(c ? { valor: c.valor } : {}) }); }
+      try { const x = await pdfDeWord(at, w.ruta, PLANTILLA_NUEVA.test(w.ruta.split("/").pop()!)); if (!x) continue; const c = await despuesDelPdf(encargoId, w.ruta, x); res.push({ de: quien, word: w.ruta.split("/").pop(), ...(c ? { valor: c.valor } : {}) }); }
       catch (err) { res.push({ de: quien, word: w.ruta.split("/").pop(), error: (err as Error).message }); }
     }
   };
   const { data: encs } = await admin.from("encargos").select("id,nombre,onedrive_carpeta").not("onedrive_carpeta", "is", null);
-  for (const e of encs || []) await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/LEGALES`, 2);
+  for (const e of encs || []) { await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/LEGALES`, 2); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ ADMIN`, 2); }
   // Propuestas preliminares que todavía no despegan (su carpeta en ZL_REG_PROPUESTAS)
   const { data: props } = await admin.from("propuestas").select("codigo,nombre,archivo_ruta,encargo_id").not("archivo_ruta", "is", null);
   for (const p of props || []) { const c = String(p.archivo_ruta).split("/").slice(0, -1).join("/"); if (c.startsWith(PROPUESTAS + "/")) await procesar(p.encargo_id, p.codigo, c, 1); }
@@ -193,6 +210,44 @@ async function baseEncargo(encargoId: string) {
   return { e, base: e.onedrive_carpeta || `REG/${String(e.nombre).toUpperCase()}` };
 }
 const corto = (n: string) => String(n || "").replace(/^\s*\d{2}\s+I\s+/, "").trim().toUpperCase();
+
+// Adenda, acta, informe o carta desde su plantilla de ZL_REG_GESTION DOCUMENTAL, con los datos del encargo
+async function crearNuevo(at: string, b: any) {
+  const tipo = String(b.tipo); const t = NUEVOS[tipo];
+  const { data: e } = await admin.from("encargos").select("*, cliente:clientes(*)").eq("id", String(b.encargo_id || "")).single();
+  if (!e) throw new Error("Encargo no encontrado.");
+  const base = e.onedrive_carpeta || `REG/${String(e.nombre).toUpperCase()}`;
+  const asunto = nombreArchivo(String(b.asunto || "")).toUpperCase();
+  const subtipo = String(b.subtipo || "").toUpperCase();
+  if (tipo === "carta" && !asunto) throw new Error("Escribe el asunto de la carta.");
+  if (tipo === "acta" && subtipo && !ACTA_SUBTIPOS[subtipo]) throw new Error("Tipo de acta no válido.");
+  let carpeta = t.carpetas[0];
+  for (const c of t.carpetas) if (await GJ(at, `/me/drive/root:/${enc(`${base}/${c}`)}?$select=id`)) { carpeta = c; break; }
+  const cod = String(e.codigo || "2XXXX").replace(/^SCREG_/i, "");
+  const nom = corto(e.nombre);
+  // Número siguiente: el mayor de los que ya hay con ese prefijo, más uno (cartas: en todo OneDrive, son consecutivas de regenerativo)
+  let nums: number[];
+  if (tipo === "carta") {
+    const r = await GJ(at, `/me/drive/root/search(q='CTREG')?$select=name&$top=500`);
+    nums = ((r?.value || []) as any[]).map((x) => String(x.name)).filter((n) => /^(\d{6}_)?CTREG_\d{1,3}_/i.test(n) && !/2XXXX/i.test(n)).map((n) => Number(n.match(/CTREG_(\d{1,3})_/i)![1]));
+  } else {
+    const ya = ((await hijos(at, `${base}/${carpeta}`)) || []).map((x) => x.name.toUpperCase()).filter((n) => n.includes(`${t.prefijo}_${cod}_`));
+    nums = ya.map((n) => Number((n.replace(/\.\w+$/, "").match(/_(\d{1,3})$/) || [])[1] || 1));
+  }
+  const nn = String(Math.max(0, ...nums) + 1).padStart(2, "0");
+  const nombre = nombreArchivo(tipo === "carta" ? `CTREG_${nn}_${asunto}` : tipo === "adenda" ? `ADREG_${cod}_${nom}${nn === "01" ? "" : `_${nn}`}` : `${t.prefijo}_${cod}_${nom}_${nn}`);
+  const r = await G(at, `/me/drive/root:/${enc(`${GESTION}/${PLANTILLAS_REG[tipo]}`)}:/content`);
+  if (!r.ok) throw new Error(`No encontré la plantilla ${PLANTILLAS_REG[tipo]} en ZL_REG_GESTION DOCUMENTAL.`);
+  const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
+  const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
+  for (const [k, v] of Object.entries(llenarDocx(textos, resolverComun(datosDocumento(e, e.cliente || {}, { nn, fecha: hoyBogota(), asunto: asunto || undefined, subtipo }))))) z[k] = strToU8(v);
+  const faltan = pendientes(strFromU8(z["word/document.xml"]));
+  if (b.prueba && b.conClave) return { ok: true, prueba: true, nombre, carpeta, faltan, docx: b64(zipSync(z)) };   // mantenimiento: no guarda nada
+  await asegurarCarpeta(at, `${base}/${carpeta}`);
+  const w = await subir(at, `${base}/${carpeta}/${nombre}.docx`, zipSync(z), "fail");
+  return { ok: true, nombre: `${nombre}.docx`, carpeta, web: w.webUrl, faltan };
+}
+const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -209,6 +264,7 @@ Deno.serve(async (req) => {
       const l = (await hijos(at, PLANTILLAS)) || [];
       return json({ plantillas: l.filter((x) => x.file && /\.docx$/i.test(x.name) && !x.name.startsWith("~$")).map((x) => x.name).sort((a, c) => a.localeCompare(c, "es")) });
     }
+    if (b.accion === "crear" && NUEVOS[b.tipo]) return json(await crearNuevo(at, { ...b, conClave }));
     if (b.accion === "crear") {
       const t = CARPETAS[b.tipo]; if (!t) return json({ error: "Tipo de documento no válido." }, 400);
       const plantilla = String(b.plantilla || ""); if (!plantilla || plantilla.includes("/")) return json({ error: "Elige una plantilla." }, 400);
@@ -239,11 +295,11 @@ Deno.serve(async (req) => {
         ruta = `${p.archivo_ruta.split("/").slice(0, -1).join("/")}/${nombre}`; encargoId = p.encargo_id;
       } else {
         const { base } = await baseEncargo(b.encargo_id); const rel = rutaSegura(String(b.ruta || ""));
-        if (!rel.startsWith("LEGALES/")) return json({ error: "Solo documentos de LEGALES." }, 400);
+        if (!/^(LEGALES|COOR _ ADMIN)\//.test(rel)) return json({ error: "Solo documentos de LEGALES o COOR _ ADMIN." }, 400);
         ruta = `${base}/${rel}`; encargoId = b.encargo_id;
       }
       if (!/\.docx$/i.test(ruta)) return json({ error: "Solo documentos Word (.docx)." }, 400);
-      const x = await pdfDeWord(at, ruta); await despuesDelPdf(encargoId, ruta, x);
+      const x = (await pdfDeWord(at, ruta))!; await despuesDelPdf(encargoId, ruta, x);
       return json({ ok: true, pdf: x.pdf.webUrl, nombre: x.pdf.name, fuentes: x.fuentes });
     }
     return json({ error: "Acción no válida." }, 400);

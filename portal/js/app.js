@@ -2271,10 +2271,10 @@ async function modalCuentaCobro(e) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal" id="fcc" style="max-width:560px"><h2>Nueva cuenta de cobro</h2><p class="sub" id="cc-sub">Cargando los datos del encargo…</p>
     <div class="campos-cc" hidden>
-      <label>Concepto<input name="concepto" required placeholder="Ej.: Anticipo, 50 % del valor total del trabajo"></label>
+      <label>Concepto<textarea name="concepto" rows="3" required></textarea></label>
       <label>Valor (COP)<input name="valor" inputmode="numeric" required placeholder="Ej.: 2.200.000"></label>
       <label>Fecha<input type="date" name="fecha" lang="es-CO" value="${iso(new Date())}"></label>
-      <p class="sub" style="margin:14px 0 4px">Datos del cliente (lo que cambies queda guardado en su ficha; lo vacío sale como XXX)</p>
+      <p class="sub" style="margin:14px 0 4px">Datos del cliente (lo que cambies queda guardado en su ficha; lo vacío queda entre corchetes en el Word)</p>
       <label>Documento (NIT o C.C.)<input name="documento"></label>
       <label>Correo<input name="email" type="email"></label>
       <label>Teléfono<input name="telefono"></label>
@@ -2287,9 +2287,18 @@ async function modalCuentaCobro(e) {
   const f = $('#fcc', fondo), av = t => { $('#cc-aviso', fondo).textContent = t; };
   $('#cc-cancelar', fondo).onclick = () => fondo.remove();
   const sep = v => String(v).replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  f.valor.addEventListener('input', () => { f.valor.value = sep(f.valor.value); });
+  // Concepto sugerido: «60 % del encargo …: para iniciar el proyecto, según la propuesta …»; el % y el momento salen del valor
+  const MOMENTOS = { 60: 'para iniciar el proyecto', 30: 'entrega de la Etapa 2 – Anteproyecto', 10: 'entrega final del proyecto – Documentación técnica' };
+  let hon = 0;
+  f.valor.addEventListener('input', () => {
+    f.valor.value = sep(f.valor.value);
+    const v = Number(f.valor.value.replace(/\D/g, '')); const pct = hon && v ? Math.round(v / hon * 100) : 0;
+    const m = f.concepto.value.match(/^(\[PORCENTAJE\]|\d{1,3}) % del encargo (.+?): (.+?), según la propuesta/);
+    if (m && MOMENTOS[pct]) f.concepto.value = f.concepto.value.replace(m[0], `${pct} % del encargo ${m[2]}: ${MOMENTOS[pct]}, según la propuesta`);
+  });
   try {
     const d = await D.cuentaCobro({ accion: 'datos', encargo_id: e.id });
+    hon = Number(d.honorarios) || 0; f.concepto.value = d.concepto || '';
     if (d.pagado) { $('#cc-sub', fondo).textContent = 'Este encargo ya está pagado: no lleva más cuentas de cobro.'; return; }
     $('#cc-sub', fondo).textContent = `Será la cuenta de cobro No. ${d.numero} de ${e.nombre}.`;
     ['documento', 'email', 'telefono', 'direccion'].forEach(k => { f[k].value = d.cliente?.[k] || ''; });
@@ -2298,14 +2307,16 @@ async function modalCuentaCobro(e) {
   const generar = async manual => {
     const valor = Number(f.valor.value.replace(/\D/g, ''));
     if (!manual && !f.concepto.value.trim()) return av('Escribe el concepto.');
+    if (!manual && /\[[^\]]*[A-ZÁÉÍÓÚ]{2}[^\]]*\]/.test(f.concepto.value)) return av('Completa en el concepto lo que sigue entre corchetes (o bórralo).');
     if (!manual && !valor) return av('Escribe el valor a cobrar.');
     const b = manual ? $('#cc-manual', fondo) : f.querySelector('[type=submit]'); const t0 = b.textContent;
     f.querySelectorAll('.pie-modal button').forEach(x => { x.disabled = true; }); b.textContent = 'Generando…'; av('');
     try {
       const r = await D.cuentaCobro({ accion: 'crear', manual, encargo_id: e.id, concepto: f.concepto.value.trim(), valor, fecha: f.fecha.value,
         cliente: { documento: f.documento.value.trim(), email: f.email.value.trim(), telefono: f.telefono.value.trim(), direccion: f.direccion.value.trim() } });
-      f.innerHTML = manual
-        ? `<h2>Cuenta de cobro No. ${esc(r.numero)} en Word</h2><p class="sub">Quedó en LEGALES / 04 CUENTAS DE COBRO como «${esc(r.nombre)}». Termínala en Word: cuando la guardes, el portal arma el PDF con la letra de regenerativo y registra el valor (en máximo una hora, o ya con «Actualizar PDF»).</p>
+      const faltan = (r.faltan || []).length ? ` Llena en el Word ${(r.faltan || []).map(x => x.slice(1, -1).toLowerCase()).join(', ')}: el portal no guarda esos datos.` : '';
+      f.innerHTML = r.manual
+        ? `<h2>Cuenta de cobro No. ${esc(r.numero)} en Word</h2><p class="sub">Quedó en LEGALES / 04 CUENTAS DE COBRO como «${esc(r.nombre)}».${esc(faltan)} Termínala en Word: cuando la guardes completa, el portal arma el PDF con la letra de regenerativo y registra el valor (en máximo una hora, o ya con «Actualizar PDF»).</p>
         <div class="pie-modal"><a class="btn" href="${esc(r.word)}" target="_blank" rel="noopener">Abrir Word</a><button type="button" class="btn sec" id="cc-ok">Cerrar</button></div>`
         : `<h2>Cuenta de cobro No. ${esc(r.numero)} lista</h2><p class="sub">Quedó en LEGALES / 04 CUENTAS DE COBRO como «${esc(r.nombre)}». Si la ajustas en Word, el PDF se actualiza solo.</p>
         <div class="pie-modal"><a class="btn" href="${esc(r.pdf)}" target="_blank" rel="noopener">Ver PDF</a><a class="btn sec" href="${esc(r.word)}" target="_blank" rel="noopener">Abrir Word</a><button type="button" class="btn sec" id="cc-ok">Cerrar</button></div>`;
@@ -2317,13 +2328,18 @@ async function modalCuentaCobro(e) {
 }
 
 // ---------------- Documento legal nuevo: se arma el Word desde la plantilla y se termina a mano ----------------
-const TIPOS_DOC = [['contrato', 'Contrato', /CONTRATO PRESTACION SERVICIOS _ DISE/i], ['adenda', 'Adenda / otrosí', /ADENDUM/i],
-  ['acta', 'Acta de entrega', /Membrete/i], ['facturacion', 'Facturación', /Membrete/i], ['cuenta', 'Cuenta de cobro', null]];
+// [tipo, nombre, plantilla de REG_TEMPLATES que se sugiere (null: plantilla nueva de ZL_REG_GESTION DOCUMENTAL), campo de asunto]
+const TIPOS_DOC = [['adenda', 'Adenda', null, 'Asunto de la adenda'], ['acta', 'Acta', null, ''], ['informe', 'Informe', null, 'Tema del informe'],
+  ['carta', 'Carta', null, 'Asunto de la carta'], ['cuenta', 'Cuenta de cobro', null, ''],
+  ['contrato', 'Contrato', /CONTRATO PRESTACION SERVICIOS _ DISE/i, ''], ['facturacion', 'Facturación', /Membrete/i, '']];
+const DOCS_NUEVOS = ['adenda', 'acta', 'informe', 'carta'];
 async function modalNuevoDoc(e, alCrear) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal" id="fnd" style="max-width:560px"><h2>Nuevo documento</h2>
-    <p class="sub">Se crea el Word en su carpeta de LEGALES desde la plantilla de regenerativo y lo terminas en Word. Cada vez que lo guardes, el portal rehace el PDF con la letra de regenerativo (en máximo una hora); el cliente ve solo el PDF.</p>
+    <p class="sub">Se crea el Word en su carpeta desde la plantilla de regenerativo, con los datos del encargo ya puestos; lo que falte queda entre corchetes para terminarlo en Word. Cuando lo guardes completo, el portal arma el PDF con la letra de regenerativo (en máximo una hora); el cliente ve solo el PDF de LEGALES.</p>
     <label>Tipo<select name="tipo">${TIPOS_DOC.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+    <label class="nd-sub" hidden>Acta de<select name="subtipo"><option value="ENTREGA">Entrega</option><option value="INICIO">Inicio</option><option value="REUNIÓN">Reunión</option></select></label>
+    <label class="nd-asunto" hidden><span></span><input name="asunto" maxlength="80"></label>
     <label class="nd-pl">Plantilla<select name="plantilla" disabled><option>Cargando plantillas…</option></select></label>
     <div class="aviso" id="nd-aviso"></div>
     <div class="pie-modal"><button class="btn" type="submit" disabled>Crear Word</button><button type="button" class="btn sec" id="nd-cancelar">Cancelar</button></div></form>`;
@@ -2334,7 +2350,9 @@ async function modalNuevoDoc(e, alCrear) {
   const elegir = () => {
     const t = TIPOS_DOC.find(x => x[0] === f.tipo.value);
     $('.nd-pl', fondo).hidden = !t[2];
-    f.querySelector('[type=submit]').textContent = t[2] ? 'Crear Word' : 'Seguir';
+    $('.nd-sub', fondo).hidden = t[0] !== 'acta';
+    $('.nd-asunto', fondo).hidden = !t[3]; $('.nd-asunto span', fondo).textContent = t[3] + (t[0] === 'carta' ? '' : ' (opcional)');
+    f.querySelector('[type=submit]').textContent = t[0] === 'cuenta' ? 'Seguir' : 'Crear Word';
     if (t[2] && pls.length) { const d = pls.find(n => t[2].test(n)); if (d) f.plantilla.value = d; }
   };
   f.tipo.onchange = elegir;
@@ -2346,11 +2364,15 @@ async function modalNuevoDoc(e, alCrear) {
   f.onsubmit = async ev => {
     ev.preventDefault();
     if (f.tipo.value === 'cuenta') { fondo.remove(); return modalCuentaCobro(e); }
-    if (!f.plantilla.value) return av('Elige una plantilla.');
+    const nuevo = DOCS_NUEVOS.includes(f.tipo.value);
+    if (!nuevo && !f.plantilla.value) return av('Elige una plantilla.');
+    if (f.tipo.value === 'carta' && !f.asunto.value.trim()) return av('Escribe el asunto de la carta.');
     const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Creando…'; av('');
     try {
-      const r = await D.docsWord('crear', { encargo_id: e.id, tipo: f.tipo.value, plantilla: f.plantilla.value });
-      f.innerHTML = `<h2>Word listo</h2><p class="sub">Quedó en ${esc(r.carpeta.replace('/', ' / '))} como «${esc(r.nombre)}». Termínalo en Word: el PDF se arma solo cuando lo guardes.</p>
+      const r = await D.docsWord('crear', nuevo ? { encargo_id: e.id, tipo: f.tipo.value, asunto: f.asunto.value.trim(), subtipo: f.tipo.value === 'acta' ? f.subtipo.value : '' }
+        : { encargo_id: e.id, tipo: f.tipo.value, plantilla: f.plantilla.value });
+      const falta = (r.faltan || []).length ? ` Quedan ${r.faltan.length} campos entre corchetes por llenar.` : '';
+      f.innerHTML = `<h2>Word listo</h2><p class="sub">Quedó en ${esc(r.carpeta.replace(/\//g, ' / '))} como «${esc(r.nombre)}».${esc(falta)} Termínalo en Word: el PDF se arma solo cuando lo guardes completo.</p>
         <div class="pie-modal"><a class="btn" href="${esc(r.web)}" target="_blank" rel="noopener">Abrir Word</a><button type="button" class="btn sec" id="nd-ok">Cerrar</button></div>`;
       $('#nd-ok', fondo).onclick = () => { fondo.remove(); olvidarConteos(); if (alCrear) alCrear(); };
     } catch (err) { b.disabled = false; b.textContent = 'Crear Word'; av(msg(err)); }
@@ -3081,20 +3103,15 @@ async function modalPropuesta(p = null) {
           let r;
           if (archivoWord) r = await D.onedrive('subir_propuesta', { propuesta_id: n.id, nombre: archivoWord.name, base64: await aBase64(archivoWord) });
           else if (cambio) {
+            // Primero los [CAMPOS] que sigan entre corchetes (lo ya escrito en el Word no se toca); luego las etiquetas «Campo: valor» del formato anterior
+            await D.onedrive('rellenar_propuesta', { propuesta_id: n.id }).catch(() => {});
             const w = await D.onedrive('descargar_propuesta', { propuesta_id: n.id });
             const base64 = await escribirPropuestaWord(w.base64, valoresWord(v, false, (p.cliente_id || null) !== v.cliente_id ? nombreCli : null));
             r = await D.onedrive('subir_propuesta', { propuesta_id: n.id, nombre: w.nombre, base64 });
             alert('Propuesta guardada y Word actualizado en OneDrive.');
           } else {
+            // Word nuevo desde la plantilla de ZL_REG_GESTION DOCUMENTAL: el servidor ya le llena los [CAMPOS] con los datos de la propuesta
             r = await D.onedrive('propuesta', { propuesta_id: n.id });
-            // Word nuevo desde la plantilla: se le escriben los detalles de la página 2 que ya se llenaron
-            if (r.word) {
-              try {
-                const w = await D.onedrive('descargar_propuesta', { propuesta_id: n.id });
-                const base64 = await escribirPropuestaWord(w.base64, valoresWord(v, true, nombreCli));
-                await D.onedrive('subir_propuesta', { propuesta_id: n.id, nombre: w.nombre, base64 });
-              } catch (_) { /* el Word queda con la plantilla tal cual */ }
-            }
           }
           if (!p || archivoWord) alert(`Propuesta guardada.\nOneDrive: ${r.ruta || r.carpeta}`);
         } catch (e2) { alert('La propuesta se guardó, pero no se pudo guardar en OneDrive: ' + msg(e2)); }
