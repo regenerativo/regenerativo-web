@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=267';
-import * as M from './modulos.js?v=267';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=267';
-import { vistaPersonal } from './personal.js?v=267';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=267';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=267';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=267';
+import * as D from './datos.js?v=268';
+import * as M from './modulos.js?v=268';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=268';
+import { vistaPersonal } from './personal.js?v=268';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=268';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=268';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=268';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -457,7 +457,7 @@ async function irSeguro() {
     if (p.length === 0) return esCliente ? await vistaEncargos(s) : await vistaInicio(s);
     if (p[0] === 'encargos' && !p[1]) return await vistaEncargos(s);
     if (p[0] === 'encargos' && p[1]) return await vistaExpediente(s, decodeURIComponent(p[1]), p[2] || 'resumen', p[3]);
-    const RESERVADAS = ['personal', 'recurso-humano', 'marketing', 'folders', 'finanzas', 'base-precios', 'ajustes', 'propuestas', 'acceso', 'recuperar', 'nueva-clave', 'encargos', 'avisos'];
+    const RESERVADAS = ['personal', 'recurso-humano', 'recursos', 'marketing', 'folders', 'finanzas', 'base-precios', 'ajustes', 'propuestas', 'acceso', 'recuperar', 'nueva-clave', 'encargos', 'avisos'];
     if (p[0] === 'avisos' && !esCliente) return await vistaAvisos(s);
     if (p[0] && !RESERVADAS.includes(p[0])) return await vistaExpediente(s, decodeURIComponent(p[0]), p[1] || 'resumen', p[2]);
     if (p[0] === 'finanzas' && s.facturacion) {
@@ -483,7 +483,7 @@ async function irSeguro() {
     if (p[0] === 'ajustes' && s.admin) return await vistaAjustes(s, qs);
     if (p[0] === 'propuestas' && s.admin) return await vistaPropuestas(s);
     if (p[0] === 'marketing' && s.admin) return await vistaMarketing(s, p[1]);
-    if (p[0] === 'recurso-humano' && s.admin) return await vistaRecursoHumano(s);
+    if ((p[0] === 'recursos' || p[0] === 'recurso-humano') && s.admin) return await vistaRecursoHumano(s);
     if (p[0] === 'folders' && s.admin) {
       marco(s, { titulo: 'Folders', ruta: 'Folders', activo: 'folders', html: '<section class="panel od" id="od"></section>', eyebrow: 'OneDrive · REG', bajada: 'Toda la carpeta REG de OneDrive: encargos, gestión integral y librerías.' });
       return panelOneDrive($('#od'), null, [['']], { titulo: 'REG' });
@@ -511,7 +511,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
     ${s.soloFinanzas ? '' : `<a href="#/encargos" class="${activo === 'encargos' ? 'activo' : ''}">${icoMenu('encargos')}<span>Encargos</span></a>`}
     ${s.facturacion ? `<a href="#/finanzas" class="${activo === 'finanzas' ? 'activo' : ''}">${icoMenu('finanzas')}<span>Finanzas</span></a>` : ''}
     ${esDueno(s) ? `<a href="#/personal" class="${activo === 'personal' ? 'activo' : ''}">${icoMenu('personal')}<span>Finanzas personales</span></a>` : ''}
-    ${s.admin ? `<a href="#/recurso-humano" class="${activo === 'rrhh' ? 'activo' : ''}">${icoMenu('rrhh')}<span>Recurso humano</span></a>` : ''}
+    ${s.admin ? `<a href="#/recursos" class="${activo === 'rrhh' ? 'activo' : ''}">${icoMenu('rrhh')}<span>Recursos</span></a>` : ''}
     ${s.admin ? `<a href="#/marketing" class="${activo === 'marketing' ? 'activo' : ''}">${icoMenu('marketing')}<span>Marketing</span></a>` : ''}
     ${s.admin ? `<a href="#/folders" class="${activo === 'folders' ? 'activo' : ''}">${icoMenu('folders')}<span>Folders</span></a>` : ''}
     ${s.admin ? `<a href="#/base-precios" class="${activo === 'base' ? 'activo' : ''}">${icoMenu('base')}<span>Base de precios</span></a>` : ''}
@@ -2829,14 +2829,14 @@ async function vistaIdeas(s) {
   pintar();
 }
 
-// ---------------- Recurso humano ----------------
+// ---------------- Recursos ----------------
 // Por ahora solo nombres. Es la lista que se elige en cada pago de Nómina y honorarios (Finanzas).
 // Quitar a alguien que ya tiene pagos lo saca de la lista sin borrarlo: su nombre se queda en esos pagos.
 const RH_TIPOS = { empleado: 'Empleado', contratista: 'Contratista', proveedor: 'Proveedor' };
 async function vistaRecursoHumano(s) {
   let lista = [], pagos = [];
   try { lista = await D.rhPersonas(); }
-  catch (e) { return marco(s, { titulo: 'Recurso humano', ruta: 'Portal', activo: 'rrhh', eyebrow: 'Equipo', html: `<div class="vacio">${/rh_personas|relation|schema cache/i.test(msg(e)) ? 'Recurso humano se está activando. Vuelve a abrirlo en un momento.' : esc(msg(e))}</div>` }); }
+  catch (e) { return marco(s, { titulo: 'Recursos', ruta: 'Portal', activo: 'rrhh', eyebrow: 'Equipo', html: `<div class="vacio">${/rh_personas|relation|schema cache/i.test(msg(e)) ? 'Recursos se está activando. Vuelve a abrirlo en un momento.' : esc(msg(e))}</div>` }); }
   try { pagos = await D.rhPagos(); } catch (_) {}
   const deP = id => pagos.filter(x => x.persona_id === id);
   const activas = lista.filter(p => p.activa), quitadas = lista.filter(p => !p.activa);
@@ -2854,14 +2854,14 @@ async function vistaRecursoHumano(s) {
       ${activas.length ? ['empleado', 'contratista', 'proveedor'].map(grupo).join('') : '<p class="sub">Todavía no hay nadie en la lista.</p>'}
     </section>
     ${quitadas.length ? `<section class="panel rh"><h3>Quitadas de la lista</h3><p class="sub">No aparecen al registrar pagos nuevos.</p><ul class="rh-lista">${quitadas.map(p => fila(p, true)).join('')}</ul></section>` : ''}`;
-  marco(s, { titulo: 'Recurso humano', ruta: 'Portal', activo: 'rrhh', eyebrow: `Equipo · ${activas.length} en la lista`, html });
+  marco(s, { titulo: 'Recursos', ruta: 'Portal', activo: 'rrhh', eyebrow: `Equipo · ${activas.length} en la lista`, html });
   const recargar = () => vistaRecursoHumano(s);
   $('#rh-nueva').onclick = () => fichaPersona({}, lista, recargar);
   $('#rh-rut').onchange = async ev => {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=267'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=268'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

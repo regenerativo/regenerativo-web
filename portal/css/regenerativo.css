@@ -10278,7 +10278,7 @@ html body .modal-valores .mv-aviso-ad:empty { display: none; }
 
 @media (min-width: 1024px) { .lv-aviso-toast, .lv-error-toast { bottom: calc(28px + env(safe-area-inset-bottom, 0px)); } }
 
-/* Recurso humano: lista de personas (se eligen en cada pago de Nómina y honorarios) */
+/* Recursos: lista de personas (se eligen en cada pago de Nómina y honorarios) */
 html body .lv .rh-intro { margin: 0 0 18px; max-width: 62ch; }
 html body .lv .panel.rh { margin-bottom: 18px; }
 html body .lv .panel.rh h3 { margin: 0 0 6px; }
@@ -10301,7 +10301,7 @@ html body .t-usuarios td:first-child, html body .t-usuarios td:first-child b, ht
 @media (max-width: 760px) {
   html body .lv table.t-prop td.prop-nombre > b { padding-right: 118px; box-sizing: border-box; overflow-wrap: anywhere; }
 }
-/* Recurso humano: botones de la lista y ficha leída del RUT */
+/* Recursos: botones de la lista y ficha leída del RUT */
 html body .lv .rh-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
 html body .lv .rh-cab h3 { margin: 0; }
 html body .lv .rh-botones { display: flex; gap: 8px; flex-wrap: wrap; }
