@@ -1,8 +1,8 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=261';
-import { cop, fecha, iso, esc } from './formato.js?v=261';
-import { btnIco, ico } from './iconos.js?v=261';
-import { leerMonai } from './monai.js?v=261';
+import * as D from './datos.js?v=262';
+import { cop, fecha, iso, esc } from './formato.js?v=262';
+import { btnIco, ico } from './iconos.js?v=262';
+import { leerMonai } from './monai.js?v=262';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -13,6 +13,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const C_ING = '#00A3CB', C_GAS = '#800000';   // azul y rojo vino regenerativo   // par validado (CVD y contraste)
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const mesDe = f => f.slice(0, 7);
+// Nómina y honorarios: en cada pago se elige la persona (lista de Recurso humano)
+export const esNomina = n => /n[óo]mina/i.test(n || '');
 const compacto = n => n >= 1e6 ? (n / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' mil' : String(Math.round(n));
 
 // Íconos de línea por categoría (estilo The Noun Project), en vez de emojis
@@ -100,7 +102,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=261');
+  const { descargarPDF } = await import('./pdf.js?v=262');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -271,9 +273,9 @@ export async function vistaFinanzas(mesSel, listaSel) {
       <section class="panel fin-lado">
         <div class="od-cab"><h3>Movimientos del ${modoAnio ? 'año' : 'mes'}</h3><span class="sub">${delMes.length}</span></div>
         ${delMes.length > 3 ? '<input type="search" id="buscar-mov" class="buscar-mov" placeholder="Buscar: concepto, categoría, encargo, valor…">' : ''}
-        ${delMes.length ? `<div class="lista-filas">${delMes.map(x => `<button class="mov-fila" data-editar="${x.id}" data-buscar="${esc([x.descripcion, x.categoria?.nombre, x.subcategoria, x.encargo?.nombre, x.medio, x.valor].join(' ').toLowerCase())}">
+        ${delMes.length ? `<div class="lista-filas">${delMes.map(x => `<button class="mov-fila" data-editar="${x.id}" data-buscar="${esc([x.descripcion, x.categoria?.nombre, x.subcategoria, x.persona?.nombre, x.encargo?.nombre, x.medio, x.valor].join(' ').toLowerCase())}">
           <span class="mov-ico ${x.tipo}">${icoCat(x.tipo === 'socio' ? 'nómina' : x.tipo === 'ingreso' ? (x.subcategoria || x.categoria?.nombre || 'ingreso') : x.categoria?.nombre)}</span>
-          <span class="mov-txt"><b>${esc(x.descripcion || '')}</b><span class="sub">${chipOrigen(x)} ${conHora(x)} · ${esc(x.categoria?.nombre || (x.tipo === 'socio' ? 'Personal / socio' : ''))}${subDe(x) ? ' › ' + esc(subDe(x)) : ''}</span></span>
+          <span class="mov-txt"><b>${esc(x.descripcion || '')}</b><span class="sub">${chipOrigen(x)} ${conHora(x)} · ${esc(x.categoria?.nombre || (x.tipo === 'socio' ? 'Personal / socio' : ''))}${subDe(x) ? ' › ' + esc(subDe(x)) : ''}${esNomina(x.categoria?.nombre) ? ' · ' + esc(x.persona?.nombre || 'Sin asignar') : ''}</span></span>
           <span class="mov-der"><span class="mov-val ${x.tipo}">${signo(x)} ${cop(x.valor)}</span><span class="mov-proy${x.encargo_id ? '' : ' general'}" title="${esc(x.encargo?.nombre || 'Regenerativo (general)')}">${x.encargo_id ? esc((x.encargo?.nombre || '').replace(/^\s*\d{2}\s+I\s+/, '')) : 'General'}</span></span></button>`).join('')}</div>`
         : `<p class="sub">No hay movimientos ${modoAnio ? 'este año' : 'este mes'} en esta lista.</p>`}
       </section>
@@ -299,7 +301,7 @@ export async function vistaFinanzas(mesSel, listaSel) {
   const vista = encSel ? { txt: encSel.nombre.replace(/^\s*\d{2}\s+I\s+/, ''), cls: 'proy', titulo: encSel.nombre } : lista === 'general' ? { txt: 'Gastos generales', cls: 'general', titulo: 'Solo lo que no pertenece a ningún proyecto' } : { txt: 'General', cls: 'general', titulo: 'Todo regenerativo' };
   return { html: htmlFinal, mes, mesTxt, eyebrow, vista, rend: REND.ver, montar: recargar => {
     document.querySelectorAll('[data-rend]').forEach(b => b.onclick = () => { REND.ver = b.dataset.rend === '1'; recargar(); });
-    if (REND.ver && $('#rend-hist')) D.finHistorial().then(h => { $('#rend-hist').innerHTML = historialHtml(h, cats); }).catch(e => { $('#rend-hist').innerHTML = `<p class="sub">No se pudo leer el historial: ${esc(e.message)}</p>`; });
+    if (REND.ver && $('#rend-hist')) Promise.all([D.finHistorial(), D.rhPersonas().then(l => l.forEach(p => { PERSONAS[p.id] = p.nombre; })).catch(() => {})]).then(([h]) => { $('#rend-hist').innerHTML = historialHtml(h, cats); }).catch(e => { $('#rend-hist').innerHTML = `<p class="sub">No se pudo leer el historial: ${esc(e.message)}</p>`; });
     if (REND.ver) return;
     document.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = () => modalMov({ tipo: b.dataset.nuevo, fecha: iso(new Date()), encargo_id: ['todo', 'general'].includes(lista) ? null : lista }, cats, encargos, recargar));
     document.querySelectorAll('[data-editar]').forEach(b => b.onclick = () => modalMov(movs.find(x => x.id === b.dataset.editar), cats, encargos, recargar));
@@ -362,8 +364,8 @@ export async function vistaFinanzas(mesSel, listaSel) {
       const tot = lst.reduce((t, m) => t + Number(m.valor), 0);
       const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
       fondo.innerHTML = `<div class="modal modal-cat"><div class="mc-cab"><span class="mc-ico ${tipo}">${icoCat(sub || cat?.nombre)}</span><div><span class="lv-ceja">${tipo === 'ingreso' ? 'Ingresos' : tipo === 'ahorro' ? 'Ahorro' : 'Gastos'} · ${mesTxt}</span><h2>${esc(sub || cat?.nombre || '')}</h2></div><b class="mc-tot ${tipo}">${tipo === 'ingreso' ? '+' : tipo === 'ahorro' ? '' : '−'} ${cop(tot)}</b></div>
-        ${lst.length ? `<div class="tabla-cont"><table class="t-compacta"><thead><tr><th>Fecha</th><th>Concepto</th><th class="col-opc">Encargo</th><th class="col-opc">Medio</th><th class="num">Valor</th></tr></thead><tbody>
-          ${lst.map(m => `<tr class="clic" data-ed="${m.id}"><td>${esc(m.fecha.split('-').reverse().join('/'))}${m.hora ? ' · ' + horaTxt(m.hora) : ''}</td><td>${esc(m.descripcion || subDe(m) || '—')}</td><td class="col-opc">${esc(encargos.find(e => e.id === m.encargo_id)?.nombre || 'General')}</td><td class="col-opc">${esc(m.medio || '—')}</td><td class="num">${cop(m.valor)}</td></tr>`).join('')}
+        ${lst.length ? `<div class="tabla-cont"><table class="t-compacta"><thead><tr><th>Fecha</th><th>Concepto</th>${esNomina(cat?.nombre) ? '<th>Persona</th>' : ''}<th class="col-opc">Encargo</th><th class="col-opc">Medio</th><th class="num">Valor</th></tr></thead><tbody>
+          ${lst.map(m => `<tr class="clic" data-ed="${m.id}"><td>${esc(m.fecha.split('-').reverse().join('/'))}${m.hora ? ' · ' + horaTxt(m.hora) : ''}</td><td>${esc(m.descripcion || subDe(m) || '—')}</td>${esNomina(cat?.nombre) ? `<td>${m.persona?.nombre ? esc(m.persona.nombre) : '<span class="sub">Sin asignar</span>'}</td>` : ''}<td class="col-opc">${esc(encargos.find(e => e.id === m.encargo_id)?.nombre || 'General')}</td><td class="col-opc">${esc(m.medio || '—')}</td><td class="num">${cop(m.valor)}</td></tr>`).join('')}
           </tbody></table></div>` : `<p class="sub">No hay ${tipo === 'ingreso' ? 'ingresos' : tipo === 'ahorro' ? 'ahorro' : 'gastos'} en ${esc(sub || cat?.nombre || '')} este mes.</p>`}
         <div class="pie-modal"><button type="button" class="btn sec" data-cerrar>Cerrar</button><button type="button" class="btn" data-agregar><span class="mas">+</span> ${tipo === 'ingreso' ? 'Ingreso' : tipo === 'ahorro' ? 'Ahorro' : 'Gasto'}</button></div></div>`;
       document.body.appendChild(fondo);
@@ -419,6 +421,8 @@ export function modalMov(m, cats, encargos, recargar, alCancelar, op = {}) {
       <div><label>Subcategoría</label><select name="subcategoria"></select></div>`}
       ${op.encargoFijo ? `<div class="ancho"><label>Pertenece a</label><input type="hidden" name="encargo_id" value="${op.encargoFijo.id}"><p class="mov-fijo">${esc(op.encargoFijo.nombre)}</p></div>` : `<div class="ancho"><label>Pertenece a</label><select name="encargo_id"><option value="">Regenerativo (general)</option>${[['Encargos vigentes', encargos.filter(e => !['finalizado', 'cerrado'].includes(e.estado))], ['Finalizados y cancelados', encargos.filter(e => ['finalizado', 'cerrado'].includes(e.estado))]].filter(([, l]) => l.length).map(([g, l]) => `<optgroup label="${g}">${l.map(e => `<option value="${e.id}" ${e.id === m.encargo_id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</optgroup>`).join('')}</select>
         <p class="sub" style="margin:4px 0 0">${m.tipo === 'ahorro' ? 'Normalmente el ahorro es de regenerativo (general).' : m.tipo === 'gasto' ? 'Si el gasto es de un proyecto, elígelo: se descuenta de ese encargo y aparece en su módulo de Finanzas.' : 'Si el ingreso es de un proyecto, elígelo: cuenta como abono de ese encargo.'}</p></div>`}
+      ${m.tipo === 'socio' ? '' : `<div class="ancho campo-persona" hidden><label>Persona</label><select name="persona_id"><option value="">Sin asignar</option></select>
+        <p class="sub" style="margin:4px 0 0">A quién se le pagó. La lista se edita en Recurso humano.</p></div>`}
       <div class="ancho"><label>Concepto</label><input name="descripcion" value="${esc(m.descripcion || '')}" placeholder="${m.tipo === 'ingreso' ? 'Pago 50% al iniciar' : 'Taxi visita de obra'}"></div>
       <div><label>Medio de pago</label><input name="medio" list="medios" value="${esc(m.medio || '')}" placeholder="Transferencia, efectivo…"><datalist id="medios"><option value="Transferencia"><option value="Efectivo"><option value="Consignación"><option value="Tarjeta"><option value="Nequi"><option value="Daviplata"></datalist></div>
     </div>
@@ -439,7 +443,15 @@ export function modalMov(m, cats, encargos, recargar, alCancelar, op = {}) {
     if (inicial && actual && !l.includes(actual)) l.push(actual);   // un movimiento viejo conserva la suya hasta que la cambies
     sel.innerHTML = (l.length ? '' : '<option value="">Sin subcategoría</option>') + l.map(n => `<option value="${esc(n)}" ${n === actual ? 'selected' : ''}>${esc(n)}</option>`).join('');
     if (!actual && l.length) sel.value = l[0]; };
-  if (f.categoria_id) { f.categoria_id.onchange = () => pintarSubs(false); pintarSubs(true); }
+  // Persona (solo en Nómina y honorarios): personas activas de Recurso humano; un pago viejo conserva la suya aunque ya no esté en la lista
+  const nomCatSel = () => cats.find(x => x.id === f.categoria_id?.value)?.nombre;
+  const verPersona = () => { const c = $('.campo-persona', fondo); if (c) c.hidden = !esNomina(nomCatSel()); };
+  if (f.persona_id) D.rhPersonas().then(l => {
+    const op = l.filter(p => p.activa || p.id === m.persona_id);
+    if (m.persona_id && !op.some(p => p.id === m.persona_id)) op.push({ id: m.persona_id, nombre: m.persona?.nombre || 'Persona quitada' });
+    f.persona_id.innerHTML = '<option value="">Sin asignar</option>' + op.map(p => `<option value="${p.id}" ${p.id === m.persona_id ? 'selected' : ''}>${esc(p.nombre)}${p.activa === false ? ' (quitada de la lista)' : ''}</option>`).join('');
+  }).catch(() => { if (m.persona_id) f.persona_id.innerHTML = `<option value="">Sin asignar</option><option value="${m.persona_id}" selected>${esc(m.persona?.nombre || 'Persona')}</option>`; });
+  if (f.categoria_id) { f.categoria_id.onchange = () => { pintarSubs(false); verPersona(); }; pintarSubs(true); verPersona(); }
   f.valor.oninput = () => { const n = f.valor.value.replace(/\D/g, ''); f.valor.value = n ? Number(n).toLocaleString('es-CO').replace(/,/g, '.') : ''; };
   $('#cancelar', fondo).onclick = () => { fondo.remove(); alCancelar?.(); };
   if (m.id) {
@@ -464,6 +476,8 @@ export function modalMov(m, cats, encargos, recargar, alCancelar, op = {}) {
     const sub = m.tipo === 'socio' ? '' : (v.subcategoria || '').trim();
     if (sub && f.categoria_id && subsDe().length && !subsDe().includes(sub) && sub !== m.subcategoria) { $('#aviso', fondo).textContent = 'Revisa la subcategoría: no pertenece a la categoría elegida.'; return; }
     if (sub || m.subcategoria) reg.subcategoria = sub || null;   // solo si hay subcategoría (columna nueva)
+    const per = f.persona_id && esNomina(nomCatSel()) ? (v.persona_id || null) : null;
+    if (per || m.persona_id) reg.persona_id = per;   // al salir de Nómina y honorarios el pago queda sin persona
     try { await D.finGuardarMovimiento(reg); fondo.remove(); recargar(); } catch (err) { $('#aviso', fondo).textContent = err.message; }
   };
 }
@@ -619,11 +633,12 @@ function rendimiento({ movs, cats, porEnc, a, m, mes, suma }) {
   </div>
   <section class="panel"><h3>Historial de cambios</h3><p class="sub">Quién creó, confirmó, editó o eliminó cada movimiento</p><div id="rend-hist"><p class="sub">Cargando…</p></div></section>`;
 }
+const PERSONAS = {};   // id → nombre, para el historial de cambios
 function historialHtml(h, cats) {
   if (!h.length) return '<p class="sub">Todavía no hay cambios registrados. Desde hoy queda todo anotado.</p>';
   const cat = id => cats.find(c => c.id === id)?.nombre || '—';
-  const CAMPOS = { valor: 'valor', fecha: 'fecha', tipo: 'tipo', categoria_id: 'categoría', subcategoria: 'subcategoría', encargo_id: 'encargo', descripcion: 'descripción', estado: 'estado', hora: 'hora' };
-  const txt = (k, v) => v == null || v === '' ? '—' : k === 'valor' ? cop(v) : k === 'categoria_id' ? cat(v) : k === 'encargo_id' ? 'otro encargo' : String(v);
+  const CAMPOS = { valor: 'valor', fecha: 'fecha', tipo: 'tipo', categoria_id: 'categoría', subcategoria: 'subcategoría', encargo_id: 'encargo', descripcion: 'descripción', estado: 'estado', hora: 'hora', persona_id: 'persona' };
+  const txt = (k, v) => v == null || v === '' ? '—' : k === 'valor' ? cop(v) : k === 'categoria_id' ? cat(v) : k === 'encargo_id' ? 'otro encargo' : k === 'persona_id' ? (PERSONAS[v] || 'otra persona') : String(v);
   return `<ul class="rend-hist">${h.map(x => {
     const d = x.despues || x.antes || {};
     const cambios = x.antes && x.despues ? Object.keys(CAMPOS).filter(k => JSON.stringify(x.antes[k]) !== JSON.stringify(x.despues[k])).map(k => `${CAMPOS[k]}: ${esc(txt(k, x.antes[k]))} → ${esc(txt(k, x.despues[k]))}`) : [];

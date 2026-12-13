@@ -46,6 +46,7 @@ const M = {   // íconos sólidos de una sola forma, con la simpleza de los de A
   contrato: '<path d="M15.6 3.4a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L9.5 19.5 4 21l1.5-5.5z"/>',
   adendas: '<path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm5 5v3H8v2h3v3h2v-3h3v-2h-3V8z"/>',
   presupuesto: '<path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v2h8V7zm0 4v2h8v-2zm0 4v2h5v-2z"/>',
+  rrhh: '<circle cx="9" cy="7.8" r="3.6"/><path d="M9 13c3.7 0 6.6 2.5 6.6 6 0 .8-.6 1.4-1.4 1.4H3.8c-.8 0-1.4-.6-1.4-1.4 0-3.5 2.9-6 6.6-6z"/><circle cx="17" cy="8.4" r="2.9"/><path d="M17.6 13.3c2.4.3 4 2.3 4 5 0 .7-.5 1.2-1.1 1.2h-3.1c.1-.4.2-.9.2-1.4 0-1.9-.7-3.6-2-4.8.6-.1 1.3-.1 2 0z"/>',
   marketing: '<path d="M18.6 3.2c.9-.5 2 .2 2 1.2v13.2c0 1-1.1 1.7-2 1.2L13 15.6H9.8l1 4a1.5 1.5 0 0 1-1.5 1.9H8a1.5 1.5 0 0 1-1.4-1.1l-1.3-4.8A4.5 4.5 0 0 1 7 7h6z"/>',
   gantt: '<rect x="3" y="4.5" width="11" height="4" rx="2"/><rect x="7" y="10" width="14" height="4" rx="2"/><rect x="3" y="15.5" width="9" height="4" rx="2"/>',
   coordinacion: '<path d="M12 3 3 7.5l9 4.5 9-4.5L12 3z"/><path d="m3 12 9 4.5 9-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m3 16.5 9 4.5 9-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',

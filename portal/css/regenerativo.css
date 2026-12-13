@@ -10275,3 +10275,22 @@ html body .modal-valores .mv-aviso-ad:empty { display: none; }
 .lv-aviso-toast button { flex: none; background: none; border: 0; color: inherit; font-size: 20px; line-height: 1; padding: 2px 4px; cursor: pointer; opacity: .8; min-width: 32px; min-height: 32px; }
 .lv-error-toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 1024px) { .lv-aviso-toast, .lv-error-toast { bottom: calc(28px + env(safe-area-inset-bottom, 0px)); } }
+
+@media (min-width: 1024px) { .lv-aviso-toast, .lv-error-toast { bottom: calc(28px + env(safe-area-inset-bottom, 0px)); } }
+
+/* Recurso humano: lista de personas (se eligen en cada pago de Nómina y honorarios) */
+html body .lv .rh-intro { margin: 0 0 18px; max-width: 62ch; }
+html body .lv .panel.rh { margin-bottom: 18px; }
+html body .lv .panel.rh h3 { margin: 0 0 6px; }
+html body .lv .rh-lista { list-style: none; margin: 0; padding: 0; }
+html body .lv .rh-fila { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px dotted rgba(153, 153, 153, 0.55); }
+html body .lv .rh-fila:first-child { border-top: 0; }
+html body .lv .rh-ini { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 99px; background: #f2f2f2; color: #1e221d; font-size: 13px; font-weight: 500; letter-spacing: .04em; }
+html body .lv .rh-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html body .lv .rh-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .lv .rh-acc { flex: none; display: flex; align-items: center; gap: 8px; }
+html body .lv .rh-fila.quitada .rh-txt b, html body .lv .rh-fila.quitada .rh-ini { color: var(--lv-gris, #999); }
+html body .lv .rh-nueva { display: flex; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px dotted rgba(153, 153, 153, 0.55); }
+html body .lv .rh-nueva input { flex: 1 1 auto; min-width: 0; }
+html body .lv .rh-nueva .btn { flex: none; }
+html body .campo-persona[hidden] { display: none !important; }

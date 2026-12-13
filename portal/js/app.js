@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=261';
-import * as M from './modulos.js?v=261';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=261';
-import { vistaPersonal } from './personal.js?v=261';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=261';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=261';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=261';
+import * as D from './datos.js?v=262';
+import * as M from './modulos.js?v=262';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=262';
+import { vistaPersonal } from './personal.js?v=262';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=262';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=262';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=262';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -457,7 +457,7 @@ async function irSeguro() {
     if (p.length === 0) return esCliente ? await vistaEncargos(s) : await vistaInicio(s);
     if (p[0] === 'encargos' && !p[1]) return await vistaEncargos(s);
     if (p[0] === 'encargos' && p[1]) return await vistaExpediente(s, decodeURIComponent(p[1]), p[2] || 'resumen', p[3]);
-    const RESERVADAS = ['personal', 'marketing', 'folders', 'finanzas', 'base-precios', 'ajustes', 'propuestas', 'acceso', 'recuperar', 'nueva-clave', 'encargos', 'avisos'];
+    const RESERVADAS = ['personal', 'recurso-humano', 'marketing', 'folders', 'finanzas', 'base-precios', 'ajustes', 'propuestas', 'acceso', 'recuperar', 'nueva-clave', 'encargos', 'avisos'];
     if (p[0] === 'avisos' && !esCliente) return await vistaAvisos(s);
     if (p[0] && !RESERVADAS.includes(p[0])) return await vistaExpediente(s, decodeURIComponent(p[0]), p[1] || 'resumen', p[2]);
     if (p[0] === 'finanzas' && s.facturacion) {
@@ -483,6 +483,7 @@ async function irSeguro() {
     if (p[0] === 'ajustes' && s.admin) return await vistaAjustes(s, qs);
     if (p[0] === 'propuestas' && s.admin) return await vistaPropuestas(s);
     if (p[0] === 'marketing' && s.admin) return await vistaMarketing(s, p[1]);
+    if (p[0] === 'recurso-humano' && s.admin) return await vistaRecursoHumano(s);
     if (p[0] === 'folders' && s.admin) {
       marco(s, { titulo: 'Folders', ruta: 'Folders', activo: 'folders', html: '<section class="panel od" id="od"></section>', eyebrow: 'OneDrive · REG', bajada: 'Toda la carpeta REG de OneDrive: encargos, gestión integral y librerías.' });
       return panelOneDrive($('#od'), null, [['']], { titulo: 'REG' });
@@ -510,6 +511,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
     ${s.soloFinanzas ? '' : `<a href="#/encargos" class="${activo === 'encargos' ? 'activo' : ''}">${icoMenu('encargos')}<span>Encargos</span></a>`}
     ${s.facturacion ? `<a href="#/finanzas" class="${activo === 'finanzas' ? 'activo' : ''}">${icoMenu('finanzas')}<span>Finanzas</span></a>` : ''}
     ${esDueno(s) ? `<a href="#/personal" class="${activo === 'personal' ? 'activo' : ''}">${icoMenu('personal')}<span>Finanzas personales</span></a>` : ''}
+    ${s.admin ? `<a href="#/recurso-humano" class="${activo === 'rrhh' ? 'activo' : ''}">${icoMenu('rrhh')}<span>Recurso humano</span></a>` : ''}
     ${s.admin ? `<a href="#/marketing" class="${activo === 'marketing' ? 'activo' : ''}">${icoMenu('marketing')}<span>Marketing</span></a>` : ''}
     ${s.admin ? `<a href="#/folders" class="${activo === 'folders' ? 'activo' : ''}">${icoMenu('folders')}<span>Folders</span></a>` : ''}
     ${s.admin ? `<a href="#/base-precios" class="${activo === 'base' ? 'activo' : ''}">${icoMenu('base')}<span>Base de precios</span></a>` : ''}
@@ -2825,6 +2827,54 @@ async function vistaIdeas(s) {
     try { await D.crearIdea({ titulo: titulo.trim(), area: area.trim(), detalle: '', orden: 1000 }); mkFiltro = 'pendiente'; vistaIdeas(s); } catch (e) { alert(msg(e)); }
   };
   pintar();
+}
+
+// ---------------- Recurso humano ----------------
+// Por ahora solo nombres. Es la lista que se elige en cada pago de Nómina y honorarios (Finanzas).
+// Quitar a alguien que ya tiene pagos lo saca de la lista sin borrarlo: su nombre se queda en esos pagos.
+async function vistaRecursoHumano(s) {
+  let lista = [], pagos = [];
+  try { lista = await D.rhPersonas(); }
+  catch (e) { return marco(s, { titulo: 'Recurso humano', ruta: 'Portal', activo: 'rrhh', eyebrow: 'Equipo', html: `<div class="vacio">${/rh_personas|relation|schema cache/i.test(msg(e)) ? 'Recurso humano se está activando. Vuelve a abrirlo en un momento.' : esc(msg(e))}</div>` }); }
+  try { pagos = await D.rhPagos(); } catch (_) {}
+  const deP = id => pagos.filter(x => x.persona_id === id);
+  const activas = lista.filter(p => p.activa), quitadas = lista.filter(p => !p.activa);
+  const ini = n => n.trim().split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
+  const resumen = p => { const l = deP(p.id); return l.length ? `${l.length} ${l.length === 1 ? 'pago' : 'pagos'} · ${cop(l.reduce((t, x) => t + Number(x.valor), 0))}` : 'Sin pagos registrados'; };
+  const fila = (p, quitada) => `<li class="rh-fila${quitada ? ' quitada' : ''}" data-id="${p.id}">
+      <span class="rh-ini" aria-hidden="true">${esc(ini(p.nombre))}</span>
+      <div class="rh-txt"><b>${esc(p.nombre)}</b><span class="sub">${resumen(p)}</span></div>
+      <div class="rh-acc">${quitada ? '<button type="button" class="btn sec mini" data-rh="volver">Volver a la lista</button>'
+        : btnIco('editar', 'Cambiar nombre', 'data-rh="editar"') + btnIco('borrar', 'Quitar de la lista', 'data-rh="quitar"', 'sec peligro')}</div></li>`;
+  const html = `<p class="sub rh-intro">Las personas de esta lista son las que eliges en cada pago de Nómina y honorarios, en Finanzas. Si quitas a alguien que ya tiene pagos, su nombre se queda en esos pagos.</p>
+    <section class="panel rh"><h3>Personas</h3>
+      ${activas.length ? `<ul class="rh-lista">${activas.map(p => fila(p)).join('')}</ul>` : '<p class="sub">Todavía no hay personas en la lista.</p>'}
+      <form class="rh-nueva" id="rh-nueva" autocomplete="off"><input name="nombre" placeholder="Nombre de la persona" aria-label="Nombre de la persona" required maxlength="80"><button class="btn"><span class="mas">+</span> Agregar</button></form>
+    </section>
+    ${quitadas.length ? `<section class="panel rh"><h3>Quitadas de la lista</h3><p class="sub">No aparecen al registrar pagos nuevos.</p><ul class="rh-lista">${quitadas.map(p => fila(p, true)).join('')}</ul></section>` : ''}`;
+  marco(s, { titulo: 'Recurso humano', ruta: 'Portal', activo: 'rrhh', eyebrow: `Equipo · ${activas.length} ${activas.length === 1 ? 'persona' : 'personas'}`, html });
+  $('#rh-nueva').onsubmit = async ev => {
+    ev.preventDefault(); const f = ev.target, nombre = f.nombre.value.trim().replace(/\s+/g, ' '); if (!nombre) return;
+    if (lista.some(p => p.nombre.toLowerCase() === nombre.toLowerCase())) { alert(`${nombre} ya está en la lista${lista.find(p => p.nombre.toLowerCase() === nombre.toLowerCase()).activa ? '' : ' de quitadas; usa «Volver a la lista»'}.`); return; }
+    const b = f.querySelector('button'); b.disabled = true;
+    try { await D.rhGuardarPersona({ nombre, orden: Math.max(0, ...lista.map(p => p.orden || 0)) + 1 }); vistaRecursoHumano(s); }
+    catch (e) { b.disabled = false; alert(msg(e)); }
+  };
+  document.querySelectorAll('[data-rh]').forEach(b => b.onclick = async () => {
+    const p = lista.find(x => x.id === b.closest('[data-id]').dataset.id), acc = b.dataset.rh;
+    try {
+      if (acc === 'editar') {
+        const n = await preguntar('Cambiar nombre\n\nEl nombre nuevo también se ve en los pagos que ya tiene.', { valor: p.nombre, ok: 'Guardar' });
+        if (!n || !n.trim() || n.trim() === p.nombre) return;
+        await D.rhGuardarPersona({ id: p.id, nombre: n.trim().replace(/\s+/g, ' ') });
+      } else if (acc === 'quitar') {
+        const n = deP(p.id).length;
+        if (!await confirmar(n ? `¿Quitar a ${p.nombre} de la lista?\n\nTiene ${n} ${n === 1 ? 'pago' : 'pagos'}: su nombre se queda en ellos. Ya no aparece al registrar pagos nuevos.` : `¿Quitar a ${p.nombre} de la lista?`, { ok: 'Quitar', peligro: true })) return;
+        if (n) await D.rhGuardarPersona({ id: p.id, activa: false }); else await D.rhBorrarPersona(p.id);
+      } else if (acc === 'volver') await D.rhGuardarPersona({ id: p.id, activa: true });
+      vistaRecursoHumano(s);
+    } catch (e) { alert(msg(e)); }
+  });
 }
 
 async function vistaPropuestas(s) {
