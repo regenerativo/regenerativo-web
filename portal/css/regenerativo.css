@@ -10298,3 +10298,6 @@ html body .campo-persona[hidden] { display: none !important; }
 /* Textos largos (correos de cuentas) no se salen de diálogos, formularios ni de la tabla de Usuarios */
 html body .modal h2, html body .modal p, html body .modal label, html body .modal .sub, html body .modal .lv-check { overflow-wrap: anywhere; min-width: 0; }
 html body .t-usuarios td:first-child, html body .t-usuarios td:first-child b, html body .t-usuarios td:first-child .sub { overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 760px) {
+  html body .lv table.t-prop td.prop-nombre > b { padding-right: 118px; box-sizing: border-box; overflow-wrap: anywhere; }
+}
