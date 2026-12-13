@@ -84,7 +84,7 @@
     'Para quienes quieren que su espacio funcione y se sienta suyo. Distribución, materiales, luz y mobiliario, desde la primera idea hasta el día en que se habita.': 'For those who want their space to work and feel like their own. Layout, materials, light and furniture, from the first idea to the day it is lived in.',
     'Para quienes buscan piezas hechas para un lugar. Piezas a la medida que llevamos del boceto al taller.': 'For those looking for pieces made for a place. Custom pieces we take from sketch to workshop.',
     'Para quienes tienen una idea y necesitan darle forma. Concepto, narrativa e identidad para un espacio o una marca, antes de empezar a diseñar.': 'For those who have an idea and need to give it shape. Concept, narrative and identity for a space or a brand, before design begins.',
-    'EQUIPO': 'TEAM', 'Founder': 'Founder', 'Creativo': 'Creative', 'Asociado': 'Partner', 'Artista': 'Artist', 'Arquitecto urbanista': 'Architect and urban planner',
+    'EQUIPO': 'TEAM', 'Founder': 'Founder', 'Creativo': 'Creative', 'Asociado': 'Partner', 'Artista': 'Artist', 'Arquitecto urbanista': 'Architect and urban planner', 'Arquitecto': 'Architect',
     'Andrés Pardo sonriendo en una terraza rodeada de árboles': 'Andrés Pardo smiling on a terrace surrounded by trees',
     'Wildeman Cárdenas en una terraza frente a un palacio de piedra': 'Wildeman Cárdenas on a terrace in front of a stone palace',
 
