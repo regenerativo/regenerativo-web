@@ -4,7 +4,7 @@ document.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventD
 try{history.scrollRestoration="manual"}catch(e){}
 if(!location.hash){scrollTo(0,0);addEventListener("load",function(){scrollTo(0,0)});addEventListener("pageshow",function(){scrollTo(0,0);setTimeout(function(){scrollTo(0,0)},50)})}
 addEventListener("pagehide",function(){try{scrollTo(0,0)}catch(e){}});
-document.querySelectorAll('.burger').forEach(b=>b.addEventListener('click',()=>{const h=b.closest('header');h.classList.toggle('open');b.setAttribute('aria-expanded',h.classList.contains('open'));}));
+document.querySelectorAll('.burger').forEach(b=>{const h=b.closest('header');const c=()=>{h.classList.remove('open');b.setAttribute('aria-expanded','false');};b.addEventListener('click',()=>{h.classList.toggle('open');b.setAttribute('aria-expanded',h.classList.contains('open'));});matchMedia('(max-width: 760px)').addEventListener('change',c);matchMedia('(orientation: portrait)').addEventListener('change',c);});
 
 document.querySelectorAll('.gcar').forEach(g=>{const s=g.querySelector('.gs'),p=g.querySelector('.gp'),n=g.querySelector('.gn');
  const u=()=>{const m=s.scrollWidth-s.clientWidth-2;p.style.opacity=s.scrollLeft>2?1:0;p.style.pointerEvents=s.scrollLeft>2?'auto':'none';n.style.opacity=s.scrollLeft<m?1:0;n.style.pointerEvents=s.scrollLeft<m?'auto':'none'};

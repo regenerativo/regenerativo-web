@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png"><link rel="icon" type="image/svg+xml" href="/assets/favicon.svg"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><meta name="theme-color" content="#FFFFFF">
 <link rel="preload" href="/assets/101d4104c384.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="/assets/6ef7f120019d.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/assets/base.css?v=3">
+  <link rel="stylesheet" href="/assets/base.css?v=4">
 <style>
 @layer base {
 /* Paleta regenerativo · azul: Pantone 18-4528 TCX Mosaic Blue (documentos), no se usa en la web · vino #800000 (planos) · logo (colores del isotipo): #00A3CB, #DFDF3F, #E7DCE3, #D9D9D9 */
@@ -192,7 +192,7 @@ document.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventD
 try{history.scrollRestoration="manual"}catch(e){}
 if(!location.hash){scrollTo(0,0);addEventListener("load",function(){scrollTo(0,0)});addEventListener("pageshow",function(){scrollTo(0,0);setTimeout(function(){scrollTo(0,0)},50)})}
 addEventListener("pagehide",function(){try{scrollTo(0,0)}catch(e){}});
-document.querySelectorAll('.burger').forEach(b=>b.addEventListener('click',()=>{const h=b.closest('header');h.classList.toggle('open');b.setAttribute('aria-expanded',h.classList.contains('open'));}));
+document.querySelectorAll('.burger').forEach(b=>{const h=b.closest('header');const c=()=>{h.classList.remove('open');b.setAttribute('aria-expanded','false');};b.addEventListener('click',()=>{h.classList.toggle('open');b.setAttribute('aria-expanded',h.classList.contains('open'));});matchMedia('(max-width: 760px)').addEventListener('change',c);matchMedia('(orientation: portrait)').addEventListener('change',c);});
 
 const sb=[...document.querySelectorAll('[data-s]')];
 sb.forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.s;sb.forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);x.style.fontWeight=on?'500':'300'});

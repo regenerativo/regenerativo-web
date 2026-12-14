@@ -188,16 +188,18 @@ body {
 html {
   scroll-behavior: auto;
 }
-header.open .navfull {
-  display: flex !important;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  flex-direction: column;
-  gap: 0 !important;
-  padding: 8px 24px 16px;
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: 0 0 18px 18px;
+@media (max-width: 760px) {
+  header.open .navfull {
+    display: flex !important;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 0 !important;
+    padding: 8px 24px 16px;
+    background: rgba(255, 255, 255, 0.96);
+    border-radius: 0 0 18px 18px;
+  }
 }
 }
