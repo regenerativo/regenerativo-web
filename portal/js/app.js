@@ -1,10 +1,10 @@
-import * as D from './datos.js?v=268';
-import * as M from './modulos.js?v=268';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=268';
-import { vistaPersonal } from './personal.js?v=268';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=268';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=268';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=268';
+import * as D from './datos.js?v=269';
+import * as M from './modulos.js?v=269';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=269';
+import { vistaPersonal } from './personal.js?v=269';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=269';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=269';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=269';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2330,10 +2330,10 @@ async function modalCuentaCobro(e) {
 }
 
 // ---------------- Documento legal nuevo: se arma el Word desde la plantilla y se termina a mano ----------------
-// [tipo, nombre, plantilla de REG_TEMPLATES que se sugiere (null: plantilla nueva de ZL_REG_GESTION DOCUMENTAL), campo de asunto]
+// [tipo, nombre, plantilla de ZL_REG_GESTION DOCUMENTAL/CONTRATOS que se sugiere (null: plantilla propia de ZL_REG_GESTION DOCUMENTAL), campo de asunto]
 const TIPOS_DOC = [['adenda', 'Adenda', null, 'Asunto de la adenda'], ['acta', 'Acta', null, ''], ['informe', 'Informe', null, 'Tema del informe'],
   ['carta', 'Carta', null, 'Asunto de la carta'], ['cuenta', 'Cuenta de cobro', null, ''],
-  ['contrato', 'Contrato', /CONTRATO PRESTACION SERVICIOS _ DISE/i, ''], ['facturacion', 'Facturación', /Membrete/i, '']];
+  ['contrato', 'Contrato', /^CDREG_/i, ''], ['facturacion', 'Facturación', /Membrete/i, '']];
 const DOCS_NUEVOS = ['adenda', 'acta', 'informe', 'carta'];
 async function modalNuevoDoc(e, alCrear) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
@@ -2360,7 +2360,7 @@ async function modalNuevoDoc(e, alCrear) {
   f.tipo.onchange = elegir;
   try {
     pls = (await D.docsWord('plantillas')).plantillas || [];
-    f.plantilla.innerHTML = pls.map(n => `<option value="${esc(n)}">${esc(n.replace(/\.docx$/i, ''))}</option>`).join('') || '<option value="">No hay plantillas en REG_TEMPLATES</option>';
+    f.plantilla.innerHTML = pls.map(n => `<option value="${esc(n)}">${esc(n.replace(/\.docx$/i, ''))}</option>`).join('') || '<option value="">No hay plantillas en GESTION DOCUMENTAL / CONTRATOS</option>';
     f.plantilla.disabled = false; f.querySelector('[type=submit]').disabled = false; elegir();
   } catch (err) { av(msg(err)); return; }
   f.onsubmit = async ev => {
@@ -2861,7 +2861,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=268'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=269'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
