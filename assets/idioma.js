@@ -28,6 +28,7 @@
 
     // Inicio
     'Antes de trazar, leemos el lugar.': 'Before we draw, we read the place.',
+    'Una práctica regenerativa.': 'A regenerative practice.',
     'Lo que diseñamos, lo que construimos y lo que pensamos en el camino.': 'What we design, what we build and what we think along the way.',
     'PUBLICACIONES': 'JOURNAL', 'Estudio': 'Studio', 'ÍNDICE': 'INDEX', 'Manifiesto': 'Manifesto',
     'Bajar a las publicaciones': 'Scroll down to the journal', 'Filtrar las publicaciones': 'Filter the journal', 'Ver esta publicación en Instagram': 'See this post on Instagram',
