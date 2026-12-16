@@ -1095,3 +1095,53 @@ html.entrando, html.entrando body { overflow: hidden; }
 html.entrando #hero .porx .p1, html.entrando #hero .porx .ln, html.entrando #hero .porx .p2 { opacity: 0; }
 #hero .porx .p1, #hero .porx .ln { transition: opacity 0.45s ease; }
 #hero a.porx, #hero a.porx:hover { color: #1e221d; }
+
+/* ——— movimiento tipo Punt ——— */
+/* franja: la mueve el desplazamiento, no un reloj */
+.v-mq-tr { animation: none !important; will-change: transform; }
+
+/* paso entre páginas en blanco */
+.v-paso { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 2147483000; transition: opacity .28s ease; }
+html.saliendo .v-paso { opacity: 1; pointer-events: auto; }
+@keyframes v-llega { from { opacity: 0; } }
+body { animation: v-llega .45s ease-out backwards; }
+
+/* Cómo pensamos fija (solo computador) */
+@media (min-width: 761px) {
+  #como-pensamos.cp-pin { height: 240vh; padding-bottom: 0; }
+  #como-pensamos.cp-pin .servicios-cabecera { position: sticky; top: 0; height: 100vh; align-items: center; flex-wrap: nowrap; }
+  #como-pensamos.cp-pin .servicios-intro { align-self: center; }
+  #como-pensamos.cp-pin .servicios-lista { gap: .35em; }
+  #como-pensamos.cp-pin .servicio { opacity: 1 !important; transform: none !important; }
+  #como-pensamos.cp-pin .servicio-nombre { font-size: clamp(34px, 4.25vw, 54px); font-weight: 300; letter-spacing: -.025em; line-height: 1.15; color: #D9D9D9; transform: translateX(0); transition: color .6s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
+  #como-pensamos.cp-pin .cp-ya .servicio-nombre { color: #7A7A7A; }
+  #como-pensamos.cp-pin .cp-on .servicio-nombre { color: #1E221D; transform: translateX(.35em); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body { animation: none; }
+  .v-paso { display: none; }
+}
+
+/* ——— Encargos: ritmo de tamaños (solo con el filtro en Todos) ——— */
+@media (min-width: 1025px) {
+  .encargos-rejilla:not(:has(> [style*="none"])) { grid-template-columns: repeat(12, 1fr); gap: 88px 24px; align-items: start; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(1) { grid-column: 1 / span 3; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(2) { grid-column: 4 / span 3; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(3) { grid-column: 7 / span 6; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(4) { grid-column: 1 / span 5; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(5) { grid-column: 7 / span 3; margin-top: 180px; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(6) { grid-column: 10 / span 3; margin-top: 60px; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(7) { grid-column: 1 / span 4; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(8) { grid-column: 6 / span 7; margin-top: 120px; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(9) { grid-column: 3 / span 7; }
+}
+@media (min-width: 761px) and (max-width: 1024px) {
+  .encargos-rejilla:not(:has(> [style*="none"])) { grid-template-columns: 1fr 1fr; gap: 72px 24px; align-items: start; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(even) { margin-top: 96px; }
+}
+@media (min-width: 761px) {
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(3) .tarjeta-imagen { aspect-ratio: 1 / 1; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(8) .tarjeta-imagen { aspect-ratio: 4 / 3; }
+  .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(9) .tarjeta-imagen { aspect-ratio: 16 / 10; }
+}
