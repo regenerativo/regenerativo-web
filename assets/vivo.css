@@ -1063,8 +1063,16 @@ html.bajando .menu-fija .menu-inicio-marca { opacity: 1; transform: none; pointe
   .menu-fila > .menu-marca,
   .menu-inicio-fila > .menu-inicio-marca { margin-left: auto; }
 }
-/* con cuatro enlaces el menú solo cabe centrado desde 1000 px; en iPad va a la izquierda */
-@media (min-width: 1000px) {
+/* con cuatro enlaces: centrado en todos los anchos de escritorio e iPad; en iPad un poco más compacto para no tocar regenerativo ni ES·EN */
+@media (min-width: 761px) and (max-width: 999px) {
+  .menu-fila > .menu-enlaces,
+  .menu-inicio-fila > .menu-inicio-enlaces { font-size: 14px; column-gap: 20px; }
+}
+@media (min-width: 761px) and (max-width: 879px) {
+  .menu-fila > .menu-enlaces,
+  .menu-inicio-fila > .menu-inicio-enlaces { font-size: 13px; column-gap: 12px; }
+}
+@media (min-width: 761px) {
   .menu-fila,
   .menu-inicio-fila { position: relative; }
   .menu-fila > .menu-enlaces,
