@@ -1370,7 +1370,7 @@ a.pg:focus-visible, button.pg:focus-visible { color: #7A7A7A !important; }
 }
 #proposito.id-h .servicio-nombre { font-size: clamp(44px, 7.2vw, 112px); font-weight: 300; letter-spacing: -.035em; line-height: .95; color: inherit; }
 #proposito.id-h .servicio-texto { padding-top: .5em; font-size: clamp(16px, 1.45vw, 21px); line-height: 1.45; color: inherit; max-width: 30em; font-weight: 300; }
-#proposito.id-h .servicio-nombre, #proposito.id-h .servicio-texto { opacity: calc(1 - .6 * var(--c, 0)); transition: none; transform: none; }
+#proposito.id-h .servicio-nombre, #proposito.id-h .servicio-texto { opacity: calc(1 - 1.5 * var(--c, 0)); transition: none; transform: none; }
 @media (max-width: 760px) {
   #proposito.id-h { --pk: 16px; }
   #proposito.id-h .servicios-cabecera { top: 72px; }
