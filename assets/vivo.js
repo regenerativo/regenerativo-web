@@ -117,11 +117,9 @@ addEventListener('scroll',function(){requestAnimationFrame(pmov)},{passive:true}
 (function(){var ps=[].slice.call(d.querySelectorAll('.equipo-rejilla .persona'));if(!ps.length)return;ps.forEach(function(p,i){p.classList.add('eq');p.style.setProperty('--e',i)});
  var o=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('eq-in');o.unobserve(x.target)}})},{threshold:.15});ps.forEach(function(p){o.observe(p)})})();
 
-/* Matriz (About): los tres círculos se dibujan, se acercan al bajar y respiran */
-(function(){var m=d.querySelector('.about-matriz');if(!m)return;var sv=m.querySelector('.about-matriz-diagrama');if(!sv)return;
- new IntersectionObserver(function(en,o){en.forEach(function(x){if(x.isIntersecting){sv.classList.add('mz-in');o.disconnect()}})},{threshold:.25}).observe(sv);
- var f=function(){var h=innerHeight,r=sv.getBoundingClientRect();var p=Math.max(0,Math.min(1,(h-r.top)/(h*.8)));sv.style.setProperty('--m',p.toFixed(3))};
- addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
+/* Matriz (About): las tres cruces se vuelven tres puntos, una sola vez al entrar en pantalla (nada ligado al desplazamiento) */
+(function(){var sv=d.querySelector('.about-matriz .mx');if(!sv)return;
+ new IntersectionObserver(function(en,o){en.forEach(function(x){if(x.isIntersecting){sv.classList.add('mz-in');o.disconnect()}})},{threshold:.4}).observe(sv)})();
 
 /* paso entre páginas: la pantalla se funde a blanco antes de cambiar */
 (function(){var v=d.createElement('div');v.className='v-paso';v.setAttribute('aria-hidden','true');d.body.appendChild(v);
