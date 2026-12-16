@@ -186,6 +186,8 @@
     'Pasarela': 'Runway', 'El piso se vuelve pasarela.': 'The floor becomes a runway.', 'En la cubierta, la terraza de eventos.': 'On the roof, the events terrace.',
     'Entrada a la tienda bajo la fachada verde de Totto': 'Store entrance under Totto’s green façade',
     // 2026-12-16 · frases y About según la SOMOS 2026
+    'Equipo': 'Team', 'Equipo · regenerativo': 'Team · regenerativo', 'El equipo detrás de regenerativo.': 'The team behind regenerativo.',
+    'Diseñamos desde la naturaleza, no como referencia sino como principio. Conoce nuestra herramienta y lo que hacemos.': 'We design from nature, not as a reference but as a principle. Discover our tool and what we do.',
     'LA NATURALEZA COMO PRINCIPIO.': 'NATURE AS A PRINCIPLE.',
     'Diseñamos desde la naturaleza, no como referencia sino como principio, entendiendo el todo como un sistema vivo.': 'We design from nature, not as a reference but as a principle, understanding the whole as a living system.',
     '“Así que Dios creó a los seres humanos a su propia imagen.”': '“So God created human beings in his own image.”',

@@ -1145,3 +1145,10 @@ body { animation: v-llega .45s ease-out backwards; }
   .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(8) .tarjeta-imagen { aspect-ratio: 4 / 3; }
   .encargos-rejilla:not(:has(> [style*="none"])) > :nth-child(9) .tarjeta-imagen { aspect-ratio: 16 / 10; }
 }
+
+/* ——— celular: idiomas al lado de las líneas del menú ——— */
+@media (max-width: 760px) {
+  .menu-fila > .marca-grupo,
+  .menu-inicio-fila > .marca-grupo { flex: 1 1 auto; min-width: 0; }
+  .marca-grupo > .idioma { margin-left: auto; margin-right: 10px; }
+}
