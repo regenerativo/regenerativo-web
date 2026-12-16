@@ -199,7 +199,7 @@ html {
     gap: 0 !important;
     padding: 8px 24px 16px;
     background: rgba(255, 255, 255, 0.96);
-    border-radius: 0 0 18px 18px;
+    border-radius: 0 0 10px 10px;
   }
 }
 }

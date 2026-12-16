@@ -29,11 +29,13 @@ if(pub&&d.getElementById('hero')){
  if(el.closest('form,.v-gal,.portada-redes')||el.matches('.boton-oscuro,.proximo,[type="submit"],.burger,.porx,.marca-nombre'))return;
  if(el.children.length||el.querySelector('img,svg'))return;var t=el.textContent;if(!t.trim()||t.trim().length>60)return;
  var cs=getComputedStyle(el),dsp=cs.display;if(dsp==='none'||dsp==='list-item'||dsp==='contents')return;
+ /* Medium solo en la barra superior (menú e idiomas); en el resto de la página el texto pasa a gris */
+ if(!el.closest('header')){el.classList.add('pg');return}
  el.classList.add('pm');if(!/^inline/.test(dsp))el.classList.add('pm-b');el.setAttribute('data-t',t.trim());
  var sp=d.createElement('span');sp.className='pm-t';sp.textContent=t.trim();el.textContent='';el.appendChild(sp)});
- /* Medium solo con mouse o cursor (también trackpad del iPad); un toque con el dedo no lo deja pegado */
- d.addEventListener('pointerover',function(e){if(e.pointerType!=='mouse')return;var a=e.target.closest&&e.target.closest('.pm');if(a)a.classList.add('pm-on')});
- d.addEventListener('pointerout',function(e){var a=e.target.closest&&e.target.closest('.pm');if(a&&!(e.relatedTarget&&a.contains(e.relatedTarget)))a.classList.remove('pm-on')});
+ /* solo con mouse o cursor (también trackpad del iPad); un toque con el dedo no lo deja pegado */
+ d.addEventListener('pointerover',function(e){if(e.pointerType!=='mouse')return;var a=e.target.closest&&e.target.closest('.pm,.pg');if(a)a.classList.add('pm-on')});
+ d.addEventListener('pointerout',function(e){var a=e.target.closest&&e.target.closest('.pm,.pg');if(a&&!(e.relatedTarget&&a.contains(e.relatedTarget)))a.classList.remove('pm-on')});
  d.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse')[].forEach.call(d.querySelectorAll('.pm-on'),function(a){a.classList.remove('pm-on')})});
  addEventListener('pagehide',function(){[].forEach.call(d.querySelectorAll('.pm-on'),function(a){a.classList.remove('pm-on')})})})();
 /* la línea para deslizar queda en el mismo eje que 'Por regenerativo' y los íconos */
@@ -53,13 +55,15 @@ addEventListener('scroll',function(){requestAnimationFrame(prog)},{passive:true}
 if(rm)return;
 
 /* títulos que se escriben letra por letra, como las frases del inicio (las palabras no se parten al cambiar de línea) */
-var escribe=function(t,ini){if(t.classList.contains('v-tit'))return;t.setAttribute('aria-label',t.textContent.replace(/\s+/g,' ').trim());t.setAttribute('data-no-traducir','');var k=0,paso=52;
+var escribe=function(t,ini,paso){if(t.classList.contains('v-tit'))return;t.setAttribute('aria-label',t.textContent.replace(/\s+/g,' ').trim());t.setAttribute('data-no-traducir','');var k=0;paso=paso||70;
  var w=d.createTreeWalker(t,NodeFilter.SHOW_TEXT,null),ns=[],n;while((n=w.nextNode()))ns.push(n);
  ns.forEach(function(n){var f=d.createDocumentFragment();n.textContent.split(/(\s+)/).forEach(function(x){if(!x)return;if(/^\s+$/.test(x)){f.appendChild(d.createTextNode(' '));k++;return}var p=d.createElement('span');p.className='v-pal';p.setAttribute('aria-hidden','true');
   x.split('').forEach(function(c){var l=d.createElement('span');l.className='l';l.style.setProperty('--ld',((ini||0)+k++*paso)+'ms');l.textContent=c;p.appendChild(l)});f.appendChild(p)});n.parentNode.replaceChild(f,n)});
  t.style.setProperty('--fin',((ini||0)+k*paso)+'ms');t.classList.add('v-tit')};
-d.querySelectorAll('h1').forEach(function(t){if(!fuera(t))escribe(t,120)});
-d.querySelectorAll('.about-seccion h2,.about-matriz h2,.qh .dato-gris,.qh-obra-titulo').forEach(function(t){escribe(t,60)});
+/* arrancan cuando la página ya se ve, para que el letra a letra se alcance a ver; los eslóganes más despacio */
+d.querySelectorAll('h1').forEach(function(t){if(fuera(t))return;var esl=!!t.closest('.about-intro');escribe(t,esl?900:800,esl?115:85)});
+d.querySelectorAll('.about-seccion h2').forEach(function(t){escribe(t,450,115)});
+d.querySelectorAll('.about-matriz h2,.qh .dato-gris,.qh-obra-titulo').forEach(function(t){escribe(t,300,60)});
 
 /* imágenes: máscara + parallax */
 var imgs=[];d.querySelectorAll('main img, body img').forEach(function(im){if(fuera(im)||im.closest('footer')||imgs.indexOf(im)>-1)return;var p=im.parentElement;if(!p||p.children.length!==1)return;if(im.getBoundingClientRect().width<140&&im.width<140)return;im.classList.add('v-img');p.classList.add('v-par');imgs.push(im)});
@@ -76,8 +80,6 @@ var par=imgs.map(function(i){return i.parentElement});
 var pmov=function(){var vh=innerHeight;par.forEach(function(p){var r=p.getBoundingClientRect();if(r.bottom<0||r.top>vh)return;var c=(r.top+r.height/2-vh/2)/vh;p.style.setProperty('--vy',(c*-22).toFixed(1)+'px')})};
 addEventListener('scroll',function(){requestAnimationFrame(pmov)},{passive:true});pmov();
 
-/* franja: se mueve solo cuando la página se desplaza */
-(function(){var tr=d.querySelector('.v-mq-tr');if(!tr)return;var f=function(){var w=tr.scrollWidth/2;if(!w)return;tr.style.transform='translate3d('+(-((scrollY*0.45)%w)).toFixed(1)+'px,0,0)'};addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
 
 /* Cómo pensamos (About): el bloque se queda quieto y las tres frases se marcan al bajar */
 (function(){var cp=d.getElementById('como-pensamos');if(!cp)return;var lis=[].slice.call(cp.querySelectorAll('.servicio'));if(!lis.length)return;var mq=matchMedia('(min-width: 761px)');
@@ -96,12 +98,21 @@ addEventListener('scroll',function(){requestAnimationFrame(pmov)},{passive:true}
  var f=function(){var h=innerHeight;ss.forEach(function(s){var r=s.getBoundingClientRect();if(r.bottom<-50||r.top>h+50)return;s.style.setProperty('--s',Math.max(-1,Math.min(1,(r.top+r.height/2-h/2)/h)).toFixed(3))})};
  addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
 
-/* Identidad y propósito (About): láminas de color que se apilan al bajar */
-(function(){var s=d.getElementById('proposito');if(!s)return;var li=[].slice.call(s.querySelectorAll('.servicio'));if(!li.length)return;s.classList.add('id-pila');
+/* Identidad y propósito (About): las láminas entran de derecha a izquierda y se apilan, dejando ver un pedacito de la anterior */
+(function(){var s=d.getElementById('proposito');if(!s)return;var cab=s.querySelector('.servicios-cabecera'),li=[].slice.call(s.querySelectorAll('.servicio'));if(!cab||li.length<2)return;s.classList.add('id-h');var n=li.length;s.style.setProperty('--n',n);
  li.forEach(function(e,i){e.style.setProperty('--i',i)});
- var vis=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('id-in');vis.unobserve(x.target)}})},{threshold:.2});li.forEach(function(e){vis.observe(e)});
- var f=function(){for(var k=0;k<li.length;k++){var a=li[k].getBoundingClientRect(),c=0;if(k<li.length-1){var b=li[k+1].getBoundingClientRect();c=Math.max(0,Math.min(1,(a.bottom-b.top)/a.height))}li[k].style.setProperty('--c',c.toFixed(3))}};
- addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
+ var alto=function(){s.style.height='';s.style.height=(cab.offsetHeight+(n-1)*innerHeight*.75)+'px'};
+ var f=function(){var r=s.getBoundingClientRect(),tot=r.height-cab.offsetHeight;var p=tot>0?Math.max(0,Math.min(1,(-r.top+innerHeight*.12)/tot)):1;var x=p*(n-1);
+  for(var k=0;k<n;k++){var q=k===0?1:Math.max(0,Math.min(1,x-(k-1)));var c=k<n-1?Math.max(0,Math.min(1,x-k)):0;li[k].style.setProperty('--q',q.toFixed(3));li[k].style.setProperty('--c',c.toFixed(3))}};
+ alto();addEventListener('resize',function(){alto();f()});addEventListener('load',function(){alto();f()});if(d.fonts)d.fonts.ready.then(function(){alto();f()});
+ addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});f()})();
+
+/* Together is more: las tres cruces aparecen una por segundo, se borran y vuelven a empezar */
+(function(){var m=d.querySelector('.about-mas');if(!m)return;var h=m.closest('.v-tit');if(!h)m.classList.add('mas-va')})();
+
+/* Equipo: las fotos y las iniciales se descubren al llegar */
+(function(){var ps=[].slice.call(d.querySelectorAll('.equipo-rejilla .persona'));if(!ps.length)return;ps.forEach(function(p,i){p.classList.add('eq');p.style.setProperty('--e',i)});
+ var o=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('eq-in');o.unobserve(x.target)}})},{threshold:.15});ps.forEach(function(p){o.observe(p)})})();
 
 /* Matriz (About): los tres círculos se dibujan, se acercan al bajar y respiran */
 (function(){var m=d.querySelector('.about-matriz');if(!m)return;var sv=m.querySelector('.about-matriz-diagrama');if(!sv)return;
