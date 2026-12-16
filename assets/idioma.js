@@ -184,7 +184,20 @@
     'El concepto fue desarrollado por Gensler y Nalsani. En regenerativo acompañamos el diseño y la construcción para que la idea llegara completa a la obra, junto a Henry Pineda Arquitectos, encargados de construirla.': 'The concept was developed by Gensler and Nalsani. At regenerativo we supported the design and construction so the idea would arrive complete on site, together with Henry Pineda Arquitectos, who built it.',
     'El vacío': 'The void', 'LA APERTURA': 'THE OPENING', 'El día de la apertura la tienda se volvió escenario: el mismo espacio sirve para vender, mostrar y reunir.': 'On opening day the store became a stage: the same space serves to sell, to show and to gather.',
     'Pasarela': 'Runway', 'El piso se vuelve pasarela.': 'The floor becomes a runway.', 'En la cubierta, la terraza de eventos.': 'On the roof, the events terrace.',
-    'Entrada a la tienda bajo la fachada verde de Totto': 'Store entrance under Totto’s green façade'
+    'Entrada a la tienda bajo la fachada verde de Totto': 'Store entrance under Totto’s green façade',
+    // 2026-12-16 · frases y About según la SOMOS 2026
+    'LA NATURALEZA COMO PRINCIPIO.': 'NATURE AS A PRINCIPLE.',
+    'Diseñamos desde la naturaleza, no como referencia sino como principio, entendiendo el todo como un sistema vivo.': 'We design from nature, not as a reference but as a principle, understanding the whole as a living system.',
+    '“Así que Dios creó a los seres humanos a su propia imagen.”': '“So God created human beings in his own image.”',
+    'Creemos que el trabajo colectivo es la herramienta del éxito.': 'We believe collective work is the tool for success.',
+    '“Es mejor ser dos que uno… mejor todavía si son tres, porque una cuerda triple no se corta fácilmente.”': '“Two people are better off than one… three are even better, for a triple-braided cord is not easily broken.”',
+    'Remoto o in situ, desde la lectura del lugar hasta la obra.': 'Remote or on site, from reading the place to the built work.',
+    'CÓMO PENSAMOS': 'HOW WE THINK', 'La naturaleza como principio': 'Nature as a principle', 'Juntos es más': 'Together is more', 'Antes de trazar, leemos el lugar': 'Before we draw, we read the place',
+    'IDENTIDAD Y PROPÓSITO': 'IDENTITY AND PURPOSE', 'Propósito': 'Purpose', 'Visión': 'Vision', 'Misión': 'Mission', 'Valores': 'Values',
+    'Existimos para regenerar: entender la naturaleza, con el ser humano dentro de ella, como un sistema vivo que pide cuidado, y diseñar desde ahí junto con otros.': 'We exist to regenerate: to understand nature, with human beings within it, as a living system that calls for care, and to design from there together with others.',
+    'Ser un estudio creativo referente en Colombia en diseño regenerativo, que diseña y construye en distintas escalas, y llevar ese trabajo a proyectos para comunidades.': 'To be a leading creative studio in Colombia in regenerative design, designing and building at different scales, and to bring that work to projects for communities.',
+    'Diseñamos y construimos lugares, desde la arquitectura hasta el objeto, leyendo primero el lugar con nuestra Matriz de Biomímesis Regenerativa.': 'We design and build places, from architecture to the object, first reading the place with our Regenerative Biomimicry Matrix.',
+    'Respeto profundo por la naturaleza. Cuidado de las personas en lo mental, lo físico y lo espiritual. Lo colectivo. Regenerarnos también a nosotros mismos.': 'Deep respect for nature. Care for people in mind, body and spirit. The collective. Regenerating ourselves too.'
   };
   // Textos con partes variables
   var REGLAS = [

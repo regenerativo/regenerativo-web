@@ -255,10 +255,26 @@ button {
 }
 }
 </style>
-<link rel="stylesheet" href="/assets/sitio.css?v=4">
-<link rel="stylesheet" href="/assets/vivo.css?v=27">
+<link rel="stylesheet" href="/assets/sitio.css?v=5">
+<link rel="stylesheet" href="/assets/vivo.css?v=28">
 </head>
 <body>
+<div class="ent" id="ent" aria-hidden="true" hidden></div>
+<div class="ent-pal" id="entPal" aria-hidden="true" hidden></div>
+  <header class="menu-inicio menu-fija">
+    <div class="menu-inicio-fila">
+      <nav class="navfull menu-inicio-enlaces" aria-label="Menú principal">
+        <a class="menu-enlace" href="/encargos">Encargos</a>
+        <a class="menu-enlace" href="/about">About</a>
+        <a class="menu-enlace" href="/contacto">Contacto</a>
+      </nav>
+      <a class="menu-inicio-marca" id="marcaInicio" href="/" aria-label="regenerativo, inicio">
+        <span class="marca-nombre">regenerativo</span>
+      </a>
+      <button type="button" class="burger menu-boton" aria-label="Abrir menú"><span class="menu-boton-linea"></span><span class="menu-boton-linea"></span><span class="menu-boton-linea-media"></span></button>
+    </div>
+  </header>
+
 <div class="pagina-inicio">
 
   <section class="hero portada" id="hero">
@@ -276,35 +292,16 @@ button {
     <div class="portada-contenido" id="heroContent">
     <img class="portada-logo" src="/assets/33b2a586a276.png" alt="regenerativo">
     <div class="portada-lema">
-      <p class="portada-frase">Una práctica creativa que diseña desde la naturaleza.</p>
       <p class="portada-consigna">NO INTERVENIMOS, REGENERAMOS.</p>
     </div>
     </div>
-    <nav class="portada-redes" aria-label="Redes">
-      <a class="portada-red" href="https://instagram.com/_regenerativo_" target="_blank" rel="noopener" aria-label="Instagram"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E221D" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.1" cy="6.9" r="1" fill="#1E221D" stroke="none"></circle></svg></a>
-      <a class="portada-red" href="mailto:info@regenerativo.co" aria-label="Correo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E221D" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect><path d="M4 7.5l8 5.6 8-5.6"></path></svg></a>
-      <a class="portada-red" href="https://wa.me/573202150932" target="_blank" rel="noopener" aria-label="WhatsApp"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E221D" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><path d="M7.6 19.1A8.4 8.4 0 1 0 4.9 16.3L3.6 20.6Z" stroke-linejoin="round"></path><path fill="#1E221D" stroke="none" transform="translate(7.1 7.1) scale(.41)" d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"></path></svg></a>
-    </nav>
-    <span class="porx portada-bajar-texto" aria-label="Por regenerativo"><span class="p1">Por</span><span class="ln"></span><span class="p2">regenerativo</span></span>
-    <a class="portada-bajar" href="#publicaciones" id="goDown" aria-label="Bajar a las publicaciones"><span class="bob linea-bajar" aria-hidden="true"></span></a>
+    
+    <a href="/" id="porInicio" class="porx portada-bajar-texto" aria-label="regenerativo, inicio"><span class="p1">Por</span><span class="ln"></span><span class="p2">regenerativo</span></a>
   </section>
 
 
   <div class="glass inicio-cuerpo">
     <div aria-hidden="true" class="glassbg"></div>
-  <header class="menu-inicio">
-    <div class="menu-inicio-fila">
-      <nav class="navfull menu-inicio-enlaces" aria-label="Menú principal">
-        <a class="menu-enlace" href="/encargos">Encargos</a>
-        <a class="menu-enlace" href="/about">About</a>
-        <a class="menu-enlace" href="/contacto">Contacto</a>
-      </nav>
-      <a class="menu-inicio-marca" href="/" aria-label="regenerativo, inicio">
-        <span class="marca-nombre">regenerativo</span>
-      </a>
-      <button type="button" class="burger menu-boton" aria-label="Abrir menú"><span class="menu-boton-linea"></span><span class="menu-boton-linea"></span><span class="menu-boton-linea-media"></span></button>
-    </div>
-  </header>
     <div class="encargo-galeria-marco">
   <section class="publicaciones" id="publicaciones">
     <div class="encabezado-pagina">
@@ -469,15 +466,46 @@ function upd(){tk=0;const h=hero.offsetHeight||900;const p=Math.max(0,Math.min(1
  stage.style.transform='translate(-50%, -50%)'+(rot.matches?' rotate(90deg)':'')+' scale('+(1+.06*e).toFixed(4)+')';hc.style.opacity=(1-e*.85).toFixed(3);hc.style.transform='translateY('+(-e*40).toFixed(1)+'px)';}
 const rot=matchMedia('(orientation: portrait) and (max-width: 760px)');rot.addEventListener('change',upd);upd();
 if(!rm){addEventListener('scroll',()=>{if(!tk)tk=requestAnimationFrame(upd)},{passive:true});upd();}
-document.getElementById('goDown').addEventListener('click',ev=>{ev.preventDefault();const t=document.getElementById('publicaciones');const y0=scrollY,y1=t.getBoundingClientRect().top+y0-64;
- if(rm){scrollTo(0,y1);return}const d=5200,s0=performance.now(),ease=x=>-(Math.cos(Math.PI*x)-1)/2;
- const A=.71925,T=d/A*Math.log(1+A),warp=t=>Math.min(1,1-((1+A)*Math.exp(-A*t/d)-1)/A);const step=n=>{const t=Math.min(T,n-s0),k=warp(t);scrollTo(0,y0+(y1-y0)*ease(k));if(t<T)requestAnimationFrame(step)};requestAnimationFrame(step);});
 const fb=[...document.querySelectorAll('[data-f]')];
 fb.forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.f;fb.forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);x.style.fontWeight=on?'500':'300'});
  document.querySelectorAll('[data-if="showPub"]').forEach(e=>e.style.display=f==='Encargos'?'none':'contents');
  document.querySelectorAll('[data-if="showProj"]').forEach(e=>e.style.display=f==='Estudio'?'none':'contents');}));
 </script>
-<script src="/assets/idioma.js?v=6" defer></script>
-<script src="/assets/vivo.js?v=21" defer></script>
+<script src="/assets/idioma.js?v=7" defer></script>
+<script src="/assets/vivo.js?v=22" defer></script>
+<script>
+/* entrada: blanco con regenerativo al centro; la palabra baja a «Por ___ regenerativo». Una vez por visita */
+{
+const H=document.documentElement,ent=document.getElementById('ent'),pal=document.getElementById('entPal'),dest=document.querySelector('#hero .porx .p2');
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let vista=false;try{vista=sessionStorage.getItem('reg-entrada')==='1'}catch(e){}
+const correr=!rm&&!vista&&!location.hash&&scrollY<10;
+window.REG_CON_ENTRADA=correr;
+const arriba=e=>{if(location.pathname==='/'||/index\.html$/.test(location.pathname)){e.preventDefault();scrollTo({top:0,behavior:'smooth'})}};
+document.getElementById('porInicio').addEventListener('click',arriba);
+document.getElementById('marcaInicio').addEventListener('click',arriba);
+if(correr){
+ try{sessionStorage.setItem('reg-entrada','1')}catch(e){}
+ H.classList.add('entrando');ent.hidden=false;pal.hidden=false;
+ pal.innerHTML=[...'regenerativo'].map(c=>'<span>'+c+'</span>').join('');
+ const ir=()=>{
+  const ls=[...pal.children];
+  ls.forEach((l,i)=>setTimeout(()=>l.classList.add('v'),120+i*55));
+  const t1=120+ls.length*55+650;
+  setTimeout(()=>{
+   const r=pal.getBoundingClientRect(),d=dest.getBoundingClientRect();
+   pal.style.left=r.left+'px';pal.style.top=r.top+'px';pal.style.transform='none';
+   void pal.offsetWidth;
+   pal.classList.add('viaja');
+   pal.style.left=d.left+'px';pal.style.top=d.top+'px';pal.style.fontSize=getComputedStyle(dest).fontSize;
+   ent.classList.add('sale');
+  },t1);
+  setTimeout(()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))},t1+950);
+ };
+ const f=document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
+ f.then(()=>requestAnimationFrame(ir));
+}
+}
+</script>
 </body>
 </html>

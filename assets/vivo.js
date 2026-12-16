@@ -10,11 +10,27 @@ var pub=d.getElementById('publicaciones');
 if(pub&&d.getElementById('hero')){
   /* lema que se escribe solo */
   var lem=[].slice.call(d.querySelectorAll('#heroContent p')).filter(function(p){return /NO INTERVENIMOS/.test(p.textContent)})[0];
-  if(lem&&!rm){var T=window.REG_T||function(x){return x},FR=['NO INTERVENIMOS, REGENERAMOS.','TOGETHER IS MORE.','ANTES DE TRAZAR, LEEMOS EL LUGAR.','SOMOS REGENERATIVO.'].map(T),fi=0;lem.setAttribute('aria-label',T('No intervenimos, regeneramos.'));lem.innerHTML='<span class="v-rot" aria-hidden="true">'+FR[0]+'</span>';var ro=lem.firstChild;
-   setInterval(function(){ro.classList.add('sale');setTimeout(function(){fi=(fi+1)%FR.length;ro.textContent=FR[fi];ro.classList.remove('sale')},1700)},6500)}
+  if(lem&&!rm){var T=window.REG_T||function(x){return x},FR=['NO INTERVENIMOS, REGENERAMOS.','TOGETHER IS MORE.','LA NATURALEZA COMO PRINCIPIO.','ANTES DE TRAZAR, LEEMOS EL LUGAR.'].map(T),fi=0;lem.setAttribute('aria-label',T('No intervenimos, regeneramos.'));lem.innerHTML='<span class="v-rot v-esc" aria-hidden="true"></span>';var ro=lem.firstChild,tm=[];
+   /* cada frase se escribe letra por letra, como la entrada, se queda 4 s y pasa a la siguiente */
+   var escribir=function(){ro.classList.remove('fuera');ro.innerHTML=FR[fi].split('').map(function(c){return '<span class="l">'+c+'</span>'}).join('');var ls=ro.children,n=ls.length;
+    for(var i=0;i<n;i++)(function(l,i){tm.push(setTimeout(function(){l.classList.add('v')},60+i*55))})(ls[i],i);
+    tm.push(setTimeout(function(){ro.classList.add('fuera');tm.push(setTimeout(function(){fi=(fi+1)%FR.length;escribir()},650))},60+n*55+4000))};
+   var empezar=function(){tm.forEach(clearTimeout);tm=[];fi=0;escribir()};
+   addEventListener('reg-entrada-lista',empezar);
+   if(!window.REG_CON_ENTRADA)empezar()}
 
 
 }
+
+/* barra: invisible arriba, con su forma al bajar */
+(function(){var f=function(){H.classList.toggle('bajando',scrollY>8)};addEventListener('scroll',f,{passive:true});f()})();
+/* el texto que se puede tocar pasa a Medium: se guarda el ancho de la versión Medium para que no salte */
+(function(){if(!fino)return;[].forEach.call(d.querySelectorAll('a,button'),function(el){
+ if(el.closest('form,.v-gal,.portada-redes')||el.matches('.boton-oscuro,.proximo,[type="submit"],.burger,.porx,.marca-nombre'))return;
+ if(el.children.length||el.querySelector('img,svg'))return;var t=el.textContent;if(!t.trim()||t.trim().length>60)return;
+ var cs=getComputedStyle(el),dsp=cs.display;if(dsp==='none'||dsp==='list-item'||dsp==='contents')return;
+ el.classList.add('pm');if(!/^inline/.test(dsp))el.classList.add('pm-b');el.setAttribute('data-t',t.trim());
+ var sp=d.createElement('span');sp.className='pm-t';sp.textContent=t.trim();el.textContent='';el.appendChild(sp)})})();
 /* la línea para deslizar queda en el mismo eje que 'Por regenerativo' y los íconos */
 (function(){var g=d.getElementById('goDown'),h=d.getElementById('hero');if(!g||!h)return;var ref=h.querySelector('.porx');if(!ref)return;
  var al=function(){if(innerWidth<=760){g.style.removeProperty('bottom');return}var hr=h.getBoundingClientRect(),r=ref.getBoundingClientRect();var c=(r.top+r.bottom)/2;g.style.setProperty('bottom',(hr.bottom-c-g.offsetHeight/2).toFixed(1)+'px','important')};

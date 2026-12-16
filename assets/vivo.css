@@ -776,13 +776,6 @@ button,
     color 0.35s ease,
     opacity 0.35s ease;
 }
-button[data-f]:hover,
-.burger:hover {
-  color: #7A7A7A !important;
-}
-a:hover {
-  color: #7A7A7A;
-}
 /* íconos de contacto: pequeño salto y cambio de tono */
 a:has(svg) svg {
   transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -897,10 +890,7 @@ select {
 }
 @media (hover: hover) {
   [data-svc]:hover,
-  [data-mode]:hover,
-  [data-f]:hover,
-  #reset:hover,
-  .burger:hover {
+  [data-mode]:hover {
     color: #7A7A7A !important;
   }
   button[type="submit"]:hover {
@@ -1000,7 +990,6 @@ button * {
   button:not([type="submit"]):hover *,
   summary:hover,
   [role="button"]:hover {
-    color: #7A7A7A !important;
     text-decoration: none !important;
   }
   /* botones oscuros: fondo gris y texto blanco */
@@ -1015,3 +1004,94 @@ button * {
   }
 }
 }
+
+/* ===== 2026-12-16 · el texto que se puede tocar pasa a Stolzl Medium, sin cambiar de color =====
+   .pm la pone vivo.js: guarda el ancho de la versión Medium para que el texto no salte */
+.pm { display: inline-grid; }
+.pm.pm-b { display: grid; }
+.pm > .pm-t, a.pm::after, button.pm::after { grid-area: 1 / 1; }
+a.pm::after,
+button.pm::after {
+  content: attr(data-t);
+  display: block !important;
+  font-weight: 500;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: inherit;
+}
+.pm { transition: color 0.35s ease; }
+@media (hover: hover) {
+  a.pm:hover,
+  button.pm:hover,
+  a.pm:focus-visible,
+  button.pm:focus-visible { font-weight: 500 !important; }
+  .idioma button:hover { color: #1e221d; }
+}
+a:hover { color: inherit; }
+a.menu-enlace:hover, .pie-bloque a:hover { color: #1e221d; }
+
+/* ===== 2026-12-16 · barra: invisible arriba, con su forma y translucidez al bajar ===== */
+.menu,
+.menu-inicio.menu-fija {
+  background: rgba(255, 255, 255, 0);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: background-color 0.45s ease, box-shadow 0.45s ease;
+}
+html.bajando .menu {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(24px) saturate(1.7);
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.9), 0 10px 30px rgba(30, 34, 29, 0.06);
+}
+.menu-inicio.menu-fija { position: fixed; top: 0; left: 0; right: 0; z-index: 50; border-radius: 0 0 18px 18px; }
+html.bajando .menu-inicio.menu-fija {
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 10px 30px rgba(30, 34, 29, 0.05);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+}
+/* en el inicio la palabra regenerativo aparece al bajar; los idiomas se ven siempre */
+.menu-fija .menu-inicio-marca { opacity: 0; transform: translateY(6px); transition: opacity 0.45s ease, transform 0.45s ease; pointer-events: none; }
+html.bajando .menu-fija .menu-inicio-marca { opacity: 1; transform: none; pointer-events: auto; }
+.menu-fija ~ .inicio-cuerpo, .inicio-cuerpo { padding-top: 0; }
+/* menú centrado, la palabra y los idiomas a la derecha */
+@media (min-width: 761px) {
+  .menu-fila,
+  .menu-inicio-fila { position: relative; }
+  .menu-fila > .menu-enlaces,
+  .menu-inicio-fila > .menu-inicio-enlaces {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap;
+  }
+  .menu-fila > .marca-grupo,
+  .menu-inicio-fila > .marca-grupo,
+  .menu-fila > .menu-marca,
+  .menu-inicio-fila > .menu-inicio-marca { margin-left: auto; }
+}
+.marca-grupo { display: flex; align-items: center; }
+
+/* ===== 2026-12-16 · frases del inicio: se escriben letra por letra ===== */
+.v-rot.v-esc { letter-spacing: 0.12em; filter: none; transition: none; }
+.v-esc .l { opacity: 0; transition: opacity 0.28s ease; }
+.v-esc .l.v { opacity: 1; }
+.v-esc.fuera .l { opacity: 0; transition: opacity 0.5s ease; }
+
+/* ===== 2026-12-16 · entrada del inicio: blanco con regenerativo al centro ===== */
+.ent { position: fixed; inset: 0; z-index: 100; background: #fff; pointer-events: none; transition: opacity 0.55s ease; }
+.ent.sale { opacity: 0; }
+.ent-pal {
+  position: fixed; left: 50%; top: 50%; z-index: 101; transform: translate(-50%, -50%);
+  font-family: Stolzl, "Helvetica Neue", Arial, sans-serif; font-weight: 500; letter-spacing: -0.01em; line-height: 1;
+  color: #1e221d; font-size: clamp(26px, 3.4vw, 44px); white-space: nowrap; pointer-events: none; transform-origin: 0 0;
+}
+.ent-pal span { opacity: 0; transition: opacity 0.28s ease; }
+.ent-pal span.v { opacity: 1; }
+.ent-pal.viaja {
+  transition: left 0.9s cubic-bezier(0.65, 0, 0.25, 1), top 0.9s cubic-bezier(0.65, 0, 0.25, 1),
+    font-size 0.9s cubic-bezier(0.65, 0, 0.25, 1), transform 0.9s cubic-bezier(0.65, 0, 0.25, 1);
+}
+html.entrando, html.entrando body { overflow: hidden; }
+html.entrando #hero .porx .p1, html.entrando #hero .porx .ln, html.entrando #hero .porx .p2 { opacity: 0; }
+#hero .porx .p1, #hero .porx .ln { transition: opacity 0.45s ease; }
+#hero a.porx, #hero a.porx:hover { color: #1e221d; }

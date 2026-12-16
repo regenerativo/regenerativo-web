@@ -709,10 +709,10 @@
 }
 .about-imagen {
   display: inline-block;
-  height: 0.5em;
+  height: 0.4em;
   width: auto;
   vertical-align: baseline;
-  margin-left: 0.14em;
+  margin-left: 0.28em;
 }
 .about-matriz {
   color: #1e221d;
