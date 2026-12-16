@@ -1221,14 +1221,14 @@ body { animation: v-llega .45s ease-out backwards; }
 .about-seccion .v-tit.v-in .about-imagen { opacity: 1; transform: none; }
 
 /* ——— About: eslóganes con más fluidez ——— */
-.about-intro .titulo-pagina, .about-seccion .titulo-pagina { transform: translate3d(calc(var(--s, 0) * -28px), 0, 0); will-change: transform; }
-.about-intro .about-bloque, .about-seccion .about-bloque { transform: translate3d(0, calc(var(--s, 0) * 46px), 0); will-change: transform; }
+.about-intro .titulo-pagina, .about-seccion .titulo-pagina { transform: translate3d(calc(max(0, var(--s, 0)) * 60px), 0, 0); will-change: transform; }
+.about-intro .about-bloque, .about-seccion .about-bloque { transform: translate3d(0, calc(max(0, var(--s, 0)) * 70px), 0); will-change: transform; }
 .about-seccion { padding-bottom: 24px; }
 
 /* ——— Cómo pensamos más cerca del About ——— */
 @media (min-width: 761px) {
-  #como-pensamos.cp-pin { height: 200vh; }
-  #como-pensamos.cp-pin .servicios-cabecera { align-items: flex-start; padding-top: clamp(96px, 16vh, 170px); box-sizing: border-box; }
+  #como-pensamos.cp-pin { height: 190vh; }
+  #como-pensamos.cp-pin .servicios-cabecera { align-items: flex-start; height: auto; padding: clamp(96px, 16vh, 170px) 0 72px; box-sizing: border-box; }
   #como-pensamos.cp-pin .servicios-intro { align-self: flex-start; padding-top: .9em; }
 }
 
@@ -1238,9 +1238,9 @@ body { animation: v-llega .45s ease-out backwards; }
 #proposito.id-pila .servicios-lista { display: block; counter-reset: id; }
 #proposito.id-pila .servicio {
   position: sticky; top: calc(92px + var(--i, 0) * 18px); counter-increment: id;
-  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px 48px; align-items: end;
-  min-height: clamp(320px, 54vh, 500px); box-sizing: border-box; margin-bottom: 7vh;
-  padding: clamp(28px, 4vw, 60px); border-radius: 24px; background: #F3EFE6; color: #1E221D;
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px 48px; align-items: start; align-content: start;
+  min-height: clamp(300px, 44vh, 430px); box-sizing: border-box; margin-bottom: 24vh;
+  padding: calc(clamp(28px, 4vw, 60px) + 56px) clamp(28px, 4vw, 60px) clamp(28px, 4vw, 60px); border-radius: 24px; background: #F3EFE6; color: #1E221D;
   transform: scale(calc(1 - .06 * var(--c, 0))); transform-origin: 50% 0; will-change: transform;
 }
 #proposito.id-pila .servicio:last-child { margin-bottom: 0; }
@@ -1256,12 +1256,12 @@ body { animation: v-llega .45s ease-out backwards; }
   opacity: 0; transform: translateY(40px); transition: opacity .9s ease, transform 1.2s cubic-bezier(.2,.7,.2,1);
 }
 #proposito.id-pila .servicio-texto {
-  font-size: clamp(16px, 1.45vw, 21px); line-height: 1.45; color: inherit; max-width: 30em; font-weight: 300;
+  padding-top: .5em; font-size: clamp(16px, 1.45vw, 21px); line-height: 1.45; color: inherit; max-width: 30em; font-weight: 300;
   opacity: 0; transform: translateY(40px); transition: opacity .9s ease .25s, transform 1.2s cubic-bezier(.2,.7,.2,1) .25s;
 }
 #proposito.id-pila .servicio.id-in .servicio-nombre, #proposito.id-pila .servicio.id-in .servicio-texto { opacity: calc(1 - .55 * var(--c, 0)); transform: none; }
 @media (max-width: 760px) {
-  #proposito.id-pila .servicio { top: calc(76px + var(--i, 0) * 12px); grid-template-columns: 1fr; align-items: start; align-content: end; min-height: 380px; border-radius: 18px; margin-bottom: 5vh; }
+  #proposito.id-pila .servicio { top: calc(76px + var(--i, 0) * 12px); grid-template-columns: 1fr; min-height: 340px; border-radius: 18px; margin-bottom: 18vh; }
   #proposito.id-pila .servicio-nombre { font-size: clamp(40px, 12vw, 64px); }
 }
 
