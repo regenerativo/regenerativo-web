@@ -1020,11 +1020,11 @@ button.pm::after {
   white-space: inherit;
 }
 .pm { transition: color 0.35s ease; }
+a.pm.pm-on,
+button.pm.pm-on,
+a.pm:focus-visible,
+button.pm:focus-visible { font-weight: 500 !important; }
 @media (hover: hover), (any-hover: hover) {
-  a.pm:hover,
-  button.pm:hover,
-  a.pm:focus-visible,
-  button.pm:focus-visible { font-weight: 500 !important; }
   .idioma button:hover { color: #1e221d; }
 }
 a:hover { color: inherit; }

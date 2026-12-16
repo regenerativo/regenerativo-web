@@ -30,7 +30,12 @@ if(pub&&d.getElementById('hero')){
  if(el.children.length||el.querySelector('img,svg'))return;var t=el.textContent;if(!t.trim()||t.trim().length>60)return;
  var cs=getComputedStyle(el),dsp=cs.display;if(dsp==='none'||dsp==='list-item'||dsp==='contents')return;
  el.classList.add('pm');if(!/^inline/.test(dsp))el.classList.add('pm-b');el.setAttribute('data-t',t.trim());
- var sp=d.createElement('span');sp.className='pm-t';sp.textContent=t.trim();el.textContent='';el.appendChild(sp)})})();
+ var sp=d.createElement('span');sp.className='pm-t';sp.textContent=t.trim();el.textContent='';el.appendChild(sp)});
+ /* Medium solo con mouse o cursor (también trackpad del iPad); un toque con el dedo no lo deja pegado */
+ d.addEventListener('pointerover',function(e){if(e.pointerType!=='mouse')return;var a=e.target.closest&&e.target.closest('.pm');if(a)a.classList.add('pm-on')});
+ d.addEventListener('pointerout',function(e){var a=e.target.closest&&e.target.closest('.pm');if(a&&!(e.relatedTarget&&a.contains(e.relatedTarget)))a.classList.remove('pm-on')});
+ d.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse')[].forEach.call(d.querySelectorAll('.pm-on'),function(a){a.classList.remove('pm-on')})});
+ addEventListener('pagehide',function(){[].forEach.call(d.querySelectorAll('.pm-on'),function(a){a.classList.remove('pm-on')})})})();
 /* la línea para deslizar queda en el mismo eje que 'Por regenerativo' y los íconos */
 (function(){var g=d.getElementById('goDown'),h=d.getElementById('hero');if(!g||!h)return;var ref=h.querySelector('.porx');if(!ref)return;
  var al=function(){if(innerWidth<=760){g.style.removeProperty('bottom');return}var hr=h.getBoundingClientRect(),r=ref.getBoundingClientRect();var c=(r.top+r.bottom)/2;g.style.setProperty('bottom',(hr.bottom-c-g.offsetHeight/2).toFixed(1)+'px','important')};
