@@ -1058,6 +1058,13 @@ html.bajando .menu-fija .menu-inicio-marca { opacity: 1; transform: none; pointe
 .menu-fija ~ .inicio-cuerpo, .inicio-cuerpo { padding-top: 0; }
 /* menú centrado, la palabra y los idiomas a la derecha */
 @media (min-width: 761px) {
+  .menu-fila > .marca-grupo,
+  .menu-inicio-fila > .marca-grupo,
+  .menu-fila > .menu-marca,
+  .menu-inicio-fila > .menu-inicio-marca { margin-left: auto; }
+}
+/* con cuatro enlaces el menú solo cabe centrado desde 1000 px; en iPad va a la izquierda */
+@media (min-width: 1000px) {
   .menu-fila,
   .menu-inicio-fila { position: relative; }
   .menu-fila > .menu-enlaces,
