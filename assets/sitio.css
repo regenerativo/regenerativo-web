@@ -573,7 +573,7 @@
 }
 .tarjeta-proximo-1 {
   aspect-ratio: 4 / 5;
-  background: #f3efe6 url(/assets/proximamente-3.jpg) center / cover no-repeat;
+  background: #f3efe6 url(proximamente-3.jpg) center / cover no-repeat;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -603,7 +603,7 @@
 }
 .tarjeta-proximo-2 {
   aspect-ratio: 4 / 5;
-  background: #f3efe6 url(/assets/proximamente-2.jpg) center / cover no-repeat;
+  background: #f3efe6 url(proximamente-2.jpg) center / cover no-repeat;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -616,7 +616,7 @@
 }
 .tarjeta-proximo-3 {
   aspect-ratio: 4 / 5;
-  background: #f3efe6 url(/assets/proximamente-10.jpg) center / cover no-repeat;
+  background: #f3efe6 url(proximamente-10.jpg) center / cover no-repeat;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -654,7 +654,7 @@
 }
 .tarjeta-proximo-4 {
   aspect-ratio: 4 / 5;
-  background: #f3efe6 url(/assets/proximamente-11.jpg) center / cover no-repeat;
+  background: #f3efe6 url(proximamente-11.jpg) center / cover no-repeat;
   display: flex;
   align-items: center;
   justify-content: center;
