@@ -25,7 +25,7 @@ if(pub&&d.getElementById('hero')){
 /* barra: invisible arriba, con su forma al bajar */
 (function(){var f=function(){H.classList.toggle('bajando',scrollY>8)};addEventListener('scroll',f,{passive:true});f()})();
 /* el texto que se puede tocar pasa a Medium: se guarda el ancho de la versión Medium para que no salte */
-(function(){if(!fino)return;[].forEach.call(d.querySelectorAll('a,button'),function(el){
+(function(){if(!fino&&!matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)return;[].forEach.call(d.querySelectorAll('a,button'),function(el){
  if(el.closest('form,.v-gal,.portada-redes')||el.matches('.boton-oscuro,.proximo,[type="submit"],.burger,.porx,.marca-nombre'))return;
  if(el.children.length||el.querySelector('img,svg'))return;var t=el.textContent;if(!t.trim()||t.trim().length>60)return;
  var cs=getComputedStyle(el),dsp=cs.display;if(dsp==='none'||dsp==='list-item'||dsp==='contents')return;

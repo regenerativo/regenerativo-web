@@ -1007,7 +1007,7 @@ button * {
 
 /* ===== 2026-12-16 · el texto que se puede tocar pasa a Stolzl Medium, sin cambiar de color =====
    .pm la pone vivo.js: guarda el ancho de la versión Medium para que el texto no salte */
-.pm { display: inline-grid; }
+.pm { display: inline-grid; font-synthesis: none; }
 .pm.pm-b { display: grid; }
 .pm > .pm-t, a.pm::after, button.pm::after { grid-area: 1 / 1; }
 a.pm::after,
@@ -1020,7 +1020,7 @@ button.pm::after {
   white-space: inherit;
 }
 .pm { transition: color 0.35s ease; }
-@media (hover: hover) {
+@media (hover: hover), (any-hover: hover) {
   a.pm:hover,
   button.pm:hover,
   a.pm:focus-visible,
@@ -1093,7 +1093,7 @@ html.bajando .menu-fija .menu-inicio-marca { opacity: 1; transform: none; pointe
 .v-esc.fuera .l { opacity: 0; transition: opacity 0.5s ease; }
 
 /* ===== 2026-12-16 · entrada del inicio: blanco con regenerativo al centro ===== */
-.ent { position: fixed; inset: 0; z-index: 100; background: #fff; pointer-events: none; transition: opacity 1.1s ease 0.2s; }
+.ent { position: fixed; inset: 0; z-index: 100; background: #fff; pointer-events: none; transition: opacity 0.85s ease 0.15s; }
 /* el blanco cubre desde el primer instante, antes de que cargue el resto */
 html.entrando .ent { display: block; }
 .ent.sale { opacity: 0; }
@@ -1105,8 +1105,8 @@ html.entrando .ent { display: block; }
 .ent-pal span { opacity: 0; transition: opacity 0.45s ease; }
 .ent-pal span.v { opacity: 1; }
 .ent-pal.viaja {
-  transition: left 1.4s cubic-bezier(0.65, 0, 0.25, 1), top 1.4s cubic-bezier(0.65, 0, 0.25, 1),
-    font-size 1.4s cubic-bezier(0.65, 0, 0.25, 1), transform 1.4s cubic-bezier(0.65, 0, 0.25, 1);
+  transition: left 1.05s cubic-bezier(0.65, 0, 0.25, 1), top 1.05s cubic-bezier(0.65, 0, 0.25, 1),
+    font-size 1.05s cubic-bezier(0.65, 0, 0.25, 1), transform 1.05s cubic-bezier(0.65, 0, 0.25, 1);
 }
 html.entrando, html.entrando body { overflow: hidden; }
 html.entrando #hero .porx .p1, html.entrando #hero .porx .ln, html.entrando #hero .porx .p2 { opacity: 0; }

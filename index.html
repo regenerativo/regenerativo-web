@@ -492,7 +492,7 @@ if(correr){
   scrollTo(0,0);
   const ls=[...pal.children];
   ls.forEach((l,i)=>setTimeout(()=>l.classList.add('v'),400+i*110));
-  const t1=400+ls.length*110+1100;
+  const t1=400+ls.length*110+825;
   setTimeout(()=>{
    const r=pal.getBoundingClientRect(),d=dest.getBoundingClientRect();
    pal.style.left=r.left+'px';pal.style.top=r.top+'px';pal.style.transform='none';
@@ -501,7 +501,7 @@ if(correr){
    pal.style.left=d.left+'px';pal.style.top=d.top+'px';pal.style.fontSize=getComputedStyle(dest).fontSize;
    ent.classList.add('sale');
   },t1);
-  setTimeout(()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))},t1+1450);
+  setTimeout(()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))},t1+1090);
  };
  const f=document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
  f.then(()=>requestAnimationFrame(ir));
