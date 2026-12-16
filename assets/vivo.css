@@ -1152,3 +1152,45 @@ body { animation: v-llega .45s ease-out backwards; }
   .menu-inicio-fila > .marca-grupo { flex: 1 1 auto; min-width: 0; }
   .marca-grupo > .idioma { margin-left: auto; margin-right: 10px; }
 }
+
+/* ——— Qué hacemos (About): como la lámina 08 de la SOMOS, con movimiento al bajar ——— */
+#que-hacemos.qh .servicios-cabecera {
+  display: block; background: #F3EFE6; border-radius: 24px;
+  padding: clamp(36px, 5.5vw, 88px) clamp(24px, 4.4vw, 64px) clamp(40px, 5.5vw, 88px);
+  transform: scale(calc(.95 + .05 * var(--p, 1))); transform-origin: 50% 0; will-change: transform;
+}
+#que-hacemos.qh .servicios-intro { display: flex; flex-direction: column; gap: 16px; margin-bottom: clamp(56px, 9vw, 140px); }
+#que-hacemos.qh .servicios-intro .dato-gris {
+  font-family: Stolzl, "Helvetica Neue", Arial, sans-serif; font-weight: 300; font-size: clamp(22px, 2.5vw, 36px);
+  line-height: 1.25; letter-spacing: -.015em; color: #1E221D; max-width: 20em;
+}
+#que-hacemos.qh .servicios-lista { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 32px; counter-reset: qh; }
+#que-hacemos.qh .servicio { display: flex; flex-direction: column; gap: 0; position: relative; padding-top: 22px; counter-increment: qh; opacity: 1 !important; transform: none !important; }
+#que-hacemos.qh .servicio::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: #A7A69F;
+  transform: scaleX(var(--l, 1)); transform-origin: 0 50%;
+}
+#que-hacemos.qh .servicio::after {
+  content: counter(qh, decimal-leading-zero); order: -1; font-size: 11px; font-weight: 500; letter-spacing: .04em; color: #1E221D; margin-bottom: 14px;
+}
+#que-hacemos.qh .servicio-nombre {
+  flex: none; font-size: clamp(22px, 2vw, 28px); font-weight: 300; letter-spacing: -.015em; line-height: 1.2; color: #1E221D; margin-bottom: 20px;
+}
+#que-hacemos.qh .servicio-texto { flex: none; font-size: 15px; line-height: 1.6; color: #4E514C; }
+#que-hacemos.qh .servicio::after,
+#que-hacemos.qh .servicio-nombre,
+#que-hacemos.qh .servicio-texto {
+  opacity: calc(.12 + .88 * var(--l, 1)); transform: translateY(calc((1 - var(--l, 1)) * 34px));
+}
+#que-hacemos.qh .servicio-texto { transform: translateY(calc((1 - var(--l, 1)) * 52px)); }
+@media (max-width: 1099px) {
+  #que-hacemos.qh .servicios-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 32px; }
+}
+@media (max-width: 760px) {
+  #que-hacemos.qh .servicios-cabecera { border-radius: 18px; }
+  #que-hacemos.qh .servicios-lista { grid-template-columns: 1fr; gap: 44px; }
+  #que-hacemos.qh .servicio-nombre { margin-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #que-hacemos.qh .servicios-cabecera { transform: none; }
+}

@@ -73,6 +73,13 @@ addEventListener('scroll',function(){requestAnimationFrame(pmov)},{passive:true}
  var f=function(){var on=mq.matches;cp.classList.toggle('cp-pin',on);if(!on){lis.forEach(function(l){l.classList.remove('cp-on','cp-ya')});return}var r=cp.getBoundingClientRect(),tot=r.height-innerHeight;var p=tot>0?Math.min(.999,Math.max(0,-r.top/tot)):0;var i=Math.floor(p*lis.length);lis.forEach(function(l,k){l.classList.toggle('cp-on',k===i);l.classList.toggle('cp-ya',k<i)})};
  addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
 
+/* Qué hacemos (About): lámina de la SOMOS; líneas y columnas entran con el desplazamiento */
+(function(){var s=d.getElementById('que-hacemos');if(!s)return;var pan=s.querySelector('.servicios-cabecera'),li=[].slice.call(s.querySelectorAll('.servicio'));if(!pan||!li.length)return;
+ var cl=function(v){return v<0?0:v>1?1:v};
+ var f=function(){var h=innerHeight,r=pan.getBoundingClientRect();pan.style.setProperty('--p',cl((h-r.top)/(h*.55)).toFixed(3));var t0=null,k=0;
+  li.forEach(function(e){var b=e.getBoundingClientRect();if(t0!==null&&Math.abs(b.top-t0)<6)k++;else{t0=b.top;k=0}e.style.setProperty('--l',cl((h*.94-b.top-k*h*.07)/(h*.32)).toFixed(3))})};
+ addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
+
 /* paso entre páginas: la pantalla se funde a blanco antes de cambiar */
 (function(){var v=d.createElement('div');v.className='v-paso';v.setAttribute('aria-hidden','true');d.body.appendChild(v);
  d.addEventListener('click',function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest('a[href]');if(!a||a.hasAttribute('download')||(a.target&&a.target!=='_self'))return;var u;try{u=new URL(a.href,location.href)}catch(x){return}
