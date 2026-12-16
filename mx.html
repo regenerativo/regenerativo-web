@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>mx</title>
+<style>body{margin:0;background:#888;font:13px monospace;padding:6px}#o{background:#fff;padding:4px;margin-bottom:6px}#c{display:flex;gap:6px;align-items:flex-start;transform-origin:0 0}iframe{border:0;background:#fff;display:block}</style>
+<body><div id="o">…</div><div id="c"></div><script>
+var q=new URLSearchParams(location.search),u=q.get('u')||'about.html',ws=(q.get('w')||'390').split(',').map(Number),hs=(q.get('h')||'760').split(',').map(Number),t0=null,info=[];
+ws.forEach(function(w,k){var h=hs[k]||hs[0],f=document.createElement('iframe');f.width=w;f.height=h;f.src=u;document.getElementById('c').appendChild(f);
+ f.onload=function(){setTimeout(function(){var W=f.contentWindow,D=W.document,sv=D.querySelector('.mx');var b=sv.getBoundingClientRect();W.scrollTo(0,b.top+W.scrollY+b.height/2-h/2);if(!t0)t0=performance.now();
+  setTimeout(function(){var e=[].map.call(sv.querySelectorAll('.mx-et,.mx-centro'),function(x){var r=x.getBoundingClientRect(),s=sv.getBoundingClientRect();return x.textContent.trim()+(r.left<0||r.right>W.innerWidth?' FUERA':'')});info[k]=w+': '+e.join(' / ')},7000)},1500)}});
+(function p(){document.getElementById('o').textContent=(t0?((performance.now()-t0)/1000).toFixed(1)+' s':'')+'  '+info.join(' | ');requestAnimationFrame(p)})();
+var tot=ws.reduce(function(a,b){return a+b+6},0);if(tot>innerWidth-16)document.getElementById('c').style.transform='scale('+((innerWidth-16)/tot)+')';
+</script>

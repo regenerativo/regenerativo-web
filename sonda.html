@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>sonda</title>
+<style>body{margin:0;background:#888;font:12px/1.35 monospace;padding:8px}pre{margin:0 0 8px;background:#fff;padding:6px;white-space:pre-wrap}#c{display:flex;gap:6px;align-items:flex-start;transform-origin:0 0}iframe{border:0;background:#fff;display:block}</style>
+<body><pre id="o">…</pre><div id="c"></div><script>
+var q=new URLSearchParams(location.search),u=q.get('u')||'index.html',ws=(q.get('w')||'390').split(',').map(Number),h=+q.get('h')||760;
+var res=[];
+function r(el){if(!el)return null;var b=el.getBoundingClientRect();return [b.left,b.top,b.width,b.height]}
+function pd(a,b){if(!a||!b)return 0;return Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))}
+function dif(a,b){if(!a||!b)return 'n/a';return Math.max.apply(null,a.map(function(x,i){return Math.abs(x-b[i])})).toFixed(2)}
+ws.forEach(function(w,k){var f=document.createElement('iframe');f.width=w;f.height=h;f.src=u;document.getElementById('c').appendChild(f);
+ var s={w:w,txt:'esperando'},prev=null,maxPaso={st:0,logo:0},t0=performance.now(),soltado=null;res[k]=s;
+ function tick(){var W=f.contentWindow,D;try{D=W.document}catch(e){s.txt='sin acceso';return}
+  if(D&&D.getElementById&&D.getElementById('heroContent')){var H=D.documentElement;
+   var v={ent:H.classList.contains('entrando'),hc:r(D.getElementById('heroContent')),st:r(D.getElementById('stage')),logo:r(D.querySelector('.portada-logo')),p2:r(D.querySelector('#porInicio .p2')),pal:D.getElementById('entPal').hidden?null:r(D.getElementById('entPal')),sy:W.scrollY,lang:H.lang};
+   if(prev&&prev.ent&&!v.ent){soltado={hc:dif(prev.hc,v.hc),st:pd(prev.st,v.st).toFixed(2),logo:pd(prev.logo,v.logo).toFixed(2),pal_vs_p2:dif(prev.pal,v.p2),t:(performance.now()-t0)|0}}
+   if(soltado&&prev){['st','logo'].forEach(function(k2){var d=pd(prev[k2],v[k2]);if(d>maxPaso[k2])maxPaso[k2]=+d.toFixed(2)})}
+   prev=v;
+   s.txt=w+'px '+v.lang+' entrada='+(v.ent?'corriendo':'terminada')+' sy='+v.sy+(soltado?(' | AL SOLTAR: contenido '+soltado.hc+'px, burbujas '+soltado.st+'px, logo '+soltado.logo+'px, palabra vs Por '+soltado.pal_vs_p2+'px | mayor movimiento de logo/burbujas en los 25 s siguientes: '+JSON.stringify(maxPaso)):'')}
+  if(performance.now()-t0<32000)requestAnimationFrame(tick)}
+ requestAnimationFrame(tick)});
+(function pinta(){document.getElementById('o').textContent=res.map(function(s){return s.txt}).join('\n');setTimeout(pinta,200)})();
+var tot=ws.reduce(function(a,b){return a+b+6},0);if(tot>innerWidth-16)document.getElementById('c').style.transform='scale('+((innerWidth-16)/tot)+')';
+</script>

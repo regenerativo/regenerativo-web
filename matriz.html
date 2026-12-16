@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>matriz</title>
+<style>body{margin:0;background:#888;font:12px/1.35 monospace;padding:8px}pre{margin:0 0 8px;background:#fff;padding:6px;white-space:pre-wrap}#c{display:flex;gap:6px;align-items:flex-start;transform-origin:0 0}iframe{border:0;background:#fff;display:block}</style>
+<body><pre id="o">…</pre><div id="c"></div><script>
+var q=new URLSearchParams(location.search),u=q.get('u')||'about.html',w=+q.get('w')||390,h=+q.get('h')||760,ps=(q.get('p')||'1,.85,.7,.55,.4').split(',').map(Number),esp=+q.get('t')||5000;
+var res=[];
+ps.forEach(function(p,k){var f=document.createElement('iframe');f.width=w;f.height=h;f.src=u;document.getElementById('c').appendChild(f);res[k]='cargando';
+ f.onload=function(){var W=f.contentWindow,D=W.document;setTimeout(function(){var sv=D.querySelector('.about-matriz-diagrama');var y=sv.getBoundingClientRect().top+W.scrollY-h*p;W.scrollTo(0,y);
+  var mx=0,t0=performance.now();(function tick(){var c=[].map.call(sv.querySelectorAll('.mz-c circle'),function(x){var b=x.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width]});var n=sv.querySelector('.mz-n path').getBoundingClientRect();var s=sv.getBoundingClientRect().width/520;
+   /* lente ideal: interseccion de los 3 circulos; su caja va de x c3?  usamos distancia entre centros reales vs ideales */
+   var d12=Math.hypot(c[0][0]-c[1][0],c[0][1]-c[1][1])/s,d13=Math.hypot(c[0][0]-c[2][0],c[0][1]-c[2][1])/s;
+   var e=Math.max(Math.abs(d12-150),Math.abs(d13-150),Math.abs(c[0][2]/s-301));if(performance.now()-t0>200&&e>mx)mx=e;
+   res[k]='p='+p+' sy='+Math.round(W.scrollY)+' d12='+d12.toFixed(1)+' d13='+d13.toFixed(1)+' diam='+(c[0][2]/s).toFixed(1)+' lente='+n.width.toFixed(0)+'x'+n.height.toFixed(0)+' desfase max='+mx.toFixed(1)+' unidades';
+   if(performance.now()-t0<esp+8000)requestAnimationFrame(tick)})()},esp)}});
+(function pinta(){document.getElementById('o').textContent=res.join('\n');setTimeout(pinta,200)})();
+var tot=ps.length*(w+6);if(tot>innerWidth-16)document.getElementById('c').style.transform='scale('+((innerWidth-16)/tot)+')';
+</script>
