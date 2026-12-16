@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script>/* la entrada en blanco sale en cada carga y recarga del inicio (no con enlace a una sección ni con movimiento reducido) */try{if(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('entrando');if('scrollRestoration' in history)history.scrollRestoration='manual';setTimeout(function(){document.documentElement.classList.remove('entrando')},9000)}}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>regenerativo · práctica creativa · No intervenimos, regeneramos</title><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "regenerativo", "alternateName": "regenerativo práctica creativa", "url": "https://regenerativo.co/", "logo": "https://regenerativo.co/assets/favicon-512.png", "description": "Práctica creativa que diseña desde la naturaleza. No intervenimos, regeneramos.", "slogan": "No intervenimos, regeneramos.", "email": "info@regenerativo.co", "telephone": "+57 320 215 0932", "address": {"@type": "PostalAddress", "addressLocality": "Bogotá", "addressCountry": "CO"}, "founder": {"@type": "Person", "name": "Andrés Pardo", "jobTitle": "Founder · Creativo"}, "sameAs": ["https://instagram.com/_regenerativo_"], "knowsAbout": ["Diseño de espacios", "Arquitectura", "Muebles y objetos", "Conceptualización de proyectos", "Diseño regenerativo", "Biomímesis"]}</script><link rel="canonical" href="https://regenerativo.co/"><meta property="og:type" content="website"><meta property="og:site_name" content="regenerativo"><meta property="og:locale" content="es_CO"><meta property="og:title" content="regenerativo"><meta property="og:description" content="regenerativo es una práctica creativa que diseña desde la naturaleza. No intervenimos, regeneramos."><meta property="og:url" content="https://regenerativo.co/"><meta property="og:image" content="https://regenerativo.co/assets/og-regenerativo.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
@@ -256,7 +257,7 @@ button {
 }
 </style>
 <link rel="stylesheet" href="/assets/sitio.css?v=5">
-<link rel="stylesheet" href="/assets/vivo.css?v=33">
+<link rel="stylesheet" href="/assets/vivo.css?v=34">
 </head>
 <body>
 <div class="ent" id="ent" aria-hidden="true" hidden></div>
@@ -475,24 +476,23 @@ fb.forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.f;fb.forEach(x=>
 <script src="/assets/idioma.js?v=8" defer></script>
 <script src="/assets/vivo.js?v=25" defer></script>
 <script>
-/* entrada: blanco con regenerativo al centro; la palabra baja a «Por ___ regenerativo». Una vez por visita */
+/* entrada: blanco con regenerativo al centro; la palabra baja a «Por ___ regenerativo». En cada carga y recarga del inicio, unos 4 s */
 {
 const H=document.documentElement,ent=document.getElementById('ent'),pal=document.getElementById('entPal'),dest=document.querySelector('#hero .porx .p2');
-const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let vista=false;try{vista=sessionStorage.getItem('reg-entrada')==='1'}catch(e){}
-const correr=!rm&&!vista&&!location.hash&&scrollY<10;
+const correr=H.classList.contains('entrando');
 window.REG_CON_ENTRADA=correr;
 const arriba=e=>{if(location.pathname==='/'||/index\.html$/.test(location.pathname)){e.preventDefault();scrollTo({top:0,behavior:'smooth'})}};
 document.getElementById('porInicio').addEventListener('click',arriba);
 document.getElementById('marcaInicio').addEventListener('click',arriba);
 if(correr){
- try{sessionStorage.setItem('reg-entrada','1')}catch(e){}
- H.classList.add('entrando');ent.hidden=false;pal.hidden=false;
+ scrollTo(0,0);
+ ent.hidden=false;pal.hidden=false;
  pal.innerHTML=[...'regenerativo'].map(c=>'<span>'+c+'</span>').join('');
  const ir=()=>{
+  scrollTo(0,0);
   const ls=[...pal.children];
-  ls.forEach((l,i)=>setTimeout(()=>l.classList.add('v'),120+i*55));
-  const t1=120+ls.length*55+650;
+  ls.forEach((l,i)=>setTimeout(()=>l.classList.add('v'),400+i*110));
+  const t1=400+ls.length*110+1100;
   setTimeout(()=>{
    const r=pal.getBoundingClientRect(),d=dest.getBoundingClientRect();
    pal.style.left=r.left+'px';pal.style.top=r.top+'px';pal.style.transform='none';
@@ -501,7 +501,7 @@ if(correr){
    pal.style.left=d.left+'px';pal.style.top=d.top+'px';pal.style.fontSize=getComputedStyle(dest).fontSize;
    ent.classList.add('sale');
   },t1);
-  setTimeout(()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))},t1+950);
+  setTimeout(()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))},t1+1450);
  };
  const f=document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
  f.then(()=>requestAnimationFrame(ir));
