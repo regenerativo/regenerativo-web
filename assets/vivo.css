@@ -1349,7 +1349,7 @@ a.pg:focus-visible, button.pg:focus-visible { color: #7A7A7A !important; }
 #proposito.id-h .servicios-intro { margin-bottom: 32px; }
 #proposito.id-h .servicios-lista {
   display: block; position: relative; margin: 0; padding: 0; list-style: none; counter-reset: id;
-  height: clamp(400px, 52vh, 520px); overflow-x: clip; overflow-y: visible;
+  height: clamp(400px, 52vh, 520px); overflow: visible;
 }
 #proposito.id-h .servicio {
   position: absolute; top: 0; bottom: 0; left: calc(var(--i, 0) * var(--pk)); width: calc(100% - (var(--n, 4) - 1) * var(--pk));
@@ -1358,7 +1358,7 @@ a.pg:focus-visible, button.pg:focus-visible { color: #7A7A7A !important; }
   padding: calc(clamp(28px, 4vw, 60px) + 56px) clamp(28px, 4vw, 60px) clamp(28px, 4vw, 60px) clamp(48px, 5vw, 76px);
   border-radius: var(--r); background: #F3EFE6; color: #1E221D;
   box-shadow: -14px 0 34px rgba(30, 34, 29, .07);
-  opacity: 1 !important; transform: translate3d(calc((1 - var(--q, 1)) * 108%), 0, 0) !important; will-change: transform;
+  opacity: 1 !important; transform: translate3d(calc((1 - var(--q, 1)) * 100vw), 0, 0) !important; will-change: transform;
 }
 #proposito.id-h .servicio:nth-child(1) { box-shadow: none; }
 #proposito.id-h .servicio:nth-child(2) { background: #D9D9D9; }
