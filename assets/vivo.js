@@ -77,7 +77,7 @@ addEventListener('scroll',function(){requestAnimationFrame(pmov)},{passive:true}
 (function(){var s=d.getElementById('que-hacemos');if(!s)return;var pan=s.querySelector('.servicios-cabecera'),li=[].slice.call(s.querySelectorAll('.servicio'));if(!pan||!li.length)return;
  var cl=function(v){return v<0?0:v>1?1:v};
  var f=function(){var h=innerHeight,r=pan.getBoundingClientRect();pan.style.setProperty('--p',cl((h-r.top)/(h*.55)).toFixed(3));var t0=null,k=0;
-  li.forEach(function(e){var b=e.getBoundingClientRect();if(t0!==null&&Math.abs(b.top-t0)<6)k++;else{t0=b.top;k=0}e.style.setProperty('--l',cl((h*.94-b.top-k*h*.07)/(h*.32)).toFixed(3))})};
+  li.forEach(function(e){var b=e.getBoundingClientRect();if(t0!==null&&Math.abs(b.top-t0)<6)k++;else{t0=b.top;k=0}e.style.setProperty('--l',cl((h*1.0-b.top-k*h*.05)/(h*.28)).toFixed(3))})};
  addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
 
 /* paso entre páginas: la pantalla se funde a blanco antes de cambiar */
