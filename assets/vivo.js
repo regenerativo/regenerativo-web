@@ -15,6 +15,9 @@ if(pub&&d.getElementById('hero')){
    var escribir=function(){ro.classList.remove('fuera');ro.innerHTML=FR[fi].split('').map(function(c){return '<span class="l">'+c+'</span>'}).join('');var ls=ro.children,n=ls.length;
     for(var i=0;i<n;i++)(function(l,i){tm.push(setTimeout(function(){l.classList.add('v')},60+i*55))})(ls[i],i);
     tm.push(setTimeout(function(){ro.classList.add('fuera');tm.push(setTimeout(function(){fi=(fi+1)%FR.length;escribir()},650))},60+n*55+4000))};
+   /* el lema reserva el alto de su frase más larga: al empezar a escribirse o al cambiar de frase el logo no se mueve */
+   var reserva=function(){var html=ro.innerHTML,cl=ro.className,mx=0;lem.style.minHeight='';ro.classList.remove('fuera');FR.forEach(function(f){ro.innerHTML=f.split('').map(function(c){return '<span class="l">'+c+'</span>'}).join('');mx=Math.max(mx,lem.offsetHeight)});ro.innerHTML=html;ro.className=cl;lem.style.minHeight=mx+'px'};
+   reserva();addEventListener('resize',reserva);if(d.fonts&&d.fonts.ready)d.fonts.ready.then(reserva);
    var empezar=function(){tm.forEach(clearTimeout);tm=[];fi=0;escribir()};
    addEventListener('reg-entrada-lista',empezar);
    if(!window.REG_CON_ENTRADA)empezar()}
