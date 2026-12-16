@@ -1106,9 +1106,12 @@ html.entrando .ent { display: block; }
 .ent-pal span.v { opacity: 1; }
 .ent-pal.viaja {
   transition: left 1.05s cubic-bezier(0.65, 0, 0.25, 1), top 1.05s cubic-bezier(0.65, 0, 0.25, 1),
-    font-size 1.05s cubic-bezier(0.65, 0, 0.25, 1), transform 1.05s cubic-bezier(0.65, 0, 0.25, 1);
+    font-size 1.05s cubic-bezier(0.65, 0, 0.25, 1), letter-spacing 1.05s cubic-bezier(0.65, 0, 0.25, 1), transform 1.05s cubic-bezier(0.65, 0, 0.25, 1);
 }
 html.entrando, html.entrando body { overflow: hidden; }
+/* el espacio de la barra de desplazamiento queda reservado siempre: al soltar la entrada no aparece la barra y la página no se corre */
+html { scrollbar-gutter: stable; }
+@supports not (scrollbar-gutter: stable) { html.entrando { overflow-y: scroll; } html.entrando body { overflow: visible; } }
 html.entrando #hero .porx .p1, html.entrando #hero .porx .ln, html.entrando #hero .porx .p2 { opacity: 0; }
 #hero .porx .p1, #hero .porx .ln { transition: opacity 0.45s ease; }
 #hero a.porx, #hero a.porx:hover { color: #1e221d; }

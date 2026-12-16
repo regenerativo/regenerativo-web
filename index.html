@@ -257,7 +257,7 @@ button {
 }
 </style>
 <link rel="stylesheet" href="/assets/sitio.css?v=6">
-<link rel="stylesheet" href="/assets/vivo.css?v=38">
+<link rel="stylesheet" href="/assets/vivo.css?v=39">
 </head>
 <body>
 <div class="ent" id="ent" aria-hidden="true" hidden></div>
@@ -485,6 +485,8 @@ window.REG_CON_ENTRADA=correr;
 const arriba=e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;if(location.pathname==='/'||/index\.html$/.test(location.pathname)){e.preventDefault();if(matchMedia('(prefers-reduced-motion: reduce)').matches){scrollTo({top:0,behavior:'smooth'});return}H.classList.add('saliendo');setTimeout(()=>{if(location.hash)location.replace(location.pathname+location.search);else location.reload()},280)}};
 document.querySelectorAll('a[href="/"],a[href="index.html"],a[href="/index.html"]').forEach(a=>a.addEventListener('click',arriba));
 if(correr){
+ /* mientras corre la entrada la página no se desplaza (sin quitar la barra, para que nada se corra al terminar) */
+ const quieto=e=>{if(H.classList.contains('entrando'))e.preventDefault()};addEventListener('wheel',quieto,{passive:false});addEventListener('touchmove',quieto,{passive:false});addEventListener('keydown',e=>{if(H.classList.contains('entrando')&&/^( |PageDown|PageUp|ArrowDown|ArrowUp|Home|End)$/.test(e.key))e.preventDefault()});addEventListener('scroll',()=>{if(H.classList.contains('entrando')&&scrollY)scrollTo(0,0)});
  scrollTo(0,0);
  ent.hidden=false;pal.hidden=false;
  pal.innerHTML=[...'regenerativo'].map(c=>'<span>'+c+'</span>').join('');
@@ -498,7 +500,7 @@ if(correr){
    pal.style.left=r.left+'px';pal.style.top=r.top+'px';pal.style.transform='none';
    void pal.offsetWidth;
    pal.classList.add('viaja');
-   pal.style.left=d.left+'px';pal.style.top=d.top+'px';pal.style.fontSize=getComputedStyle(dest).fontSize;
+   pal.style.left=d.left+'px';pal.style.top=d.top+'px';pal.style.fontSize=getComputedStyle(dest).fontSize;pal.style.letterSpacing=getComputedStyle(dest).letterSpacing;
    ent.classList.add('sale');
   },t1);
   setTimeout(()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))},t1+1090);
