@@ -257,7 +257,7 @@ button {
 }
 </style>
 <link rel="stylesheet" href="/assets/sitio.css?v=5">
-<link rel="stylesheet" href="/assets/vivo.css?v=34">
+<link rel="stylesheet" href="/assets/vivo.css?v=35">
 </head>
 <body>
 <div class="ent" id="ent" aria-hidden="true" hidden></div>
@@ -473,17 +473,17 @@ fb.forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.f;fb.forEach(x=>
  document.querySelectorAll('[data-if="showPub"]').forEach(e=>e.style.display=f==='Encargos'?'none':'contents');
  document.querySelectorAll('[data-if="showProj"]').forEach(e=>e.style.display=f==='Estudio'?'none':'contents');}));
 </script>
-<script src="/assets/idioma.js?v=8" defer></script>
-<script src="/assets/vivo.js?v=25" defer></script>
+<script src="/assets/idioma.js?v=9" defer></script>
+<script src="/assets/vivo.js?v=26" defer></script>
 <script>
 /* entrada: blanco con regenerativo al centro; la palabra baja a «Por ___ regenerativo». En cada carga y recarga del inicio, unos 4 s */
 {
 const H=document.documentElement,ent=document.getElementById('ent'),pal=document.getElementById('entPal'),dest=document.querySelector('#hero .porx .p2');
 const correr=H.classList.contains('entrando');
 window.REG_CON_ENTRADA=correr;
-const arriba=e=>{if(location.pathname==='/'||/index\.html$/.test(location.pathname)){e.preventDefault();scrollTo({top:0,behavior:'smooth'})}};
-document.getElementById('porInicio').addEventListener('click',arriba);
-document.getElementById('marcaInicio').addEventListener('click',arriba);
+/* ir a inicio desde el inicio: vuelve a la entrada en blanco (recarga sin enlace a sección) */
+const arriba=e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;if(location.pathname==='/'||/index\.html$/.test(location.pathname)){e.preventDefault();if(matchMedia('(prefers-reduced-motion: reduce)').matches){scrollTo({top:0,behavior:'smooth'});return}H.classList.add('saliendo');setTimeout(()=>{if(location.hash)location.replace(location.pathname+location.search);else location.reload()},280)}};
+document.querySelectorAll('a[href="/"],a[href="index.html"],a[href="/index.html"]').forEach(a=>a.addEventListener('click',arriba));
 if(correr){
  scrollTo(0,0);
  ent.hidden=false;pal.hidden=false;

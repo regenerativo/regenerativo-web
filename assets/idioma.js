@@ -79,6 +79,7 @@
     'Es la forma en que la naturaleza resuelve: nada sobra, todo se relaciona.': 'It is the way nature solves things: nothing is left over, everything is related.',
     'Relaciones': 'Relationships', 'Flujos': 'Flows', 'Comportamientos': 'Behaviours', 'Soluciones': 'Regenerative', 'regenerativas': 'solutions',
     'Diagrama: relaciones, flujos y comportamientos se cruzan en soluciones regenerativas': 'Diagram: relationships, flows and behaviours meet in regenerative solutions',
+    'Lo que imaginamos, lo construimos.': 'What we imagine, we build.', 'Para nosotros diseñar y construir son un mismo gesto: cuidamos el lugar en el papel y en la obra.': 'For us, designing and building are one gesture: we care for the place on paper and on site.',
     'QUÉ HACEMOS': 'WHAT WE DO', 'Remoto o in situ': 'Remote or on site',
     'Arquitectura': 'Architecture', 'Diseño de espacios': 'Spatial design', 'Muebles y objetos': 'Furniture and objects', 'Conceptualización de proyectos': 'Project conceptualization', 'Conceptualización': 'Conceptualization',
     'Para quienes van a construir o transformar un lugar. Proyectos nuevos y reformas, desde la lectura del lugar hasta verlos levantarse en obra.': 'For those about to build or transform a place. New projects and renovations, from reading the place to seeing them rise on site.',
