@@ -337,5 +337,18 @@ document.querySelectorAll('.burger').forEach(b=>{const h=b.closest('header');con
 </script>
 <script src="assets/idioma.js?v=10" defer></script>
 <script src="assets/vivo.js?v=30" defer></script>
+<link rel="stylesheet" href="assets/mx-opciones.css?v=1">
+<script>
+(function(){var m=(location.search.match(/[?&]mx=([abc])/)||[])[1];if(!m)return;
+function go(){var x=document.querySelector('.about-matriz-diagrama.mx');if(!x)return;x.classList.add('mx-'+m);
+var ns='http://www.w3.org/2000/svg',s='<svg class="mx-extra" viewBox="0 0 520 440" aria-hidden="true">';
+var P=[[130,150],[260,340],[390,150]];
+if(m=='a'){P.forEach(function(p,i){for(var k=0;k<3;k++){s+='<circle class="onda o'+(i+1)+'" cx="'+p[0]+'" cy="'+p[1]+'" r="9" style="animation-delay:'+(3.9+i*.35+k*2).toFixed(2)+'s"/>'}})}
+if(m=='b'){s+='<path class="hilo" pathLength="1" d="M158.8 164.0 Q167.9 216.7 215.0 191.4"/><path class="hilo" pathLength="1" d="M260.0 308.0 Q298.0 285.6 260.0 263.3"/><path class="hilo" pathLength="1" d="M361.2 164.0 Q314.1 138.7 305.0 191.4"/>'}
+if(m=='c'){s+='<path class="ciclo" pathLength="1" d="M130 150 A139.5 139.5 0 0 1 390 150 A139.5 139.5 0 0 1 260 340 A139.5 139.5 0 0 1 130 150"/>';
+var col=['#00A3CB','#C9C92E','#C9AFC0'];P.forEach(function(p,i){s+='<g class="gira"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="'+col[i]+'" transform="rotate(40 260 200.5)"/></g>'})}
+s+='</svg>';x.insertAdjacentHTML('afterbegin',s);}
+if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
+</script>
 </body>
 </html>
