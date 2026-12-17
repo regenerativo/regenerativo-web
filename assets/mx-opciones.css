@@ -31,3 +31,19 @@
   .mx .onda, .mx .gira { animation: none !important; }
   .mx .hilo, .mx .ciclo { stroke-dashoffset: 0; transition: none; }
 }
+
+/* D y E · Tres infinitos entrelazados en los colores de las cruces (propuesta de Andrés, 17 dic) */
+.mx.mx-d .mx-lineas, .mx.mx-e .mx-lineas { display: none; }
+.mx-d .inf, .mx-e .inf, .mx-d .inf-borde, .mx-e .inf-borde, .mx-d .inf-luz, .mx-e .inf-luz { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
+/* borde fino y oscuro bajo cada cinta: así el morado y el amarillo se leen sobre el crema sin cambiar su color */
+.mx-d .inf-borde, .mx-e .inf-borde { stroke: rgba(30, 34, 29, .28); stroke-width: 4.6; }
+.mx-d .inf, .mx-e .inf { stroke-width: 3; }
+.mx.mx-d.mz-in :is(.inf, .inf-borde), .mx.mx-e.mz-in :is(.inf, .inf-borde) { stroke-dashoffset: 0; transition: stroke-dashoffset 2.4s cubic-bezier(.6,0,.2,1); transition-delay: calc(4.3s + var(--i) * .45s); }
+/* una luz blanca recorre cada infinito, despacio y sin fin */
+.mx-d .inf-luz, .mx-e .inf-luz { stroke: rgba(255,255,255,.85); stroke-width: 1.4; stroke-dasharray: .06 .94; opacity: 0; }
+.mx.mx-d.mz-in .inf-luz, .mx.mx-e.mz-in .inf-luz { opacity: 1; transition: opacity 1.2s ease calc(7s + var(--i) * .45s); animation: mxd-luz 9s linear calc(7s + var(--i) * 3s) infinite; }
+@keyframes mxd-luz { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mx .inf, .mx .inf-borde { stroke-dashoffset: 0; transition: none; }
+  .mx .inf-luz { display: none; }
+}
