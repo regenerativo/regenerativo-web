@@ -257,7 +257,7 @@ button {
 }
 </style>
 <link rel="stylesheet" href="assets/sitio.css?v=6">
-<link rel="stylesheet" href="assets/vivo.css?v=43">
+<link rel="stylesheet" href="assets/vivo.css?v=44">
 </head>
 <body>
 <div class="ent" id="ent" aria-hidden="true" hidden></div>
@@ -513,7 +513,7 @@ if(correr){
   if(viejo){T(t1+2250,()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))});return}
   /* remate amable: mientras regenerativo se asienta, la línea se dibuja hacia la izquierda y el «Por» aparece despacio;
      al llegar, la palabra fija ya está debajo en el mismo lugar y la que viajó se desvanece encima (sin cambio de golpe) */
-  T(t1+1250,()=>porx.classList.add('se-une'));
+  T(t1+1600,()=>porx.classList.add('se-une'));
   T(t1+2100,()=>{porx.classList.add('p2-ya');pal.classList.add('se-va')});
   T(t1+3100,()=>{H.classList.remove('entrando');porx.classList.remove('se-une','p2-ya');ent.hidden=true;pal.hidden=true;pal.classList.remove('se-va');dispatchEvent(new Event('reg-entrada-lista'))});
  };
