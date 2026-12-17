@@ -21,7 +21,7 @@
 /* C · Flujo: un ciclo que une los tres puntos, con flujos que lo recorren */
 .mx.mx-c .mx-lineas { display: none; }
 .mx-c .ciclo { fill: none; stroke: #7A7A7A; stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.mx.mx-c.mz-in .ciclo { stroke-dashoffset: 0; transition: stroke-dashoffset 2s cubic-bezier(.6,0,.2,1) 3.9s; }
+.mx.mx-c.mz-in .ciclo { stroke-dashoffset: 0; transition: stroke-dashoffset 2s cubic-bezier(.6,0,.2,1) 4.4s; }
 .mx-c .gira { transform-box: view-box; transform-origin: 260px 200.5px; opacity: 0; }
 .mx.mx-c.mz-in .gira { opacity: 1; transition: opacity 1s ease 5.6s; animation: mxc-gira 14s linear 5.6s infinite; }
 .mx-c .gira circle { stroke: none; }
