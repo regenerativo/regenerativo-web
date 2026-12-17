@@ -257,7 +257,7 @@ button {
 }
 </style>
 <link rel="stylesheet" href="/assets/sitio.css?v=6">
-<link rel="stylesheet" href="/assets/vivo.css?v=39">
+<link rel="stylesheet" href="/assets/vivo.css?v=42">
 </head>
 <body>
 <div class="ent" id="ent" aria-hidden="true" hidden></div>
@@ -496,14 +496,16 @@ if(correr){
   ls.forEach((l,i)=>setTimeout(()=>l.classList.add('v'),400+i*110));
   const t1=400+ls.length*110+825;
   setTimeout(()=>{
-   const r=pal.getBoundingClientRect(),d=dest.getBoundingClientRect();
+   /* el viaje va con transform (traslado y escala) y una curva que frena despacio: llega suave a «Por ___ regenerativo» */
+   const r=pal.getBoundingClientRect(),d=dest.getBoundingClientRect(),cd=getComputedStyle(dest);
+   const s=parseFloat(cd.fontSize)/parseFloat(getComputedStyle(pal).fontSize);
    pal.style.left=r.left+'px';pal.style.top=r.top+'px';pal.style.transform='none';
    void pal.offsetWidth;
    pal.classList.add('viaja');
-   pal.style.left=d.left+'px';pal.style.top=d.top+'px';pal.style.fontSize=getComputedStyle(dest).fontSize;pal.style.letterSpacing=getComputedStyle(dest).letterSpacing;
+   pal.style.transform='translate('+(d.left-r.left)+'px,'+(d.top-r.top)+'px) scale('+s+')';pal.style.letterSpacing=((parseFloat(cd.letterSpacing)||0)/s)+'px';
    ent.classList.add('sale');
   },t1);
-  setTimeout(()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))},t1+1090);
+  setTimeout(()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))},t1+2250);
  };
  const f=document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
  f.then(()=>requestAnimationFrame(ir));
