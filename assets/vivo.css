@@ -1434,3 +1434,10 @@ a.pg:focus-visible, button.pg:focus-visible { color: #7A7A7A !important; }
 @media (prefers-reduced-motion: reduce) {
   .persona.eq .persona-foto, .persona.eq .persona-sin-foto, .persona.eq .persona-iniciales, .persona.eq .persona-datos { clip-path: none; opacity: 1; transform: none; }
 }
+
+/* ===== vista previa · remate amable de la entrada (línea que se dibuja, Por que aparece despacio, sin cambio de golpe) ===== */
+html.entrando #hero .porx .ln { transform: scaleX(0); transform-origin: 100% 50%; }
+html.entrando #hero .porx.se-une .ln { opacity: 1; transform: scaleX(1); transition: opacity .5s ease, transform 1.6s cubic-bezier(.3, 0, .15, 1); }
+html.entrando #hero .porx.se-une .p1 { opacity: 1; transition: opacity 1.7s cubic-bezier(.4, 0, .2, 1) .55s; }
+html.entrando #hero .porx.p2-ya .p2 { opacity: 1; transition: none; }
+.ent-pal.viaja.se-va { opacity: 0; transition: transform 2.1s cubic-bezier(0.37, 0, 0.12, 1), letter-spacing 2.1s cubic-bezier(0.37, 0, 0.12, 1), opacity .9s ease .05s; }

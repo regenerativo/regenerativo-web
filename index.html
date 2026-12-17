@@ -257,7 +257,7 @@ button {
 }
 </style>
 <link rel="stylesheet" href="assets/sitio.css?v=6">
-<link rel="stylesheet" href="assets/vivo.css?v=42">
+<link rel="stylesheet" href="assets/vivo.css?v=43">
 </head>
 <body>
 <div class="ent" id="ent" aria-hidden="true" hidden></div>
@@ -480,6 +480,10 @@ fb.forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.f;fb.forEach(x=>
 {
 const H=document.documentElement,ent=document.getElementById('ent'),pal=document.getElementById('entPal'),dest=document.querySelector('#hero .porx .p2');
 const correr=H.classList.contains('entrando');
+/* vista previa: ?remate=viejo deja el final publicado; ?congela=ms detiene todo a esos ms (para revisar cuadro a cuadro) */
+const qs=location.search,viejo=/[?&]remate=viejo/.test(qs),cg=(qs.match(/[?&]congela=(\d+)/)||[])[1];let quieto0=false;
+const T=(ms,fn)=>setTimeout(()=>{if(!quieto0)fn()},ms);
+const porx=document.querySelector('#hero .porx');
 window.REG_CON_ENTRADA=correr;
 /* ir a inicio desde el inicio: vuelve a la entrada en blanco (recarga sin enlace a sección) */
 const arriba=e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;if(location.pathname==='/'||/index\.html$/.test(location.pathname)){e.preventDefault();if(matchMedia('(prefers-reduced-motion: reduce)').matches){scrollTo({top:0,behavior:'smooth'});return}H.classList.add('saliendo');setTimeout(()=>{if(location.hash)location.replace(location.pathname+location.search);else location.reload()},280)}};
@@ -493,9 +497,10 @@ if(correr){
  const ir=()=>{
   scrollTo(0,0);
   const ls=[...pal.children];
-  ls.forEach((l,i)=>setTimeout(()=>l.classList.add('v'),400+i*110));
+  if(cg)setTimeout(()=>{quieto0=true;document.getAnimations().forEach(a=>a.pause())},+cg);
+  ls.forEach((l,i)=>T(400+i*110,()=>l.classList.add('v')));
   const t1=400+ls.length*110+825;
-  setTimeout(()=>{
+  T(t1,()=>{
    /* el viaje va con transform (traslado y escala) y una curva que frena despacio: llega suave a «Por ___ regenerativo» */
    const r=pal.getBoundingClientRect(),d=dest.getBoundingClientRect(),cd=getComputedStyle(dest);
    const s=parseFloat(cd.fontSize)/parseFloat(getComputedStyle(pal).fontSize);
@@ -505,7 +510,12 @@ if(correr){
    pal.style.transform='translate('+(d.left-r.left)+'px,'+(d.top-r.top)+'px) scale('+s+')';pal.style.letterSpacing=((parseFloat(cd.letterSpacing)||0)/s)+'px';
    ent.classList.add('sale');
   },t1);
-  setTimeout(()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))},t1+2250);
+  if(viejo){T(t1+2250,()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))});return}
+  /* remate amable: mientras regenerativo se asienta, la línea se dibuja hacia la izquierda y el «Por» aparece despacio;
+     al llegar, la palabra fija ya está debajo en el mismo lugar y la que viajó se desvanece encima (sin cambio de golpe) */
+  T(t1+1250,()=>porx.classList.add('se-une'));
+  T(t1+2100,()=>{porx.classList.add('p2-ya');pal.classList.add('se-va')});
+  T(t1+3100,()=>{H.classList.remove('entrando');porx.classList.remove('se-une','p2-ya');ent.hidden=true;pal.hidden=true;pal.classList.remove('se-va');dispatchEvent(new Event('reg-entrada-lista'))});
  };
  const f=document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
  f.then(()=>requestAnimationFrame(ir));
