@@ -47,3 +47,19 @@
   .mx .inf, .mx .inf-borde { stroke-dashoffset: 0; transition: none; }
   .mx .inf-luz { display: none; }
 }
+
+/* F · Anillos borromeos: tres anillos entrelazados; ninguno se une a otro, pero los tres no se pueden separar (cuerda triple) */
+/* G · Ciclo: los tres momentos como un bucle continuo con sentido, como en los diagramas de sistemas */
+.mx.mx-f .mx-lineas, .mx.mx-g .mx-lineas { display: none; }
+.mx-f :is(.inf, .inf-borde), .mx-g :is(.inf, .inf-borde, .flecha, .flecha-borde) { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.mx-f :is(.inf, .inf-borde), .mx-g :is(.inf, .inf-borde) { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mx-f .inf-borde, .mx-g .inf-borde, .mx-g .flecha-borde { stroke: rgba(30, 34, 29, .26); stroke-width: 3.8; }
+.mx-f .inf, .mx-g .inf, .mx-g .flecha { stroke-width: 2.4; }
+.mx.mx-f.mz-in :is(.inf, .inf-borde), .mx.mx-g.mz-in :is(.inf, .inf-borde) { stroke-dashoffset: 0; transition: stroke-dashoffset 2.4s cubic-bezier(.6,0,.2,1); transition-delay: calc(4.3s + var(--i) * .45s); }
+.mx-g :is(.flecha, .flecha-borde) { opacity: 0; }
+.mx.mx-g.mz-in :is(.flecha, .flecha-borde) { opacity: 1; transition: opacity .8s ease calc(6.2s + var(--i) * .45s); }
+.mx.mx-g .mx-centro { top: 45.6%; }
+@media (prefers-reduced-motion: reduce) {
+  .mx-f :is(.inf, .inf-borde), .mx-g :is(.inf, .inf-borde) { stroke-dashoffset: 0; transition: none; }
+  .mx-g :is(.flecha, .flecha-borde) { opacity: 1; transition: none; }
+}

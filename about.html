@@ -337,9 +337,9 @@ document.querySelectorAll('.burger').forEach(b=>{const h=b.closest('header');con
 </script>
 <script src="assets/idioma.js?v=10" defer></script>
 <script src="assets/vivo.js?v=30" defer></script>
-<link rel="stylesheet" href="assets/mx-opciones.css?v=3">
+<link rel="stylesheet" href="assets/mx-opciones.css?v=4">
 <script>
-(function(){var m=(location.search.match(/[?&]mx=([abcde])/)||[])[1];if(!m)return;
+(function(){var m=(location.search.match(/[?&]mx=([abcdefg])/)||[])[1];if(!m)return;
 function go(){var x=document.querySelector('.about-matriz-diagrama.mx');if(!x)return;x.classList.add('mx-'+m);
 var ns='http://www.w3.org/2000/svg',s='<svg class="mx-extra" viewBox="0 0 520 440" aria-hidden="true">';
 var P=[[130,150],[260,340],[390,150]];
@@ -354,6 +354,17 @@ else{var C=[260,213.3];P.forEach(function(p,i){var dx=p[0]-C[0],dy=p[1]-C[1];L.p
 s+='<defs><radialGradient id="mxeg"><stop offset="55%" stop-color="#000"/><stop offset="100%" stop-color="#fff"/></radialGradient><mask id="mxem" maskUnits="userSpaceOnUse" x="0" y="0" width="520" height="440"><rect width="520" height="440" fill="#fff"/><ellipse cx="260" cy="222" rx="78" ry="34" fill="url(#mxeg)"/></mask></defs><g mask="url(#mxem)">'}
 L.forEach(function(l,i){s+='<path class="inf-borde" pathLength="1" d="'+l[0]+'" style="--i:'+i+'"/><path class="inf" pathLength="1" d="'+l[0]+'" stroke="'+l[1]+'" style="--i:'+i+'"/><path class="inf-luz" pathLength="1" d="'+l[0]+'" style="--i:'+i+'"/>'});
 if(m=='e')s+='</g>';}
+if(m=='f'||m=='g'){var col=['#00A3CB','#DFDF3F','#E7DCE3'],C=[260,213.3];
+function arc(cx,cy,r,a0,a1){var x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1),lg=((a1-a0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)>Math.PI?1:0;return 'M'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+r+' '+r+' 0 '+lg+' 1 '+x1.toFixed(1)+' '+y1.toFixed(1)}
+if(m=='f'){var r=92,K=P.map(function(p){var dx=p[0]-C[0],dy=p[1]-C[1],d=Math.sqrt(dx*dx+dy*dy),u=(d-r)/d;return [C[0]+dx*u,C[1]+dy*u,Math.atan2(dy,dx)]});
+var H=[[],[],[]];[[0,1],[1,2],[2,0]].forEach(function(q){var a=K[q[0]],b=K[q[1]],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.sqrt(dx*dx+dy*dy),l=d/2,h=Math.sqrt(r*r-l*l),mx=a[0]+dx/2,my=a[1]+dy/2,X=[[mx-dy/d*h,my+dx/d*h],[mx+dy/d*h,my-dx/d*h]];
+X.sort(function(u,v){return Math.hypot(v[0]-C[0],v[1]-C[1])-Math.hypot(u[0]-C[0],u[1]-C[1])});H[q[1]].push(X[0]);H[q[0]].push(X[1])});
+s+='<defs>';K.forEach(function(k,i){s+='<mask id="mxfm'+i+'" maskUnits="userSpaceOnUse" x="-50" y="-50" width="620" height="540"><rect x="-50" y="-50" width="620" height="540" fill="#fff"/>';H[i].forEach(function(h){s+='<circle cx="'+h[0].toFixed(1)+'" cy="'+h[1].toFixed(1)+'" r="7.5" fill="#000"/>'});s+='</mask>'});
+s+='<radialGradient id="mxfg"><stop offset="50%" stop-color="#000"/><stop offset="100%" stop-color="#fff"/></radialGradient><mask id="mxfc" maskUnits="userSpaceOnUse" x="-50" y="-50" width="620" height="540"><rect x="-50" y="-50" width="620" height="540" fill="#fff"/><ellipse cx="260" cy="222" rx="84" ry="30" fill="url(#mxfg)"/></mask></defs><g mask="url(#mxfc)">';
+K.forEach(function(k,i){var d=arc(k[0],k[1],r,k[2],k[2]+Math.PI)+' '+arc(k[0],k[1],r,k[2]+Math.PI,k[2]+2*Math.PI-.0001).replace(/^M[^A]+/,'');s+='<g mask="url(#mxfm'+i+')"><path class="inf-borde" pathLength="1" d="'+d+'" style="--i:'+i+'"/><path class="inf" pathLength="1" d="'+d+'" stroke="'+col[i]+'" style="--i:'+i+'"/></g>'});s+='</g>'}
+else{var O=[260,200.5],R=139.5,A=P.map(function(p){return Math.atan2(p[1]-O[1],p[0]-O[0])}),ord=[0,2,1],g=.13;
+ord.forEach(function(k,j){var n=ord[(j+1)%3],a0=A[k]+g,a1=A[n]-g;while(a1<a0)a1+=2*Math.PI;var d=arc(O[0],O[1],R,a0,a1),ex=O[0]+R*Math.cos(a1),ey=O[1]+R*Math.sin(a1),t=a1+Math.PI/2,w=a1,L=9,W=4.5,b1x=ex-L*Math.cos(t)+W*Math.cos(w),b1y=ey-L*Math.sin(t)+W*Math.sin(w),b2x=ex-L*Math.cos(t)-W*Math.cos(w),b2y=ey-L*Math.sin(t)-W*Math.sin(w),ah='M'+b1x.toFixed(1)+' '+b1y.toFixed(1)+' L'+ex.toFixed(1)+' '+ey.toFixed(1)+' L'+b2x.toFixed(1)+' '+b2y.toFixed(1);
+s+='<path class="inf-borde" pathLength="1" d="'+d+'" style="--i:'+j+'"/><path class="inf" pathLength="1" d="'+d+'" stroke="'+col[k]+'" style="--i:'+j+'"/><path class="flecha-borde" d="'+ah+'" style="--i:'+j+'"/><path class="flecha" d="'+ah+'" stroke="'+col[k]+'" style="--i:'+j+'"/>'})}}
 s+='</svg>';x.insertAdjacentHTML('afterbegin',s);}
 if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
 </script>
