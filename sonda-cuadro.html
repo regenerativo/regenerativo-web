@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>cuadros</title>
+<style>body{margin:0;background:#888;display:flex;flex-wrap:wrap;gap:8px;padding:8px;font:12px sans-serif}div{background:#fff}iframe{border:0;display:block;background:#fff}</style>
+<body><script>
+/* Solo vista previa: congela la animación en momentos exactos.
+   ?modo=ent|mx &u= &w= &h= &ts=ms,ms,... (ms desde que arranca el movimiento) */
+var q=new URLSearchParams(location.search),modo=q.get('modo')||'mx',w=+q.get('w')||1440,h=+q.get('h')||700,
+u=q.get('u')||(modo=='ent'?'index.html?lang=es':'about.html?lang=es'),ts=(q.get('ts')||'0,1000,2000').split(',').map(Number);
+ts.forEach(function(T){var d=document.createElement('div');d.textContent=w+'px · '+(T/1000)+' s';var f=document.createElement('iframe');f.width=w;f.height=h;f.src=u;
+ f.onload=function(){var W=f.contentWindow,D=W.document;
+  function congela(){var as=D.getAnimations();as.forEach(function(a){a.pause();a.currentTime=T});for(var i=1;i<100000;i++){W.clearTimeout(i);W.clearInterval(i)}d.firstChild.textContent+=' · '+as.length+' anim.'}
+  if(modo=='mx'){setTimeout(function(){var sv=D.querySelector('.about-matriz .mx');sv.scrollIntoView({block:'center'});sv.classList.add('mz-in');setTimeout(congela,60)},1500)}
+  else{var iv=setInterval(function(){var p=D.getElementById('entPal');if(p&&p.classList.contains('viaja')){clearInterval(iv);setTimeout(congela,30)}},5)}};
+ d.appendChild(f);document.body.appendChild(d)});
+</script>
