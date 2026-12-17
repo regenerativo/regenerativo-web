@@ -1281,7 +1281,7 @@ body { animation: v-llega .45s ease-out backwards; }
 .mx-p3 { left: 75%; top: 34.09%; --dx: -13cqw; --dy: 11.85cqw; --a: .8s; }
 .mx-mov { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: translate(var(--dx), var(--dy)); }
 .mx-cruz { position: absolute; left: 0; top: 0; width: 10.5cqw; aspect-ratio: 498 / 433; translate: -50% -50%; opacity: 0;
-  -webkit-mask: url("reg-plus3.png") no-repeat; mask: url("reg-plus3.png") no-repeat; -webkit-mask-size: 300% 100%; mask-size: 300% 100%; }
+  -webkit-mask: url("reg-cruz.svg") no-repeat; mask: url("reg-cruz.svg") no-repeat; -webkit-mask-size: contain; mask-size: contain; }
 .mx-punto { position: absolute; left: 0; top: 0; width: clamp(12px, 3.4cqw, 18px); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; scale: 0; }
 /* colores del isotipo en la SOMOS, como las +++ */
 .mx-p1 .mx-cruz, .mx-p1 .mx-punto { background-color: #00A3CB; }
@@ -1355,7 +1355,7 @@ a.pg:focus-visible, button.pg:focus-visible { color: #7A7A7A !important; }
 /* Together is more: tres cruces que aparecen una por segundo y se borran */
 .about-mas { display: inline-block; position: relative; height: .4em; aspect-ratio: 1493 / 433; margin-left: .28em; vertical-align: baseline; }
 .about-mas i { position: absolute; top: 0; bottom: 0; width: 33.34%; background: none; opacity: 0; transform-origin: 50% 50%;
-  -webkit-mask: url("reg-plus3.png") no-repeat; mask: url("reg-plus3.png") no-repeat; -webkit-mask-size: 300% 100%; mask-size: 300% 100%; }
+  -webkit-mask: url("reg-cruz.svg") no-repeat; mask: url("reg-cruz.svg") no-repeat; -webkit-mask-size: contain; mask-size: contain; }
 /* colores del isotipo en la SOMOS: azul #00A3CB, verde #DFDF3F, morado #E7DCE3 (solo en la web) */
 .about-mas i:nth-child(1) { left: 0; background-color: #00A3CB; -webkit-mask-position: 0 0; mask-position: 0 0; }
 .about-mas i:nth-child(2) { left: 33.33%; background-color: #DFDF3F; -webkit-mask-position: 50% 0; mask-position: 50% 0; }
