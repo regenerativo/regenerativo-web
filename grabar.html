@@ -1,6 +1,8 @@
 <!doctype html><html><head><meta charset="utf-8"><title>grabar</title>
-<style>html,body{margin:0;background:#000;overflow:hidden}.c{position:absolute;overflow:hidden}.c iframe{border:0;transform-origin:0 0;display:block}</style></head><body>
+<style>html,body{margin:0;background:#000;overflow:hidden}.c{position:absolute;overflow:hidden}.c iframe{border:0;transform-origin:0 0;display:block}#est{position:absolute;left:-9999px}</style></head><body>
+<p id="est">cargando</p>
 <script>/* vista previa: cuadrícula de cuadros congelados de la entrada (solo para grabar el video) */
-var P=new URLSearchParams(location.search),p=P.get('p')||'index.html',w=+P.get('w')||1440,h=+P.get('h')||900,s=+P.get('s')||(1/3),t0=+P.get('t0')||0,dt=+P.get('dt')||33.333,n=+P.get('n')||12,cols=+P.get('cols')||4;
-for(var i=0;i<n;i++){var c=document.createElement('div');c.className='c';c.style.cssText+='left:'+(i%cols)*w*s+'px;top:'+Math.floor(i/cols)*h*s+'px;width:'+w*s+'px;height:'+h*s+'px';var f=document.createElement('iframe');f.width=w;f.height=h;f.style.transform='scale('+s+')';f.src=p+(p.indexOf('?')<0?'?':'&')+'vt='+Math.round(t0+i*dt);c.appendChild(f);document.body.appendChild(c)}
+var P=new URLSearchParams(location.search),p=P.get('p')||'index.html',w=+P.get('w')||1440,h=+P.get('h')||900,s=+P.get('s')||.5,t0=+P.get('t0')||0,dt=+P.get('dt')||(1000/12),n=+P.get('n')||4,cols=+P.get('cols')||2,fs=[];
+for(var i=0;i<n;i++){var c=document.createElement('div');c.className='c';c.setAttribute('aria-hidden','true');c.inert=true;c.style.cssText+='left:'+(i%cols)*w*s+'px;top:'+Math.floor(i/cols)*h*s+'px;width:'+w*s+'px;height:'+h*s+'px';var f=document.createElement('iframe');f.width=w;f.height=h;f.tabIndex=-1;f.style.transform='scale('+s+')';f.src=p+(p.indexOf('?')<0?'?':'&')+'vt='+Math.round(t0+i*dt);c.appendChild(f);document.body.appendChild(c);fs.push(f)}
+var chk=setInterval(function(){var ok=fs.every(function(f){try{return f.contentDocument.documentElement.getAttribute('data-vt-listo')}catch(e){return false}});if(ok){clearInterval(chk);setTimeout(function(){document.getElementById('est').textContent='listo'},400)}},200);
 </script></body></html>
