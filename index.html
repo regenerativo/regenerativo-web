@@ -257,7 +257,7 @@ button {
 }
 </style>
 <link rel="stylesheet" href="/assets/sitio.css?v=6">
-<link rel="stylesheet" href="/assets/vivo.css?v=45">
+<link rel="stylesheet" href="/assets/vivo.css?v=46">
 </head>
 <body>
 <div class="ent" id="ent" aria-hidden="true" hidden></div>
@@ -505,7 +505,12 @@ if(correr){
    pal.style.transform='translate('+(d.left-r.left)+'px,'+(d.top-r.top)+'px) scale('+s+')';pal.style.letterSpacing=((parseFloat(cd.letterSpacing)||0)/s)+'px';
    ent.classList.add('sale');
   },t1);
-  setTimeout(()=>{H.classList.remove('entrando');ent.hidden=true;pal.hidden=true;dispatchEvent(new Event('reg-entrada-lista'))},t1+2250);
+  /* remate amable: mientras regenerativo se asienta, la línea se dibuja hacia la izquierda y el «Por» aparece despacio;
+     al llegar, la palabra fija ya está debajo en el mismo lugar y la que viajó se desvanece encima (sin cambio de golpe) */
+  const porx=document.querySelector('#hero .porx');
+  setTimeout(()=>porx.classList.add('se-une'),t1+1600);
+  setTimeout(()=>{porx.classList.add('p2-ya');pal.classList.add('se-va')},t1+2100);
+  setTimeout(()=>{H.classList.remove('entrando');porx.classList.remove('se-une','p2-ya');ent.hidden=true;pal.hidden=true;pal.classList.remove('se-va');dispatchEvent(new Event('reg-entrada-lista'))},t1+3100);
  };
  const f=document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
  f.then(()=>requestAnimationFrame(ir));
