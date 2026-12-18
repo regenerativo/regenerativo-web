@@ -10310,3 +10310,45 @@ html body .lv .rh-botones .btn.cargando { opacity: .55; pointer-events: none; }
 html body .lv .rh-grupo { margin: 18px 0 2px; font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--lv-gris, #7a7a7a); }
 html body .rh-ficha .rh-aviso { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #f2f2f2; font-size: 13px; }
 @media (max-width: 560px) { html body .lv .rh-botones { width: 100%; } html body .lv .rh-botones .btn { flex: 1 1 0; justify-content: center; text-align: center; } }
+
+/* ===== 18 dic 2026: ajustes de la web llevados al portal =====
+   redondeos sutiles (10 px como regenerativo.co), barras más opacas para que no se lean letras debajo,
+   títulos que entran con suavidad, texto que pasa a gris al pasar el cursor y anillos que no se montan en el texto */
+:root { --lv-r: 12px; }
+@media (max-width: 760px) { :root { --lv-r: 10px; } }
+html body .lv .lv-card,
+html body .lv .kpi,
+html body .lv .panel,
+html body .lv .mon,
+html body .lv .tabla-cont,
+html body .lv .estado-od,
+html body .lv .tarjeta-cli,
+html body .lv .tile,
+html body .lv .vacio,
+html body .lv .hero-about { border-radius: var(--lv-r) !important; }
+html body .lv .lv-lado { border-radius: calc(var(--lv-r) + 4px) !important; }
+html body .lv .vacio { padding: 18px 20px !important; }
+
+html body .lv .lv-top,
+html body .lv .lv-tabs-in,
+.lv-isla,
+.lv-circulo { background: rgba(255, 255, 255, 0.86) !important; }
+
+@keyframes lv-tit-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+html body .lv .titulo-pag h1 { animation: lv-tit-entra 0.9s var(--lv-ease) 0.05s both; }
+html body .lv .titulo-pag .lv-ceja { animation: lv-tit-entra 0.9s var(--lv-ease) both; }
+@media (prefers-reduced-motion: reduce) { html body .lv .titulo-pag h1, html body .lv .titulo-pag .lv-ceja { animation: none; } }
+
+html body .lv a.lv-rec .lv-rec-t,
+html body .lv a.enc-nom,
+html body .lv .tabla-cont td a,
+html body .lv .lv-pie-lado .pie-correo { transition: color 0.45s ease; }
+@media (hover: hover) and (pointer: fine) {
+  html body .lv a.lv-rec:hover .lv-rec-t,
+  html body .lv a.enc-nom:hover,
+  html body .lv .tabla-cont td a:hover { color: #7A7A7A !important; text-decoration: none !important; }
+}
+
+/* Anillos del bloque Sobre regenerativo: más abajo y a la derecha para no cruzar el texto */
+html body .lv .hero-about .anillos { width: 320px; height: 320px; right: -160px; bottom: -160px; }
+@media (max-width: 760px) { html body .lv .hero-about .anillos { width: 260px; height: 260px; right: -130px; bottom: -130px; } }
