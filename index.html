@@ -1,6 +1,18 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script>/* vista previa: ?vt=ms congela la página en ese instante con un reloj simulado (para grabar la entrada cuadro a cuadro) */(function(){var m=location.search.match(/[?&]vt=(\d+)/);if(!m)return;var T=+m[1],W=window,oST=W.setTimeout.bind(W),now=0,q=[],id=1,born=new Map(),p0=performance.now(),d0=Date.now();
+W.setTimeout=function(fn,ms){var a=[].slice.call(arguments,2);q.push({id:id++,at:now+Math.max(0,+ms||0),fn:fn,a:a});return id-1};
+W.setInterval=function(fn,ms){var a=[].slice.call(arguments,2),iv=Math.max(1,+ms||0);q.push({id:id++,at:now+iv,fn:fn,a:a,iv:iv});return id-1};
+W.clearTimeout=W.clearInterval=W.cancelAnimationFrame=function(i){q=q.filter(function(t){return t.id!==i})};
+W.requestAnimationFrame=function(fn){q.push({id:id++,at:now+16,fn:function(){fn(p0+now)},a:[]});return id-1};
+performance.now=function(){return p0+now};Date.now=function(){return d0+now};
+var marcar=function(){document.getAnimations().forEach(function(a){if(!born.has(a)){born.set(a,now);a.pause()}})};
+var sync=function(){born.forEach(function(b,a){try{a.currentTime=Math.max(0,now-b)}catch(e){}})};
+var flush=function(){return new Promise(function(r){oST(r,0)})};
+var correr=async function(){marcar();for(var k=0;k<20000;k++){q.sort(function(a,b){return a.at-b.at||a.id-b.id});var t=q[0];if(!t||t.at>T)break;q.shift();now=t.at;sync();try{typeof t.fn==='function'&&t.fn.apply(W,t.a)}catch(e){}if(t.iv){t.at=now+t.iv;q.push(t)}await flush();marcar()}
+ now=T;marcar();sync();await flush();document.documentElement.setAttribute('data-vt-listo','1')};
+W.addEventListener('load',function(){(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){oST(correr,300)})})})();</script>
 <script>/* la entrada en blanco sale en cada carga y recarga del inicio (no con enlace a una sección ni con movimiento reducido) */try{if(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('entrando');if('scrollRestoration' in history)history.scrollRestoration='manual';if(!/[?&]congela=/.test(location.search))setTimeout(function(){document.documentElement.classList.remove('entrando')},9000)}}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
