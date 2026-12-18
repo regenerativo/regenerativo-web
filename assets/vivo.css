@@ -1275,8 +1275,13 @@ body { animation: v-llega .45s ease-out backwards; }
    1) las +++ aparecen una a una con un cuarto de vuelta; 2) viajan a su lugar; 3) cada cruz se vuelve un punto;
    4) se trazan las relaciones y aparecen los nombres. Corre una sola vez al entrar en pantalla, nunca con el desplazamiento. */
 .about-matriz-diagrama.mx { position: relative; width: 100%; aspect-ratio: 520 / 440; container-type: inline-size; }
-.mx-lineas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.mx-lineas path { fill: none; stroke: #7A7A7A; stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mx-ciclo { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.mx-ciclo path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.mx-arco, .mx-arco-b { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mx-arco-b, .mx-flecha-b { stroke: rgba(30, 34, 29, .26); stroke-width: 3.8; }
+.mx-arco, .mx-flecha { stroke-width: 2.4; }
+.mx-flecha, .mx-flecha-b { opacity: 0; }
+.mx .mx-centro { top: 45.6%; }
 .mx-p { position: absolute; width: 0; height: 0; }
 .mx-p1 { left: 25%; top: 34.09%; --dx: 13cqw; --dy: 11.85cqw; --a: 0s; }
 .mx-p2 { left: 50%; top: 77.27%; --dx: 0cqw; --dy: -24.5cqw; --a: .4s; }
@@ -1303,7 +1308,8 @@ body { animation: v-llega .45s ease-out backwards; }
 .mx.mz-in .mx-cruz { animation: mx-aparece .7s cubic-bezier(.3,0,.2,1) var(--a) both, mx-se-vuelve 1.1s cubic-bezier(.45,0,.2,1) 3.45s forwards; }
 .mx.mz-in .mx-mov { animation: mx-viaje 1.4s cubic-bezier(.6,0,.2,1) 1.9s both; }
 .mx.mz-in .mx-punto { animation: mx-punto .8s cubic-bezier(.2,0,.1,1) 3.95s both, mx-late 5s ease-in-out calc(6s + var(--a) * 2) infinite; }
-.mx.mz-in .mx-lineas path { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s cubic-bezier(.6,0,.2,1) 4.4s; }
+.mx.mz-in :is(.mx-arco, .mx-arco-b) { stroke-dashoffset: 0; transition: stroke-dashoffset 2.4s cubic-bezier(.6,0,.2,1) calc(4.3s + var(--i) * .45s); }
+.mx.mz-in :is(.mx-flecha, .mx-flecha-b) { opacity: 1; transition: opacity .8s ease calc(6.2s + var(--i) * .45s); }
 .mx.mz-in .mx-et { opacity: 1; transition-delay: calc(4.6s + var(--a) / 2); }
 .mx.mz-in .mx-centro { opacity: 1; transition-delay: 5.4s; }
 @keyframes mx-aparece { 0% { opacity: 0; transform: rotate(-90deg) scale(.55); } 100% { opacity: 1; transform: none; } }
@@ -1337,7 +1343,8 @@ body { animation: v-llega .45s ease-out backwards; }
   .mx .mx-cruz { animation: none !important; opacity: 0; }
   .mx .mx-mov { animation: none !important; transform: none; }
   .mx .mx-punto { animation: none !important; scale: 1; }
-  .mx .mx-lineas path { stroke-dashoffset: 0; transition: none; }
+  .mx :is(.mx-arco, .mx-arco-b) { stroke-dashoffset: 0; transition: none; }
+  .mx :is(.mx-flecha, .mx-flecha-b) { opacity: 1; transition: none; }
   .mx .mx-et, .mx .mx-centro { opacity: 1; transition: none; }
   #proposito .servicio-nombre, #proposito .servicio-texto { opacity: 1; transform: none; }
 }
