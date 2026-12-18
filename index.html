@@ -11,7 +11,7 @@ var marcar=function(){document.getAnimations().forEach(function(a){if(!born.has(
 var sync=function(){born.forEach(function(b,a){try{a.currentTime=Math.max(0,now-b)}catch(e){}})};
 var flush=function(){return new Promise(function(r){oST(r,0)})};
 var correr=async function(){marcar();for(var k=0;k<20000;k++){q.sort(function(a,b){return a.at-b.at||a.id-b.id});var t=q[0];if(!t||t.at>T)break;q.shift();now=t.at;sync();try{typeof t.fn==='function'&&t.fn.apply(W,t.a)}catch(e){}if(t.iv){t.at=now+t.iv;q.push(t)}await flush();marcar()}
- now=T;marcar();sync();await flush();document.documentElement.setAttribute('data-vt-listo','1')};
+ now=T;marcar();sync();await flush();document.documentElement.setAttribute('data-vt-listo',String(T))};W.__vtIr=function(t){T=t;return correr()};
 W.addEventListener('load',function(){(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){oST(correr,300)})})})();</script>
 <script>/* la entrada en blanco sale en cada carga y recarga del inicio (no con enlace a una sección ni con movimiento reducido) */try{if(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('entrando');if('scrollRestoration' in history)history.scrollRestoration='manual';if(!/[?&]congela=/.test(location.search))setTimeout(function(){document.documentElement.classList.remove('entrando')},9000)}}catch(e){}</script>
 <meta charset="utf-8">
