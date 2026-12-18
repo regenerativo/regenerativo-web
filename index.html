@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<script>/* vista previa: ?vt=ms congela la página en ese instante con un reloj simulado (para grabar la entrada cuadro a cuadro) */(function(){var m=location.search.match(/[?&]vt=(\d+)/);if(!m)return;var T=+m[1],W=window,oST=W.setTimeout.bind(W),now=0,q=[],id=1,born=new Map(),p0=performance.now(),d0=Date.now();
+<script>/* vista previa: ?vt=ms congela la página en ese instante con un reloj simulado (para grabar la entrada cuadro a cuadro) */(function(){var m=location.search.match(/[?&]vt=(\d+)/);if(!m)return;document.documentElement.setAttribute('aria-hidden','true');var T=+m[1],W=window,oST=W.setTimeout.bind(W),now=0,q=[],id=1,born=new Map(),p0=performance.now(),d0=Date.now();
 W.setTimeout=function(fn,ms){var a=[].slice.call(arguments,2);q.push({id:id++,at:now+Math.max(0,+ms||0),fn:fn,a:a});return id-1};
 W.setInterval=function(fn,ms){var a=[].slice.call(arguments,2),iv=Math.max(1,+ms||0);q.push({id:id++,at:now+iv,fn:fn,a:a,iv:iv});return id-1};
 W.clearTimeout=W.clearInterval=W.cancelAnimationFrame=function(i){q=q.filter(function(t){return t.id!==i})};
