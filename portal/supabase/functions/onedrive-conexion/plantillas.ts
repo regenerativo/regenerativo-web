@@ -1,8 +1,8 @@
-// Plantillas de regenerativo (ZL_REG_GESTION DOCUMENTAL): los campos van entre corchetes, p. ej. [NOMBRE DEL ENCARGO].
+// Plantillas de regenerativo (REG  I  GESTION DOCUMENTAL): los campos van entre corchetes, p. ej. [NOMBRE DEL ENCARGO].
 // Se llenan en el Word (cuerpo, encabezados y pies) aunque Word haya partido el corchete en varios pedazos de texto.
 // Lo que no se sabe se deja tal cual, entre corchetes, para terminarlo a mano.
 // Copia idéntica en cuenta-cobro, documentos-word y onedrive-conexion (cada función se publica con la suya).
-export const GESTION = "REG/REG  I  GESTION INTEGRAL/ZL_REG_GESTION DOCUMENTAL";
+export const GESTION = "REG/REG  I  GESTION INTEGRAL/REG  I  GESTION DOCUMENTAL";
 export const PLANTILLAS_REG: Record<string, string> = {
   propuesta: "SCREG_2XXXX_PLANTILLA PROPUESTA.docx",
   cuenta: "CCREG_2XXXX_PLANTILLA CUENTA DE COBRO.docx",

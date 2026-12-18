@@ -1,12 +1,12 @@
 // Copia de seguridad semanal de la base de datos del portal (domingo 3:00 a. m. Bogotá, pg_cron con la clave 'cron').
-// Guarda un .zip con un JSON por tabla en OneDrive: REG/REG  I  GESTION INTEGRAL/ZL_REG_COPIAS DE SEGURIDAD.
+// Guarda un .zip con un JSON por tabla en OneDrive: REG/REG  I  GESTION INTEGRAL/REG  I  COPIAS DE SEGURIDAD.
 // Nombre: "AAAA MM DD _ COPIA BASE DE DATOS.zip". Si falla, llega un correo a apardo@regenerativo.co.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { zipSync, strToU8 } from "npm:fflate@0.8.2";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
-const CARPETA = "REG/REG  I  GESTION INTEGRAL/ZL_REG_COPIAS DE SEGURIDAD";
+const CARPETA = "REG/REG  I  GESTION INTEGRAL/REG  I  COPIAS DE SEGURIDAD";
 const AVISO = "apardo@regenerativo.co";
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const json = (c: unknown, s = 200) => new Response(JSON.stringify(c), { status: s, headers: { "Content-Type": "application/json" } });

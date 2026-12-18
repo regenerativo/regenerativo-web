@@ -1,24 +1,29 @@
 // Documentos en Word de regenerativo conectados con el portal (legales y propuestas preliminares).
 // Se empiezan en el portal (Word desde la plantilla) y se terminan a mano en el archivo; el PDF se rehace solo.
-//   {accion:'plantillas'}                              → plantillas de contrato de ZL_REG_GESTION DOCUMENTAL/CONTRATOS
+//   {accion:'plantillas'}                              → plantillas de contrato de REG  I  GESTION DOCUMENTAL/CONTRATOS
 //   {accion:'crear', encargo_id, tipo, plantilla}      → contrato o facturación: Word nuevo desde CONTRATOS en su carpeta de LEGALES
 //        (plantilla XXREG_: se llama XXREG_CÓDIGO_NOMBRE, con los datos del encargo, y espera a no tener [CAMPOS] para sacar PDF)
-//   {accion:'crear', encargo_id, tipo, asunto?, subtipo?} → adenda, acta, informe o carta: Word desde la plantilla de ZL_REG_GESTION DOCUMENTAL
+//   {accion:'crear', encargo_id, tipo, asunto?, subtipo?} → adenda, acta, informe o carta: Word desde la plantilla de REG  I  GESTION DOCUMENTAL
 //        con sus [CAMPOS] llenos con los datos del encargo (lo que no se sabe queda entre corchetes para terminarlo a mano)
 //        adenda → LEGALES/02 ADENDAS (ADREG_CÓDIGO_NOMBRE) · acta → LEGALES/03 ACTAS DE ENTREGA (ACREG_CÓDIGO_NOMBRE_NN)
 //        informe → COOR _ ADMIN/00 INFORMES ADMIN (INREG_CÓDIGO_NOMBRE_NN) · carta → COOR _ ADMIN (CTREG_NN_ASUNTO; nunca en DOC _ ENV, que se le manda al cliente)
 //   {accion:'pdf', encargo_id, ruta} | {propuesta_id, nombre} → PDF de ese Word ahora
-//   {accion:'revisar', clave}                          → (cada hora) PDF nuevo de cada Word que cambió en LEGALES, COOR _ ADMIN y las propuestas
+//   {accion:'sincronizar_propuestas', propuesta_id?, forzar?} → el portal toma los datos del Word de cada propuesta que cambió en OneDrive
+//        (etiqueta y valor del formato nuevo o «Etiqueta: valor» del anterior; si en la carpeta hay un Word más nuevo del mismo código, pasa a ser el de la propuesta)
+//   {accion:'escribir_propuesta', propuesta_id, campos, antes} → lo que cambió en el portal se escribe en el Word (y en su PDF si ya lo tenía):
+//        corchetes pendientes, valor debajo de cada etiqueta, plan de pagos y el nombre del encargo, propietario y cliente donde se repiten
+//   {accion:'revisar', clave}                          → (cada hora) PDF nuevo de cada Word que cambió en LEGALES, COOR _ ADMIN y las propuestas, y datos de las propuestas
 //        (un Word que todavía tiene [CAMPOS] sin llenar no saca PDF solo: así el cliente no ve borradores)
 // El PDF se arma desde una copia temporal del Word con Metronic Pro y Stolzl incrustadas: el Word del equipo no se toca.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "npm:fflate@0.8.2";
-import { GESTION, PLANTILLAS_REG, llenarDocx, resolverComun, pendientes, datosDocumento, nombreArchivo, hoyBogota, ACTA_SUBTIPOS } from "./plantillas.ts";
+import { GESTION, PLANTILLAS_REG, llenarDocx, resolverComun, pendientes, datosDocumento, nombreArchivo, hoyBogota, ACTA_SUBTIPOS, datosPropuesta, servicioEncabezado } from "./plantillas.ts";
+import { leerPropuestaXml, escribirPropuestaXml } from "./leer-propuesta.js";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
-const PLANTILLAS = `${GESTION}/CONTRATOS`;   // antes ZL_REG_LEGALES/REG_TEMPLATES (hoy en ZL_OBSOLETOS)
-const PROPUESTAS = "REG/REG  I  GESTION INTEGRAL/ZL_REG_PROPUESTAS";
+const PLANTILLAS = `${GESTION}/CONTRATOS`;   // antes REG  I  LEGALES/REG_TEMPLATES (hoy en ZL_OBSOLETOS)
+const PROPUESTAS = "REG/REG  I  GESTION INTEGRAL/REG  I  PROPUESTAS";
 // Carpeta de LEGALES de cada tipo (la primera que exista; si ninguna existe se crea la primera)
 const CARPETAS: Record<string, { nombre: string; carpetas: string[] }> = {
   contrato: { nombre: "CONTRATO", carpetas: ["LEGALES/01 CONTRATOS", "LEGALES/OPS CONTRATOS"] },
@@ -199,10 +204,114 @@ async function revisar() {
   };
   const { data: encs } = await admin.from("encargos").select("id,nombre,onedrive_carpeta").not("onedrive_carpeta", "is", null);
   for (const e of encs || []) { await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/LEGALES`, 2); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ ADMIN`, 2); }
-  // Propuestas preliminares que todavía no despegan (su carpeta en ZL_REG_PROPUESTAS)
+  // Propuestas preliminares que todavía no despegan (su carpeta en REG  I  PROPUESTAS)
   const { data: props } = await admin.from("propuestas").select("codigo,nombre,archivo_ruta,encargo_id").not("archivo_ruta", "is", null);
   for (const p of props || []) { const c = String(p.archivo_ruta).split("/").slice(0, -1).join("/"); if (c.startsWith(PROPUESTAS + "/")) await procesar(p.encargo_id, p.codigo, c, 1); }
-  return { actualizados: res };
+  let propuestas: any[] = []; try { propuestas = await sincronizarPropuestas(at); } catch (err) { propuestas = [{ error: (err as Error).message }]; }
+  return { actualizados: res, propuestas };
+}
+
+
+// ---------------- Propuestas: el Word y el portal con los mismos datos ----------------
+const CAMPOS_PROP = ["propietario", "ubicacion_propietario", "documento_cliente", "ubicacion", "direccion", "area_predio", "area_licencia", "area_existente", "area_intervenida", "categoria_trabajo", "duracion"];
+const textosDocx = (z: Record<string, Uint8Array>) => { const t: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) t[k] = strFromU8(z[k]); return t; };
+const encabezados = (t: Record<string, string>) => Object.entries(t).filter(([k]) => /header/.test(k)).map(([, v]) => v).join("");
+// Word de la propuesta: el más nuevo de su carpeta con su código en el nombre (o el que ya tenía)
+async function wordDePropuesta(at: string, p: any) {
+  const carpeta = String(p.archivo_ruta).split("/").slice(0, -1).join("/");
+  const l = (await GJ(at, `/me/drive/root:/${enc(carpeta)}:/children?$top=200&$select=id,name,file,webUrl,lastModifiedDateTime`))?.value as any[] | undefined;
+  if (!l) return null;
+  const ws = l.filter((x) => x.file && /\.docx$/i.test(x.name) && !x.name.startsWith("~$") && !/XXXX/i.test(x.name));
+  const cod = String(p.codigo || "").toUpperCase();
+  const delCodigo = ws.filter((x) => cod && x.name.toUpperCase().includes(cod)).sort((a, b) => b.lastModifiedDateTime.localeCompare(a.lastModifiedDateTime));
+  const w = delCodigo[0] || ws.find((x) => `${carpeta}/${x.name}` === p.archivo_ruta);
+  return w ? { carpeta, w } : null;
+}
+const sinTilde = (s: string) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+async function sincronizarPropuesta(at: string, p: any, servicios: string[], forzar = false) {
+  const x = await wordDePropuesta(at, p); if (!x) return null;
+  const mod = x.w.lastModifiedDateTime as string;
+  const ruta = `${x.carpeta}/${x.w.name}`;
+  if (!forzar && p.word_leido && new Date(p.word_leido).getTime() >= new Date(mod).getTime() && ruta === p.archivo_ruta) return null;
+  const r = await G(at, `/me/drive/items/${x.w.id}/content`); if (!r.ok) return null;
+  const t = textosDocx(unzipSync(new Uint8Array(await r.arrayBuffer())));
+  const d: any = leerPropuestaXml(t["word/document.xml"] || "", encabezados(t));
+  const cambios: Record<string, unknown> = {};
+  for (const k of CAMPOS_PROP) if (d[k] && d[k] !== (p[k] || "")) cambios[k] = d[k];
+  if (d.honorarios && Number(d.honorarios) !== Number(p.honorarios || 0)) cambios.honorarios = d.honorarios;
+  if (d.fecha && !p.fecha_envio && p.estado !== "borrador") cambios.fecha_envio = d.fecha;
+  if (d.servicios) {
+    const txt = sinTilde(d.servicios);
+    const l = servicios.filter((s) => /^otro$/i.test(s) ? /\botros?\b/.test(txt) : txt.includes(sinTilde(s)));
+    const actual = [...(p.servicios || [])].sort().join("|");
+    if (l.length && [...l].sort().join("|") !== actual) cambios.servicios = l;
+  }
+  if (ruta !== p.archivo_ruta) Object.assign(cambios, { archivo_ruta: ruta, archivo_nombre: x.w.name, archivo_web: x.w.webUrl });
+  // Cliente: si la propuesta no tiene, el del Word cuando ya existe con ese nombre; su ficha toma correo, teléfono y documento si no los tiene
+  let clienteId = p.cliente_id;
+  if (!clienteId && d.cliente) { const { data: c } = await admin.from("clientes").select("id").ilike("nombre", d.cliente.trim()).limit(1).maybeSingle(); if (c) clienteId = cambios.cliente_id = c.id; }
+  const camposCli: string[] = [];
+  if (clienteId) {
+    const { data: c } = await admin.from("clientes").select("email,telefono,documento").eq("id", clienteId).maybeSingle();
+    const up: Record<string, string> = {};
+    if (c && !c.email && d.correo) up.email = d.correo;
+    if (c && !c.telefono && d.telefono) up.telefono = d.telefono;
+    const doc = d.documento_cliente && !/^(no aplica|n\/a|na)$/i.test(d.documento_cliente) ? d.documento_cliente : "";
+    if (c && !c.documento && doc) { const m = doc.match(/^(NIT|CC|C\.C\.?|CE|Pasaporte)\s*:?\s*(.+)$/i); Object.assign(up, m ? { tipo_documento: m[1].toUpperCase().replace(/C\.C\.?/, "CC"), documento: m[2].trim() } : { documento: doc }); }
+    if (Object.keys(up).length) { await admin.from("clientes").update(up).eq("id", clienteId); camposCli.push(...Object.keys(up)); }
+  }
+  const campos = Object.keys(cambios);
+  await admin.from("propuestas").update({ ...cambios, word_leido: mod }).eq("id", p.id);
+  return { codigo: p.codigo, campos, cliente: camposCli };
+}
+async function sincronizarPropuestas(at: string, id?: string, forzar = false) {
+  let q = admin.from("propuestas").select("*").not("archivo_ruta", "is", null);
+  if (id) q = q.eq("id", id); else q = q.is("encargo_id", null).not("estado", "in", "(despego,no_despego)");
+  const { data: props } = await q;
+  const { data: sv } = await admin.from("servicios").select("nombre");
+  const servicios = (sv || []).map((s: any) => s.nombre);
+  const out: any[] = [];
+  for (const p of props || []) { try { const r = await sincronizarPropuesta(at, p, servicios, forzar); if (r && (r.campos.length || r.cliente.length)) out.push(r); } catch (err) { out.push({ codigo: p.codigo, error: (err as Error).message }); } }
+  return out;
+}
+// Lo que cambió en el portal se escribe en el Word de la propuesta (y su PDF, si ya existía)
+async function escribirPropuesta(at: string, b: any) {
+  const { data: p } = await admin.from("propuestas").select("*, cliente:clientes(*)").eq("id", String(b.propuesta_id || "")).single();
+  if (!p?.archivo_ruta) throw new Error("La propuesta no tiene Word en OneDrive.");
+  const r = await G(at, `/me/drive/root:/${enc(p.archivo_ruta)}:/content`); if (!r.ok) throw new Error("No encontré el Word de la propuesta en OneDrive.");
+  const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
+  const t = textosDocx(z);
+  // 1) Corchetes que sigan pendientes (lo ya escrito no se toca)
+  const llenos = llenarDocx(t, resolverComun(datosPropuesta(p, p.cliente || {})));
+  Object.assign(t, llenos);
+  // 2) Valores que cambiaron: debajo de su etiqueta, plan de pagos y donde se repiten nombre, propietario y cliente
+  const campos: string[] = Array.isArray(b.campos) ? b.campos : [];
+  const valores: Record<string, unknown> = {};
+  for (const k of campos) {
+    if (CAMPOS_PROP.includes(k) || k === "propietario") valores[k] = p[k];
+    if (k === "honorarios" && Number(p.honorarios) > 0) valores.honorarios = Number(p.honorarios);
+    if (k === "nombre") valores.encargo = String(p.nombre || "").toUpperCase();
+    if (k === "cliente_id" && p.cliente?.nombre) valores.cliente = p.cliente.nombre;
+    if (k === "servicios") { const s = servicioEncabezado(p.servicios); if (s) valores.servicios_txt = s; }
+  }
+  const antes = b.antes || {};
+  let cambios = Object.keys(llenos).length;
+  for (const k of Object.keys(t)) {
+    const parte = /header/.test(k) ? "header" : /footer/.test(k) ? "footer" : "document";
+    const e = escribirPropuestaXml(t[k], valores, { encargo: antes.nombre, propietario: antes.propietario, cliente: antes.cliente }, parte);
+    if (e.cambios) { t[k] = e.xml; cambios += e.cambios; }
+  }
+  if (!cambios) return { ok: true, cambios: 0 };
+  for (const [k, v] of Object.entries(t)) z[k] = strToU8(v);
+  const w = await subir(at, p.archivo_ruta, zipSync(z));
+  await admin.from("propuestas").update({ word_leido: w.lastModifiedDateTime }).eq("id", p.id);
+  // PDF: solo si la propuesta ya tenía PDF y el Word no tiene [CAMPOS] sin llenar
+  let pdf = null;
+  const carpeta = p.archivo_ruta.split("/").slice(0, -1).join("/");
+  const ya = ((await hijos(at, carpeta)) || []).some((x) => x.file && x.name.toLowerCase() === p.archivo_ruta.split("/").pop()!.replace(/\.docx$/i, ".pdf").toLowerCase());
+  const faltan = pendientes(t["word/document.xml"] || "");
+  if (ya && !faltan.length) { try { const x = await pdfDeWord(at, p.archivo_ruta); pdf = x?.pdf?.webUrl || null; } catch (_) { /* la revisión de cada hora lo vuelve a intentar */ } }
+  return { ok: true, cambios, web: w.webUrl, pdf, faltan };
 }
 
 async function baseEncargo(encargoId: string) {
@@ -212,7 +321,7 @@ async function baseEncargo(encargoId: string) {
 }
 const corto = (n: string) => String(n || "").replace(/^\s*\d{2}\s+I\s+/, "").trim().toUpperCase();
 
-// Adenda, acta, informe o carta desde su plantilla de ZL_REG_GESTION DOCUMENTAL, con los datos del encargo
+// Adenda, acta, informe o carta desde su plantilla de REG  I  GESTION DOCUMENTAL, con los datos del encargo
 async function crearNuevo(at: string, b: any) {
   const tipo = String(b.tipo); const t = NUEVOS[tipo];
   const { data: e } = await admin.from("encargos").select("*, cliente:clientes(*)").eq("id", String(b.encargo_id || "")).single();
@@ -238,7 +347,7 @@ async function crearNuevo(at: string, b: any) {
   const nn = String(Math.max(0, ...nums) + 1).padStart(2, "0");
   const nombre = nombreArchivo(tipo === "carta" ? `CTREG_${nn}_${asunto}` : tipo === "adenda" ? `ADREG_${cod}_${nom}${nn === "01" ? "" : `_${nn}`}` : `${t.prefijo}_${cod}_${nom}_${nn}`);
   const r = await G(at, `/me/drive/root:/${enc(`${GESTION}/${PLANTILLAS_REG[tipo]}`)}:/content`);
-  if (!r.ok) throw new Error(`No encontré la plantilla ${PLANTILLAS_REG[tipo]} en ZL_REG_GESTION DOCUMENTAL.`);
+  if (!r.ok) throw new Error(`No encontré la plantilla ${PLANTILLAS_REG[tipo]} en REG  I  GESTION DOCUMENTAL.`);
   const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
   const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
   for (const [k, v] of Object.entries(llenarDocx(textos, resolverComun(datosDocumento(e, e.cliente || {}, { nn, fecha: hoyBogota(), asunto: asunto || undefined, subtipo }))))) z[k] = strToU8(v);
@@ -265,6 +374,8 @@ Deno.serve(async (req) => {
       const l = (await hijos(at, PLANTILLAS)) || [];
       return json({ plantillas: l.filter((x) => x.file && /\.docx$/i.test(x.name) && !x.name.startsWith("~$")).map((x) => x.name).sort((a, c) => a.localeCompare(c, "es")) });
     }
+    if (b.accion === "sincronizar_propuestas") return json({ ok: true, propuestas: await sincronizarPropuestas(at, b.propuesta_id ? String(b.propuesta_id) : undefined, !!b.forzar) });
+    if (b.accion === "escribir_propuesta") return json(await escribirPropuesta(at, b));
     if (b.accion === "crear" && NUEVOS[b.tipo]) return json(await crearNuevo(at, { ...b, conClave }));
     if (b.accion === "crear") {
       const t = CARPETAS[b.tipo]; if (!t) return json({ error: "Tipo de documento no válido." }, 400);

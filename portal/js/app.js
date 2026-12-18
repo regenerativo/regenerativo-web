@@ -1,10 +1,11 @@
-import * as D from './datos.js?v=269';
-import * as M from './modulos.js?v=269';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=269';
-import { vistaPersonal } from './personal.js?v=269';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=269';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=269';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=269';
+import * as D from './datos.js?v=270';
+import * as M from './modulos.js?v=270';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=270';
+import { vistaPersonal } from './personal.js?v=270';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=270';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=270';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=270';
+import { leerPropuestaXml } from './leer-propuesta.js?v=270';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2330,7 +2331,7 @@ async function modalCuentaCobro(e) {
 }
 
 // ---------------- Documento legal nuevo: se arma el Word desde la plantilla y se termina a mano ----------------
-// [tipo, nombre, plantilla de ZL_REG_GESTION DOCUMENTAL/CONTRATOS que se sugiere (null: plantilla propia de ZL_REG_GESTION DOCUMENTAL), campo de asunto]
+// [tipo, nombre, plantilla de REG  I  GESTION DOCUMENTAL/CONTRATOS que se sugiere (null: plantilla propia de REG  I  GESTION DOCUMENTAL), campo de asunto]
 const TIPOS_DOC = [['adenda', 'Adenda', null, 'Asunto de la adenda'], ['acta', 'Acta', null, ''], ['informe', 'Informe', null, 'Tema del informe'],
   ['carta', 'Carta', null, 'Asunto de la carta'], ['cuenta', 'Cuenta de cobro', null, ''],
   ['contrato', 'Contrato', /^CDREG_/i, ''], ['facturacion', 'Facturación', /Membrete/i, '']];
@@ -2861,7 +2862,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=269'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=270'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
@@ -2929,6 +2930,10 @@ function fichaPersona(p, lista, recargar, aviso = '') {
 
 async function vistaPropuestas(s) {
   const lista = await D.propuestas();
+  // Datos de los Word de OneDrive: si alguno cambió desde la última lectura, el portal los toma y vuelve a pintar (cada 10 minutos como máximo)
+  if (!D.MODO_DEMO) { let t = 0; try { t = Number(sessionStorage.getItem('reg-sinc-prop')) || 0; } catch (_) {}
+    if (Date.now() - t > 600000) { try { sessionStorage.setItem('reg-sinc-prop', String(Date.now())); } catch (_) {}
+      D.docsWord('sincronizar_propuestas').then(r => { if ((r.propuestas || []).some(x => x.campos?.length) && location.hash.startsWith('#/propuestas')) ir(); }).catch(() => {}); } }
   const n = k => lista.filter(p => p.estado === k).length;
   const html = `
     <div class="lv-filtros"><div class="lv-seg" id="seg"><button type="button" data-f="" class="activo">Todas<i>${lista.length}</i></button>${Object.entries(D.ESTADOS_PROPUESTA).filter(([k]) => n(k)).map(([k, v]) => `<button type="button" data-f="${k}">${v}<i>${n(k)}</i></button>`).join('')}</div>
@@ -2993,7 +2998,7 @@ async function vistaPropuestas(s) {
         await despegarYAbrir(p); return;
       }
       if (acc === 'eliminar') {
-        if (!await confirmar(`¿Eliminar la propuesta ${p.codigo} · ${p.nombre}?\n\nSe borra del portal y su carpeta en OneDrive (ZL_REG_PROPUESTAS) pasa a la papelera, donde se puede recuperar durante 93 días.`, { ok: 'Eliminar', peligro: true })) return;
+        if (!await confirmar(`¿Eliminar la propuesta ${p.codigo} · ${p.nombre}?\n\nSe borra del portal y su carpeta en OneDrive (REG  I  PROPUESTAS) pasa a la papelera, donde se puede recuperar durante 93 días.`, { ok: 'Eliminar', peligro: true })) return;
         const r = await D.onedrive('eliminar_propuesta', { propuesta_id: p.id });
         alert(r.carpeta ? `Propuesta eliminada.\nCarpeta enviada a la papelera de OneDrive: ${r.carpeta}` : 'Propuesta eliminada. No tenía carpeta en OneDrive.');
         ir(); return;
@@ -3047,32 +3052,15 @@ const DETALLES_PROPUESTA = [
 
 const aBase64 = archivo => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = mal; r.readAsDataURL(archivo); });
 
-// Lee la propuesta económica en Word (.docx) y saca los datos de la página 2 ("Detalles técnicos del encargo")
+// Lee la propuesta económica en Word (.docx): formato nuevo (etiqueta y debajo el valor, como SCREG_2XXXX_PLANTILLA PROPUESTA)
+// y el anterior («Etiqueta: valor»). El mismo lector lo usa el servidor para tomar solos los cambios del Word en OneDrive.
 async function leerPropuestaWord(archivo) {
   await cargarJSZip();
   const zip = await JSZip.loadAsync(archivo);
-  const xml = new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'), 'application/xml');
-  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-  const texto = n => [...n.getElementsByTagNameNS(W, 't')].map(t => t.textContent).join('').replace(/\s+/g, ' ').trim();
-  const pares = [];
-  for (const par of xml.getElementsByTagNameNS(W, 'p')) { const t = texto(par); const i = t.indexOf(':'); if (i > 2 && i < 60) pares.push([t.slice(0, i), t.slice(i + 1).trim()]); }
-  for (const fila of xml.getElementsByTagNameNS(W, 'tr')) { const c = [...fila.getElementsByTagNameNS(W, 'tc')].map(texto); if (c.length >= 2 && c[0] && c[1]) pares.push([c[0], c[1]]); }
-  const buscar = re => (pares.find(([k, v]) => re.test(k.toLowerCase()) && v) || [])[1] || '';
-  const r = {
-    propietario: buscar(/nombre del propietario/), ubicacion_propietario: buscar(/ubicaci[oó]n del propietario/),
-    cliente: buscar(/nombre del cliente/), documento_cliente: buscar(/documento del cliente/), ubicacion: buscar(/ubicaci[oó]n del encargo/), direccion: buscar(/direcci[oó]n del encargo/),
-    area_predio: buscar(/[áa]rea( del)? predio/), area_licencia: buscar(/licencia/), area_existente: buscar(/existente/),
-    area_intervenida: buscar(/intervenida/), categoria_trabajo: buscar(/categor[ií]a de trabajo/),
-    servicios: buscar(/categor[ií]a de servicios|servicios regenerativo/), encargo: buscar(/^encargo$/),
-  };
-  // Honorarios: fila que sigue al encabezado "VALOR TOTAL"
-  const filas = [...xml.getElementsByTagNameNS(W, 'tr')].map(f => [...f.getElementsByTagNameNS(W, 'tc')].map(texto));
-  const h = filas.findIndex(c => c.some(x => /valor total/i.test(x)));
-  if (h >= 0 && filas[h + 1]) { const v = filas[h + 1].filter(Boolean).at(-1) || ''; const n = v.replace(/[^\d]/g, ''); if (n) r.honorarios = Number(n); }
-  // Si hay descuento, el valor final es el de "COSTOS REGENERATIVO SIN IVA" (o el TOTAL del plan de pagos)
-  const final = filas.find(c => /costos? regenerativo/i.test(c[0] || '')) || filas.find(c => /^total$/i.test((c[0] || '').trim()));
-  if (final) { const n = (final.filter(Boolean).at(-1) || '').replace(/[^\d]/g, ''); if (n) r.honorarios = Number(n); }
-  const m = archivo.name.toUpperCase().match(/SCREG_\d{5}/); if (m) r.codigo = m[0];
+  const xml = await zip.file('word/document.xml').async('string');
+  let enc = ''; for (const n of Object.keys(zip.files).filter(n => /^word\/header\d*\.xml$/.test(n))) enc += await zip.file(n).async('string');
+  const r = leerPropuestaXml(xml, enc);
+  const m = (archivo.name || '').toUpperCase().match(/SCREG_\d{5}/); if (m) r.codigo = m[0];
   return r;
 }
 
@@ -3137,7 +3125,7 @@ async function modalPropuesta(p = null) {
   fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal ancho" id="fp">
     <h2>${p ? 'Propuesta preliminar' : 'Nueva propuesta preliminar'}</h2>
-    <p class="sub">Sube la propuesta económica en Word y el portal toma los datos de la página 2 (detalles técnicos del encargo). Se guarda en su carpeta de OneDrive con el código de propuesta. Si el cliente acepta, se crea el encargo con el código de proyecto.</p>
+    <p class="sub">Sube la propuesta en Word aquí o déjala en su carpeta de OneDrive (REG  I  PROPUESTAS): el portal toma solo sus datos (encargo, cliente, áreas, categoría, valor y fecha). Lo que cambies aquí se escribe en el Word y en su PDF. Si el cliente acepta, se crea el encargo con el código de proyecto.</p>
     <div id="docs"></div>
     <label for="word">${p?.archivo_nombre ? 'Reemplazar propuesta económica (Word .docx)' : 'Propuesta económica (Word .docx)'}</label><input id="word" type="file" accept=".docx">
     <div class="aviso" id="aviso-word" style="color:var(--tinta2)">${p?.archivo_nombre ? '' : 'El Word es opcional: puedes llenar y editar los datos aquí; el documento se carga cuando esté listo (o te lo carga Claude).'}</div>
@@ -3189,31 +3177,38 @@ async function modalPropuesta(p = null) {
         .catch(err => { docs.innerHTML = `<p class="sub">No se pudieron leer los documentos: ${esc(msg(err))}</p>`; });
     }
   }
-  // Si el Word se editó en OneDrive (por ejemplo, terminado con Claude), el portal toma sus datos al abrir
+  // Si el Word se editó en OneDrive (a mano o con Claude), el portal toma sus datos al abrir (lo mismo hace solo cada hora)
   async function sincronizarDesdeWord() {
     const aviso = $('#sinc', fondo);
     try {
       aviso.textContent = 'Comparando con el Word de OneDrive…';
-      const w = await D.onedrive('descargar_propuesta', { propuesta_id: p.id });
-      const r = await leerPropuestaWord(new File([Uint8Array.from(atob(w.base64), c => c.charCodeAt(0))], w.nombre));
-      const cambios = {};
-      for (const [k] of DETALLES_PROPUESTA) if (r[k] && r[k] !== (p[k] || '')) { cambios[k] = r[k]; f[k].value = r[k]; }
-      if (r.honorarios && Number(r.honorarios) !== Number(p.honorarios || 0)) { cambios.honorarios = r.honorarios; f.honorarios.value = Number(r.honorarios).toLocaleString('es-CO').replace(/,/g, '.'); }
-      if (Object.keys(cambios).length) { await D.actualizarPropuesta(p.id, cambios); Object.assign(p, cambios); aviso.style.color = 'var(--petroleo)'; aviso.textContent = `Datos actualizados desde el Word de OneDrive (${Object.keys(cambios).length}).`; }
-      else aviso.textContent = 'Los datos coinciden con el Word de OneDrive.';
+      const r = await D.docsWord('sincronizar_propuestas', { propuesta_id: p.id, forzar: true });
+      const c = (r.propuestas || [])[0];
+      if (c?.error) throw new Error(c.error);
+      const n = (c?.campos || []).filter(k => k !== 'archivo_web').length;
+      if (n) {
+        const q = (await D.propuestas()).find(x => x.id === p.id) || {};
+        for (const [k] of DETALLES_PROPUESTA) if (q[k] !== undefined) { p[k] = q[k]; f[k].value = q[k] || ''; }
+        if (q.honorarios) { p.honorarios = q.honorarios; f.honorarios.value = Number(q.honorarios).toLocaleString('es-CO').replace(/,/g, '.'); }
+        if (q.fecha_envio && !f.fecha_envio.value) f.fecha_envio.value = q.fecha_envio;
+        if (q.cliente_id && !f.cliente_id.value) f.cliente_id.value = q.cliente_id;
+        if (q.servicios) { p.servicios = q.servicios; f.querySelectorAll('input[name=servicios]').forEach(x => { x.checked = q.servicios.includes(x.value); }); }
+        aviso.style.color = 'var(--petroleo)'; aviso.textContent = `Datos actualizados desde el Word de OneDrive (${n}).`;
+      } else aviso.textContent = 'Los datos coinciden con el Word de OneDrive.';
     } catch (err) { aviso.textContent = 'No se pudo comparar con el Word: ' + msg(err); }
   }
   $('#cancelar', fondo).onclick = () => fondo.remove();
   f.honorarios.oninput = () => { const n = f.honorarios.value.replace(/\D/g, ''); f.honorarios.value = n ? Number(n).toLocaleString('es-CO').replace(/,/g, '.') : ''; };
   const codProy = () => { const n = f.nombre.value.trim().toUpperCase().replace(/^\d{2}\s+I\s+/, ''); $('#codproy', fondo).value = `${(f.codigo.value.match(/_(\d{2})/) || [, '26'])[1]}  I  ${n || 'NOMBRE'}`; };
   f.nombre.oninput = codProy; f.codigo.oninput = codProy; codProy();
-  let archivoWord = null, clienteNuevo = '';
+  let archivoWord = null, clienteNuevo = '', leido = null;
   $('#word', fondo).onchange = async ev => {
     const a = ev.target.files[0]; if (!a) return;
     const av = $('#aviso-word', fondo); av.style.color = ''; av.textContent = 'Leyendo la propuesta…';
     try {
-      const r = await leerPropuestaWord(a); archivoWord = a;
+      const r = await leerPropuestaWord(a); archivoWord = a; leido = r;
       const fa = a.name.match(/(20\d{2})[ _.-](\d{2})[ _.-](\d{2})/); if (fa && !f.fecha_envio.value) f.fecha_envio.value = `${fa[1]}-${fa[2]}-${fa[3]}`;
+      if (r.fecha && !f.fecha_envio.value) f.fecha_envio.value = r.fecha;
       if (r.codigo && !p) f.codigo.value = r.codigo;
       const nombre = (r.encargo || '').toUpperCase().replace(/\s*I\s*/g, ' ').replace(/\s+/g, ' ').trim();
       if (nombre && !f.nombre.value) f.nombre.value = nombre;
@@ -3259,18 +3254,34 @@ async function modalPropuesta(p = null) {
       const n = p ? (delete v.codigo, await D.actualizarPropuesta(p.id, v)) : await D.crearPropuesta(v);
       if (!D.MODO_DEMO) {
         try {
-          const cambio = p && !archivoWord && p.archivo_nombre && (DETALLES_PROPUESTA.some(([k]) => (p[k] || null) !== v[k]) || (p.cliente_id || null) !== v.cliente_id);
+          // Lo que cambió en el portal se escribe en el Word (corchetes, valor bajo cada etiqueta, plan de pagos, nombre donde se repite) y en su PDF
+          const servsAntes = [...(p?.servicios || [])].sort().join('|'), servsAhora = [...(v.servicios || [])].sort().join('|');
+          const campos = p ? [...DETALLES_PROPUESTA.map(([k]) => k).filter(k => (p[k] || null) !== v[k]),
+            ...((p.nombre || '') !== v.nombre ? ['nombre'] : []), ...(Number(p.honorarios || 0) !== Number(v.honorarios || 0) ? ['honorarios'] : []),
+            ...((p.cliente_id || null) !== v.cliente_id ? ['cliente_id'] : []), ...(servsAntes !== servsAhora ? ['servicios'] : [])] : [];
+          const antes = p ? { nombre: p.nombre, propietario: p.propietario, cliente: cli.find(c => c.id === p.cliente_id)?.nombre || null } : {};
           let r;
-          if (archivoWord) r = await D.onedrive('subir_propuesta', { propuesta_id: n.id, nombre: archivoWord.name, base64: await aBase64(archivoWord) });
-          else if (cambio) {
-            // Primero los [CAMPOS] que sigan entre corchetes (lo ya escrito en el Word no se toca); luego las etiquetas «Campo: valor» del formato anterior
-            await D.onedrive('rellenar_propuesta', { propuesta_id: n.id }).catch(() => {});
-            const w = await D.onedrive('descargar_propuesta', { propuesta_id: n.id });
-            const base64 = await escribirPropuestaWord(w.base64, valoresWord(v, false, (p.cliente_id || null) !== v.cliente_id ? nombreCli : null));
-            r = await D.onedrive('subir_propuesta', { propuesta_id: n.id, nombre: w.nombre, base64 });
-            alert('Propuesta guardada y Word actualizado en OneDrive.');
-          } else {
-            // Word nuevo desde la plantilla de ZL_REG_GESTION DOCUMENTAL: el servidor ya le llena los [CAMPOS] con los datos de la propuesta
+          if (archivoWord) {
+            r = await D.onedrive('subir_propuesta', { propuesta_id: n.id, nombre: archivoWord.name, base64: await aBase64(archivoWord) });
+            // Lo que se corrigió a mano en el formulario después de leer el Word también queda en el Word
+            const L = leido || {};
+            const corr = [...DETALLES_PROPUESTA.map(([k]) => k).filter(k => v[k] && v[k] !== (L[k] || null)), ...(v.honorarios && Number(v.honorarios) !== Number(L.honorarios || 0) ? ['honorarios'] : [])];
+            if (corr.length) await D.docsWord('escribir_propuesta', { propuesta_id: n.id, campos: corr, antes: { propietario: L.propietario || null } }).catch(() => {});
+          } else if (p && p.archivo_nombre && campos.length) {
+            try {
+              const w = await D.docsWord('escribir_propuesta', { propuesta_id: n.id, campos, antes });
+              r = { ruta: w.web };
+              alert(w.cambios ? `Propuesta guardada y Word actualizado en OneDrive${w.pdf ? ' (también el PDF)' : ''}.` : 'Propuesta guardada. El Word ya tenía esos datos.');
+            } catch (eW) {
+              // Respaldo: el camino anterior (corchetes en el servidor y etiquetas «Campo: valor» aquí)
+              await D.onedrive('rellenar_propuesta', { propuesta_id: n.id }).catch(() => {});
+              const w = await D.onedrive('descargar_propuesta', { propuesta_id: n.id });
+              const base64 = await escribirPropuestaWord(w.base64, valoresWord(v, false, (p.cliente_id || null) !== v.cliente_id ? nombreCli : null));
+              r = await D.onedrive('subir_propuesta', { propuesta_id: n.id, nombre: w.nombre, base64 });
+              alert('Propuesta guardada y Word actualizado en OneDrive.');
+            }
+          } else if (!p) {
+            // Word nuevo desde la plantilla de REG  I  GESTION DOCUMENTAL: el servidor ya le llena los [CAMPOS] con los datos de la propuesta
             r = await D.onedrive('propuesta', { propuesta_id: n.id });
           }
           if (!p || archivoWord) alert(`Propuesta guardada.\nOneDrive: ${r.ruta || r.carpeta}`);

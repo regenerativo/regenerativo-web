@@ -5,13 +5,13 @@
 //   'estado'   → si está conectado
 //   'despegar' → {encargo_id}: crea "REG/26  I  NOMBRE" desde la plantilla; copia Word+PDF de la propuesta a LEGALES/00 PROPUESTA y solo el PDF a DOC _ ENV/AAAA MM DD _ PROPUESTA ECONÓMICA
 //   'subir'    → {encargo_id, carpeta, nombre, base64}: guarda un archivo en la carpeta del encargo
-//   'propuesta'→ {propuesta_id}: crea la carpeta de la propuesta "SCREG_26xxx_NOMBRE" en ZL_REG_PROPUESTAS y su Word desde la plantilla de ZL_REG_GESTION DOCUMENTAL, con los [CAMPOS] llenos
+//   'propuesta'→ {propuesta_id}: crea la carpeta de la propuesta "SCREG_26xxx_NOMBRE" en REG  I  PROPUESTAS y su Word desde la plantilla de REG  I  GESTION DOCUMENTAL, con los [CAMPOS] llenos
 //   'rellenar_propuesta' → {propuesta_id}: llena en su Word los [CAMPOS] que sigan entre corchetes con los datos actuales de la propuesta
 //   'subir_propuesta' → {propuesta_id, nombre, base64}: guarda el Word de la propuesta en su carpeta (y su ruta en la propuesta)
 //   'descargar_propuesta' → {propuesta_id}: devuelve el Word de la propuesta en base64
 //   'archivos_propuesta' → {propuesta_id}: lista Word/PDF/Excel de la carpeta de la propuesta
 //   'archivo_propuesta'  → {propuesta_id, nombre, pdf?}: descarga uno (pdf=true convierte el Word a PDF)
-//   'eliminar_propuesta' → {propuesta_id}: borra la propuesta del portal y manda su carpeta de ZL_REG_PROPUESTAS a la papelera de OneDrive
+//   'eliminar_propuesta' → {propuesta_id}: borra la propuesta del portal y manda su carpeta de REG  I  PROPUESTAS a la papelera de OneDrive
 //   'archivos_encargo' → {encargo_id, fuentes}: documentos de las carpetas del módulo (plantilla nueva o nombres viejos)
 //   'conteos_encargo'  → {encargo_id, modulos}: cuántos documentos tiene cada módulo
 //   'explorar'         → {encargo_id, ruta}: carpetas y archivos de una carpeta del encargo
@@ -57,8 +57,8 @@ async function legalesCliente(at: string, encargoId: string) {
 const CARPETAS_VISOR: Record<string, string[]> = { presupuesto: ["PRESUPUESTO"], gantt: ["PROGRAMACIÓN", "PROGRAMACION"] };
 const PORTAL = "https://regenerativo.co/portal/";
 const RAIZ = "REG";
-const PROPUESTAS = "REG/REG  I  GESTION INTEGRAL/ZL_REG_PROPUESTAS";
-// Plantilla de gestión documental de regenerativo (REG  I  GESTION INTEGRAL/ZL_REG_LIBRERIAS/REG_TEM DOCUMENTAL)
+const PROPUESTAS = "REG/REG  I  GESTION INTEGRAL/REG  I  PROPUESTAS";
+// Plantilla de gestión documental de regenerativo (REG  I  GESTION INTEGRAL/REG  I  LIBRERIAS/REG_TEM DOCUMENTAL)
 const ESTRUCTURA = [
   "COOR _ ADMIN", "COOR _ ADMIN/00 INFORMES ADMIN", "COOR _ OBRA", "COOR _ OBRA/00 INFORMES OBRA", "COOR _ OBRA/COOR _ PERSONAL",
   "COOR _ TÉCNICA", "COOR _ TÉCNICA/00 INFORMES TÉCNICOS", "COOR _ TÉCNICA/ARQ", "COOR _ TÉCNICA/MEP", "COOR _ TÉCNICA/STR",
@@ -68,7 +68,7 @@ const ESTRUCTURA = [
   "PRESUPUESTO", "PROGRAMACIÓN", "ZL_OBSOLETOS",
 ];
 const CARPETA_PROPUESTA = "LEGALES/00 PROPUESTA";
-const PLANTILLA = "REG/REG  I  GESTION INTEGRAL/ZL_REG_LIBRERIAS/REG_TEM DOCUMENTAL";
+const PLANTILLA = "REG/REG  I  GESTION INTEGRAL/REG  I  LIBRERIAS/REG_TEM DOCUMENTAL";
 // Lee la plantilla viva de OneDrive: cualquier carpeta que se agregue allá se crea en los encargos nuevos
 async function carpetasPlantilla(at: string, rel = "", out: string[] = []) {
   for (const h of await hijos(at, rel ? `${PLANTILLA}/${rel}` : PLANTILLA)) {
@@ -133,7 +133,7 @@ async function despegar(at: string, encargoId: string) {
   try { const p = await carpetasPlantilla(at); if (p.length) estructura = p; } catch (_) { /* si no se lee la plantilla, se usa la lista fija */ }
   for (const sub of estructura) await asegurarCarpeta(at, `${base}/${sub}`);
   await admin.from("encargos").update({ onedrive_carpeta: base }).eq("id", e.id);
-  // La propuesta aprobada se COPIA (el original queda en ZL_REG_PROPUESTAS):
+  // La propuesta aprobada se COPIA (el original queda en REG  I  PROPUESTAS):
   // LEGALES/00 PROPUESTA → Word y PDF sueltos · DOC _ ENV/AAAA MM DD _ PROPUESTA ECONÓMICA → solo el PDF
   const legales: string[] = []; let enviados: any = null;
   try {
@@ -147,7 +147,7 @@ async function despegar(at: string, encargoId: string) {
   return { carpeta: base, legales, enviados };
 }
 
-// Word y PDF de la propuesta aprobada (carpeta de la propuesta en ZL_REG_PROPUESTAS o donde indique archivo_ruta)
+// Word y PDF de la propuesta aprobada (carpeta de la propuesta en REG  I  PROPUESTAS o donde indique archivo_ruta)
 async function propuestaAprobada(at: string, encargoId: string) {
   const { data: e } = await admin.from("encargos").select("codigo").eq("id", encargoId).single();
   const { data: p } = await admin.from("propuestas").select("fecha_envio,archivo_ruta").eq("encargo_id", encargoId).maybeSingle();
@@ -204,7 +204,7 @@ async function carpetaPropuesta(at: string, propuestaId: string) {
   if (!p) throw new Error("Propuesta no encontrada");
   const ruta = `${PROPUESTAS}/${p.codigo.toUpperCase()}_${p.nombre.toUpperCase()}`;
   await asegurarCarpeta(at, ruta);
-  // Propuesta nueva sin Word: se crea desde la plantilla de ZL_REG_GESTION DOCUMENTAL con sus [CAMPOS] llenos con los datos del portal
+  // Propuesta nueva sin Word: se crea desde la plantilla de REG  I  GESTION DOCUMENTAL con sus [CAMPOS] llenos con los datos del portal
   if (!p.archivo_ruta) {
     const t = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${GESTION}/${PLANTILLAS_REG.propuesta}`)}:/content`, { headers: { Authorization: `Bearer ${at}` } });
     if (t.ok) {
@@ -290,7 +290,7 @@ async function archivoPropuesta(at: string, propuestaId: string, nombre: string,
   return { base64: b64(await r.arrayBuffer()), nombre: pdf ? nombre.replace(/\.docx?$/i, ".pdf") : nombre };
 }
 
-// Elimina una propuesta que no ha despegado: su carpeta en ZL_REG_PROPUESTAS va a la papelera de OneDrive (recuperable) y se borra del portal
+// Elimina una propuesta que no ha despegado: su carpeta en REG  I  PROPUESTAS va a la papelera de OneDrive (recuperable) y se borra del portal
 async function eliminarPropuesta(at: string, propuestaId: string) {
   const { data: p } = await admin.from("propuestas").select("id,codigo,nombre,encargo_id,archivo_ruta").eq("id", propuestaId).single();
   if (!p) throw new Error("Propuesta no encontrada");
@@ -298,7 +298,7 @@ async function eliminarPropuesta(at: string, propuestaId: string) {
   const carpeta = p.archivo_ruta ? p.archivo_ruta.split("/").slice(0, -1).join("/") : `${PROPUESTAS}/${p.codigo.toUpperCase()}_${p.nombre.toUpperCase()}`;
   const nombre = carpeta.split("/").pop() || "";
   let borrada: string | null = null;
-  // Solo se borra una carpeta propia de la propuesta: dentro de ZL_REG_PROPUESTAS y con nombre que empieza por su código
+  // Solo se borra una carpeta propia de la propuesta: dentro de REG  I  PROPUESTAS y con nombre que empieza por su código
   if (carpeta.startsWith(PROPUESTAS + "/") && carpeta.split("/").length === PROPUESTAS.split("/").length + 1 && nombre.toUpperCase().startsWith(p.codigo.toUpperCase())) {
     try {
       const it = await graph(at, `/me/drive/root:/${enc(carpeta)}?$select=id`);

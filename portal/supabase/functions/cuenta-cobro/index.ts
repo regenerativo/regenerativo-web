@@ -1,5 +1,5 @@
 // Cuenta de cobro de un encargo (solo administración): se arma con la plantilla CCREG_2XXXX_PLANTILLA CUENTA DE COBRO
-// (ZL_REG_GESTION DOCUMENTAL) llenando sus campos [EN CORCHETES] con los datos del encargo,
+// (REG  I  GESTION DOCUMENTAL) llenando sus campos [EN CORCHETES] con los datos del encargo,
 // y se guarda en Word y PDF en LEGALES/04 CUENTAS DE COBRO de la carpeta del encargo en OneDrive.
 // RUT, número de cuenta y documento del titular no se guardan en el portal: quedan en corchetes y se llenan a mano en el Word.
 //   {accion:'datos', encargo_id}   → número siguiente y datos del cliente para el formulario
@@ -156,7 +156,7 @@ Deno.serve(async (req) => {
       if (Object.keys(cambios).length) await admin.from("clientes").update(cambios).eq("id", c.id); }
     if (!manual && /\[[^\]]*[A-ZÁÉÍÓÚ]{2}[^\]]*\]/.test(concepto)) return json({ error: "Completa en el concepto lo que sigue entre corchetes (o bórralo)." }, 400);
     const nombre = `CCREG_${cod}_${corto(e.nombre)}_${numero}`;
-    const r0 = await G(at, `/me/drive/root:/${enc(PLANTILLA)}:/content`); if (!r0.ok) throw new Error("No encontré la plantilla de la cuenta de cobro en ZL_REG_GESTION DOCUMENTAL.");
+    const r0 = await G(at, `/me/drive/root:/${enc(PLANTILLA)}:/content`); if (!r0.ok) throw new Error("No encontré la plantilla de la cuenta de cobro en REG  I  GESTION DOCUMENTAL.");
     const z = unzipSync(new Uint8Array(await r0.arrayBuffer()));
     const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
     const listo = llenarDocx(textos, resolverComun(datosCuenta(e, c, { numero, fecha, valor: valor || undefined, letras: valor ? enLetras(valor) : undefined,
