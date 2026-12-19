@@ -1,6 +1,9 @@
 /* regenerativo · capa viva */
 (function(){
 var d=document,H=d.documentElement,rm=matchMedia('(prefers-reduced-motion: reduce)').matches,fino=matchMedia('(hover:hover) and (pointer:fine)').matches;
+/* alto de pantalla estable: en el celular la barra del navegador aparece y se esconde al bajar y cambia el alto de la ventana;
+   si los efectos lo siguen, la página cambia de largo y salta. Solo se vuelve a medir al girar el teléfono o con un cambio grande de alto */
+var vh0=innerHeight,vw0=innerWidth,altoV=function(){if(innerWidth!==vw0||Math.abs(innerHeight-vh0)>160){vw0=innerWidth;vh0=innerHeight}return vh0};
 H.classList.add('vivo');
 
 var fuera=function(el){return el.closest('#hero,.stage,header,.v-gal,.v-mq,nav[aria-label="Redes"]')};
@@ -92,20 +95,21 @@ addEventListener('scroll',function(){requestAnimationFrame(pmov)},{passive:true}
 /* Qué hacemos (About): lámina de la SOMOS; líneas y columnas entran con el desplazamiento */
 (function(){var s=d.getElementById('que-hacemos');if(!s)return;var pan=s.querySelector('.servicios-cabecera'),li=[].slice.call(s.querySelectorAll('.servicio'));if(!pan||!li.length)return;
  var cl=function(v){return v<0?0:v>1?1:v};
- var f=function(){var h=innerHeight,r=pan.getBoundingClientRect();pan.style.setProperty('--p',cl((h-r.top)/(h*.55)).toFixed(3));var t0=null,k=0;
+ var f=function(){var h=altoV(),r=pan.getBoundingClientRect();pan.style.setProperty('--p',cl((h-r.top)/(h*.55)).toFixed(3));var t0=null,k=0;
   li.forEach(function(e){var b=e.getBoundingClientRect();if(t0!==null&&Math.abs(b.top-t0)<6)k++;else{t0=b.top;k=0}e.style.setProperty('--l',cl((h*1.0-b.top-k*h*.05)/(h*.28)).toFixed(3))})};
  addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
 
 /* About: los dos eslóganes se mueven con el desplazamiento, título y texto a ritmos distintos */
 (function(){var ss=[].slice.call(d.querySelectorAll('.about-intro,.about-seccion'));if(!ss.length)return;
- var f=function(){var h=innerHeight;ss.forEach(function(s){var r=s.getBoundingClientRect();if(r.bottom<-50||r.top>h+50)return;s.style.setProperty('--s',Math.max(-1,Math.min(1,(r.top+r.height/2-h/2)/h)).toFixed(3))})};
+ var f=function(){var h=altoV();ss.forEach(function(s){var r=s.getBoundingClientRect();if(r.bottom<-50||r.top>h+50)return;s.style.setProperty('--s',Math.max(-1,Math.min(1,(r.top+r.height/2-h/2)/h)).toFixed(3))})};
  addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
 
 /* Identidad y propósito (About): las láminas entran de derecha a izquierda y se apilan, dejando ver un pedacito de la anterior */
 (function(){var s=d.getElementById('proposito');if(!s)return;var cab=s.querySelector('.servicios-cabecera'),li=[].slice.call(s.querySelectorAll('.servicio'));if(!cab||li.length<2)return;s.classList.add('id-h');var n=li.length;s.style.setProperty('--n',n);
  li.forEach(function(e,i){e.style.setProperty('--i',i)});
- var alto=function(){s.style.height='';s.style.height=(cab.offsetHeight+(n-1)*innerHeight*.75)+'px'};
- var f=function(){var r=s.getBoundingClientRect(),tot=r.height-cab.offsetHeight;var p=tot>0?Math.max(0,Math.min(1,(-r.top+innerHeight*.12)/tot)):1;var x=p*(n-1);
+ var lista=s.querySelector('.servicios-lista');
+ var alto=function(){var h=altoV();/* en celular el alto de las láminas sale del alto estable, no del que cambia con la barra del navegador */if(lista)lista.style.height=innerWidth<=760?Math.max(380,Math.min(520,h*.64)).toFixed(0)+'px':'';s.style.height='';s.style.height=(cab.offsetHeight+(n-1)*h*.75)+'px'};
+ var f=function(){var r=s.getBoundingClientRect(),tot=r.height-cab.offsetHeight;var p=tot>0?Math.max(0,Math.min(1,(-r.top+altoV()*.12)/tot)):1;var x=p*(n-1);
   for(var k=0;k<n;k++){var q=k===0?1:Math.max(0,Math.min(1,x-(k-1)));var c=k<n-1?Math.max(0,Math.min(1,x-k)):0;li[k].style.setProperty('--q',q.toFixed(3));li[k].style.setProperty('--c',c.toFixed(3))}};
  alto();addEventListener('resize',function(){alto();f()});addEventListener('load',function(){alto();f()});if(d.fonts)d.fonts.ready.then(function(){alto();f()});
  addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});f()})();
