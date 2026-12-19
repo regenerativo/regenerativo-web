@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>sonda about</title>
+<style>body{margin:0;background:#888;font:12px/1.35 monospace;padding:8px}pre{margin:0 0 8px;background:#fff;padding:6px;white-space:pre-wrap}iframe{border:0;background:#fff;display:block}</style>
+<body><pre id="o">cargando…</pre><iframe id="f" width="390" height="664"></iframe><script>
+var q=new URLSearchParams(location.search),u=q.get('u')||'about-rel.html',h1=+q.get('h1')||664,h2=+q.get('h2')||745,o=document.getElementById('o'),f=document.getElementById('f');
+f.height=h1;f.src=u;var L=[];function log(s){L.push(s);o.textContent=L.join('\n')}
+var sl=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+f.onload=async function(){var W=f.contentWindow,D=W.document;await sl(2500);
+ var P=D.getElementById('proposito'),Q=D.getElementById('que-hacemos'),M=D.querySelector('.about-matriz');
+ var pos=function(e){return e?Math.round(e.getBoundingClientRect().top+W.scrollY):'-'};
+ var rep=function(t){return t+' alto pág '+D.documentElement.scrollHeight+' · #proposito alto '+(P?P.offsetHeight:'-')+' · Qué hacemos en y='+pos(Q)};
+ log('ancho 390 · barra de Safari visible (alto '+h1+')');log(rep('  '));
+ var y0=pos(Q)-200;W.scrollTo(0,y0);await sl(400);var a=Q.getBoundingClientRect().top;
+ f.height=h2;await sl(500);log('barra se esconde (alto '+h2+'), misma posición de scroll');log(rep('  '));
+ var b=Q.getBoundingClientRect().top;log('  "Qué hacemos" se movió en pantalla: '+Math.round(b-a)+' px'+(Math.abs(b-a)>2?'  ← SALTO':'  (sin salto)'));
+ f.height=h1;await sl(500);var c=Q.getBoundingClientRect().top;log('barra vuelve a aparecer: se movió '+Math.round(c-b)+' px'+(Math.abs(c-b)>2?'  ← SALTO':'  (sin salto)'));
+ document.title='listo';log('listo')};
+</script>
