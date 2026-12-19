@@ -107,7 +107,8 @@ addEventListener('scroll',function(){requestAnimationFrame(pmov)},{passive:true}
 /* Identidad y propósito (About): las láminas entran de derecha a izquierda y se apilan, dejando ver un pedacito de la anterior */
 (function(){var s=d.getElementById('proposito');if(!s)return;var cab=s.querySelector('.servicios-cabecera'),li=[].slice.call(s.querySelectorAll('.servicio'));if(!cab||li.length<2)return;s.classList.add('id-h');var n=li.length;s.style.setProperty('--n',n);
  li.forEach(function(e,i){e.style.setProperty('--i',i)});
- var alto=function(){s.style.height='';s.style.height=(cab.offsetHeight+(n-1)*altoV()*.75)+'px'};
+ var lista=s.querySelector('.servicios-lista');
+ var alto=function(){var h=altoV();/* en celular el alto de las láminas sale del alto estable, no del que cambia con la barra del navegador */if(lista)lista.style.height=innerWidth<=760?Math.max(380,Math.min(520,h*.64)).toFixed(0)+'px':'';s.style.height='';s.style.height=(cab.offsetHeight+(n-1)*h*.75)+'px'};
  var f=function(){var r=s.getBoundingClientRect(),tot=r.height-cab.offsetHeight;var p=tot>0?Math.max(0,Math.min(1,(-r.top+altoV()*.12)/tot)):1;var x=p*(n-1);
   for(var k=0;k<n;k++){var q=k===0?1:Math.max(0,Math.min(1,x-(k-1)));var c=k<n-1?Math.max(0,Math.min(1,x-k)):0;li[k].style.setProperty('--q',q.toFixed(3));li[k].style.setProperty('--c',c.toFixed(3))}};
  alto();addEventListener('resize',function(){alto();f()});addEventListener('load',function(){alto();f()});if(d.fonts)d.fonts.ready.then(function(){alto();f()});

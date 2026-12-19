@@ -1416,8 +1416,6 @@ a.pg:focus-visible, button.pg:focus-visible { color: #7A7A7A !important; }
   #proposito.id-h { --pk: 16px; }
   #proposito.id-h .servicios-cabecera { top: 72px; }
   #proposito.id-h .servicios-lista { height: clamp(380px, 64vh, 520px); }
-  /* alto estable aunque la barra del navegador aparezca o se esconda (no salta al bajar) */
-  @supports (height: 1svh) { #proposito.id-h .servicios-lista { height: clamp(380px, 64svh, 520px); } }
   #proposito.id-h .servicio { grid-template-columns: 1fr; padding: 64px 24px 28px 30px; }
   #proposito.id-h .servicio::before { top: 28px; left: 30px; }
   #proposito.id-h .servicio-nombre { font-size: clamp(40px, 12vw, 60px); }
