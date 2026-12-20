@@ -100,9 +100,13 @@ addEventListener('scroll',function(){requestAnimationFrame(pmov)},{passive:true}
  addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
 
 /* About: los dos eslóganes se mueven con el desplazamiento, título y texto a ritmos distintos */
+/* se mide desde el propio título (no desde el centro del bloque): el título llega a su sitio, alineado con el texto, cuando su borde de arriba sube al 65 % de la pantalla; antes de eso viene corrido. El paso es suave (transición en vivo.css) y hay un solo cálculo por cuadro. */
 (function(){var ss=[].slice.call(d.querySelectorAll('.about-intro,.about-seccion'));if(!ss.length)return;
- var f=function(){var h=altoV();ss.forEach(function(s){var r=s.getBoundingClientRect();if(r.bottom<-50||r.top>h+50)return;s.style.setProperty('--s',Math.max(-1,Math.min(1,(r.top+r.height/2-h/2)/h)).toFixed(3))})};
- addEventListener('scroll',function(){requestAnimationFrame(f)},{passive:true});addEventListener('resize',f);f()})();
+ var tt=ss.map(function(s){return s.querySelector('.titulo-pagina')||s}),pend=0;
+ var f=function(){pend=0;var h=altoV();ss.forEach(function(s,i){var r=tt[i].getBoundingClientRect();if(r.bottom<-50||r.top>h+50)return;var t=Math.max(0,Math.min(1,(r.top-h*.65)/(h*.35)));s.style.setProperty('--s',(t*t*(3-2*t)).toFixed(3))})};
+ addEventListener('scroll',function(){if(!pend){pend=1;requestAnimationFrame(f)}},{passive:true});addEventListener('resize',f);
+ /* al abrir la página arrancan corridos y se deslizan a su sitio */
+ ss.forEach(function(s){s.classList.add('ab-quieto');s.style.setProperty('--s','1');getComputedStyle(tt[ss.indexOf(s)]).transform});requestAnimationFrame(function(){ss.forEach(function(s){s.classList.remove('ab-quieto')});setTimeout(f,180)})})();
 
 /* Identidad y propósito (About): las láminas entran de derecha a izquierda y se apilan, dejando ver un pedacito de la anterior */
 (function(){var s=d.getElementById('proposito');if(!s)return;var cab=s.querySelector('.servicios-cabecera'),li=[].slice.call(s.querySelectorAll('.servicio'));if(!cab||li.length<2)return;s.classList.add('id-h');var n=li.length;s.style.setProperty('--n',n);
