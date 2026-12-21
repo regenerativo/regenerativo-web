@@ -199,7 +199,7 @@
     'CÓMO PENSAMOS': 'HOW WE THINK', 'La naturaleza como principio': 'Nature as a principle', 'Juntos es más': 'Together is more', 'Antes de trazar, leemos el lugar': 'Before we draw, we read the place',
     'IDENTIDAD Y PROPÓSITO': 'IDENTITY AND PURPOSE', 'Propósito': 'Purpose', 'Visión': 'Vision', 'Misión': 'Mission', 'Valores': 'Values',
     'Existimos para regenerar: devolverle vida a cada lugar, cuidando la naturaleza y a quienes la habitan, junto con otros.': 'We exist to regenerate: to bring life back to each place, caring for nature and for those who live in it, together with others.',
-    'Ser en Colombia el estudio creativo referente en diseño regenerativo, que diseña y construye en todas las escalas.': 'To be Colombia’s leading creative studio in regenerative design, designing and building at every scale.',
+    'Ser en Colombia el estudio creativo referente en diseño regenerativo, que diseña y construye en todas las escalas, junto a quienes habitan cada territorio.': 'To be Colombia’s leading creative studio in regenerative design, designing and building at every scale, together with those who inhabit each territory.',
     'Leemos cada lugar con nuestra Matriz de Biomímesis Regenerativa y, desde ahí, diseñamos y construimos, de la arquitectura al objeto.': 'We read each place with our Regenerative Biomimicry Matrix and, from there, design and build, from architecture to the object.',
     'Respeto profundo por la naturaleza. Cuidado de cada persona: mente, cuerpo y espíritu. Trabajo colectivo. Regenerarnos también a nosotros mismos.': 'Deep respect for nature. Care for each person: mind, body and spirit. Collective work. Regenerating ourselves too.'
   };
