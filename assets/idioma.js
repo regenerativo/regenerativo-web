@@ -198,10 +198,10 @@
     'Remoto o in situ, desde la lectura del lugar hasta la obra.': 'Remote or on site, from reading the place to the built work.',
     'CÓMO PENSAMOS': 'HOW WE THINK', 'La naturaleza como principio': 'Nature as a principle', 'Juntos es más': 'Together is more', 'Antes de trazar, leemos el lugar': 'Before we draw, we read the place',
     'IDENTIDAD Y PROPÓSITO': 'IDENTITY AND PURPOSE', 'Propósito': 'Purpose', 'Visión': 'Vision', 'Misión': 'Mission', 'Valores': 'Values',
-    'Existimos para regenerar: entender la naturaleza, con el ser humano dentro de ella, como un sistema vivo que pide cuidado, y diseñar desde ahí junto con otros.': 'We exist to regenerate: to understand nature, with human beings within it, as a living system that calls for care, and to design from there together with others.',
-    'Ser un estudio creativo referente en Colombia en diseño regenerativo, que diseña y construye en distintas escalas, y llevar ese trabajo a proyectos para comunidades.': 'To be a leading creative studio in Colombia in regenerative design, designing and building at different scales, and to bring that work to projects for communities.',
-    'Diseñamos y construimos lugares, desde la arquitectura hasta el objeto, leyendo primero el lugar con nuestra Matriz de Biomímesis Regenerativa.': 'We design and build places, from architecture to the object, first reading the place with our Regenerative Biomimicry Matrix.',
-    'Respeto profundo por la naturaleza. Cuidado de las personas en lo mental, lo físico y lo espiritual. Lo colectivo. Regenerarnos también a nosotros mismos.': 'Deep respect for nature. Care for people in mind, body and spirit. The collective. Regenerating ourselves too.'
+    'Existimos para regenerar: devolverle vida a cada lugar, cuidando la naturaleza y a quienes la habitan, junto con otros.': 'We exist to regenerate: to bring life back to each place, caring for nature and for those who live in it, together with others.',
+    'Ser en Colombia el estudio creativo referente en diseño regenerativo, que diseña y construye en todas las escalas.': 'To be Colombia’s leading creative studio in regenerative design, designing and building at every scale.',
+    'Leemos cada lugar con nuestra Matriz de Biomímesis Regenerativa y, desde ahí, diseñamos y construimos, de la arquitectura al objeto.': 'We read each place with our Regenerative Biomimicry Matrix and, from there, design and build, from architecture to the object.',
+    'Respeto profundo por la naturaleza. Cuidado de cada persona: mente, cuerpo y espíritu. Trabajo colectivo. Regenerarnos también a nosotros mismos.': 'Deep respect for nature. Care for each person: mind, body and spirit. Collective work. Regenerating ourselves too.'
   };
   // Textos con partes variables
   var REGLAS = [
