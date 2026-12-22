@@ -165,8 +165,9 @@ Deno.serve(async (req) => {
     const r0 = await G(at, `/me/drive/root:/${enc(PLANTILLA)}:/content`); if (!r0.ok) throw new Error("No encontré la plantilla de la cuenta de cobro en REG  I  GESTION DOCUMENTAL.");
     const z = unzipSync(new Uint8Array(await r0.arrayBuffer()));
     const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
+    // Los datos del cliente no son obligatorios: lo vacío sale con «—» (en la cuenta a mano queda el corchete)
     const listo = llenarDocx(textos, resolverComun(datosCuenta(e, c, { numero, fecha, valor: valor || undefined, letras: valor ? enLetras(valor) : undefined,
-      concepto: concepto || undefined, documento: cl.documento || docCliente(c, p) || (manual ? "" : "—"),   // el documento del cliente no es obligatorio contacto: contacto({ email: cl.email || c.email, telefono: cl.telefono || c.telefono }),
+      concepto: concepto || undefined, documento: cl.documento || docCliente(c, p) || (manual ? "" : "—"), contacto: contacto({ email: cl.email || c.email, telefono: cl.telefono || c.telefono }),
       direccion: cl.direccion || [c.direccion, c.ciudad].filter(Boolean).join(", ") || (manual ? "" : "—"), rut: await rutRegenerativo() })));
     for (const [k, v] of Object.entries(listo)) z[k] = strToU8(v);
     // Campos que no guarda el portal (RUT, cuenta, documento del titular): si siguen en corchetes, la cuenta queda en Word para llenarlos a mano
