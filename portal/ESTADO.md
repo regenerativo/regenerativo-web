@@ -16,7 +16,7 @@
 4. Ajustes generales → Conectar OneDrive → probar Despegó.
 
 ## Reglas definidas por Andrés
-- Código de encargo: `26  I  NOMBRE` (dos espacios, I, dos espacios, mayúsculas). `SCREG_xxxxx` es solo la cotización: aparece únicamente en la propuesta y en Propuestas preliminares.
+- Código de encargo: `26  I  NOMBRE` (dos espacios, I, dos espacios, mayúsculas). `REGPE_xxxxx` (antes SCREG) es solo la cotización: aparece únicamente en la propuesta y en Propuestas preliminares.
 - El cliente solo ve y descarga; nunca aprueba ni firma. Aprobar es solo del administrador (apardo@).
 - Cliente: propuesta, contrato y adendas (el otrosí va dentro de contrato) = tarjeta "A continuación encuentras el documento de…" + descarga. Brief e informes = visibles + descarga. Presupuesto y Gantt = visibles, sin descarga. Nunca editables (Word/Excel).
 - Un solo membrete regenerativo para todos los PDF: izquierda servicio en mayúscula bold + "Servicios" en gris; derecha TIPO _ ref y fecha debajo en gris; número de página abajo a la derecha en bold; pie "Por — regenerativo" + contacto.
@@ -26,6 +26,6 @@
 
 ## Pendientes de producto
 - Cuentas de cobro como tipo de documento.
-- Propuesta completa en PDF sobre la plantilla real SCREG.
+- Propuesta completa en PDF sobre la plantilla real REGPE.
 - Subir contrato firmado y anexos.
 - Finanzas: gestión de categorías, topes, vista de soportes para el contador.

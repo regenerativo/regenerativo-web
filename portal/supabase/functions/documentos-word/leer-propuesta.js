@@ -1,6 +1,6 @@
 // Lee los datos de una propuesta económica de regenerativo desde el XML del Word (word/document.xml y encabezados).
 // Sirve igual en el navegador (portal) y en Deno (función documentos-word): solo usa texto, sin DOM.
-// Formato nuevo (SCREG_2XXXX_PLANTILLA PROPUESTA): en cada celda, un renglón con la etiqueta («Ubicación del encargo»)
+// Formato nuevo (REGPE_2XXXX_PLANTILLA PROPUESTA): en cada celda, un renglón con la etiqueta («Ubicación del encargo»)
 // y debajo el valor. Formato anterior: «Etiqueta: valor» en el mismo renglón o filas de tabla [etiqueta | valor].
 // Lo que siga entre corchetes ([CIUDAD DEL ENCARGO]) o en XXX se toma como vacío.
 
@@ -78,10 +78,10 @@ export function leerPropuestaXml(xml, encabezados = '') {
     const tel = (r.contacto.replace(correo || '', ' ').match(/\+?\d[\d\s()-]{6,}\d/) || [])[0];
     if (correo) r.correo = correo; if (tel) r.telefono = tel.replace(/\s+/g, ' ').trim();
   }
-  // Fecha del encabezado: «PROPUESTA | SCREG_26019 | 2026 12 17»
+  // Fecha del encabezado: «PROPUESTA | REGPE_26019 | 2026 12 17» (o el formato anterior SCREG_)
   const enc = desXml((encabezados.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join(''));
   const f = enc.match(/(20\d{2})\s(\d{2})\s(\d{2})/); if (f) r.fecha = `${f[1]}-${f[2]}-${f[3]}`;
-  const cod = enc.match(/SCREG_\d{5}/); if (cod) r.codigo = cod[0];
+  const cod = enc.match(/(?:REGPE|SCREG)_\d{5}/); if (cod) r.codigo = cod[0].replace(/^SCREG_/i, "REGPE_");
   return r;
 }
 

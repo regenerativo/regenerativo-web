@@ -1,5 +1,5 @@
 // Propuesta preliminar en Word: documento del cliente (solo con la clave interna 'cron').
-//   'plantilla_documento' → agrega "Documento del cliente: XXX" a la plantilla SCREG_2XXXX_PROPUESTA.docx
+//   'plantilla_documento' → agrega "Documento del cliente: XXX" a la plantilla REGPE_2XXXX_PLANTILLA PROPUESTA.docx
 //   'leer_clientes'       → lee de cada propuesta los renglones del cliente (nombre, documento, NIT, cédula)
 //   'poner_documento'     → {ruta, valor}: agrega el renglón "Documento del cliente" a un Word
 //   'ordenar_datos'       → ordena los datos del encargo (contacto primero) y resalta los importantes
@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
   try {
     const at = await accesoGraph();
     if (b.accion === "plantilla_documento" || b.accion === "poner_documento") {
-      const ruta = b.accion === "plantilla_documento" ? `${PROPUESTAS}/SCREG_2XXXX_PROPUESTA.docx` : String(b.ruta || "");
+      const ruta = b.accion === "plantilla_documento" ? `${PROPUESTAS}/REGPE_2XXXX_PLANTILLA PROPUESTA.docx` : String(b.ruta || "");
       const buf = await bajar(at, ruta); if (!buf) return json({ error: "No encontré el Word: " + ruta }, 404);
       const nuevo = conDocumento(buf, b.valor || "XXX");
       if (nuevo) await subir(at, ruta, nuevo);
@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "reemplazar_renglones") {
       // {ruta?, cambios:[{de, a}]}: cambia el texto de los renglones cuyo texto completo es 'de' (conserva el formato)
-      const ruta = String(b.ruta || `${PROPUESTAS}/SCREG_2XXXX_PROPUESTA.docx`);
+      const ruta = String(b.ruta || `${PROPUESTAS}/REGPE_2XXXX_PLANTILLA PROPUESTA.docx`);
       const buf = await bajar(at, ruta); if (!buf) return json({ error: "No encontré el Word: " + ruta }, 404);
       const { z, xml, parrafos } = abrir(buf); let nuevo = xml; const hechos: string[] = [];
       for (const c of (b.cambios || []) as { de: string; a: string }[]) {
@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "insertar_despues") {
       // {ruta?, despues: "Documento del cliente", lineas: ["Correo del cliente: XXX", ...]}: renglones nuevos con el mismo formato
-      const ruta = String(b.ruta || `${PROPUESTAS}/SCREG_2XXXX_PROPUESTA.docx`);
+      const ruta = String(b.ruta || `${PROPUESTAS}/REGPE_2XXXX_PLANTILLA PROPUESTA.docx`);
       const buf = await bajar(at, ruta); if (!buf) return json({ error: "No encontré el Word: " + ruta }, 404);
       const { z, xml, parrafos } = abrir(buf);
       const lineas = (b.lineas || []) as string[];
@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "ordenar_datos") {
       // {ruta?, orden:[etiquetas], negrita:[etiquetas], nuevas:["Etiqueta: XXX"], despues}: ordena el bloque de datos del encargo
-      const ruta = String(b.ruta || `${PROPUESTAS}/SCREG_2XXXX_PROPUESTA.docx`);
+      const ruta = String(b.ruta || `${PROPUESTAS}/REGPE_2XXXX_PLANTILLA PROPUESTA.docx`);
       const buf = await bajar(at, ruta); if (!buf) return json({ error: "No encontré el Word: " + ruta }, 404);
       const { z, xml } = abrir(buf);
       const nuevo = ordenarDatos(xml, b); if (!nuevo) return json({ error: "No se pudo ordenar el bloque de datos." }, 422);
@@ -152,7 +152,7 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "reemplazar_todo") {
       // {ruta?, cambios:[{de, a}], encabezado:[{de, a}]}: cambia todos los renglones con ese texto y el código del encabezado
-      const ruta = String(b.ruta || `${PROPUESTAS}/SCREG_2XXXX_PROPUESTA.docx`);
+      const ruta = String(b.ruta || `${PROPUESTAS}/REGPE_2XXXX_PLANTILLA PROPUESTA.docx`);
       const buf = await bajar(at, ruta); if (!buf) return json({ error: "No encontré el Word: " + ruta }, 404);
       const { z, xml, parrafos } = abrir(buf); let nuevo = xml; const conteo: Record<string, number> = {};
       const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "grises") {
       // {ruta?}: todos los grises del documento, encabezados y pies pasan al gris regenerativo (el de «Servicios», BFBFBF)
-      const ruta = String(b.ruta || `${PROPUESTAS}/SCREG_2XXXX_PROPUESTA.docx`);
+      const ruta = String(b.ruta || `${PROPUESTAS}/REGPE_2XXXX_PLANTILLA PROPUESTA.docx`);
       const buf = await bajar(at, ruta); if (!buf) return json({ error: "No encontré el Word: " + ruta }, 404);
       const z = unzipSync(new Uint8Array(buf)); const conteo: Record<string, number> = {};
       for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) {

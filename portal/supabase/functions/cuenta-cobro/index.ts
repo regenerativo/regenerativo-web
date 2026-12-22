@@ -1,4 +1,4 @@
-// Cuenta de cobro de un encargo (solo administración): se arma con la plantilla CCREG_2XXXX_PLANTILLA CUENTA DE COBRO
+// Cuenta de cobro de un encargo (solo administración): se arma con la plantilla REGCC_2XXXX_PLANTILLA CUENTA DE COBRO
 // (REG  I  GESTION DOCUMENTAL) llenando sus campos [EN CORCHETES] con los datos del encargo,
 // y se guarda en Word y PDF en LEGALES/04 CUENTAS DE COBRO de la carpeta del encargo en OneDrive.
 // RUT, número de cuenta y documento del titular no se guardan en el portal: quedan en corchetes y se llenan a mano en el Word.
@@ -127,17 +127,17 @@ Deno.serve(async (req) => {
     const { e, p, c, base } = await contexto(String(b.encargo_id || ""));
     const at = await accesoGraph();
     const carpeta = `${base}/${CARPETA}`;
-    // Número siguiente: el mayor de las cuentas que ya hay en la carpeta (CCREG_… _ 01 o «CUENTA DE COBRO 01») más uno
-    const ya = (await existentes(at, carpeta)).filter((n) => /CCREG_|CUENTA DE COBRO/i.test(n));
+    // Número siguiente: el mayor de las cuentas que ya hay en la carpeta (REGCC_… _ 01 o «CUENTA DE COBRO 01») más uno
+    const ya = (await existentes(at, carpeta)).filter((n) => /REGCC_|CCREG_|CUENTA DE COBRO/i.test(n));
     const nums = ya.map((n) => Number((n.match(/(?:_ ?|COBRO\s*(?:No\.?\s*)?)(\d{1,3})(?=\.\w+$| _)/i) || [])[1] || 0));
     const numero = String(Math.max(0, ...nums) + 1).padStart(2, "0");
-    const cod = String(e.codigo || "").replace(/^SCREG_/i, "");
+    const cod = String(e.codigo || "").replace(/^(REGPE|SCREG)_/i, "");
     if (b.accion === "datos") return json({ numero, pagado: !!e.pagado_total, existentes: ya, honorarios: Number(p.honorarios) || null,
       concepto: conceptoSugerido(corto(e.nombre), cod),
       cliente: { nombre: c.nombre || "", documento: docCliente(c, p), email: c.email || "", telefono: c.telefono || "", direccion: [c.direccion, c.ciudad].filter(Boolean).join(", ") } });
     if (b.accion === "pdf") {
       const nombre = String(b.nombre || "").replace(/\.(docx|pdf)$/i, "");
-      if (!/^(CCREG_|CUENTA DE COBRO)[^/\\]+$/i.test(nombre)) return json({ error: "Cuenta de cobro no válida." }, 400);
+      if (!/^(REGCC_|CCREG_|CUENTA DE COBRO)[^/\\]+$/i.test(nombre)) return json({ error: "Cuenta de cobro no válida." }, 400);
       const x = await pdfDesdeWord(at, e.id, CARPETA, base, nombre);
       await guardarCuenta(e.id, nombre, { valor: x.valor, ...(x.concepto ? { concepto: x.concepto } : {}), word_web: x.word.webUrl, pdf_web: x.pdf.webUrl });
       return json({ ok: true, nombre, valor: x.valor, concepto: x.concepto, pdf: x.pdf.webUrl, word: x.word.webUrl, fuentes: x.fuentes });
@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
       if (cl.documento && cl.documento !== docCliente(c, p)) { cambios.documento = cl.documento; cambios.tipo_documento = ""; }
       if (Object.keys(cambios).length) await admin.from("clientes").update(cambios).eq("id", c.id); }
     if (!manual && /\[[^\]]*[A-ZÁÉÍÓÚ]{2}[^\]]*\]/.test(concepto)) return json({ error: "Completa en el concepto lo que sigue entre corchetes (o bórralo)." }, 400);
-    const nombre = `CCREG_${cod}_${corto(e.nombre)}_${numero}`;
+    const nombre = `REGCC_${cod}_${corto(e.nombre)}_${numero}`;
     const r0 = await G(at, `/me/drive/root:/${enc(PLANTILLA)}:/content`); if (!r0.ok) throw new Error("No encontré la plantilla de la cuenta de cobro en REG  I  GESTION DOCUMENTAL.");
     const z = unzipSync(new Uint8Array(await r0.arrayBuffer()));
     const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);

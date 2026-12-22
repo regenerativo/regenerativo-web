@@ -4,12 +4,12 @@
 // Copia idéntica en cuenta-cobro, documentos-word y onedrive-conexion (cada función se publica con la suya).
 export const GESTION = "REG/REG  I  GESTION INTEGRAL/REG  I  GESTION DOCUMENTAL";
 export const PLANTILLAS_REG: Record<string, string> = {
-  propuesta: "SCREG_2XXXX_PLANTILLA PROPUESTA.docx",
-  cuenta: "CCREG_2XXXX_PLANTILLA CUENTA DE COBRO.docx",
-  adenda: "ADREG_2XXXX_PLANTILLA ADENDA.docx",
-  acta: "ACREG_2XXXX_PLANTILLA ACTA.docx",
-  informe: "INREG_2XXXX_PLANTILLA INFORME.docx",
-  carta: "CTREG_2XXXX_PLANTILLA CARTA.docx",
+  propuesta: "REGPE_2XXXX_PLANTILLA PROPUESTA.docx",
+  cuenta: "REGCC_2XXXX_PLANTILLA CUENTA DE COBRO.docx",
+  adenda: "REGAD_2XXXX_PLANTILLA ADENDA.docx",
+  acta: "REGAC_2XXXX_PLANTILLA ACTA.docx",
+  informe: "REGIN_2XXXX_PLANTILLA INFORME.docx",
+  carta: "REGCT_2XXXX_PLANTILLA CARTA.docx",
 };
 
 export type Contexto = { parte: "document" | "header" | "footer"; texto: string; previos: string[] };
@@ -119,7 +119,7 @@ export function resolverComun(d: DatosDoc): Resolver {
   };
 }
 
-// ---------- Propuesta: SCREG_[CÓDIGO] desde la propuesta del portal y la ficha del cliente ----------
+// ---------- Propuesta: REGPE_[CÓDIGO] desde la propuesta del portal y la ficha del cliente ----------
 const listaY = (l: string[]) => l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0] || "";
 const PLAN: [number, RegExp][] = [[60, /iniciar/i], [30, /etapa 2|anteproyecto/i], [10, /entrega final|documentaci/i]];
 export function datosPropuesta(p: any, c: any, fecha = hoyBogota()): DatosDoc {
@@ -130,7 +130,7 @@ export function datosPropuesta(p: any, c: any, fecha = hoyBogota()): DatosDoc {
   const AREAS: [RegExp, string][] = [[/predio/i, "area_predio"], [/licencia/i, "area_licencia"], [/existente/i, "area_existente"], [/intervenida/i, "area_intervenida"]];
   const val = (x: any) => (x == null || !String(x).trim() || /^x+$/i.test(String(x).trim()) ? null : String(x).trim());
   return {
-    encargo: String(p.nombre || "").toUpperCase(), cliente: c?.nombre || "", contacto: contacto(c), codigo: String(p.codigo || "").replace(/^SCREG_/i, ""),
+    encargo: String(p.nombre || "").toUpperCase(), cliente: c?.nombre || "", contacto: contacto(c), codigo: String(p.codigo || "").replace(/^(REGPE|SCREG)_/i, ""),
     fecha, servicio: servicioEncabezado(servicios), ciudad,
     mas: (campo, ctx) => {
       switch (campo) {
@@ -165,11 +165,11 @@ export const CAMPOS_PRIVADOS = ["[NÚMERO DE RUT]", "[NÚMERO DE CUENTA]", "[CC 
 export const MOMENTOS: Record<number, string> = { 60: "para iniciar el proyecto", 30: "entrega de la Etapa 2 – Anteproyecto", 10: "entrega final del proyecto – Documentación técnica" };
 export function conceptoSugerido(nombre: string, codigo: string, valor?: number, honorarios?: number) {
   const pct = valor && honorarios ? Math.round(valor / honorarios * 100) : 0;
-  return `${pct || "[PORCENTAJE]"} % del encargo ${nombre}: ${MOMENTOS[pct] || "[MOMENTO DE PAGO]"}, según la propuesta SCREG_${codigo} y el contrato [NÚMERO DE CONTRATO OPS].`;
+  return `${pct || "[PORCENTAJE]"} % del encargo ${nombre}: ${MOMENTOS[pct] || "[MOMENTO DE PAGO]"}, según la propuesta REGPE_${codigo} y el contrato [NÚMERO DE CONTRATO OPS].`;
 }
 export function datosCuenta(e: any, c: any, x: { numero: string; fecha: string; valor?: number; letras?: string; concepto?: string; documento?: string; contacto?: string; direccion?: string }): DatosDoc {
   return {
-    encargo: corto(e.nombre), cliente: c?.nombre || "", contacto: x.contacto ?? contacto(c), codigo: String(e.codigo || "").replace(/^SCREG_/i, ""),
+    encargo: corto(e.nombre), cliente: c?.nombre || "", contacto: x.contacto ?? contacto(c), codigo: String(e.codigo || "").replace(/^(REGPE|SCREG)_/i, ""),
     nn: x.numero, fecha: x.fecha, servicio: servicioEncabezado(e.servicios),
     mas: (campo, ctx) => {
       if (/según la propuesta/.test(ctx.texto) && x.concepto) return { todo: x.concepto };
@@ -189,7 +189,7 @@ export const ACTA_SUBTIPOS: Record<string, string> = { INICIO: "el inicio", ENTR
 export function datosDocumento(e: any, c: any, x: { nn: string; fecha: string; asunto?: string; subtipo?: string }): DatosDoc {
   const sub = String(x.subtipo || "").toUpperCase();
   return {
-    encargo: corto(e?.nombre), cliente: c?.nombre || "", contacto: contacto(c), codigo: String(e?.codigo || "").replace(/^SCREG_/i, ""),
+    encargo: corto(e?.nombre), cliente: c?.nombre || "", contacto: contacto(c), codigo: String(e?.codigo || "").replace(/^(REGPE|SCREG)_/i, ""),
     nn: x.nn, fecha: x.fecha, servicio: servicioEncabezado(e?.servicios), asunto: x.asunto, ciudad: e?.ciudad || "",
     mas: (campo) => {
       if (campo === "[INICIO / ENTREGA / REUNIÓN]") return ACTA_SUBTIPOS[sub] ? sub : null;

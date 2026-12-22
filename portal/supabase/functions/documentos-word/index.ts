@@ -2,11 +2,11 @@
 // Se empiezan en el portal (Word desde la plantilla) y se terminan a mano en el archivo; el PDF se rehace solo.
 //   {accion:'plantillas'}                              → plantillas de contrato de REG  I  GESTION DOCUMENTAL/CONTRATOS
 //   {accion:'crear', encargo_id, tipo, plantilla}      → contrato o facturación: Word nuevo desde CONTRATOS en su carpeta de LEGALES
-//        (plantilla XXREG_: se llama XXREG_CÓDIGO_NOMBRE, con los datos del encargo, y espera a no tener [CAMPOS] para sacar PDF)
+//        (plantilla REGXX_: se llama REGXX_CÓDIGO_NOMBRE, con los datos del encargo, y espera a no tener [CAMPOS] para sacar PDF)
 //   {accion:'crear', encargo_id, tipo, asunto?, subtipo?} → adenda, acta, informe o carta: Word desde la plantilla de REG  I  GESTION DOCUMENTAL
 //        con sus [CAMPOS] llenos con los datos del encargo (lo que no se sabe queda entre corchetes para terminarlo a mano)
-//        adenda → LEGALES/02 ADENDAS (ADREG_CÓDIGO_NOMBRE) · acta → LEGALES/03 ACTAS DE ENTREGA (ACREG_CÓDIGO_NOMBRE_NN)
-//        informe → COOR _ ADMIN/00 INFORMES ADMIN (INREG_CÓDIGO_NOMBRE_NN) · carta → COOR _ ADMIN (CTREG_NN_ASUNTO; nunca en DOC _ ENV, que se le manda al cliente)
+//        adenda → LEGALES/02 ADENDAS (REGAD_CÓDIGO_NOMBRE) · acta → LEGALES/03 ACTAS DE ENTREGA (REGAC_CÓDIGO_NOMBRE_NN)
+//        informe → COOR _ ADMIN/00 INFORMES ADMIN (REGIN_CÓDIGO_NOMBRE_NN) · carta → COOR _ ADMIN (REGCT_NN_ASUNTO; nunca en DOC _ ENV, que se le manda al cliente)
 //   {accion:'pdf', encargo_id, ruta} | {propuesta_id, nombre} → PDF de ese Word ahora
 //   {accion:'sincronizar_propuestas', propuesta_id?, forzar?} → el portal toma los datos del Word de cada propuesta que cambió en OneDrive
 //        (etiqueta y valor del formato nuevo o «Etiqueta: valor» del anterior; si en la carpeta hay un Word más nuevo del mismo código, pasa a ser el de la propuesta)
@@ -33,13 +33,13 @@ const CARPETAS: Record<string, { nombre: string; carpetas: string[] }> = {
 };
 // Documentos con plantilla nueva: carpeta (la primera que exista) y prefijo del nombre
 const NUEVOS: Record<string, { carpetas: string[]; prefijo: string }> = {
-  adenda: { carpetas: ["LEGALES/02 ADENDAS"], prefijo: "ADREG" },
-  acta: { carpetas: ["LEGALES/03 ACTAS DE ENTREGA", "LEGALES/04 ACTAS DE ENTREGA"], prefijo: "ACREG" },
-  informe: { carpetas: ["COOR _ ADMIN/00 INFORMES ADMIN"], prefijo: "INREG" },
-  carta: { carpetas: ["COOR _ ADMIN"], prefijo: "CTREG" },
+  adenda: { carpetas: ["LEGALES/02 ADENDAS"], prefijo: "REGAD" },
+  acta: { carpetas: ["LEGALES/03 ACTAS DE ENTREGA", "LEGALES/04 ACTAS DE ENTREGA"], prefijo: "REGAC" },
+  informe: { carpetas: ["COOR _ ADMIN/00 INFORMES ADMIN"], prefijo: "REGIN" },
+  carta: { carpetas: ["COOR _ ADMIN"], prefijo: "REGCT" },
 };
 // Documentos hechos con las plantillas nuevas (los únicos que esperan a no tener [CAMPOS] para sacar PDF)
-const PLANTILLA_NUEVA = /^(\d{6}_)?(AD|AC|IN|CT|CC|SC|CD|CO|CS|JV|PS|OT|ND)REG_/i;
+const PLANTILLA_NUEVA = /^(\d{6}_)?(REG(AD|AC|IN|CT|CC|PE|CD|CO|SB|JV|PS|OT|ND)|(AD|AC|IN|CT|CC|SC|CD|CO|CS|JV|PS|OT|ND)REG)_/i;   // REG + acrónimo (y el formato anterior)
 const CUENTAS = ["LEGALES/04 CUENTAS DE COBRO", "LEGALES/05 CUENTAS DE COBRO", "LEGALES/CUENTAS DE COBRO"];
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -174,7 +174,7 @@ async function pdfDeWord(at: string, ruta: string, soloTerminado = false) {
 async function despuesDelPdf(encargoId: string | null, ruta: string, x: { pdf: any; word: any; xml: string }) {
   if (!encargoId || !CUENTAS.some((c) => ruta.includes(`/${c}/`))) return null;
   const nombre = ruta.split("/").pop()!.replace(/\.docx$/i, "");
-  if (!/^(CCREG_|CUENTA DE COBRO)/i.test(nombre)) return null;
+  if (!/^(REGCC_|CCREG_|CUENTA DE COBRO)/i.test(nombre)) return null;
   const d = leerCuenta(x.xml);
   const numero = (nombre.match(/_ ?(\d{1,3})$/) || [])[1] || null;
   await admin.from("cuentas_cobro").upsert({ encargo_id: encargoId, nombre, numero, valor: d.valor, ...(d.concepto ? { concepto: d.concepto } : {}),
@@ -333,19 +333,19 @@ async function crearNuevo(at: string, b: any) {
   if (tipo === "acta" && subtipo && !ACTA_SUBTIPOS[subtipo]) throw new Error("Tipo de acta no válido.");
   let carpeta = t.carpetas[0];
   for (const c of t.carpetas) if (await GJ(at, `/me/drive/root:/${enc(`${base}/${c}`)}?$select=id`)) { carpeta = c; break; }
-  const cod = String(e.codigo || "2XXXX").replace(/^SCREG_/i, "");
+  const cod = String(e.codigo || "2XXXX").replace(/^(REGPE|SCREG)_/i, "");
   const nom = corto(e.nombre);
   // Número siguiente: el mayor de los que ya hay con ese prefijo, más uno (cartas: en todo OneDrive, son consecutivas de regenerativo)
   let nums: number[];
   if (tipo === "carta") {
-    const r = await GJ(at, `/me/drive/root/search(q='CTREG')?$select=name&$top=500`);
-    nums = ((r?.value || []) as any[]).map((x) => String(x.name)).filter((n) => /^(\d{6}_)?CTREG_\d{1,3}_/i.test(n) && !/2XXXX/i.test(n)).map((n) => Number(n.match(/CTREG_(\d{1,3})_/i)![1]));
+    const r = await GJ(at, `/me/drive/root/search(q='REGCT')?$select=name&$top=500`);
+    nums = ((r?.value || []) as any[]).map((x) => String(x.name)).filter((n) => /^(\d{6}_)?(REGCT|CTREG)_\d{1,3}_/i.test(n) && !/2XXXX/i.test(n)).map((n) => Number(n.match(/(?:REGCT|CTREG)_(\d{1,3})_/i)![1]));
   } else {
     const ya = ((await hijos(at, `${base}/${carpeta}`)) || []).map((x) => x.name.toUpperCase()).filter((n) => n.includes(`${t.prefijo}_${cod}_`));
     nums = ya.map((n) => Number((n.replace(/\.\w+$/, "").match(/_(\d{1,3})$/) || [])[1] || 1));
   }
   const nn = String(Math.max(0, ...nums) + 1).padStart(2, "0");
-  const nombre = nombreArchivo(tipo === "carta" ? `CTREG_${nn}_${asunto}` : tipo === "adenda" ? `ADREG_${cod}_${nom}${nn === "01" ? "" : `_${nn}`}` : `${t.prefijo}_${cod}_${nom}_${nn}`);
+  const nombre = nombreArchivo(tipo === "carta" ? `REGCT_${nn}_${asunto}` : tipo === "adenda" ? `REGAD_${cod}_${nom}${nn === "01" ? "" : `_${nn}`}` : `${t.prefijo}_${cod}_${nom}_${nn}`);
   const r = await G(at, `/me/drive/root:/${enc(`${GESTION}/${PLANTILLAS_REG[tipo]}`)}:/content`);
   if (!r.ok) throw new Error(`No encontré la plantilla ${PLANTILLAS_REG[tipo]} en REG  I  GESTION DOCUMENTAL.`);
   const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
@@ -388,11 +388,11 @@ Deno.serve(async (req) => {
       const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).replaceAll("-", " ");
       const r = await G(at, `/me/drive/root:/${enc(`${PLANTILLAS}/${plantilla}`)}:/content`); if (!r.ok) throw new Error("No encontré la plantilla en OneDrive.");
       const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
-      // Plantilla nueva (CDREG_, COREG_, …): XXREG_CÓDIGO_NOMBRE con los datos del encargo; lo que falte queda entre corchetes
+      // Plantilla nueva (REGCD_, REGCO_, …): REGXX_CÓDIGO_NOMBRE con los datos del encargo; lo que falte queda entre corchetes
       // ([CIUDAD] del domicilio, la firma y la conciliación no se adivina: se deja para llenarlo a mano)
-      const pre = (plantilla.match(/^([A-Z]{2}REG)_/i) || [])[1]?.toUpperCase();
+      const pre = (plantilla.match(/^(REG[A-Z]{2})_/i) || [])[1]?.toUpperCase();
       if (pre) {
-        const codN = String(e.codigo || "2XXXX").replace(/^SCREG_/i, ""), nom = corto(e.nombre);
+        const codN = String(e.codigo || "2XXXX").replace(/^(REGPE|SCREG)_/i, ""), nom = corto(e.nombre);
         const raiz = nombreArchivo(`${pre}_${codN}_${nom}`).toUpperCase();
         const nums = ya.filter((n) => n.replace(/\.\w+$/, "").startsWith(raiz)).map((n) => Number((n.replace(/\.\w+$/, "").slice(raiz.length).match(/^_(\d{1,3})$/) || [, 1])[1]));
         const nn = String(Math.max(0, ...nums) + 1).padStart(2, "0");
@@ -408,9 +408,9 @@ Deno.serve(async (req) => {
       const numero = String(Math.max(0, ...ya.map((n) => Number((n.match(re) || [])[1] || 0))) + 1).padStart(2, "0");
       const nombre = `${hoy} _ ${t.nombre} ${numero} _ ${corto(e.nombre)}.docx`.replace(/[\\/:*?"<>|]/g, " ");
       // Código del documento en el encabezado de la plantilla (si lo tiene)
-      const cod = `SCREG_${String(e.codigo || "2XXXX").replace(/^SCREG_/i, "")}_${corto(e.nombre)} _ ${hoy}`;
+      const cod = `REGPE_${String(e.codigo || "2XXXX").replace(/^(REGPE|SCREG)_/i, "")}_${corto(e.nombre)} _ ${hoy}`;
       for (const kk of Object.keys(z)) if (/^word\/(header\d*|footer\d*|document)\.xml$/.test(kk)) {
-        const x = strFromU8(z[kk]); const y = x.replace(/SCREG_2XXXX_XXX _ XXXX XX XX/g, cod); if (y !== x) z[kk] = strToU8(y); }
+        const x = strFromU8(z[kk]); const y = x.replace(/(REGPE|SCREG)_2XXXX_XXX _ XXXX XX XX/g, cod); if (y !== x) z[kk] = strToU8(y); }
       const w = await subir(at, `${base}/${carpeta}/${nombre}`, zipSync(z), "fail");
       return json({ ok: true, nombre, carpeta, web: w.webUrl });
     }

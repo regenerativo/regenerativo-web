@@ -1,11 +1,11 @@
-import * as D from './datos.js?v=271';
-import * as M from './modulos.js?v=271';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=271';
-import { vistaPersonal } from './personal.js?v=271';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=271';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=271';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=271';
-import { leerPropuestaXml } from './leer-propuesta.js?v=271';
+import * as D from './datos.js?v=273';
+import * as M from './modulos.js?v=273';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=273';
+import { vistaPersonal } from './personal.js?v=273';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=273';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=273';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=273';
+import { leerPropuestaXml } from './leer-propuesta.js?v=273';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1296,7 +1296,7 @@ async function cargarLegalesCli(ctx, fresco = false) {
 async function propuestaCliente(ctx, pintar, html, fresco = false) {
   pintar(`<section class="panel" id="cli-prop">${cargandoCli('Cargando la propuesta…')}</section>`);
   let l;
-  try { l = (await enviadosDe(ctx.e.id, fresco)).filter(a => /\.pdf$/i.test(a.nombre) && (/propuesta/i.test(a.nombre) || /SCREG_/i.test(a.nombre))).sort((x, y) => (y.fecha || '').localeCompare(x.fecha || '')).slice(0, 1); }
+  try { l = (await enviadosDe(ctx.e.id, fresco)).filter(a => /\.pdf$/i.test(a.nombre) && (/propuesta/i.test(a.nombre) || /REGPE_|SCREG_/i.test(a.nombre))).sort((x, y) => (y.fecha || '').localeCompare(x.fecha || '')).slice(0, 1); }
   catch (err) {
     const c = $('#cli-prop'); if (!c) return;
     c.innerHTML = `<div class="cli-docs-cab"><h3>Propuesta preliminar</h3></div>${errorCli('No pudimos traer la propuesta en este momento. Puedes reintentar o buscarla en Documentos.', 'prop')}<p><a class="btn sec mini" href="${ctx.base}/enviados">Ir a Documentos</a></p>`;
@@ -1563,7 +1563,7 @@ async function vistaEncargos(s) {
     const q = $('#buscar').value.toLowerCase();
     const f = conTiempo.filter(e => (filtro === 'todos' || fase(e) === filtro) &&
       (!q || [e.nombre, e.codigo, e.cliente?.nombre].join(' ').toLowerCase().includes(q)));
-    // Encargos agrupados por año, del más reciente al más viejo (año del nombre «26  I …», o del código SCREG_26…)
+    // Encargos agrupados por año, del más reciente al más viejo (año del nombre «26  I …», o del código REGPE_26…)
     const anioDe = e => { const m = (e.nombre || '').match(/^\s*(\d{2})\s+I\s/) || (e.codigo || '').match(/^[A-Z]+_(\d{2})/); return m ? 2000 + Number(m[1]) : Number((e.inicio || '').slice(0, 4)) || 0; };
     const anios = [...new Set(f.map(anioDe))].sort((a, b) => b - a);
     const tarjeta = (e, i) => {
@@ -1718,7 +1718,7 @@ async function modalEncargo(e = null) {
     if (v.inicio && v.fin && v.fin < v.inicio) { $('#aviso', fondo).textContent = 'La fecha de fin no puede ser anterior al inicio.'; return; }
     if (!e) {
       // Nombre con el formato de regenerativo: «26  I  NOMBRE» (año del código, dos espacios a cada lado, mayúsculas)
-      const aa = (v.codigo.match(/^SCREG_(\d{2})/) || [])[1] || String(new Date().getFullYear()).slice(2);
+      const aa = (v.codigo.match(/^(?:REGPE|SCREG)_(\d{2})/) || [])[1] || String(new Date().getFullYear()).slice(2);
       v.nombre = /^\d{2}\s+I\s+/.test(v.nombre.trim()) ? v.nombre.trim().toUpperCase() : `${aa}  I  ${v.nombre.trim().toUpperCase()}`;
       const n = Number(String(v.valor_base || '').replace(/\D/g, ''));
       v.valor_base = String(v.valor_base || '').trim() === '' ? null : n;
@@ -2334,7 +2334,7 @@ async function modalCuentaCobro(e) {
 // [tipo, nombre, plantilla de REG  I  GESTION DOCUMENTAL/CONTRATOS que se sugiere (null: plantilla propia de REG  I  GESTION DOCUMENTAL), campo de asunto]
 const TIPOS_DOC = [['adenda', 'Adenda', null, 'Asunto de la adenda'], ['acta', 'Acta', null, ''], ['informe', 'Informe', null, 'Tema del informe'],
   ['carta', 'Carta', null, 'Asunto de la carta'], ['cuenta', 'Cuenta de cobro', null, ''],
-  ['contrato', 'Contrato', /^CDREG_/i, ''], ['facturacion', 'Facturación', /Membrete/i, '']];
+  ['contrato', 'Contrato', /^REGCD_/i, ''], ['facturacion', 'Facturación', /Membrete/i, '']];
 const DOCS_NUEVOS = ['adenda', 'acta', 'informe', 'carta'];
 async function modalNuevoDoc(e, alCrear) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
@@ -2862,7 +2862,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=271'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=273'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
@@ -3040,7 +3040,7 @@ function accionesPropuesta(p) {
   return b('reabrir', 'reabrir', 'Reabrir') + del;
 }
 
-// Campos de "Detalles técnicos del encargo" y "Proyecto" (igual que en el Word SCREG_2XXXX_PROPUESTA)
+// Campos de "Detalles técnicos del encargo" y "Proyecto" (igual que en el Word REGPE_2XXXX_PLANTILLA PROPUESTA)
 const DETALLES_PROPUESTA = [
   ['propietario', 'Nombre del propietario'], ['ubicacion_propietario', 'Ubicación del propietario'],
   ['documento_cliente', 'Documento del cliente', 'ancho'],
@@ -3052,7 +3052,7 @@ const DETALLES_PROPUESTA = [
 
 const aBase64 = archivo => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = mal; r.readAsDataURL(archivo); });
 
-// Lee la propuesta económica en Word (.docx): formato nuevo (etiqueta y debajo el valor, como SCREG_2XXXX_PLANTILLA PROPUESTA)
+// Lee la propuesta económica en Word (.docx): formato nuevo (etiqueta y debajo el valor, como REGPE_2XXXX_PLANTILLA PROPUESTA)
 // y el anterior («Etiqueta: valor»). El mismo lector lo usa el servidor para tomar solos los cambios del Word en OneDrive.
 async function leerPropuestaWord(archivo) {
   await cargarJSZip();
@@ -3060,7 +3060,7 @@ async function leerPropuestaWord(archivo) {
   const xml = await zip.file('word/document.xml').async('string');
   let enc = ''; for (const n of Object.keys(zip.files).filter(n => /^word\/header\d*\.xml$/.test(n))) enc += await zip.file(n).async('string');
   const r = leerPropuestaXml(xml, enc);
-  const m = (archivo.name || '').toUpperCase().match(/SCREG_\d{5}/); if (m) r.codigo = m[0];
+  const m = (archivo.name || '').toUpperCase().match(/(?:REGPE|SCREG)_\d{5}/); if (m) r.codigo = m[0].replace(/^SCREG_/, 'REGPE_');
   return r;
 }
 

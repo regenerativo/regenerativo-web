@@ -5,7 +5,7 @@
 //   'estado'   → si está conectado
 //   'despegar' → {encargo_id}: crea "REG/26  I  NOMBRE" desde la plantilla; copia Word+PDF de la propuesta a LEGALES/00 PROPUESTA y solo el PDF a DOC _ ENV/AAAA MM DD _ PROPUESTA ECONÓMICA
 //   'subir'    → {encargo_id, carpeta, nombre, base64}: guarda un archivo en la carpeta del encargo
-//   'propuesta'→ {propuesta_id}: crea la carpeta de la propuesta "SCREG_26xxx_NOMBRE" en REG  I  PROPUESTAS y su Word desde la plantilla de REG  I  GESTION DOCUMENTAL, con los [CAMPOS] llenos
+//   'propuesta'→ {propuesta_id}: crea la carpeta de la propuesta "REGPE_26xxx_NOMBRE" en REG  I  PROPUESTAS y su Word desde la plantilla de REG  I  GESTION DOCUMENTAL, con los [CAMPOS] llenos
 //   'rellenar_propuesta' → {propuesta_id}: llena en su Word los [CAMPOS] que sigan entre corchetes con los datos actuales de la propuesta
 //   'subir_propuesta' → {propuesta_id, nombre, base64}: guarda el Word de la propuesta en su carpeta (y su ruta en la propuesta)
 //   'descargar_propuesta' → {propuesta_id}: devuelve el Word de la propuesta en base64
@@ -166,7 +166,7 @@ async function propuestaAprobada(at: string, encargoId: string) {
     }
   }
   const rec = (l: any[]) => l.sort((a, b) => (b.lastModifiedDateTime || "").localeCompare(a.lastModifiedDateTime || ""))[0];
-  const mejor = (l: any[]) => rec(l.filter((x) => /SCREG_|PROPUESTA/i.test(x.name))) || rec(l);
+  const mejor = (l: any[]) => rec(l.filter((x) => /REGPE_|SCREG_|PROPUESTA/i.test(x.name))) || rec(l);
   return {
     fecha: p?.fecha_envio as string | null,
     pdf: mejor(archivos.filter((x) => /\.pdf$/i.test(x.name))),
@@ -572,7 +572,7 @@ async function excelCronograma(at: string, encargoId: string, crear: boolean) {
   const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${at}` } });
   if (!bin.ok) throw new Error("No se pudo leer la plantilla del cronograma.");
   const { data: e } = await admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
-  const nombre = `SCREG_${e?.codigo || "2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_CRONOGRAMA.xlsx`.replace(/[\\/:*?"<>|]/g, " ");
+  const nombre = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_CRONOGRAMA.xlsx`.replace(/[\\/:*?"<>|]/g, " ");
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${base}/${carpeta}/${nombre}`)}:/content`, {
     method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/octet-stream" }, body: await bin.arrayBuffer(),
   });
@@ -598,7 +598,7 @@ async function ganttExcel(at: string, encargoId: string, crear = false) {
   const poner = (dir: string, values: unknown[][]) => graph(at, `/me/drive/items/${x.item.id}/workbook/worksheets('GANTT')/range(address='${dir}')`, { method: "PATCH", headers: h, body: JSON.stringify({ values }) });
   try {
     const ubic = [e?.direccion, e?.ciudad].filter(Boolean).join(", ");
-    await poner("D4:D7", [[e?.nombre || "XXX"], [e?.codigo ? `SCREG_${e.codigo}` : "SCREG_2XXXX"], [(e as any)?.cliente?.nombre || "XXX"], [ubic || "XXX"]]);
+    await poner("D4:D7", [[e?.nombre || "XXX"], [e?.codigo || "REGPE_2XXXX"], [(e as any)?.cliente?.nombre || "XXX"], [ubic || "XXX"]]);
     await poner("J5:J7", [[serial(e?.inicio)], [serial(e?.fin)], [DIAS_TXT[e?.dias_trabajo || "ls"] || "Lunes a sábado"]]);
     await poner("C13:D27", col((t) => [t.nombre, num.get(t.responsable_id) ?? ""], 2));
     await poner("F13:H27", col((t) => [t.peso_manual != null ? Number(t.peso_manual) : (n ? 1 / n : ""), serial(t.inicio_esperado), t.dias_esperados ?? ""], 3));

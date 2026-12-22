@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=271';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=273';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -68,10 +68,10 @@ const SEMILLA = {
     { id: 'c2', tipo: 'persona', nombre: 'XXX', documento: '', representante: '' },
   ],
   encargos: [
-    { id: 'e1', codigo: 'SCREG_20001', nombre: '20  I  PROYECTO', cliente_id: 'c2', servicio_id: 's2', tipo: 'obra',
+    { id: 'e1', codigo: 'REGPE_20001', nombre: '20  I  PROYECTO', cliente_id: 'c2', servicio_id: 's2', tipo: 'obra',
       direccion: 'XXX', ciudad: 'Bogotá', area_m2: null, inicio: '2026-11-10', fin: '2026-12-10',
       dias_trabajo: 'lv', fecha_corte: null, estado: 'activo' },
-    { id: 'e2', codigo: 'SCREG_20002', nombre: '20  I  PROYECTO DOS', cliente_id: 'c1', servicio_id: 's2', tipo: 'diseno',
+    { id: 'e2', codigo: 'REGPE_20002', nombre: '20  I  PROYECTO DOS', cliente_id: 'c1', servicio_id: 's2', tipo: 'diseno',
       direccion: 'XXX', ciudad: 'Bogotá', area_m2: null, inicio: '2026-07-30', fin: '2026-12-18',
       dias_trabajo: 'lv', fecha_corte: null, estado: 'activo' },
   ],
@@ -292,13 +292,13 @@ export async function encargo(codigo) {
   return e;
 }
 
-/** Siguiente código SCREG_aaNNN según los existentes del año. */
+/** Siguiente código REGPE_aaNNN según los existentes del año. */
 export async function siguienteCodigo(anio = new Date().getFullYear()) {
   const aa = String(anio).slice(2);
   const usados = [...(await encargos()), ...(await propuestas().catch(() => []))];
-  const nums = usados.map(e => (new RegExp(`^SCREG_${aa}(\\d{3})$`).exec(e.codigo) || [])[1]).filter(Boolean).map(Number);
+  const nums = usados.map(e => (new RegExp(`^(?:REGPE|SCREG)_${aa}(\\d{3})$`).exec(e.codigo) || [])[1]).filter(Boolean).map(Number);
   const n = (nums.length ? Math.max(...nums) : 0) + 1;
-  return `SCREG_${aa}${String(n).padStart(3, '0')}`;
+  return `REGPE_${aa}${String(n).padStart(3, '0')}`;
 }
 
 export async function crearEncargo(e) {
