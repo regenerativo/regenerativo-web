@@ -119,12 +119,56 @@ function cambiarEnRuns(xml: string, viejo: string, nuevo: string) {
   });
 }
 const celdas = (tr: string) => tr.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || [];
-const ponerCeldas = (tr: string, textos: string[]) => { let i = 0; return tr.replace(/<w:tc>[\s\S]*?<\/w:tc>/g, (tc) => { const t = textos[i++]; return t === undefined ? tc : tc.replace(/<w:p[ >][\s\S]*?<\/w:p>/, (p) => ponerTexto(p, t)).replace(/(<\/w:p>)[\s\S]*?(?=<\/w:tc>)/, "$1"); }); };
+const ponerCeldas = (tr: string, textos: (string | undefined)[]) => { let i = 0; return tr.replace(/<w:tc>[\s\S]*?<\/w:tc>/g, (tc) => { const t = textos[i++]; return t === undefined ? tc : tc.replace(/<w:p[ >][\s\S]*?<\/w:p>/, (p) => ponerTexto(p, t)).replace(/(<\/w:p>)[\s\S]*?(?=<\/w:tc>)/, "$1"); }); };
 const sinIds = (x: string) => x.replace(/ w14:(paraId|textId)="[^"]*"/g, "");
 
 type Fila = { fecha: string; txt: string; valor: number };
-function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: string; periodoViejo: string; original: string; ajeno?: boolean }) {
+// Molde nuevo (adenda REGAD): cada tabla lleva su rótulo en una primera columna unida (INGRESOS, COSTOS DE INVERSIÓN, SALDO)
+const filasDe = (t: string) => t.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || [];
+const rotulo = (t: string) => texto(celdas(filasDe(t)[0] || "")[0] || "").trim().toUpperCase();
+function armarRotulo(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: string; ajeno?: boolean }, tbls: string[]) {
+  const ti = tbls.find((t) => rotulo(t) === "INGRESOS"), tc = tbls.find((t) => /^COSTOS/.test(rotulo(t))), ts = tbls.find((t) => rotulo(t) === "SALDO");
+  if (!ti || !tc) return null;
+  const fi = filasDe(ti);
+  const encI = fi[0], datoI = fi.find((r, i) => i > 0 && celdas(r).length === 4), totI = [...fi].reverse().find((r, i) => i < fi.length - 1 && celdas(r).length === 3);
+  if (!encI || !datoI || !totI) throw new Error("No reconocí las filas de la tabla de ingresos.");
+  const suma = (l: Fila[]) => l.reduce((s, x) => s + x.valor, 0);
+  const datos = fi.filter((r, i) => i > 0 && celdas(r).length === 4).map((r) => celdas(r).map((x) => texto(x).trim()));
+  const ult = datos[datos.length - 1] || [];
+  const txtIng = d.ajeno ? "" : (ult[2] || "");
+  const copAntes = /^COP\s/i.test(ult[3] || "");
+  const val = (n: number) => copAntes ? "COP " + cop(n).replace(/ COP$/, "") : cop(n);
+  const anios = [...new Set(d.ingresos.map((x) => x.fecha.slice(0, 4)))];
+  let fI = "";
+  for (const a of anios) {
+    const l = d.ingresos.filter((x) => x.fecha.startsWith(a));
+    fI += l.map((x) => sinIds(ponerCeldas(datoI, [undefined, fechaTxt(x.fecha), txtIng || x.txt, val(x.valor)]))).join("");
+    fI += sinIds(ponerCeldas(totI, [undefined, `Total, ingresos ${a}`, val(suma(l))]));
+  }
+  if (anios.length > 1) fI += sinIds(ponerCeldas(totI, [undefined, "Total, ingresos", val(suma(d.ingresos))]));
+  if (!anios.length) fI += sinIds(ponerCeldas(totI, [undefined, "Sin ingresos registrados", val(0)]));
+  const fc = filasDe(tc);
+  const encC = fc[0], datoC = fc[1], totC = fc[fc.length - 1];
+  if (!encC || !datoC || fc.length < 3) throw new Error("No reconocí las filas de la tabla de costos.");
+  const clave = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  const orden = fc.slice(1, -1).map((r) => clave(texto(celdas(r)[1] || "")));
+  const pos = (x: Fila) => { const i = orden.indexOf(clave(x.txt)); return i < 0 ? 1e6 : i; };
+  const costos = [...d.costos].sort((a, c) => pos(a) - pos(c));
+  const fC = costos.map((x) => sinIds(ponerCeldas(datoC, [undefined, x.txt, val(x.valor)]))).join("") + sinIds(ponerCeldas(totC, [undefined, "Total, proyectos y costos de inversión", val(suma(d.costos))]));
+  const saldo = suma(d.costos) - suma(d.ingresos), f = fechaTxt(d.periodo.replaceAll(" ", "-"));
+  const txtSaldo = saldo >= 0 ? `Saldo pendiente por pagar a hoy, ${f}` : `Saldo a favor del cliente a hoy, ${f}`;
+  let out = xml.replace(ti, () => ti.replace(/<w:tr[ >][\s\S]*<\/w:tr>/, encI + fI));
+  if (ts) {
+    const fs = filasDe(ts), dS = fs[1] || fs[0];
+    out = out.replace(tc, () => tc.replace(/<w:tr[ >][\s\S]*<\/w:tr>/, encC + fC));
+    out = out.replace(ts, () => ts.replace(/<w:tr[ >][\s\S]*<\/w:tr>/, (fs[1] ? fs[0] : "") + sinIds(ponerCeldas(dS, [undefined, txtSaldo, val(Math.abs(saldo))]))));
+  } else out = out.replace(tc, () => tc.replace(/<w:tr[ >][\s\S]*<\/w:tr>/, encC + fC + sinIds(ponerCeldas(totC, [undefined, txtSaldo, val(Math.abs(saldo))]))));
+  return out;
+}
+function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: string; periodoViejo: string; original: string; ajeno?: boolean; titulo?: string; archivo?: string }) {
   const tbls = xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) || [];
+  const nuevo = armarRotulo(xml, d, tbls);
+  if (nuevo !== null) return retocar(nuevo, d);
   if (tbls.length < 2) throw new Error("El Word de trazabilidad no tiene las dos tablas (ingresos y costos).");
   // Tabla de ingresos: encabezado, fila de grupo (3 celdas unidas), fila de dato (3 celdas), fila de total (2 celdas)
   const [t1, t2] = tbls;
@@ -163,11 +207,21 @@ function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: stri
     + (() => { const saldo = suma(d.costos) - suma(d.ingresos), f = fechaTxt(d.periodo.replaceAll(" ", "-"));
         return sinIds(ponerCeldas(total2, [saldo >= 0 ? `Saldo pendiente por pagar a hoy, ${f}` : `Saldo a favor del cliente a hoy, ${f}`, val(Math.abs(saldo))])); })();
   const n2 = t2.replace(/<w:tr[ >][\s\S]*<\/w:tr>/, enc2 + filas2);
-  let out = xml.replace(t1, () => n1).replace(t2, () => n2);
+  return retocar(xml.replace(t1, () => n1).replace(t2, () => n2), d);
+}
+// Lo que no son tablas: fecha, título del encargo y línea «Original»
+function retocar(out: string, d: { periodo: string; periodoViejo: string; original: string; titulo?: string; archivo?: string }) {
   if (d.periodoViejo) out = cambiarEnRuns(out, d.periodoViejo, d.periodo);
   // En la línea «Periodo» el título se empuja con espacios: unos números más anchos lo harían saltar de renglón
   out = out.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => /^Periodo:/.test(texto(p).trim()) ? p.replace(/(<w:t xml:space="preserve">)( {12,})(<\/w:t>)/, (_m, a, s, c) => a + s.slice(6) + c) : p);
-  out = out.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => /^Original:/.test(texto(p).trim()) ? ponerTexto(p, `Original: ${d.original}`) : p);
+  out = out.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => { const t = texto(p).trim(); if (!/^Original:/.test(t)) return p;
+    return ponerTexto(p, /^Original:\s*LEGALES/.test(t) && d.archivo ? `Original: LEGALES _ 02 ADENDAS _ ${d.archivo}` : `Original: ${d.original}`); });
+  // Molde nuevo: el párrafo antes de «ADENDA · TRAZABILIDAD…» es el nombre del encargo
+  if (d.titulo) {
+    const ps = [...out.matchAll(/<w:p[ >](?:(?!<w:p[ >])[\s\S])*?<\/w:p>/g)];
+    const k = ps.findIndex((m) => /^ADENDA\s*·\s*TRAZABILIDAD/i.test(texto(m[0]).trim()));
+    for (let j = k - 1; j >= 0; j--) if (texto(ps[j][0]).trim()) { const p0 = ps[j][0]; out = out.replace(p0, () => ponerTexto(p0, d.titulo!)); break; }
+  }
   return out;
 }
 // Texto en el gris de regenerativo (#7A7A7A), cualquiera que fuera su color en el Word
@@ -253,12 +307,14 @@ Deno.serve(async (req) => {
     const cod = String((e as any).codigo || "").replace(/^(REGPE|SCREG)_/i, "") || "2XXXX";
     const nombre = `${hoy.slice(2).replaceAll("-", "")}_REGAD_${cod}_TRAZABILIDAD.pdf`;
     const doc = strFromU8(z["word/document.xml"]);
-    const periodoViejo = (texto(doc).match(/Periodo:\s*(\d{4} \d{2} \d{2})/) || [])[1] || "";
-    let armado = armar(doc, { ingresos, costos, periodo, periodoViejo, original: `${String(e.nombre).toUpperCase()} _ ${nombre}`, ajeno: !!ajeno });
+    const periodoViejo = (texto(doc).match(/Periodo:\s*(\d{4} \d{2} \d{2})/) || texto(doc).match(/·\s*(\d{4} \d{2} \d{2})/) || [])[1] || "";
+    let armado = armar(doc, { ingresos, costos, periodo, periodoViejo, original: `${String(e.nombre).toUpperCase()} _ ${nombre}`, ajeno: !!ajeno, titulo: corto(String(e.nombre)).toUpperCase(), archivo: nombre });
     const cli = String((e as any).cliente?.nombre || "").trim();
+    // El molde puede nombrar al cliente con su sigla (p. ej. «Cliente HPA  ·  Bogotá»): también se cambia
+    const alias = ajeno ? ((texto(doc).match(/Cliente\s+(.+?)\s+·/) || [])[1] || "").trim() : "";
     // Molde de otro cliente: su nombre (tal cual y en mayúsculas) pasa a ser el de este cliente, en el cuerpo y los encabezados
     const cambiarCliente = (x: string) => { if (!ajeno || !cli) return x;
-      for (const [v, n] of [[ajeno, cli], [ajeno.toUpperCase(), cli.toUpperCase()]]) for (let i = 0; i < 6; i++) { const y = cambiarEnRuns(x, v, n); if (y === x) break; x = y; }
+      for (const [v, n] of [[ajeno, cli], [ajeno.toUpperCase(), cli.toUpperCase()], ...(alias ? [[alias, cli]] : [])]) for (let i = 0; i < 6; i++) { const y = cambiarEnRuns(x, v, n); if (y === x) break; x = y; }
       return x; };
     armado = cambiarCliente(armado);
     for (const kk of Object.keys(z)) if (/^word\/(header|footer)\d*\.xml$/.test(kk)) z[kk] = strToU8(cambiarCliente(strFromU8(z[kk])));
@@ -272,7 +328,9 @@ Deno.serve(async (req) => {
       // solo párrafos sin otros párrafos dentro (el encabezado trae cuadros de texto con párrafos anidados)
       h = h.replace(/<w:p[ >](?:(?!<w:p[ >])[\s\S])*?<\/w:p>/g, (p) => {
         const tx = texto(p).trim();
-        if (/^GESTI[ÓO]N DOCUMENTAL$/i.test(tx) && servicio) return ponerTexto(p, servicio);
+        if (/^(GESTI[ÓO]N DOCUMENTAL|ARQUITECTURA|DISE[ÑN]O DE ESPACIOS|MUEBLES Y OBJETOS|CONCEPTUALIZACI[ÓO]N DE PROYECTOS)$/i.test(tx) && servicio) return ponerTexto(p, servicio);
+        // Molde nuevo: «ADENDA | <código> | AAAA MM DD»
+        if (/^ADENDA\s+\|/.test(tx)) return ponerTexto(p, `ADENDA   |   REGAD_${cod}   |   ${periodo}`);
         if (/^Administrativo$/i.test(tx)) return ponerTexto(p, "Servicios");
         if (/_ADENDA_|TRAZABILIDAD _ \d{4}/.test(tx)) return enGris(ponerTexto(p, derecha));
         return p;
