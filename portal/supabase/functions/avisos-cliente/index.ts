@@ -6,6 +6,7 @@
 // Máximo un correo al día por encargo: lo que cambie después se junta en el correo del día siguiente.
 // No avisa nada de carpetas internas (COOR…, carpetas ZL_), ni Word de legales, ni datos del resumen.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -65,11 +66,26 @@ const plantilla = (titulo: string, cuerpo: string) => membrete(`${CEJA("Actualiz
 // Sale como proyectos@regenerativo.co con copia a apardo@. Si Microsoft no deja "Enviar como" proyectos@, sale de apardo@ con copia a proyectos@.
 const CORREO_APARDO = "apardo@regenerativo.co";
 let comoProyectos: boolean | null = null;
-async function enviarCliente(at: string, para: string[], asunto: string, html: string) {
+// «26  I  CASA E» → «REG  I  CASA E  I  texto» (formato de asunto de Andrés)
+const asuntoREG = (encargo: string, texto: string) => `REG  I  ${String(encargo || "").replace(/^\s*\d{2}\s+I\s+/, "").trim()}  I  ${texto}`;
+// PDF nuevos que se adjuntan al aviso (máximo ~3 MB en total; lo demás lo abre en el portal)
+async function adjuntosPdf(at: string, base: string, rutas: string[]) {
+  const out: any[] = []; let total = 0;
+  for (const r of rutas.filter((x) => /\.pdf$/i.test(x))) {
+    const res = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${base}/${r}`)}:/content`, { headers: { Authorization: `Bearer ${at}` } });
+    if (!res.ok) continue;
+    const b = new Uint8Array(await res.arrayBuffer());
+    if (total + b.length > 3_000_000) continue;
+    total += b.length;
+    out.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: r.split("/").pop(), contentType: "application/pdf", contentBytes: encodeBase64(b) });
+  }
+  return out;
+}
+async function enviarCliente(at: string, para: string[], asunto: string, html: string, adjuntos: any[] = []) {
   const dir = (l: string[]) => l.map((a) => ({ emailAddress: { address: a } }));
   const intento = (desde: boolean) => fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
     method: "POST", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ message: { subject: asunto, body: { contentType: "HTML", content: html }, toRecipients: dir(para),
+    body: JSON.stringify({ message: { subject: asunto, body: { contentType: "HTML", content: html }, toRecipients: dir(para), ...(adjuntos.length ? { attachments: adjuntos } : {}),
       ...(desde ? { from: { emailAddress: { address: CORREO_PROYECTOS, name: "Proyectos · regenerativo" } }, ccRecipients: dir(para.includes(CORREO_APARDO) ? [] : [CORREO_APARDO]) }
         : { ccRecipients: dir(para.includes(CORREO_PROYECTOS) ? [] : [CORREO_PROYECTOS]) }) }, saveToSentItems: true }),
   });
@@ -98,12 +114,15 @@ async function revisar() {
     const actualizados = primera ? [] : docs.filter((d) => docsAntes[d.ruta] && new Date(d.fecha).getTime() - new Date(docsAntes[d.ruta]).getTime() > 60000);
     // PDF nuevos de LEGALES (los nuevos de DOC _ ENV ya los avisa revisar_envios). La primera vez con legales se toma como base.
     const conLegalesAntes = Object.keys(docsAntes).some((r) => r.startsWith("LEGALES/")) || est.legales_base;
-    const nuevosLegales = primera || !conLegalesAntes ? [] : docs.filter((d) => d.ruta.startsWith("LEGALES/") && !docsAntes[d.ruta]);
+    // Primera revisión de un encargo nuevo (despegó hace poco): se avisan los PDF de legales que ya están, menos la propuesta (la envía Andrés)
+    const esPropuesta = (d: any) => /^LEGALES\/(00 PROPUESTA|PROP _ ECONOMICAS)\//.test(d.ruta) || /PROPUESTA ECON[OÓ]MICA/i.test(d.ruta);
+    const nuevosLegales = primera ? docs.filter((d) => d.ruta.startsWith("LEGALES/") && !esPropuesta(d))
+      : !conLegalesAntes ? [] : docs.filter((d) => d.ruta.startsWith("LEGALES/") && !docsAntes[d.ruta]);
     const enEnv = new Set(docs.filter((d) => !d.ruta.startsWith("LEGALES/")).map((d) => d.nombre.toLowerCase()));
     const nuevosAll = nuevosLegales.filter((d) => !enEnv.has(d.nombre.toLowerCase()));   // si también se envió por DOC _ ENV, ya se avisó
     // Archivos nuevos en PRESUPUESTO / PROGRAMACIÓN. La primera vez se toma como base.
     const esObra = (r: string) => /^(PRESUPUESTO|PROGRAMACI[OÓ]N)\//.test(r);
-    const nuevosObra = primera || !est.obra_base ? [] : docs.filter((d) => esObra(d.ruta) && !docsAntes[d.ruta]);
+    const nuevosObra = primera ? docs.filter((d) => esObra(d.ruta)) : !est.obra_base ? [] : docs.filter((d) => esObra(d.ruta) && !docsAntes[d.ruta]);
     const docsAhora = Object.fromEntries(docs.map((d) => [d.ruta, d.fecha]));
     // 2. Cronograma de obra (lo que el cliente ve): nombre, fechas, avance
     const { data: t } = await admin.from("gantt_tareas").select("nombre,inicio_esperado,dias_esperados,inicio_real,fin_real,avance").eq("encargo_id", e.id).order("orden");
@@ -136,7 +155,8 @@ async function revisar() {
         <ul style="list-style:none;margin:0 0 22px;padding:0;font-size:15px;line-height:1.5;max-width:520px;border-top:1px dotted #CFCFCF">${[...l].map((c) => `<li style="padding:9px 0;border-bottom:1px dotted #CFCFCF">${esc(c)}</li>`).join("")}</ul>`);
       if (avisarG) { const av = (t || []).length ? Math.round((t || []).reduce((s: number, x: any) => s + Number(x.avance || 0), 0) / (t || []).length * 100) : 0;
         partes.push(`<p style="font-size:15px;line-height:1.5">Se actualizó el <b>cronograma de obra</b> (${(t || []).length} actividades · avance promedio ${av} %).</p>`); }
-      enviado = await enviarCliente(atCorreo, para, `Actualización · ${e.nombre}`, plantilla(e.nombre, partes.join("")));
+      const adj = await adjuntosPdf(at, e.onedrive_carpeta, [...nuevosAll, ...actualizados].map((d) => d.ruta)).catch(() => []);
+      enviado = await enviarCliente(atCorreo, para, asuntoREG(e.nombre, primera ? "Documentos del encargo" : "Actualización"), plantilla(e.nombre, partes.join("")), adj);
       if (!enviado) continue;   // se reintenta en la próxima revisión (no se guarda el estado)
       nuevo.ultimo_aviso = new Date().toISOString();
     } else if (est.ultimo_aviso) nuevo.ultimo_aviso = est.ultimo_aviso;

@@ -341,11 +341,13 @@ async function crearNuevo(at: string, b: any) {
     const r = await GJ(at, `/me/drive/root/search(q='REGCT')?$select=name&$top=500`);
     nums = ((r?.value || []) as any[]).map((x) => String(x.name)).filter((n) => /^(\d{6}_)?(REGCT|CTREG)_\d{1,3}_/i.test(n) && !/2XXXX/i.test(n)).map((n) => Number(n.match(/(?:REGCT|CTREG)_(\d{1,3})_/i)![1]));
   } else {
-    const ya = ((await hijos(at, `${base}/${carpeta}`)) || []).map((x) => x.name.toUpperCase()).filter((n) => n.includes(`${t.prefijo}_${cod}_`));
+    // Cuenta también los del formato anterior (ADREG_, ACREG_…) y deja fuera la trazabilidad, que vive en la misma carpeta
+    const viejo = t.prefijo.replace(/^REG(..)$/, "$1REG");
+    const ya = ((await hijos(at, `${base}/${carpeta}`)) || []).map((x) => x.name.toUpperCase()).filter((n) => (n.includes(`${t.prefijo}_${cod}_`) || n.includes(`${viejo}_${cod}_`)) && !/TRAZABILIDAD/.test(n));
     nums = ya.map((n) => Number((n.replace(/\.\w+$/, "").match(/_(\d{1,3})$/) || [])[1] || 1));
   }
   const nn = String(Math.max(0, ...nums) + 1).padStart(2, "0");
-  const nombre = nombreArchivo(tipo === "carta" ? `REGCT_${nn}_${asunto}` : tipo === "adenda" ? `REGAD_${cod}_${nom}${nn === "01" ? "" : `_${nn}`}` : `${t.prefijo}_${cod}_${nom}_${nn}`);
+  const nombre = nombreArchivo(tipo === "carta" ? `REGCT_${nn}_${asunto}` : `${t.prefijo}_${cod}_${nom}_${nn}`);
   const r = await G(at, `/me/drive/root:/${enc(`${GESTION}/${PLANTILLAS_REG[tipo]}`)}:/content`);
   if (!r.ok) throw new Error(`No encontré la plantilla ${PLANTILLAS_REG[tipo]} en REG  I  GESTION DOCUMENTAL.`);
   const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
@@ -394,9 +396,10 @@ Deno.serve(async (req) => {
       if (pre) {
         const codN = String(e.codigo || "2XXXX").replace(/^(REGPE|SCREG)_/i, ""), nom = corto(e.nombre);
         const raiz = nombreArchivo(`${pre}_${codN}_${nom}`).toUpperCase();
-        const nums = ya.filter((n) => n.replace(/\.\w+$/, "").startsWith(raiz)).map((n) => Number((n.replace(/\.\w+$/, "").slice(raiz.length).match(/^_(\d{1,3})$/) || [, 1])[1]));
+        const sin = (n: string) => n.replace(/\.\w+$/, "").replace(/^\d{6}_/, "");   // sin extensión ni fecha AAMMDD_ de los enviados
+        const nums = ya.filter((n) => sin(n).startsWith(raiz)).map((n) => Number((sin(n).slice(raiz.length).match(/^_(\d{1,3})$/) || [, 1])[1]));
         const nn = String(Math.max(0, ...nums) + 1).padStart(2, "0");
-        const nombre = `${raiz}${nn === "01" ? "" : `_${nn}`}.docx`;
+        const nombre = `${raiz}_${nn}.docx`;   // siempre con su número, también el primero (_01)
         const { data: ec } = await admin.from("encargos").select("*, cliente:clientes(*)").eq("id", e.id).single();
         const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
         for (const [k, v] of Object.entries(llenarDocx(textos, resolverComun({ ...datosDocumento(ec || e, ec?.cliente || {}, { nn, fecha: hoyBogota() }), ciudad: "" })))) z[k] = strToU8(v);

@@ -160,14 +160,15 @@ export function datosPropuesta(p: any, c: any, fecha = hoyBogota()): DatosDoc {
 }
 
 // ---------- Cuenta de cobro ----------
-// RUT, número de cuenta y documento del titular no se guardan en el portal: se quedan en corchetes y los llena él en el Word
+// RUT de regenerativo: se guarda una vez en Ajustes · Cuentas de cobro. La cuenta de ahorros y el titular ya van escritos en la plantilla.
+// Si alguno sigue entre corchetes, la cuenta queda en Word para llenarla a mano
 export const CAMPOS_PRIVADOS = ["[NÚMERO DE RUT]", "[NÚMERO DE CUENTA]", "[CC O NIT DEL TITULAR]"];
 export const MOMENTOS: Record<number, string> = { 60: "para iniciar el proyecto", 30: "entrega de la Etapa 2 – Anteproyecto", 10: "entrega final del proyecto – Documentación técnica" };
 export function conceptoSugerido(nombre: string, codigo: string, valor?: number, honorarios?: number) {
   const pct = valor && honorarios ? Math.round(valor / honorarios * 100) : 0;
-  return `${pct || "[PORCENTAJE]"} % del encargo ${nombre}: ${MOMENTOS[pct] || "[MOMENTO DE PAGO]"}, según la propuesta REGPE_${codigo} y el contrato [NÚMERO DE CONTRATO OPS].`;
+  return `${pct || "[PORCENTAJE]"} % del encargo ${nombre}: ${MOMENTOS[pct] || "[MOMENTO DE PAGO]"}, según la propuesta REGPE_${codigo}.`;
 }
-export function datosCuenta(e: any, c: any, x: { numero: string; fecha: string; valor?: number; letras?: string; concepto?: string; documento?: string; contacto?: string; direccion?: string }): DatosDoc {
+export function datosCuenta(e: any, c: any, x: { numero: string; fecha: string; valor?: number; letras?: string; concepto?: string; documento?: string; contacto?: string; direccion?: string; rut?: string }): DatosDoc {
   return {
     encargo: corto(e.nombre), cliente: c?.nombre || "", contacto: x.contacto ?? contacto(c), codigo: String(e.codigo || "").replace(/^(REGPE|SCREG)_/i, ""),
     nn: x.numero, fecha: x.fecha, servicio: servicioEncabezado(e.servicios),
@@ -175,6 +176,7 @@ export function datosCuenta(e: any, c: any, x: { numero: string; fecha: string; 
       if (/según la propuesta/.test(ctx.texto) && x.concepto) return { todo: x.concepto };
       switch (campo) {
         case "[NIT O CC Y NÚMERO]": return x.documento || null;
+        case "[NÚMERO DE RUT]": return x.rut || null;   // el de regenerativo (Ajustes · Cuentas de cobro); el del cliente no se pide
         case "[DIRECCIÓN, CIUDAD]": return x.direccion || null;
         case "[VALOR]": return x.valor ? cop(x.valor) : null;
         case "[VALOR EN LETRAS]": return x.letras ? x.letras.replace(/\s*pesos COP$/i, "") : null;
@@ -191,9 +193,20 @@ export function datosDocumento(e: any, c: any, x: { nn: string; fecha: string; a
   return {
     encargo: corto(e?.nombre), cliente: c?.nombre || "", contacto: contacto(c), codigo: String(e?.codigo || "").replace(/^(REGPE|SCREG)_/i, ""),
     nn: x.nn, fecha: x.fecha, servicio: servicioEncabezado(e?.servicios), asunto: x.asunto, ciudad: e?.ciudad || "",
-    mas: (campo) => {
+    mas: (campo, ctx) => {
       if (campo === "[INICIO / ENTREGA / REUNIÓN]") return ACTA_SUBTIPOS[sub] ? sub : null;
       if (campo === "[REUNIÓN O ENTREGA]") return ACTA_SUBTIPOS[sub] || null;
+      // Contratos: identificación y datos de contacto del cliente (los del bloque de firma de regenerativo se dejan a mano)
+      const v = (x: unknown) => (x == null || !String(x).trim() || /^x+$/i.test(String(x).trim()) ? null : String(x).trim());
+      const deRegenerativo = ctx && ctx.previos.slice(-3).some((t) => /C\.C\. \[N[ÚU]MERO\]|TITULAR DE REGENERATIVO/i.test(t));
+      switch (campo) {
+        case "[TIPO Y NÚMERO DE DOCUMENTO]": return v([c?.tipo_documento, c?.documento].filter(Boolean).join(" "));
+        case "[CORREO]": return deRegenerativo ? null : v(c?.email);
+        case "[TELÉFONO]": return deRegenerativo ? null : v(c?.telefono);
+        case "[DIRECCIÓN]": return deRegenerativo ? null : v(c?.direccion);
+        case "[DIRECCIÓN DEL ENCARGO]": return v(e?.direccion);
+        case "[CIUDAD Y DIRECCIÓN DEL ENCARGO]": return v([e?.ciudad, e?.direccion].filter((x) => v(x)).join(", "));
+      }
       return null;
     },
   };

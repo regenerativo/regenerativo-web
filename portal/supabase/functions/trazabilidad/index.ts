@@ -123,7 +123,7 @@ const ponerCeldas = (tr: string, textos: string[]) => { let i = 0; return tr.rep
 const sinIds = (x: string) => x.replace(/ w14:(paraId|textId)="[^"]*"/g, "");
 
 type Fila = { fecha: string; txt: string; valor: number };
-function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: string; periodoViejo: string; original: string }) {
+function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: string; periodoViejo: string; original: string; ajeno?: boolean }) {
   const tbls = xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) || [];
   if (tbls.length < 2) throw new Error("El Word de trazabilidad no tiene las dos tablas (ingresos y costos).");
   // Tabla de ingresos: encabezado, fila de grupo (3 celdas unidas), fila de dato (3 celdas), fila de total (2 celdas)
@@ -136,7 +136,7 @@ function armar(xml: string, d: { ingresos: Fila[]; costos: Fila[]; periodo: stri
   // Como en el Word del equipo: la descripción de los pagos y el formato de los valores («COP 1.500.000») se toman del molde
   const datos1 = f1.filter((r, i) => i > 0 && celdas(r).length === 3).map((r) => celdas(r).map((x) => texto(x).trim()));
   const ult = datos1[datos1.length - 1] || [];
-  const txtIng = ult[1] || "";
+  const txtIng = d.ajeno ? "" : (ult[1] || "");   // con el molde de otro cliente, la descripción de cada pago es la del portal
   const copAntes = /^COP\s/i.test(ult[2] || "");
   const val = (n: number) => copAntes ? "COP " + cop(n).replace(/ COP$/, "") : cop(n);
   let filas1 = "";
@@ -181,10 +181,17 @@ const corto = (n: string) => String(n || "").replace(/^\s*\d{2}\s+I\s+/, "").tri
 const grisDelgado = (xml: string) => xml.replace(/<w:rPr>[\s\S]*?<\/w:rPr>/g, (rpr) =>
   /w:ascii="[^"]*light[^"]*"/i.test(rpr) ? rpr.replace(/<w:color w:val="(BFBFBF|7F7F7F|808080|A6A6A6|999999|8A8A8A)"[^>]*\/>/gi, '<w:color w:val="7A7A7A"/>') : rpr);
 
+// Si falla, el error queda en el encargo para que el panel de Trazabilidad lo muestre (la rehecha automática no tiene a quién avisarle)
+async function falla(b: any, encargoId: string, mensaje: string, estado: number) {
+  if (encargoId && !b?.prueba) await admin.from("encargos").update({ trazabilidad_error: mensaje, trazabilidad_en: new Date().toISOString() }).eq("id", encargoId).then(() => {}, () => {});
+  return json({ error: mensaje }, estado);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  let b: any = {};
   try {
-    const b = await req.json().catch(() => ({}));
+    b = await req.json().catch(() => ({}));
     const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
     const conClave = !!k?.refresh_token && b.clave === k.refresh_token;
     const encargoId = String(b.encargo_id || "");
@@ -212,24 +219,50 @@ Deno.serve(async (req) => {
       ...(props || []).filter((p: any) => Number(p.honorarios) > 0).map((p: any) => ({ fecha: p.fecha_envio || "", txt: p.etiqueta_trazabilidad || `${p.nombre || ""} · propuesta ${p.codigo || ""}`.trim(), valor: Number(p.honorarios) })),
       ...(adics || []).map((a: any) => ({ fecha: a.fecha || "", txt: a.descripcion || "Adicional", valor: Number(a.valor) })),
     ].sort((a, c) => (a.fecha || "").localeCompare(c.fecha || ""));
-    // Molde: la trazabilidad en Word más reciente de los encargos del cliente
+    // Molde: la trazabilidad en Word más reciente de los encargos del cliente. Un cliente nuevo aún no tiene: se toma la
+    // más reciente de otro cliente (en su LEGALES / 02 ADENDAS) y se le cambian el nombre del cliente y las descripciones.
     const at = await acceso();
+    const baseDe = (x: any) => x.onedrive_carpeta || `REG/${String(x.nombre).toUpperCase()}`;
     let molde: any = null;
     for (const x of encs || []) {
-      const base = x.onedrive_carpeta || `REG/${String(x.nombre).toUpperCase()}`;
+      const base = baseDe(x);
       const l = (await GJ(at, `/me/drive/root:/${enc(`${base}/LEGALES/02 ADENDAS`)}:/children?$top=200&$select=id,name,file,lastModifiedDateTime`))?.value || [];
       for (const f of l) if (f.file && /TRAZABILIDAD.*\.docx$/i.test(f.name) && !f.name.startsWith("~$") && (!molde || f.lastModifiedDateTime > molde.lastModifiedDateTime)) molde = { ...f, carpeta: `${base}/LEGALES/02 ADENDAS` };
     }
-    if (!molde) return json({ error: "No encontré una trazabilidad en Word (LEGALES / 02 ADENDAS) para usar de molde con este cliente." }, 400);
+    let ajeno = "";   // nombre del otro cliente cuyo Word se usa de molde
+    if (!molde) {
+      const { data: todos } = await admin.from("encargos").select("nombre,onedrive_carpeta,cliente:clientes(nombre)").neq("cliente_id", e.cliente_id || "00000000-0000-0000-0000-000000000000");
+      const r0 = await GJ(at, `/me/drive/root/search(q='TRAZABILIDAD')?$top=200&$select=id,name,file,lastModifiedDateTime,parentReference`);
+      for (const f of (r0?.value || []) as any[]) {
+        if (!f.file || !/TRAZABILIDAD.*\.docx$/i.test(f.name)) continue;
+        let pr = f.parentReference?.path; if (!pr) pr = (await GJ(at, `/me/drive/items/${f.id}?$select=parentReference`))?.parentReference?.path;
+        const ruta = decodeURIComponent(String(pr || "")).replace(/^\/drive\/root:\/?/, "").replace(/\/$/, "");
+        if (!f.file || !/TRAZABILIDAD.*\.docx$/i.test(f.name) || f.name.startsWith("~$") || !/\/LEGALES\/02 ADENDAS$/i.test(ruta)) continue;
+        const dueño = (todos || []).find((x: any) => ruta.toUpperCase() === `${baseDe(x)}/LEGALES/02 ADENDAS`.toUpperCase());
+        if (!dueño?.cliente?.nombre) continue;
+        if (!molde || f.lastModifiedDateTime > molde.lastModifiedDateTime) { molde = f; ajeno = String(dueño.cliente.nombre); }
+      }
+    }
+    if (!molde) return falla(b, encargoId, "No encontré ninguna trazabilidad en Word (LEGALES / 02 ADENDAS) para usar de molde.", 400);
+    // Siempre se guarda en el encargo que se pidió, con el nombre nuevo: AAMMDD_REGAD_<código>_TRAZABILIDAD.pdf
+    const base0 = baseDe(e);
+    const carpeta = `${base0}/LEGALES/02 ADENDAS`;
     const r = await G(at, `/me/drive/items/${molde.id}/content`); if (!r.ok) throw new Error("No se pudo leer el Word de trazabilidad.");
     const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
     const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }), periodo = hoy.replaceAll("-", " ");
-    // Nombre como los del equipo: el del molde con la fecha de hoy (p. ej. 2026_12_09_REG_HPA_ADENDA_TRAZABILIDAD.pdf); se reemplaza si ya hay uno de hoy
-    const conFecha = /^\d{4}[ _]\d{2}[ _]\d{2}/.test(molde.name);
-    const nombre = (conFecha ? molde.name.replace(/^(\d{4})([ _])(\d{2})\2(\d{2})/, (_m: string, _a: string, sep: string) => hoy.replaceAll("-", sep)) : `${hoy.replaceAll("-", "_")}_${molde.name}`).replace(/\.docx$/i, ".pdf");
+    const cod = String((e as any).codigo || "").replace(/^(REGPE|SCREG)_/i, "") || "2XXXX";
+    const nombre = `${hoy.slice(2).replaceAll("-", "")}_REGAD_${cod}_TRAZABILIDAD.pdf`;
     const doc = strFromU8(z["word/document.xml"]);
     const periodoViejo = (texto(doc).match(/Periodo:\s*(\d{4} \d{2} \d{2})/) || [])[1] || "";
-    z["word/document.xml"] = strToU8(armar(doc, { ingresos, costos, periodo, periodoViejo, original: `${String(e.nombre).toUpperCase()} _ ${nombre}` }));
+    let armado = armar(doc, { ingresos, costos, periodo, periodoViejo, original: `${String(e.nombre).toUpperCase()} _ ${nombre}`, ajeno: !!ajeno });
+    const cli = String((e as any).cliente?.nombre || "").trim();
+    // Molde de otro cliente: su nombre (tal cual y en mayúsculas) pasa a ser el de este cliente, en el cuerpo y los encabezados
+    const cambiarCliente = (x: string) => { if (!ajeno || !cli) return x;
+      for (const [v, n] of [[ajeno, cli], [ajeno.toUpperCase(), cli.toUpperCase()]]) for (let i = 0; i < 6; i++) { const y = cambiarEnRuns(x, v, n); if (y === x) break; x = y; }
+      return x; };
+    armado = cambiarCliente(armado);
+    for (const kk of Object.keys(z)) if (/^word\/(header|footer)\d*\.xml$/.test(kk)) z[kk] = strToU8(cambiarCliente(strFromU8(z[kk])));
+    z["word/document.xml"] = strToU8(armado);
     // Encabezado estándar de las adendas: a la izquierda el servicio del encargo y «Servicios» (como en la propuesta);
     // a la derecha la dependencia y el código del proyecto. El nombre del archivo va abajo, en «Original».
     const servicio = ((e as any).servicio?.nombre || ((e as any).servicios || []).find((x: string) => x && x !== "Otro") || "").toUpperCase();
@@ -257,11 +290,12 @@ Deno.serve(async (req) => {
       let b64 = ""; for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       // Revisión interna (solo con la clave del servidor): deja una copia en la carpeta de la app, que no ve ningún cliente
       if (conClave && b.prueba) { const c = await G(at, `/me/drive/special/approot:/PRUEBA_TRAZABILIDAD.pdf:/content`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: bytes }); const cj = await c.json(); return json({ ok: true, prueba: cj.id, drive: cj.parentReference?.driveId }); }
-      const g = await G(at, `/me/drive/root:/${enc(`${molde.carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: bytes });
+      const g = await G(at, `/me/drive/root:/${enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: bytes });
       if (!g.ok) throw new Error("Se armó el PDF pero no se pudo guardar en el Drive.");
       const web = (await g.json()).webUrl;
+      await admin.from("encargos").update({ trazabilidad_error: null, trazabilidad_en: new Date().toISOString() }).eq("id", encargoId);
       if (b.guardar) return json({ ok: true, nombre, web, molde: molde.name });
       return json({ ok: true, nombre, web, base64: btoa(b64), molde: molde.name, ingresos: ingresos.length, costos: costos.length });
     } finally { await G(at, `/me/drive/items/${t.id}`, { method: "DELETE" }).catch(() => {}); }
-  } catch (err) { return json({ error: (err as Error).message }, 500); }
+  } catch (err) { return falla(b, String(b?.encargo_id || ""), (err as Error).message, 500); }
 });

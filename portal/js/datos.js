@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=273';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=274';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -221,6 +221,17 @@ export async function esAdmin() {
   if (MODO_DEMO) { try { return (JSON.parse(sessionStorage.getItem('reg-demo-sesion')) || {}).email !== 'cliente@demo'; } catch (e) { return true; } }
   if (_admin === null) { const { data } = await (await cliente()).rpc('es_admin'); _admin = !!data; }
   return _admin;
+}
+
+/** Datos de regenerativo para los documentos (RUT de las cuentas de cobro). Solo administración. */
+export async function datosRegenerativo() {
+  if (MODO_DEMO) return {};
+  const { data } = await (await cliente()).from('datos_regenerativo').select('id,valor');
+  return Object.fromEntries((data || []).map(x => [x.id, x.valor]));
+}
+export async function guardarDatoRegenerativo(id, valor) {
+  const { error } = await (await cliente()).from('datos_regenerativo').upsert({ id, valor: valor || null, actualizado: new Date().toISOString() });
+  if (error) throw enEspanol(error);
 }
 
 // ---------------- Catálogos ----------------
@@ -538,8 +549,8 @@ export async function trazabilidadPDF(encargoId) {
 }
 
 /** Administración o asociado sube un archivo a DOC _ ENV del encargo (el nombre lleva la fecha de hoy al inicio). */
-export async function subirEnviado(encargoId, nombre, base64) {
-  const { data, error } = await (await cliente()).functions.invoke('od-asociado', { body: { accion: 'subir_enviado', encargo_id: encargoId, nombre, base64 } });
+export async function subirEnviado(encargoId, nombre, base64, envio = '') {
+  const { data, error } = await (await cliente()).functions.invoke('od-asociado', { body: { accion: 'subir_enviado', encargo_id: encargoId, nombre, base64, envio } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
   if (data?.error) throw enEspanol(new Error(data.error));
   return data;
@@ -657,6 +668,12 @@ export async function buscar(q) {
   const { data, error } = await (await cliente()).rpc('buscar', { q });
   if (error) throw enEspanol(error); return data || [];
 }
+/** Archivos de OneDrive por nombre o código (REGAD, REGCC_26011…): solo administración. */
+export async function buscarArchivos(q) {
+  if (MODO_DEMO) return [];
+  const r = await onedrive('buscar_archivos', { q }).catch(() => ({ archivos: [] }));
+  return r?.archivos || [];
+}
 // Historial de cambios del encargo (solo administrador): quién cambió qué y cuándo
 export async function historialEncargo(encargoId) {
   if (MODO_DEMO) return [];
@@ -689,6 +706,20 @@ export async function comentar(encargoId, texto, tipo = 'comentario', autorNombr
   if (error) throw enEspanol(error);
   const aviso = avisar ? await onedrive('aviso_comentario', { comentario_id: data.id }).catch(e => ({ enviado: false, motivo: e.message })) : null;
   return { comentario: data, aviso };
+}
+/** Acciones de correo al cliente que dispara administración (bienvenida, …). */
+export async function correoCliente(accion, cuerpo = {}) {
+  if (MODO_DEMO) return { enviado: false, motivo: 'Modo demo' };
+  const { data, error } = await (await cliente()).functions.invoke('correo-cliente', { body: { accion, ...cuerpo } });
+  if (error) throw enEspanol(error);
+  return data || {};
+}
+/** «Mensaje al cliente» de administración: le llega por correo al cliente (una sola vez por mensaje). */
+export async function avisarMensajeCliente(comentarioId) {
+  if (MODO_DEMO) return { enviado: false, motivo: 'Modo demo' };
+  const { data, error } = await (await cliente()).functions.invoke('correo-cliente', { body: { accion: 'aviso_mensaje', comentario_id: comentarioId } });
+  if (error) throw enEspanol(error);
+  return data || {};
 }
 // Lista de pendientes del encargo (cliente y equipo agregan y chulean)
 export async function pendientes(encargoId) {

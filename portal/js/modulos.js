@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=273';
-import { descargarPDF } from './pdf.js?v=273';
-import { btnIco } from './iconos.js?v=273';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=273';
+import * as D from './datos.js?v=274';
+import { descargarPDF } from './pdf.js?v=274';
+import { btnIco } from './iconos.js?v=274';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=274';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -332,12 +332,14 @@ export async function datosGantt(ctx) {
     const ini = aFecha(t.inicio_esperado);
     const hasta = finEsp && corte > finEsp ? finEsp : corte;
     const antes = ini ? new Date(ini.getTime() - 86400000) : null;
-    const esperado = t.dias_esperados && ini ? Math.min(1, Math.max(0, (diasDeTrabajo(ini, hasta, modo, fest)) / t.dias_esperados)) : 0;
-    let estado;
     const fr = aFecha(t.fin_real), ir = aFecha(t.inicio_real);
+    // El día en que una actividad debe arrancar todavía no se le exige avance (antes salía «retrasada · −20 %» el primer día)
+    const hoyArranca = !ir && !fr && ini && +corte === +ini;
+    const esperado = hoyArranca ? 0 : t.dias_esperados && ini ? Math.min(1, Math.max(0, (diasDeTrabajo(ini, hasta, modo, fest)) / t.dias_esperados)) : 0;
+    let estado;
     if (fr) estado = fr < finEsp ? 'fin_antes' : (+fr === +finEsp ? 'fin_tiempo' : 'fin_retraso');
     else if (ir) estado = (Number(t.avance) >= esperado - 1e-9 && corte <= finEsp) ? 'en_curso' : 'en_curso_retraso';
-    else estado = corte < ini ? 'sin_iniciar' : 'retrasada';
+    else estado = corte <= ini ? 'sin_iniciar' : 'retrasada';
     const valor = totalesAct.get(t.presupuesto_actividad_id) || 0;
     const peso = sumaVal ? valor / sumaVal : (Number(t.peso_manual) || 1 / tareas.length);
     const resp = ctx.e.responsables.find(r => r.id === t.responsable_id);

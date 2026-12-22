@@ -1,11 +1,11 @@
-import * as D from './datos.js?v=273';
-import * as M from './modulos.js?v=273';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=273';
-import { vistaPersonal } from './personal.js?v=273';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=273';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=273';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=273';
-import { leerPropuestaXml } from './leer-propuesta.js?v=273';
+import * as D from './datos.js?v=274';
+import * as M from './modulos.js?v=274';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=274';
+import { vistaPersonal } from './personal.js?v=274';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=274';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=274';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=274';
+import { leerPropuestaXml } from './leer-propuesta.js?v=274';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -42,7 +42,7 @@ function abrirBuscador() {
   if (document.querySelector('.buscador-fondo')) return;
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo buscador-fondo';
   fondo.innerHTML = `<div class="bus-envoltura"><span class="bus-luz" aria-hidden="true"></span><div class="modal buscador" role="dialog" aria-modal="true" aria-label="Buscar en el portal">
-    <label class="bus-campo">${icoMenu('buscar')}<input type="text" placeholder="Buscar encargos, clientes, documentos, movimientos…" autocomplete="off" enterkeyhint="search"></label>
+    <label class="bus-campo">${icoMenu('buscar')}<input type="text" placeholder="Buscar encargos, clientes, documentos, códigos…" autocomplete="off" enterkeyhint="search"></label>
     <div class="bus-res" aria-live="polite"><p class="sub">Escribe al menos 2 letras.</p></div></div></div>`;
   document.body.appendChild(fondo);
   const inp = fondo.querySelector('input'), res = fondo.querySelector('.bus-res');
@@ -65,10 +65,12 @@ function abrirBuscador() {
     t = setTimeout(async () => {
       const mio = ++turno; res.classList.add('cargando');
       try {
-        const l = await D.buscar(q); if (mio !== turno) return;
+        const [l0, arch] = await Promise.all([D.buscar(q), q.length >= 3 ? D.esAdmin().then(a => a ? D.buscarArchivos(q) : []) : []]); if (mio !== turno) return;
+        // Archivos de OneDrive (por nombre o código, p. ej. REGAD): se abren en OneDrive
+        const l = [...l0, ...arch.map(a => ({ tipo: 'Archivo', titulo: a.nombre, sub: a.carpeta, encargo_nombre: a.encargo_nombre, web: a.web }))];
         const grupos = {}; l.forEach(r => (grupos[r.tipo] ||= []).push(r));
         res.innerHTML = l.length ? Object.entries(grupos).map(([g, rs]) => `<p class="bus-grupo">${esc(g === 'Movimiento' ? 'Movimientos' : g + 's')}</p>
-          <ul>${rs.map(r => `<li><a href="${esc(enlace(r))}"><b>${esc(r.titulo || '(sin nombre)')}</b><span class="sub">${esc([sub(r.sub), r.tipo !== 'Encargo' && r.encargo_nombre ? r.encargo_nombre : ''].filter(Boolean).join(' · '))}</span></a></li>`).join('')}</ul>`).join('')
+          <ul>${rs.map(r => `<li><a href="${esc(r.web || enlace(r))}"${r.web ? ' target="_blank" rel="noopener"' : ''}><b>${esc(r.titulo || '(sin nombre)')}</b><span class="sub">${esc([sub(r.sub), r.tipo !== 'Encargo' && r.encargo_nombre ? r.encargo_nombre : ''].filter(Boolean).join(' · '))}</span></a></li>`).join('')}</ul>`).join('')
           : `<p class="sub">No encontré nada con «${esc(q)}».</p>`;
       } catch (err) { if (mio === turno) res.innerHTML = `<p class="sub">${esc(msg(err))}</p>`; }
       finally { if (mio === turno) res.classList.remove('cargando'); }
@@ -973,7 +975,7 @@ async function vistaInicio(s) {
 }
 
 // ---------- Comentarios y dudas del cliente ----------
-const fechaHora = f => new Date(f).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const fechaHora = f => new Date(f).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });   // siempre hora de Bogotá, esté donde esté el equipo
 function formComentario(admin = false) {
   return `<form class="lv-com-f" id="f-com">
     ${admin ? '' : '<div class="lv-seg" id="tipo-com"><button type="button" data-t="duda" class="activo">Duda</button><button type="button" data-t="comentario">Comentario</button></div>'}
@@ -1006,6 +1008,12 @@ function montarComentario(ctx) {
     try {
       const nombre = ctx.esCliente ? (ctx.e.cliente?.nombre || 'Cliente') : 'regenerativo';
       const r = await D.comentar(ctx.e.id, texto, tipo, nombre, !ctx.admin);
+      if (ctx.admin) {
+        est.textContent = 'Guardado. Enviando el correo al cliente…';
+        const a = await D.avisarMensajeCliente(r.comentario.id).catch(err => ({ enviado: false, motivo: msg(err) }));
+        est.textContent = a.enviado ? 'Enviado. Le llegó por correo a ' + (a.para || 'el cliente') + '.' : 'Guardado en el portal, pero el correo no salió: ' + (a.motivo || a.error || 'sin detalle') + '.';
+        setTimeout(() => ctx.recargar(), a.enviado ? 1500 : 4000); return;
+      }
       est.textContent = ctx.admin ? 'Nota guardada.' : r.aviso?.enviado ? 'Enviado. El equipo ya recibió tu mensaje.' : 'Enviado. El equipo lo verá en el portal.';
       setTimeout(() => ctx.recargar(), 900);
     } catch (err) { est.textContent = msg(err); btn.disabled = false; }
@@ -1614,12 +1622,16 @@ function tiempoTranscurrido(e, fest) {
 }
 
 // ---------------- Nuevo encargo: siempre nace de una cotización existente ----------------
-async function despegarYAbrir(p) {
+async function despegarYAbrir(p, alRegistrar) {
   const codigo = await D.despegarPropuesta(p.id);
+  if (alRegistrar) try { alRegistrar(); } catch (_) {}   // la lista muestra «Despegó» mientras se arma la carpeta en OneDrive
   const e = await D.encargo(codigo);
   if (!D.MODO_DEMO) {
-    try { const r2 = await D.onedrive('despegar', { encargo_id: e.id }); alert(`Encargo creado.\nCarpeta en OneDrive: ${r2.carpeta} (estructura REG_TEM DOCUMENTAL)${r2.legales?.length ? '\nCopia en LEGALES/00 PROPUESTA: ' + r2.legales.join(', ') : ''}${r2.enviados?.carpeta ? '\nCopia para el cliente en ' + r2.enviados.carpeta + (r2.enviados.archivo ? ': ' + r2.enviados.archivo : '') : ''}`); }
-    catch (e2) { alert('El encargo se creó, pero no se pudo crear la carpeta en OneDrive: ' + msg(e2)); }
+    let txt; try { const r2 = await D.onedrive('despegar', { encargo_id: e.id }); txt = (`Encargo creado.\nCarpeta en OneDrive: ${r2.carpeta} (estructura REG_TEM DOCUMENTAL)${r2.legales?.length ? '\nCopia en LEGALES/00 PROPUESTA: ' + r2.legales.join(', ') : ''}${r2.enviados?.carpeta ? '\nCopia para el cliente en ' + r2.enviados.carpeta + (r2.enviados.archivo ? ': ' + r2.enviados.archivo : '') : ''}`); }
+    catch (e2) { txt = 'El encargo se creó, pero no se pudo crear la carpeta en OneDrive: ' + msg(e2); }
+    // Bienvenida al cliente: su encargo ya está en el portal (sin la propuesta; esa la envía Andrés)
+    const b = await D.correoCliente('bienvenida', { encargo_id: e.id }).catch(err => ({ enviado: false, motivo: msg(err) }));
+    alert(txt + (b.enviado && !b.ya ? '\nBienvenida enviada al cliente: ' + b.para : b.motivo ? '\nLa bienvenida al cliente no salió: ' + b.motivo : ''));
   }
   location.hash = `#/${e ? D.slugEncargo(e) : codigo}`;
   return e;
@@ -2044,11 +2056,13 @@ async function vistaExpediente(s, codigo, seccion, sub) {
           <dt>Servicios</dt><dd>${servs(e).length ? servs(e).map(esc).join(' · ') : xx('')}</dd>
           <dt class="dt-fechas">Etapa</dt><dd class="dd-ancho">${admin ? `<span class="etapas" role="radiogroup" aria-label="Etapa del encargo">${Object.entries(ESTADOS_ENCARGO).map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === e.estado}" class="etapa ${faseEncargo({ estado: k })}${k === e.estado ? ' activa' : ''}" data-etapa="${k}" title="${AYUDA_ESTADOS[k]}">${l}</button>`).join('')}</span>` : `<span class="lv-chip ${faseEncargo(e)}"><i></i>${ESTADOS_ENCARGO[e.estado] || 'Por iniciar'}</span>`}</dd>
           <dt>Alcance</dt><dd>${admin ? `<span class="alcance"><label class="lv-check"><input type="checkbox" data-alcance="tiene_diseno" ${e.tiene_diseno !== false ? 'checked' : ''}> Diseño</label><label class="lv-check"><input type="checkbox" data-alcance="tiene_obra" ${e.tiene_obra ? 'checked' : ''}> Obra</label></span>` : [e.tiene_diseno !== false ? 'Diseño' : '', e.tiene_obra ? 'Obra' : ''].filter(Boolean).join(' · ') || '—'}</dd>
-          ${DETALLES_PROPUESTA.filter(([k]) => prop?.[k]).map(([k, tt]) => `<dt>${tt.replace(' del encargo', '')}</dt><dd>${esc(prop[k])}</dd>`).join('')}
+          ${DETALLES_PROPUESTA.map(([k, tt]) => { let v = String(prop?.[k] ?? '').trim(); if (/^x+$/i.test(v)) v = '';
+            if (!v && k === 'documento_cliente' && e.cliente?.documento) v = (e.cliente.tipo_documento ? e.cliente.tipo_documento + ' ' : '') + e.cliente.documento;   // dato pendiente: se toma del cliente
+            return v ? `<dt>${tt.replace(' del encargo', '')}</dt><dd>${esc(v)}</dd>` : ''; }).join('')}
           ${prop?.ubicacion ? '' : `<dt>Ubicación</dt><dd>${admin || e.direccion ? xx(e.direccion) + (e.ciudad ? ', ' + esc(e.ciudad) : '') : (e.ciudad ? esc(e.ciudad) : '—')}</dd>`}
           ${prop?.codigo ? `<dt>Código</dt><dd>${esc(prop.codigo)}</dd>` : ''}
           <dt class="dt-fechas">Fechas</dt><dd class="dd-fechas"><span><small>Propuesta preliminar</small>${admin && prop?.id ? fechaProp(prop) : prop?.fecha_envio || prop?.fecha ? fecha(prop.fecha_envio || prop.fecha) : 'Sin fecha'}</span><span><small>Inicio</small>${fechaEnc(e, 'inicio', 'Sin fecha', admin)}</span><span><small>Entrega</small>${fechaEnc(e, 'fin', 'Sin fecha', admin)}</span></dd>
-          <dt>Responsables</dt><dd>${e.responsables.length ? e.responsables.map(r => esc(r.nombre)).join(', ') : (admin ? xxx('') : 'regenerativo')}</dd>
+          ${e.responsables.length ? `<dt>Responsables</dt><dd>${e.responsables.map(r => esc(r.nombre)).join(', ')}</dd>` : esCliente ? '<dt>Responsables</dt><dd>regenerativo</dd>' : ''}
         </dl>
       </section>`;
     if (esCliente) {
@@ -2253,12 +2267,12 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
 // ---------------- Trazabilidad del cliente: PDF armado con lo registrado en el portal (siempre al día) ----------------
 // Ingresos y costos de inversión (honorarios de las propuestas + adicionales) de TODOS los encargos del mismo cliente.
 const panelTrazabilidad = e => `<section class="panel traz"><div class="od-cab"><h3>Trazabilidad</h3><button type="button" class="btn mini" data-traz>${ico('descargar')} Descargar PDF</button></div>
-  <p class="sub">Ingresos y costos de inversión de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}, con lo registrado en el portal. Queda en PDF en LEGALES / 02 ADENDAS y se rehace sola unos minutos después de cada ingreso o adicional que registres; el cliente recibe el aviso en su correo de documentos.</p><p class="aviso traz-aviso" role="status"></p></section>`;
+  <p class="sub">Ingresos y costos de inversión de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}, con lo registrado en el portal. Queda en PDF en LEGALES / 02 ADENDAS y se rehace sola unos minutos después de cada ingreso o adicional que registres; el cliente recibe el aviso en su correo de documentos.</p><p class="aviso traz-aviso" role="status">${e.trazabilidad_error ? esc('La última vez que se rehízo sola (' + fechaHora(e.trazabilidad_en) + ') falló: ' + e.trazabilidad_error) : ''}</p></section>`;
 function armarTrazabilidad(e) {
   document.querySelectorAll('[data-traz]').forEach(b => b.onclick = async () => {
     const av = b.closest('.traz')?.querySelector('.traz-aviso'), t = b.innerHTML;
     b.disabled = true; b.textContent = 'Armando PDF…'; if (av) av.textContent = '';
-    try { await descargarTrazabilidad(e); }
+    try { await descargarTrazabilidad(e); e.trazabilidad_error = null; }
     catch (err) { if (av) av.textContent = 'No se pudo armar el PDF: ' + msg(err); }
     finally { b.disabled = false; b.innerHTML = t; }
   });
@@ -2277,7 +2291,7 @@ async function modalCuentaCobro(e) {
       <label>Concepto<textarea name="concepto" rows="3" required></textarea></label>
       <label>Valor (COP)<input name="valor" inputmode="numeric" required placeholder="Ej.: 2.200.000"></label>
       <label>Fecha<input type="date" name="fecha" lang="es-CO" value="${iso(new Date())}"></label>
-      <p class="sub" style="margin:14px 0 4px">Datos del cliente (lo que cambies queda guardado en su ficha; lo vacío queda entre corchetes en el Word)</p>
+      <p class="sub" style="margin:14px 0 4px">Datos del cliente (lo que cambies queda guardado en su ficha; ninguno es obligatorio: lo vacío sale con «—»)</p>
       <label>Documento (NIT o C.C.)<input name="documento"></label>
       <label>Correo<input name="email" type="email"></label>
       <label>Teléfono<input name="telefono"></label>
@@ -2401,17 +2415,21 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
     bs.onclick = ev => { ev.stopPropagation(); ia.click(); };
     ia.onchange = async () => {
       const arch = [...ia.files]; ia.value = ''; if (!arch.length) return;
+      // Cada envío va en su subcarpeta «AAAA MM DD _ NOMBRE»; los archivos quedan «AAMMDD_NOMBRE», en mayúscula
+      const envio = await dialogo(`Nombre del envío\n\nVa en DOC _ ENV, en la carpeta «${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }).replaceAll('-', ' ')} _ NOMBRE». Déjalo vacío para subir sin subcarpeta.`, { ok: 'Subir', campo: true, opcional: true, valor: arch.length === 1 ? arch[0].name.replace(/\.[^.]+$/, '').toUpperCase() : '' });
+      if (envio === null) return;
       let av = el.querySelector('.od-subir-aviso'); if (!av) { av = document.createElement('p'); av.className = 'sub od-subir-aviso'; av.setAttribute('role', 'status'); el.querySelector('.od-cab').after(av); }
       bs.disabled = true; let ok = 0; const malos = [];
       for (const [i, f] of arch.entries()) {
         av.textContent = `Subiendo ${arch.length > 1 ? `${i + 1} de ${arch.length}: ` : ''}${f.name}…`;
         if (f.size > MAX_DESCARGA) { malos.push(`${f.name} (supera 25 MB)`); continue; }
-        try { await conLimite(D.subirEnviado(e.id, f.name, await aBase64(f)), 120000); ok++; } catch (err) { malos.push(`${f.name}: ${msg(err)}`); }
+        try { await conLimite(D.subirEnviado(e.id, f.name, await aBase64(f), envio), 120000); ok++; } catch (err) { malos.push(`${f.name}: ${msg(err)}`); }
       }
       bs.disabled = false; olvidarConteos();
       const txt = [ok ? `Listo: ${ok === 1 ? 'se subió 1 archivo' : `se subieron ${ok} archivos`} a Enviados. El cliente lo ve en Documentos y recibe el aviso por correo en la próxima hora.` : '', malos.length ? `No se pudo subir ${malos.join(' · ')}` : ''].filter(Boolean).join(' ');
       if (ok) { await panelOneDrive(el, e, grupos, op); av = document.createElement('p'); av.className = 'sub od-subir-aviso'; av.setAttribute('role', 'status'); el.querySelector('.od-cab')?.after(av); }
       av.textContent = txt;
+      alert(txt);   // también abajo, por si la lista se volvió a pintar mientras subía
     };
   };
   if (D.MODO_DEMO) { el.innerHTML = cab() + '<p class="sub">En el portal real aquí aparecen los archivos de esta carpeta de OneDrive.</p>'; return; }
@@ -2625,6 +2643,9 @@ async function vistaAjustes(s, qs) {
         <td class="col-opc">${c.email ? esc(c.email) : '<span class="xxx">Sin correo</span>'}</td>
         <td class="col-opc">${esc(c.telefono || '—')}</td>
         <td class="acciones-fila">${btnIco('editar', 'Editar cliente', `data-cli="${c.id}"`)}</td></tr>`).join('') || '<tr><td colspan="5" class="sub">Sin clientes.</td></tr>'}</tbody></table></div></section>
+    <section class="panel" id="datos-reg"><div class="od-cab"><h3>Cuentas de cobro</h3><span class="sub">Tu RUT va en todas las cuentas de cobro; la cuenta de ahorros y el titular ya están en la plantilla</span></div>
+      <form id="f-rut" class="fila-rut" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label style="flex:1;min-width:220px">Número de RUT<input name="rut" inputmode="numeric" autocomplete="off" placeholder="Escríbelo una vez"></label>
+        <button class="btn sec" type="submit">Guardar</button></form><p class="sub" id="rut-aviso" role="status"></p></section>
     <section class="panel"><div class="od-cab"><h3>Festivos</h3><span class="sub">Colombia · cuentan para los días de trabajo de los encargos</span></div>
       <div id="calendario"></div>
       ${D.MODO_DEMO ? '<button class="btn sec mini" id="reiniciar" style="margin-top:12px">Reiniciar datos de ejemplo</button>' : ''}</section>`;
@@ -2632,6 +2653,10 @@ async function vistaAjustes(s, qs) {
   calendarioFestivos($('#calendario'), fest);
   panelAvisos($('#avisos-disp')).then(() => panelPrefsAvisos($('#avisos-prefs')));
   panelDosPasos($('#dos-pasos'));
+  D.datosRegenerativo().then(d => { const i = $('#f-rut')?.rut; if (i && d.rut) i.value = d.rut; }).catch(() => {});
+  $('#f-rut').onsubmit = async ev => { ev.preventDefault(); const a = $('#rut-aviso');
+    try { await D.guardarDatoRegenerativo('rut', ev.target.rut.value.trim()); a.textContent = 'Guardado. Las próximas cuentas de cobro salen con este RUT y con su PDF.'; }
+    catch (err) { a.textContent = msg(err); } };
   const r = $('#reiniciar'); if (r) r.onclick = () => { D.reiniciarDemo(); location.hash = '#/'; ir(); };
   $('#od-conectar').onclick = async () => { try { location.href = (await D.onedrive('url')).url; } catch (e) { alert(msg(e)); } };
   document.querySelectorAll('[data-us]').forEach(b => b.onclick = () => modalUsuario(us.find(u => u.id === b.dataset.us)));
@@ -2691,7 +2716,15 @@ function modalCliente(c) {
     if (!d.nombre) { $('#aviso', fondo).textContent = 'Escribe el nombre del cliente.'; return; }
     if (d.email && !d.email.split(',').every(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.trim()))) { $('#aviso', fondo).textContent = 'Revisa el correo: no parece válido.'; return; }
     d.tipo = d.tipo || 'persona';
-    try { if (c) await D.actualizarCliente(c.id, d); else await D.crearCliente(d); fondo.remove(); ir(); }
+    try {
+      if (c) {
+        await D.actualizarCliente(c.id, d);
+        // Las propuestas de este cliente con Word: los corchetes que sigan pendientes (documento, correo, teléfono…) se llenan con la ficha nueva
+        D.propuestas().then(ps => ps.filter(p => p.cliente_id === c.id && p.archivo_ruta && p.estado !== 'despego')
+          .forEach(p => D.docsWord('escribir_propuesta', { propuesta_id: p.id, campos: [] }).catch(() => {}))).catch(() => {});
+      } else await D.crearCliente(d);
+      fondo.remove(); ir();
+    }
     catch (err) { $('#aviso', fondo).textContent = msg(err); }
   };
 }
@@ -2862,7 +2895,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=273'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=274'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
@@ -2995,7 +3028,7 @@ async function vistaPropuestas(s) {
       if (acc === 'reabrir') await D.actualizarPropuesta(p.id, { estado: 'en_espera', fecha_envio: hoy, motivo: null, fecha_decision: null });
       if (acc === 'despego') {
         if (!await confirmar(`¿${p.nombre} despegó?\n\nSe crea el encargo con toda la información de la cotización.`, { ok: 'Sí, despegó' })) return;
-        await despegarYAbrir(p); return;
+        await despegarYAbrir(p, () => { p.estado = 'despego'; p.fecha_decision = hoy; if ($('#tabla')) pintar(); }); return;
       }
       if (acc === 'eliminar') {
         if (!await confirmar(`¿Eliminar la propuesta ${p.codigo} · ${p.nombre}?\n\nSe borra del portal y su carpeta en OneDrive (REG  I  PROPUESTAS) pasa a la papelera, donde se puede recuperar durante 93 días.`, { ok: 'Eliminar', peligro: true })) return;

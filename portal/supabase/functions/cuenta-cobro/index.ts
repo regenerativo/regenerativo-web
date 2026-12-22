@@ -1,7 +1,7 @@
 // Cuenta de cobro de un encargo (solo administración): se arma con la plantilla REGCC_2XXXX_PLANTILLA CUENTA DE COBRO
 // (REG  I  GESTION DOCUMENTAL) llenando sus campos [EN CORCHETES] con los datos del encargo,
 // y se guarda en Word y PDF en LEGALES/04 CUENTAS DE COBRO de la carpeta del encargo en OneDrive.
-// RUT, número de cuenta y documento del titular no se guardan en el portal: quedan en corchetes y se llenan a mano en el Word.
+// El RUT de regenerativo sale de Ajustes · Cuentas de cobro (tabla datos_regenerativo); la cuenta y el titular están en la plantilla.
 //   {accion:'datos', encargo_id}   → número siguiente y datos del cliente para el formulario
 //   {accion:'crear', encargo_id, fecha, concepto, valor, cliente:{…}, manual?}  → Word (y PDF; manual=true deja solo el Word para terminarlo a mano)
 //   {accion:'pdf', encargo_id, nombre}  → vuelve a armar el PDF desde el Word (con las fuentes de regenerativo) y lee el valor
@@ -115,6 +115,12 @@ async function guardarCuenta(encargoId: string, nombre: string, d: Record<string
   const numero = (nombre.match(/_ ?(\d{1,3})$/) || [])[1] || null;
   await admin.from("cuentas_cobro").upsert({ encargo_id: encargoId, nombre, numero, ...d, actualizado: new Date().toISOString() }, { onConflict: "encargo_id,nombre" });
 }
+// RUT de regenerativo para la línea «RUT» del bloque DEBE A (lo escribe Andrés en Ajustes)
+async function rutRegenerativo() {
+  const { data } = await admin.from("datos_regenerativo").select("valor").eq("id", "rut").maybeSingle();
+  return String(data?.valor || "").trim() || undefined;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -160,8 +166,8 @@ Deno.serve(async (req) => {
     const z = unzipSync(new Uint8Array(await r0.arrayBuffer()));
     const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
     const listo = llenarDocx(textos, resolverComun(datosCuenta(e, c, { numero, fecha, valor: valor || undefined, letras: valor ? enLetras(valor) : undefined,
-      concepto: concepto || undefined, documento: cl.documento || docCliente(c, p), contacto: contacto({ email: cl.email || c.email, telefono: cl.telefono || c.telefono }),
-      direccion: cl.direccion || [c.direccion, c.ciudad].filter(Boolean).join(", ") })));
+      concepto: concepto || undefined, documento: cl.documento || docCliente(c, p) || (manual ? "" : "—"),   // el documento del cliente no es obligatorio contacto: contacto({ email: cl.email || c.email, telefono: cl.telefono || c.telefono }),
+      direccion: cl.direccion || [c.direccion, c.ciudad].filter(Boolean).join(", ") || (manual ? "" : "—"), rut: await rutRegenerativo() })));
     for (const [k, v] of Object.entries(listo)) z[k] = strToU8(v);
     // Campos que no guarda el portal (RUT, cuenta, documento del titular): si siguen en corchetes, la cuenta queda en Word para llenarlos a mano
     const faltan = pendientes(strFromU8(z["word/document.xml"])).filter((x) => CAMPOS_PRIVADOS.includes(x));
