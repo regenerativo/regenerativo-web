@@ -391,28 +391,6 @@ async function archivoEncargo(at: string, encargoId: string, carpeta: string, ru
   return { base64: b64(await r.arrayBuffer()), nombre: pdf ? nombre.replace(/\.[^.]+$/, ".pdf") : nombre };
 }
 
-// Buscador del portal: archivos de OneDrive por nombre o código (REGAD, REGCC_26011…), solo los de encargos y propuestas
-async function buscarArchivos(at: string, q: string) {
-  q = q.trim(); if (q.length < 3) return { archivos: [] };
-  const r = await graph(at, `/me/drive/root/search(q='${encodeURIComponent(q.replace(/'/g, "''"))}')?$top=60&$select=id,name,file,webUrl,lastModifiedDateTime,parentReference`).catch(() => null);
-  const { data: encs } = await admin.from("encargos").select("id,nombre,onedrive_carpeta");
-  const bases = (encs || []).map((e: any) => ({ e, base: (e.onedrive_carpeta || `${RAIZ}/${String(e.nombre).toUpperCase()}`).toUpperCase() + "/" }));
-  const PROP = "REG/REG  I  GESTION INTEGRAL/REG  I  PROPUESTAS/";
-  const qq = q.toUpperCase();
-  const out: any[] = [];
-  for (const f of ((r?.value || []) as any[])) {
-    if (!f.file || f.name.startsWith("~$") || !f.name.toUpperCase().includes(qq)) continue;   // solo coincidencias en el nombre
-    // La búsqueda no siempre trae la ruta de la carpeta: si falta, sale del enlace web (…/Documents/REG/…/archivo)
-    const desdeWeb = () => { const m = /\/Documents\/(.+)\/[^/]+$/.exec(decodeURIComponent(String(f.webUrl || "").split("?")[0])); return m ? m[1] : ""; };
-    const ruta = (f.parentReference?.path ? decodeURIComponent(String(f.parentReference.path)).replace(/^\/drive\/root:\/?/, "") : desdeWeb()) + "/";
-    const b = bases.find((x) => ruta.toUpperCase().startsWith(x.base));
-    if (!b && !ruta.toUpperCase().startsWith(PROP.toUpperCase())) continue;
-    out.push({ nombre: f.name, carpeta: (b ? ruta.slice(b.base.length) : ruta.slice(PROP.length)).replace(/\/$/, ""), encargo_nombre: b?.e.nombre || null, web: f.webUrl, fecha: f.lastModifiedDateTime });
-    if (out.length >= 15) break;
-  }
-  return { archivos: out };
-}
-
 async function subir(at: string, encargoId: string, carpeta: string, nombre: string, base64: string) {
   const { data: e } = await admin.from("encargos").select("nombre,onedrive_carpeta").eq("id", encargoId).single();
   const base = e?.onedrive_carpeta || `${RAIZ}/${e?.nombre.toUpperCase()}`;
@@ -755,7 +733,6 @@ Deno.serve(async (req) => {
       return json({ conectado: !!data?.refresh_token, cuenta: data?.cuenta, secreto: !!Deno.env.get("MS_CLIENT_SECRET") });
     }
     const at = await accesoGraph();
-    if (b.accion === "buscar_archivos") return json(await buscarArchivos(at, String(b.q || "")));
     if (b.accion === "aviso_respuesta") return json(await avisoRespuesta(b.comentario_id));
     if (b.accion === "revisar_envios_ya") return json(await revisarEnvios());
     if (b.accion === "despegar") return json(await despegar(at, b.encargo_id));

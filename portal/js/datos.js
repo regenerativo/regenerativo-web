@@ -671,8 +671,8 @@ export async function buscar(q) {
 /** Archivos de OneDrive por nombre o código (REGAD, REGCC_26011…): solo administración. */
 export async function buscarArchivos(q) {
   if (MODO_DEMO) return [];
-  const r = await onedrive('buscar_archivos', { q }).catch(() => ({ archivos: [] }));
-  return r?.archivos || [];
+  const { data } = await (await cliente()).functions.invoke('od-asociado', { body: { accion: 'buscar_archivos', q } }).catch(() => ({ data: null }));
+  return data?.archivos || [];
 }
 // Historial de cambios del encargo (solo administrador): quién cambió qué y cuándo
 export async function historialEncargo(encargoId) {

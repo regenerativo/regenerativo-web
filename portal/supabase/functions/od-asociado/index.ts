@@ -2,6 +2,7 @@
 // POST {accion:'archivos_encargo'|'conteos_encargo'|'explorar'|'archivo_encargo', encargo_id, ...} → igual que onedrive-conexion.
 // POST {accion:'subir_enviado', encargo_id, nombre, base64, envio?} → sube un archivo a DOC _ ENV del encargo.
 //   Con «envio» (nombre del envío) va en la subcarpeta «AAAA MM DD _ ENVÍO» y el archivo queda «AAMMDD_NOMBRE», todo en mayúscula.
+// POST {accion:'buscar_archivos', q} → (administración) archivos de OneDrive por nombre o código, de encargos y propuestas.
 // POST {accion:'enlace', url} → enlace compartido de un archivo o carpeta, solo si está dentro de la carpeta de un encargo suyo.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -125,6 +126,27 @@ async function subirEnviado(at: string, id: string, nombre: string, base64: stri
   if (!r.ok) throw new Error(d?.error?.message || "No se pudo subir el archivo.");
   return { ok: true, nombre: d.name, carpeta: destino, web: d.webUrl };
 }
+// Buscador del portal (solo administración): archivos de OneDrive por nombre o código (REGAD, REGCC_26011…), de encargos y propuestas
+async function buscarArchivos(at: string, q: string) {
+  q = q.trim(); if (q.length < 3) return { archivos: [] };
+  const r = await graph(at, `/me/drive/root/search(q='${encodeURIComponent(q.replace(/'/g, "''"))}')?$top=60&$select=id,name,file,webUrl,lastModifiedDateTime,parentReference`).catch(() => null);
+  const { data: encs } = await admin.from("encargos").select("id,nombre,onedrive_carpeta");
+  const bases = (encs || []).map((e: any) => ({ e, base: (e.onedrive_carpeta || `${RAIZ}/${String(e.nombre).toUpperCase()}`).toUpperCase() + "/" }));
+  const PROP = "REG/REG  I  GESTION INTEGRAL/REG  I  PROPUESTAS/";
+  const qq = q.toUpperCase();
+  const out: any[] = [];
+  for (const f of ((r?.value || []) as any[])) {
+    if (!f.file || f.name.startsWith("~$") || !f.name.toUpperCase().includes(qq)) continue;   // solo coincidencias en el nombre
+    // La búsqueda no siempre trae la ruta de la carpeta: si falta, sale del enlace web (…/Documents/REG/…/archivo)
+    const desdeWeb = () => { const m = /\/Documents\/(.+)\/[^/]+$/.exec(decodeURIComponent(String(f.webUrl || "").split("?")[0])); return m ? m[1] : ""; };
+    const ruta = (f.parentReference?.path ? decodeURIComponent(String(f.parentReference.path)).replace(/^\/drive\/root:\/?/, "") : desdeWeb()) + "/";
+    const b = bases.find((x) => ruta.toUpperCase().startsWith(x.base));
+    if (!b && !ruta.toUpperCase().startsWith(PROP.toUpperCase())) continue;
+    out.push({ nombre: f.name, carpeta: (b ? ruta.slice(b.base.length) : ruta.slice(PROP.length)).replace(/\/$/, ""), encargo_nombre: b?.e.nombre || null, web: f.webUrl, fecha: f.lastModifiedDateTime });
+    if (out.length >= 15) break;
+  }
+  return { archivos: out };
+}
 const codificar = (u: string) => "u!" + btoa(unescape(encodeURIComponent(u))).replace(/=+$/, "").replace(/\//g, "_").replace(/\+/g, "-");
 
 Deno.serve(async (req) => {
@@ -140,6 +162,7 @@ Deno.serve(async (req) => {
     const { data: yo } = servidor ? { data: { user: { id: como } } } : await usuario.auth.getUser();
     if (!yo?.user) return json({ error: "Sesión no válida." }, 401);
     const { data: esAdmin } = servidor ? { data: !como } : await usuario.rpc("es_admin");
+    if (b.accion === "buscar_archivos") { if (!esAdmin) return json({ error: "Solo administración." }, 403); return json(await buscarArchivos(await accesoGraph(), String(b.q || ""))); }
     if (b.accion === "enlace") {
       const url = String(b.url || "");
       if (!/^https:\/\/[a-z0-9-]+(-my)?\.sharepoint\.com\//i.test(url)) return json({ error: "Enlace no válido." }, 400);
