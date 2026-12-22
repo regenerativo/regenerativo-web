@@ -5,7 +5,7 @@
 //        (plantilla REGXX_: se llama REGXX_CÓDIGO_NOMBRE, con los datos del encargo, y espera a no tener [CAMPOS] para sacar PDF)
 //   {accion:'crear', encargo_id, tipo, asunto?, subtipo?} → adenda, acta, informe o carta: Word desde la plantilla de REG  I  GESTION DOCUMENTAL
 //        con sus [CAMPOS] llenos con los datos del encargo (lo que no se sabe queda entre corchetes para terminarlo a mano)
-//        adenda → LEGALES/02 ADENDAS (REGAD_CÓDIGO_NOMBRE) · acta → LEGALES/03 ACTAS DE ENTREGA (REGAC_CÓDIGO_NOMBRE_NN)
+//        adenda → LEGALES/02 ADENDAS (REGAD_CÓDIGO_NOMBRE_NN, también la primera con _01) · acta → LEGALES/03 ACTAS DE ENTREGA (REGAC_CÓDIGO_NOMBRE_NN)
 //        informe → COOR _ ADMIN/00 INFORMES ADMIN (REGIN_CÓDIGO_NOMBRE_NN) · carta → COOR _ ADMIN (REGCT_NN_ASUNTO; nunca en DOC _ ENV, que se le manda al cliente)
 //   {accion:'pdf', encargo_id, ruta} | {propuesta_id, nombre} → PDF de ese Word ahora
 //   {accion:'sincronizar_propuestas', propuesta_id?, forzar?} → el portal toma los datos del Word de cada propuesta que cambió en OneDrive
