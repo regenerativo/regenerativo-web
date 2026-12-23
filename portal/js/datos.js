@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=285';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=286';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -604,12 +604,32 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    return JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=285')).default));
+    return JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=286')).default));
   }
   const { data, error } = await (await cliente()).functions.invoke('presupuesto', { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
   if (data?.error) throw enEspanol(new Error(data.error));
   return data;
+}
+
+/** Ejecutado en obra por ítem (interno): tabla presupuesto_ejecutado. El estimado sigue en el Excel. */
+let ejecDemo = null;
+export async function ejecutadoLeer(encargoId) {
+  if (MODO_DEMO) {
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=286')).default.ejecutado || []));
+    return ejecDemo.map(x => ({ ...x }));
+  }
+  return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
+}
+export async function ejecutadoGuardar(encargoId, fila) {
+  const f = { item: fila.item, espacio: fila.espacio || '', cant_ejec: fila.cant_ejec ?? null, valor_unit_ejec: fila.valor_unit_ejec ?? null, estado: fila.estado || 'sin_registrar', observacion: fila.observacion || null, soporte: fila.soporte || null };
+  if (MODO_DEMO) {
+    ejecDemo = ejecDemo || [];
+    const i = ejecDemo.findIndex(x => x.item === f.item && (x.espacio || '') === f.espacio);
+    if (i >= 0) ejecDemo[i] = { ...ejecDemo[i], ...f }; else ejecDemo.push(f);
+    return f;
+  }
+  return q(c => c.from('presupuesto_ejecutado').upsert({ encargo_id: encargoId, ...f }, { onConflict: 'encargo_id,item,espacio' }).select().single()).then(ok);
 }
 
 /** Archivos de PRESUPUESTO o PROGRAMACIÓN por subcarpeta, y descarga directa de uno (Documentos del cliente). */

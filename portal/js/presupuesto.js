@@ -1,9 +1,10 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=285';
-import { cop, esc, fecha } from './formato.js?v=285';
-import { ico } from './iconos.js?v=285';
+import * as D from './datos.js?v=286';
+import { cop, esc, fecha } from './formato.js?v=286';
+import { ico } from './iconos.js?v=286';
+import { vistaEjecutado } from './ejecutado.js?v=286';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -62,15 +63,15 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     const aiu = (R.total || 0) - (R.capitulos || 0);
     const area = n(d.area);
     // Pestañas con la misma matriz que Coordinación: Presupuesto general · Por espacios · Por capítulos
-    const cuenta = { general: R.con_cantidad || 0, espacios: (P.espacios || []).filter(x => x.items > 0).length, capitulos: (P.capitulos || []).filter(x => x.items > 0).length };
-    tabs.innerHTML = [['general', 'Presupuesto general', 'General'], ['espacios', 'Por espacios', 'Espacios'], ['capitulos', 'Por capítulos', 'Capítulos']]
+    const cuenta = { general: R.con_cantidad || 0, espacios: (P.espacios || []).filter(x => x.items > 0).length, capitulos: (P.capitulos || []).filter(x => x.items > 0).length, ejecutado: 0 };
+    tabs.innerHTML = [['general', 'Presupuesto general', 'General'], ['espacios', 'Por espacios', 'Espacios'], ['capitulos', 'Por capítulos', 'Capítulos'], ['ejecutado', 'Estimado vs ejecutado', 'Ejecutado']]
       .map(([k, t, c]) => `<button type="button" role="tab" data-tab="${k}" class="${k === pestana ? 'activo' : ''}" aria-selected="${k === pestana}"><span class="t-largo">${t}</span><span class="t-corto">${c}</span>${cuenta[k] ? ` <i>${cuenta[k]}</i>` : ''}</button>`).join('');
-    const titulo = { general: 'Presupuesto general', espacios: 'Presupuesto por espacios', capitulos: 'Presupuesto por capítulos', apu: 'Análisis de precios unitarios (APU)', datos: 'Datos y cierre' }[pestana];
-    el.innerHTML = `<div class="ppto-cab"><div><h3>${titulo}</h3><span class="sub">${esc(P.archivo.nombre.replace(/\.xlsx$/i, ''))} · Excel interno, el cliente no lo ve</span></div>
+    const titulo = { general: 'Presupuesto general', espacios: 'Presupuesto por espacios', capitulos: 'Presupuesto por capítulos', ejecutado: 'Estimado vs ejecutado en obra', apu: 'Análisis de precios unitarios (APU)', datos: 'Datos y cierre' }[pestana];
+    el.innerHTML = `<div class="ppto-cab"><div><h3>${titulo}</h3><span class="sub">${pestana === 'ejecutado' ? 'Interno, el cliente no lo ve. El estimado sale del Excel; lo ejecutado se registra aquí, ítem por ítem.' : `${esc(P.archivo.nombre.replace(/\.xlsx$/i, ''))} · Excel interno, el cliente no lo ve`}</span></div>
         <div class="ppto-acc"><a class="btn mini sec" href="${esc(P.archivo.web)}" target="_blank" rel="noopener">Abrir en Excel ↗</a>
           <button type="button" class="btn mini sec ${pestana === 'apu' ? 'activo' : ''}" data-tab="apu">APU</button>
           <button type="button" class="btn mini sec ${pestana === 'datos' ? 'activo' : ''}" data-tab="datos">Datos y cierre</button></div></div>
-      ${pestana !== 'apu' && pestana !== 'datos' ? `<div class="kpis ppto-kpis">
+      ${!['apu', 'datos', 'ejecutado'].includes(pestana) ? `<div class="kpis ppto-kpis">
         <div class="kpi"><div class="et">Total capítulos</div><div class="va">${cop(R.capitulos)}</div><div class="su">Directos ${cop(R.directos)} · indirectos ${cop(R.indirectos)}</div></div>
         <div class="kpi"><div class="et">Administración, utilidad e IVA</div><div class="va">${cop(aiu)}</div><div class="su">${pctTxt(d.administracion)} · ${pctTxt(d.utilidad)} · IVA ${pctTxt(d.iva)} de la utilidad</div></div>
         <div class="kpi"><div class="et">Total del encargo</div><div class="va">${cop(R.total)}</div><div class="su">${R.con_cantidad || 0} ítem${R.con_cantidad === 1 ? '' : 's'} con cantidad</div></div>
@@ -85,7 +86,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       pestana = k; pintar();
     };
     [...tabs.querySelectorAll('[data-tab]'), ...el.querySelectorAll('[data-tab]')].forEach(b => b.onclick = () => ir(b.dataset.tab));
-    ({ general: vItems, capitulos: () => vGrupos('capitulos'), espacios: () => vGrupos('espacios'), apu: vApu, datos: vDatos })[pestana]();
+    ({ general: vItems, capitulos: () => vGrupos('capitulos'), espacios: () => vGrupos('espacios'), apu: vApu, datos: vDatos, ejecutado: () => vistaEjecutado($('.ppto-cuerpo'), P, ctx) })[pestana]();
   }
 
   async function pdf(b) {
