@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=296';
-import * as M from './modulos.js?v=296';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=296';
-import { vistaPersonal } from './personal.js?v=296';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=296';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=296';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=296';
-import { leerPropuestaXml } from './leer-propuesta.js?v=296';
-import { montarPresupuesto } from './presupuesto.js?v=296';
+import * as D from './datos.js?v=297';
+import * as M from './modulos.js?v=297';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=297';
+import { vistaPersonal } from './personal.js?v=297';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=297';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=297';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=297';
+import { leerPropuestaXml } from './leer-propuesta.js?v=297';
+import { montarPresupuesto } from './presupuesto.js?v=297';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2733,9 +2733,7 @@ async function vistaAjustes(s, qs) {
     </section>
     <section class="panel"><div class="od-cab"><h3>Clientes</h3><span class="sub">${clis.length} · ahora están en Recursos, junto a personas y proveedores</span><a class="btn mini sec" href="#/recursos/clientes" style="margin-left:auto">Ver clientes</a></div></section>
     <section class="panel"><div class="od-cab"><h3>Base de precios</h3><span class="sub">APU e insumos comunes a todos los encargos</span><a class="btn mini sec" href="#/base-precios" style="margin-left:auto">Abrir</a></div></section>
-    <section class="panel" id="datos-reg"><div class="od-cab"><h3>Cuentas de cobro</h3><span class="sub">Tu RUT va en todas las cuentas de cobro; la cuenta de ahorros y el titular ya están en la plantilla</span></div>
-      <form id="f-rut" class="fila-rut" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label style="flex:1;min-width:220px">Número de RUT<input name="rut" inputmode="numeric" autocomplete="off" placeholder="Escríbelo una vez"></label>
-        <button class="btn sec" type="submit">Guardar</button></form><p class="sub" id="rut-aviso" role="status"></p></section>
+    <section class="panel" id="datos-reg"><div class="od-cab"><h3>Cuentas de cobro</h3><span class="sub">El RUT sale solo del documento REG_RUT_REGENERATIVO.pdf de REG  I  LEGALES, cada vez que se arma una cuenta de cobro; la cuenta de ahorros y el titular ya están en la plantilla</span></div></section>
     <section class="panel"><div class="od-cab"><h3>Festivos</h3><span class="sub">Colombia · cuentan para los días de trabajo de los encargos</span></div>
       <div id="calendario"></div>
       ${D.MODO_DEMO ? '<button class="btn sec mini" id="reiniciar" style="margin-top:12px">Reiniciar datos de ejemplo</button>' : ''}</section>`;
@@ -2743,10 +2741,6 @@ async function vistaAjustes(s, qs) {
   calendarioFestivos($('#calendario'), fest);
   panelAvisos($('#avisos-disp')).then(() => panelPrefsAvisos($('#avisos-prefs')));
   panelDosPasos($('#dos-pasos'));
-  D.datosRegenerativo().then(d => { const i = $('#f-rut')?.rut; if (i && d.rut) i.value = d.rut; }).catch(() => {});
-  $('#f-rut').onsubmit = async ev => { ev.preventDefault(); const a = $('#rut-aviso');
-    try { await D.guardarDatoRegenerativo('rut', ev.target.rut.value.trim()); a.textContent = 'Guardado. Las próximas cuentas de cobro salen con este RUT y con su PDF.'; }
-    catch (err) { a.textContent = msg(err); } };
   const r = $('#reiniciar'); if (r) r.onclick = () => { D.reiniciarDemo(); location.hash = '#/'; ir(); };
   $('#od-conectar').onclick = async () => { try { location.href = (await D.onedrive('url')).url; } catch (e) { alert(msg(e)); } };
   document.querySelectorAll('[data-us]').forEach(b => b.onclick = () => modalUsuario(us.find(u => u.id === b.dataset.us)));
@@ -2840,7 +2834,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=296'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=297'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3055,7 +3049,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=296'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=297'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
