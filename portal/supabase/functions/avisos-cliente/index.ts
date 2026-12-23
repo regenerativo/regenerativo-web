@@ -68,6 +68,20 @@ const CORREO_APARDO = "apardo@regenerativo.co";
 let comoProyectos: boolean | null = null;
 // «26  I  CASA E» → «REG  I  CASA E  I  texto» (formato de asunto de Andrés)
 const asuntoREG = (encargo: string, texto: string) => `REG  I  ${String(encargo || "").replace(/^\s*\d{2}\s+I\s+/, "").trim()}  I  ${texto}`;
+// Con cada cuenta de cobro nueva van también el RUT y la certificación de la cuenta de ahorros de regenerativo (Andrés, 23 dic 2026):
+// los PDF de siempre en REG  I  LEGALES, tal cual están en el Drive
+const LEGALES_REG = "REG/REG  I  GESTION INTEGRAL/REG  I  LEGALES";
+const ANEXOS_COBRO = [`${LEGALES_REG}/REG_RUT_REGENERATIVO.pdf`, `${LEGALES_REG}/REG_CUENTA BANCOLOMBIA.pdf`];
+const esCuentaCobro = (r: string) => /^LEGALES\/(04 |05 )?CUENTAS DE COBRO\//i.test(r) && /\.pdf$/i.test(r);
+async function anexosCobro(at: string) {
+  const out: any[] = [];
+  for (const r of ANEXOS_COBRO) {
+    const res = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(r)}:/content`, { headers: { Authorization: `Bearer ${at}` } });
+    if (!res.ok) continue;
+    out.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: r.split("/").pop(), contentType: "application/pdf", contentBytes: encodeBase64(new Uint8Array(await res.arrayBuffer())) });
+  }
+  return out;
+}
 // PDF nuevos que se adjuntan al aviso (máximo ~3 MB en total; lo demás lo abre en el portal)
 async function adjuntosPdf(at: string, base: string, rutas: string[]) {
   const out: any[] = []; let total = 0;
@@ -156,6 +170,7 @@ async function revisar() {
       if (avisarG) { const av = (t || []).length ? Math.round((t || []).reduce((s: number, x: any) => s + Number(x.avance || 0), 0) / (t || []).length * 100) : 0;
         partes.push(`<p style="font-size:15px;line-height:1.5">Se actualizó el <b>cronograma de obra</b> (${(t || []).length} actividades · avance promedio ${av} %).</p>`); }
       const adj = await adjuntosPdf(at, e.onedrive_carpeta, [...nuevosAll, ...actualizados].map((d) => d.ruta)).catch(() => []);
+      if (nuevosAll.some((d) => esCuentaCobro(d.ruta))) adj.push(...await anexosCobro(at).catch(() => []));
       enviado = await enviarCliente(atCorreo, para, asuntoREG(e.nombre, primera ? "Documentos del encargo" : "Actualización"), plantilla(e.nombre, partes.join("")), adj);
       if (!enviado) continue;   // se reintenta en la próxima revisión (no se guarda el estado)
       nuevo.ultimo_aviso = new Date().toISOString();

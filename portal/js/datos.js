@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=297';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=298';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -445,9 +445,8 @@ async function q(fn) { if (MODO_DEMO) throw new Error('Este módulo funciona con
 const ok = ({ data, error }) => { if (error) throw enEspanol(error); return data; };
 
 // Cuenta de cobro: se arma en el servidor con el membrete y queda en LEGALES/04 CUENTAS DE COBRO (Word y PDF)
-// Antes de armarla, el RUT de regenerativo se lee del documento REG_RUT_REGENERATIVO.pdf (REG  I  LEGALES): nadie lo escribe a mano
+// El número del RUT ya va dentro del documento; el correo al cliente anexa el PDF del RUT y el de la cuenta de ahorros (avisos-cliente)
 export async function cuentaCobro(body) {
-  if (body?.accion === 'crear') { try { await (await cliente()).functions.invoke('rut-regenerativo', { body: {} }); } catch (_) { /* queda el último leído */ } }
   const { data, error } = await (await cliente()).functions.invoke('cuenta-cobro', { body });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
   if (data?.error) throw new Error(data.error);
@@ -632,7 +631,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    return JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=297')).default));
+    return JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=298')).default));
   }
   const { data, error } = await (await cliente()).functions.invoke('presupuesto', { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
@@ -644,7 +643,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=297')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=298')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

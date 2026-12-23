@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=297';
-import * as M from './modulos.js?v=297';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=297';
-import { vistaPersonal } from './personal.js?v=297';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=297';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=297';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=297';
-import { leerPropuestaXml } from './leer-propuesta.js?v=297';
-import { montarPresupuesto } from './presupuesto.js?v=297';
+import * as D from './datos.js?v=298';
+import * as M from './modulos.js?v=298';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=298';
+import { vistaPersonal } from './personal.js?v=298';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=298';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=298';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=298';
+import { leerPropuestaXml } from './leer-propuesta.js?v=298';
+import { montarPresupuesto } from './presupuesto.js?v=298';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1586,18 +1586,32 @@ async function vistaEncargos(s) {
     // Encargos agrupados por año, del más reciente al más viejo (año del nombre «26  I …», o del código REGPE_26…)
     const anioDe = e => { const m = (e.nombre || '').match(/^\s*(\d{2})\s+I\s/) || (e.codigo || '').match(/^[A-Z]+_(\d{2})/); return m ? 2000 + Number(m[1]) : Number((e.inicio || '').slice(0, 4)) || 0; };
     const anios = [...new Set(f.map(anioDe))].sort((a, b) => b - a);
+    // Nombres de servicio siempre como la lista oficial (Arquitectura, Diseño de Espacios, Muebles y Objetos, Conceptualización de Proyectos)
+    const OFI = Object.fromEntries(['Arquitectura', 'Diseño de Espacios', 'Muebles y Objetos', 'Conceptualización de Proyectos', 'Obra'].map(x => [x.toLowerCase(), x]));
+    const servTxt = e => servs(e).map(x => OFI[String(x).trim().toLowerCase()] || String(x).trim()).join(' · ');
+    // Barra del tiempo con una sola regla (la misma paleta de Programación): azul a tiempo, lima cerca de la entrega,
+    // vino entrega vencida, negro finalizado, gris cancelado o pausado. La etiqueta dice en palabras qué significa el color.
+    const estadoT = e => {
+      const f = fase(e), t = Math.round((e.tiempo || 0) * 100);
+      if (f === 'finalizado') return ['fin', 'Finalizado', '100%', 100];
+      if (f === 'cerrado') return ['off', 'Cancelado', '—', 0];
+      if (f === 'pausado') return ['off', 'Pausado', e.tiempo == null ? '—' : t + '%', e.tiempo == null ? 0 : t];
+      if (f === 'por-iniciar') return ['ok', 'Por iniciar', '—', 0];
+      if (!e.fin || e.tiempo == null) return ['nada', 'Sin fecha de entrega', '—', 0];
+      if (e.fin < iso(new Date())) return ['ven', 'Entrega vencida', t + '%', 100];
+      if (t >= 85) return ['cerca', 'Cerca de la entrega', t + '%', t];
+      return ['ok', 'Tiempo transcurrido', t + '%', t];
+    };
     const tarjeta = (e, i) => {
-      const t = Math.round((e.tiempo || 0) * 100), lugar = e.cliente?.ciudad || e.ciudad || '';
-      const cov = [1, 2, 3, 5, 6, 7][[...String(e.id || e.nombre)].reduce((a, c) => a + c.charCodeAt(0), 0) % 6];
-      return `<a class="lv-card lv-enc ${semaforo(e)}" href="#/${D.slugEncargo(e)}" style="--i:${i}">
-        <div class="lv-enc-cov" aria-hidden="true"><img src="/assets/burbuja-b${cov}-max.webp" alt="" loading="lazy" decoding="async"></div>
-        <div class="lv-enc-cab">${chip(e)}${e.dudas ? `<span class="lv-chip duda" title="Comentarios del cliente sin resolver"><i></i>${e.dudas} sin resolver</span>` : ''}<span class="lv-ir" aria-hidden="true"><span class="lv-ir-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5 16.5 7.5M10 7.5h6.5V14"/></svg></span><span class="lv-ir-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5 16.5 7.5M10 7.5h6.5V14"/></svg></span></span></div>
-        <h2>${esc(e.nombre)}</h2>
+      const lugar = e.cliente?.ciudad || e.ciudad || '', sv = servTxt(e), [tc, tl, tp, tw] = estadoT(e);
+      return `<a class="lv-card lv-enc t-${tc}" href="#/${D.slugEncargo(e)}" style="--i:${i}">
+        <div class="lv-enc-cab"><span class="lv-enc-chips">${chip(e)}${e.dudas ? `<span class="lv-chip duda" title="Comentarios del cliente sin resolver"><i></i>${e.dudas} sin resolver</span>` : ''}</span><span class="lv-ir" aria-hidden="true"><span class="lv-ir-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5 16.5 7.5M10 7.5h6.5V14"/></svg></span><span class="lv-ir-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5 16.5 7.5M10 7.5h6.5V14"/></svg></span></span></div>
+        <h2 title="${esc(e.nombre)}">${esc(e.nombre)}</h2>
         <p class="lv-enc-sub">${lugar ? esc(lugar) + ' · ' : ''}<span class="lv-fe-et">Inicio</span> ${e.inicio ? fecha(e.inicio) : 'Sin fecha'}</p>
-        <div class="lv-enc-av"><span>${servs(e).map(esc).join(' · ') || 'Tiempo'}</span><b>${fase(e) === 'por-iniciar' ? '—' : e.tiempo == null ? '' : t + '%'}</b></div>
-        <span class="lv-pill grande"><i style="width:${fase(e) === 'por-iniciar' ? 0 : e.tiempo == null ? 8 : t}%"></i></span>
-        <div class="lv-enc-pie"><span class="lv-ava" title="${esc(e.cliente?.nombre || '')}">${ini(e.cliente?.nombre) || '·'}</span><span class="lv-enc-cli">${esc(e.cliente?.nombre || 'Sin cliente')}</span>
-          <span class="lv-enc-fin"><small>Entrega</small>${e.fin ? fecha(e.fin) : 'Sin fecha'}</span>
+        <p class="lv-enc-serv" title="${esc(sv)}">${esc(sv) || 'Sin servicio'}</p>
+        <div class="lv-enc-tiempo"><div class="lv-enc-av"><span>${tl}</span><b>${tp}</b></div><span class="lv-pill grande"><i style="width:${tw}%"></i></span></div>
+        <div class="lv-enc-pie"><span class="lv-ava" title="${esc(e.cliente?.nombre || '')}">${ini(e.cliente?.nombre) || '·'}</span><span class="lv-enc-cli" title="${esc(e.cliente?.nombre || '')}">${esc(e.cliente?.nombre || 'Sin cliente')}</span>
+          <span class="lv-enc-fin${tc === 'ven' ? ' falta' : ''}"><small>Entrega</small>${e.fin ? fecha(e.fin) : 'Sin fecha'}</span>
           ${admin && webCarpeta(e) ? `<span class="lv-od" data-od="${esc(webCarpeta(e))}" title="Abrir folder en OneDrive">${ico('carpeta')}</span>` : ''}</div>
       </a>`; };
     let n = 0;
@@ -2733,7 +2747,7 @@ async function vistaAjustes(s, qs) {
     </section>
     <section class="panel"><div class="od-cab"><h3>Clientes</h3><span class="sub">${clis.length} · ahora están en Recursos, junto a personas y proveedores</span><a class="btn mini sec" href="#/recursos/clientes" style="margin-left:auto">Ver clientes</a></div></section>
     <section class="panel"><div class="od-cab"><h3>Base de precios</h3><span class="sub">APU e insumos comunes a todos los encargos</span><a class="btn mini sec" href="#/base-precios" style="margin-left:auto">Abrir</a></div></section>
-    <section class="panel" id="datos-reg"><div class="od-cab"><h3>Cuentas de cobro</h3><span class="sub">El RUT sale solo del documento REG_RUT_REGENERATIVO.pdf de REG  I  LEGALES, cada vez que se arma una cuenta de cobro; la cuenta de ahorros y el titular ya están en la plantilla</span></div></section>
+    <section class="panel" id="datos-reg"><div class="od-cab"><h3>Cuentas de cobro</h3><span class="sub">El número del RUT, la cuenta de ahorros y el titular ya están dentro del documento de la cuenta de cobro. El correo que le llega al cliente con cada cuenta de cobro nueva lleva anexos REG_RUT_REGENERATIVO.pdf y REG_CUENTA BANCOLOMBIA.pdf de REG  I  LEGALES</span></div></section>
     <section class="panel"><div class="od-cab"><h3>Festivos</h3><span class="sub">Colombia · cuentan para los días de trabajo de los encargos</span></div>
       <div id="calendario"></div>
       ${D.MODO_DEMO ? '<button class="btn sec mini" id="reiniciar" style="margin-top:12px">Reiniciar datos de ejemplo</button>' : ''}</section>`;
@@ -2834,7 +2848,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=297'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=298'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3049,7 +3063,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=297'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=298'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
