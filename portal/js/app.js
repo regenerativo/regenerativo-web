@@ -1,11 +1,11 @@
-import * as D from './datos.js?v=275';
-import * as M from './modulos.js?v=275';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=275';
-import { vistaPersonal } from './personal.js?v=275';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=275';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=275';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=275';
-import { leerPropuestaXml } from './leer-propuesta.js?v=275';
+import * as D from './datos.js?v=276';
+import * as M from './modulos.js?v=276';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=276';
+import { vistaPersonal } from './personal.js?v=276';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=276';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=276';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=276';
+import { leerPropuestaXml } from './leer-propuesta.js?v=276';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -486,7 +486,7 @@ async function irSeguro() {
     if (p[0] === 'ajustes' && s.admin) return await vistaAjustes(s, qs);
     if (p[0] === 'propuestas' && s.admin) return await vistaPropuestas(s);
     if (p[0] === 'marketing' && s.admin) return await vistaMarketing(s, p[1]);
-    if ((p[0] === 'recursos' || p[0] === 'recurso-humano') && s.admin) return await vistaRecursoHumano(s);
+    if ((p[0] === 'recursos' || p[0] === 'recurso-humano') && s.admin) return p[1] === 'clientes' ? await vistaClientes(s) : await vistaRecursoHumano(s);
     if (p[0] === 'folders' && s.admin) {
       marco(s, { titulo: 'Folders', ruta: 'Folders', activo: 'folders', html: '<section class="panel od" id="od"></section>', eyebrow: 'OneDrive · REG', bajada: 'Toda la carpeta REG de OneDrive: encargos, gestión integral y librerías.' });
       return panelOneDrive($('#od'), null, [['']], { titulo: 'REG' });
@@ -517,7 +517,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
     ${s.admin ? `<a href="#/recursos" class="${activo === 'rrhh' ? 'activo' : ''}">${icoMenu('rrhh')}<span>Recursos</span></a>` : ''}
     ${s.admin ? `<a href="#/marketing" class="${activo === 'marketing' ? 'activo' : ''}">${icoMenu('marketing')}<span>Marketing</span></a>` : ''}
     ${s.admin ? `<a href="#/folders" class="${activo === 'folders' ? 'activo' : ''}">${icoMenu('folders')}<span>Folders</span></a>` : ''}
-    ${s.admin ? `<a href="#/base-precios" class="${activo === 'base' ? 'activo' : ''}">${icoMenu('base')}<span>Base de precios</span></a>` : ''}
+    ${activo === 'base' ? `<a href="#/base-precios" class="activo">${icoMenu('base')}<span>Base de precios</span></a>` : ''}
     ${s.admin ? `<a href="#/ajustes" class="${activo === 'ajustes' ? 'activo' : ''}">${icoMenu('ajustes')}<span>Ajustes</span></a>` : ''}`;
   const cabEnc = enc ? `${enc.volver && !esCli ? `<a class="volver" href="#/">${ico('atras')}Portal</a>` : ''}<a class="enc-nom" href="${enc.href}">${esc(enc.nombre)}</a>` : '';
   const tituloPag = h1 || (ruta.includes(' / ') ? ruta.split(' / ').pop() : titulo);
@@ -1074,7 +1074,7 @@ function vistaCorreos(lista, admin, e) {
         ${admin && c.resumen ? `<p class="cor-res">${esc(c.resumen)}</p>` : ''}
         ${admin && c.web ? `<a class="lv-link" href="${esc(c.web)}" target="_blank" rel="noopener">Abrir en Outlook ${ico('ver')}</a>` : ''}</div></li>`;
   }).join('');
-  const sinCorreo = admin && !e.cliente?.email ? `<p class="aviso">Este cliente no tiene correo en su ficha: agrégalo en Ajustes → Clientes para que sus correos aparezcan aquí.</p>` : '';
+  const sinCorreo = admin && !e.cliente?.email ? `<p class="aviso">Este cliente no tiene correo en su ficha: agrégalo en Recursos → Clientes para que sus correos aparezcan aquí.</p>` : '';
   return `<section class="panel"><div class="od-cab cor-top"><h3>Correos con el cliente</h3><span class="sub">${env} enviados · ${rec} recibidos · se actualiza cada hora</span></div>
     ${sinCorreo}${lista.length ? `<ul class="cor-linea">${filas}</ul>` : '<p class="sub">Todavía no hay correos con el cliente de este encargo.</p>'}</section>`;
 }
@@ -1426,7 +1426,7 @@ async function programacionExcel(ctx, pintar) {
   if (x.responsables) {
     const firmaR = l => l.map(q => `${q.nombre}|${q.cargo || ''}`).join('¦');
     if (firmaR(x.responsables) !== firmaR(resp)) {
-      try { await D.guardarResponsables(ctx.e.id, x.responsables); resp = await D.responsablesEncargo(ctx.e.id); ctx.e.responsables = resp; cambio = true; } catch (_) { /* sigue */ }
+      try { await D.guardarResponsables(ctx.e.id, x.responsables.map(q => { const v = resp.find(r => r.nombre === q.nombre); return v ? { ...q, id: v.id, email: v.email || null } : q; })); resp = await D.responsablesEncargo(ctx.e.id); ctx.e.responsables = resp; cambio = true; } catch (_) { /* sigue */ }
     }
   }
   // Actividades del Excel → portal (si cambiaron). Lo que el Excel no trae (fechas reales, avance) se conserva del portal.
@@ -1693,7 +1693,7 @@ async function modalEncargo(e = null) {
       <div><label>Código</label><input name="codigo" value="${esc(codigo)}" required ${e ? 'readonly' : ''}></div>
       <div><label>${e ? 'Nombre del encargo' : 'Nombre del proyecto'}</label><input name="nombre" value="${esc(e?.nombre || '')}" placeholder="${e ? '20  I  PROYECTO' : 'Ej.: Casa Montaña'}" required></div>
       ${e ? '' : '<div><label>Valor acordado (COP)</label><input name="valor_base" inputmode="numeric" placeholder="Opcional, se puede poner después"></div>'}
-      <div><label>Cliente</label><select name="cliente_id"><option value="">— Elegir —</option>${op(cli, e?.cliente_id)}<option value="__nuevo">+ Nuevo cliente…</option></select></div>
+      <div><label>Cliente</label><select name="cliente_id"><option value="">— Elegir —</option>${op(cli, e?.cliente_id)}<option value="__nuevo">+ Nuevo cliente…</option></select><p class="sub ficha-cli" style="margin:6px 0 0"></p></div>
       ${checksServicios(svc, e)}
       <input type="hidden" name="tipo" value="${e?.tipo || 'ambos'}">
       <div><label>Etapa</label><select name="estado">${Object.entries(ESTADOS_ENCARGO).map(([k, l]) => `<option value="${k}" ${k === (e?.estado || 'por_iniciar') ? 'selected' : ''}>${l} · ${AYUDA_ESTADOS[k]}</option>`).join('')}</select></div>
@@ -1712,14 +1712,7 @@ async function modalEncargo(e = null) {
   document.body.appendChild(fondo);
   const f = $('#fe', fondo);
   $('#cancelar', fondo).onclick = () => fondo.remove();
-  f.cliente_id.onchange = async () => {
-    if (f.cliente_id.value !== '__nuevo') return;
-    const nombre = await preguntar('Nombre o razón social del cliente', { ok: 'Crear cliente' });
-    if (!nombre) { f.cliente_id.value = ''; return; }
-    const c = await D.crearCliente({ tipo: 'empresa', nombre: nombre.trim() });
-    f.cliente_id.insertAdjacentHTML('afterbegin', `<option value="${c.id}">${esc(c.nombre)}</option>`);
-    f.cliente_id.value = c.id;
-  };
+  selectorCliente(f, cli, fondo);
   f.onsubmit = async ev => {
     ev.preventDefault();
     const v = Object.fromEntries(new FormData(f)); leerServicios(f, v);
@@ -2520,12 +2513,13 @@ function modalAjustesEncargo(e, prop) {
         <button type="button" class="aj-rap" id="aj-valor"><span>${ico('excel')}</span><b>Valor del encargo</b><small>Valor, adicionales e ingresos</small></button>
       </div>
       <div class="dos">
-        <section class="panel">
-          <h3>Responsables</h3>
-          <p class="sub" style="margin-top:-6px">El Gantt elige al responsable por su número; si cambias un nombre aquí, se actualiza en todo el encargo.</p>
-          <div class="tabla-cont"><table><thead><tr><th style="width:52px">N°</th><th>Nombre</th><th>Cargo</th><th style="width:40px"></th></tr></thead>
+        <section class="panel" style="grid-column:1 / -1">
+          <h3>Personas del encargo</h3>
+          <p class="sub" style="margin-top:-6px">Una sola lista: los responsables que salen en los documentos y en el Gantt (por su número) y, si les pones correo, su acceso al portal como equipo.</p>
+          <div class="tabla-cont"><table><thead><tr><th style="width:44px">N°</th><th>Nombre</th><th>Cargo</th><th>Correo (opcional)</th><th>Portal</th><th style="width:40px"></th></tr></thead>
           <tbody id="resp"></tbody></table></div>
-          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sec" id="agregar"><span class="mas">+</span> Agregar responsable</button><button class="btn" id="guardar-resp">Guardar</button></div>
+          <p class="sub" id="otros-acceso" style="margin-top:8px"></p>
+          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sec" id="agregar"><span class="mas">+</span> Agregar persona</button><button class="btn" id="guardar-resp">Guardar</button></div>
           <div class="aviso" id="aviso-resp"></div>
         </section>
         <section class="panel">
@@ -2546,15 +2540,9 @@ function modalAjustesEncargo(e, prop) {
           <p class="sub" style="margin:2px 0 8px">Le llega un correo cuando hay documentos nuevos en Enviados o cuando respondes su duda. Varios correos, separados por coma.</p>
           <div class="fila-correo"><input id="correo-aviso" type="text" inputmode="email" autocomplete="off" value="${esc(e.cliente?.email || '')}" placeholder="correo@cliente.com"><button class="btn sec" id="guardar-correo" ${e.cliente?.id || e.cliente_id ? '' : 'disabled title="El encargo no tiene cliente"'}>Guardar</button></div>
           <div class="aviso" id="aviso-correo"></div>
-        </section>
-        <section class="panel">
-          <h3>Invitar equipo</h3>
-          <p class="sub" style="margin-top:-6px">Le llega un correo para crear su contraseña. Equipo: edita avances y fechas reales.</p>
-          <div class="grilla-form">
-            <div><label>Correo</label><input id="inv-email" type="email"></div>
-            <div><label>Rol</label><select id="inv-rol"><option value="equipo">Equipo</option><option value="cliente">Cliente (con su propio correo)</option></select></div>
-          </div>
-          <button class="btn" id="invitar" style="margin-top:14px">Enviar invitación</button>
+          <label style="margin-top:18px">Invitar al cliente con su propio correo (opcional)</label>
+          <p class="sub" style="margin:2px 0 8px">Le llega un correo para crear su contraseña y entra con su correo en vez del nombre del encargo.</p>
+          <div class="fila-correo"><input id="inv-email" type="email" placeholder="correo@cliente.com"><button class="btn sec" id="invitar">Invitar</button></div>
           <div class="aviso" id="aviso-inv"></div>
         </section>
       </div></div>`;
@@ -2574,20 +2562,44 @@ function modalAjustesEncargo(e, prop) {
     fondo.querySelectorAll('[data-copiar]').forEach(b => b.onclick = () => copiarTxt($f('#' + b.dataset.copiar).textContent, b));
     const ct = $f('#copiar-todo'); if (ct) ct.onclick = () => copiarTxt(`Portal de regenerativo: https://regenerativo.co/portal/\nPestaña: Clientes\nNombre del encargo: ${e.nombre}\nContraseña: ${e.acceso_clave}`, ct);
     let resp = e.responsables.map(r => ({ ...r }));
+    let miembros = [];
+    const conAcceso = r => r.email && miembros.some(m => m.email === r.email.trim().toLowerCase());
     const pintar = () => {
       $f('#resp').innerHTML = resp.length ? resp.map((r, i) => `<tr>
         <td>${i + 1}</td>
-        <td><input data-i="${i}" data-k="nombre" value="${esc(r.nombre || '')}" placeholder="Nombre"></td>
-        <td><input data-i="${i}" data-k="cargo" value="${esc(r.cargo || '')}" placeholder="Cargo"></td>
+        <td><input style="min-width:150px" data-i="${i}" data-k="nombre" value="${esc(r.nombre || '')}" placeholder="Nombre"></td>
+        <td><input style="min-width:120px" data-i="${i}" data-k="cargo" value="${esc(r.cargo || '')}" placeholder="Cargo"></td>
+        <td><input style="min-width:180px" data-i="${i}" data-k="email" type="email" value="${esc(r.email || '')}" placeholder="correo@…"></td>
+        <td>${conAcceso(r) ? '<span class="etiqueta despego">Con acceso</span>' : r.email ? `<button type="button" class="btn mini sec" data-inv="${i}">Invitar</button>` : '<span class="sub">—</span>'}</td>
         <td><button class="btn sec" data-quitar="${i}" title="Quitar" style="padding:6px 10px">×</button></td></tr>`).join('')
-        : `<tr><td colspan="4" class="sub">Sin responsables todavía.</td></tr>`;
+        : `<tr><td colspan="6" class="sub">Sin personas todavía.</td></tr>`;
       fondo.querySelectorAll('#resp input').forEach(inp => inp.oninput = () => resp[inp.dataset.i][inp.dataset.k] = inp.value);
       fondo.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => { resp.splice(+b.dataset.quitar, 1); pintar(); });
+      fondo.querySelectorAll('[data-inv]').forEach(b => b.onclick = async () => {
+        const r = resp[+b.dataset.inv], av = $f('#aviso-resp');
+        const email = (r.email || '').trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { av.style.color = ''; av.textContent = 'Revisa el correo de ' + (r.nombre || 'esta persona') + '.'; return; }
+        b.disabled = true;
+        try {
+          await guardar();   // primero queda el correo en la lista
+          await D.invitar(email, e.id, 'equipo');
+          av.style.color = 'var(--petroleo)'; av.textContent = `Invitación enviada a ${email}. Cuando cree su contraseña, aparece con acceso.`;
+        } catch (err) { av.style.color = ''; av.textContent = msg(err); b.disabled = false; }
+      });
+      // Quien tiene acceso pero no está en la lista (por ejemplo, invitado antes)
+      const fuera = miembros.filter(m => m.rol === 'equipo' && !resp.some(r => (r.email || '').trim().toLowerCase() === m.email));
+      $f('#otros-acceso').innerHTML = fuera.length ? 'También tienen acceso: ' + fuera.map(m => esc(m.nombre || m.email)).join(', ') + '. <a href="#" id="sumar-otros">Agregarlos a la lista</a>' : '';
+      const so = $f('#sumar-otros'); if (so) so.onclick = ev => { ev.preventDefault(); fuera.forEach(m => resp.push({ nombre: m.nombre || m.email, cargo: '', email: m.email })); pintar(); };
+    };
+    const guardar = async () => {
+      await D.guardarResponsables(e.id, resp.filter(r => (r.nombre || '').trim()).map(r => ({ ...r, email: (r.email || '').trim().toLowerCase() || null })));
+      if (!D.MODO_DEMO) resp = (await D.responsablesEncargo(e.id)).map(r => ({ ...r }));
     };
     pintar();
-    $f('#agregar').onclick = () => { resp.push({ nombre: '', cargo: '' }); pintar(); };
+    D.miembrosEncargo(e.id).then(m => { miembros = m; pintar(); }).catch(() => {});
+    $f('#agregar').onclick = () => { resp.push({ nombre: '', cargo: '', email: '' }); pintar(); };
     $f('#guardar-resp').onclick = async () => {
-      try { await D.guardarResponsables(e.id, resp.filter(r => r.nombre.trim())); $f('#aviso-resp').style.color = 'var(--petroleo)'; $f('#aviso-resp').textContent = 'Responsables guardados.'; }
+      try { await guardar(); pintar(); $f('#aviso-resp').style.color = 'var(--petroleo)'; $f('#aviso-resp').textContent = 'Personas guardadas.'; }
       catch (err) { $f('#aviso-resp').textContent = msg(err); }
     };
     $f('#asignar-clave').onclick = async () => {
@@ -2602,7 +2614,7 @@ function modalAjustesEncargo(e, prop) {
       catch (err) { $f('#aviso-cli').textContent = msg(err); }
     };
     $f('#invitar').onclick = async () => {
-      try { await D.invitar($f('#inv-email').value.trim(), e.id, $f('#inv-rol').value); $f('#aviso-inv').style.color = 'var(--petroleo)'; $f('#aviso-inv').textContent = 'Invitación enviada.'; }
+      try { await D.invitar($f('#inv-email').value.trim(), e.id, 'cliente'); $f('#aviso-inv').style.color = 'var(--petroleo)'; $f('#aviso-inv').textContent = 'Invitación enviada.'; }
       catch (err) { $f('#aviso-inv').style.color = ''; $f('#aviso-inv').textContent = msg(err); }
     };
 }
@@ -2636,13 +2648,8 @@ async function vistaAjustes(s, qs) {
         <td class="col-opc">${x.estado === 'cerrado' ? '<span class="etiqueta">Apagado · cancelado</span>' : x.cliente_usuario_id ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</td>
         <td class="acciones-fila"><a class="btn mini sec" href="#/${D.slugEncargo(x)}/ajustes">Gestionar</a></td></tr>`).join('')}</tbody></table></div>
     </section>
-    <section class="panel"><div class="od-cab"><h3>Clientes</h3><span class="sub">${clis.length} · datos que usan las propuestas, contratos y avisos por correo</span><button type="button" class="btn mini sec" id="cli-nuevo" style="margin-left:auto">+ Nuevo cliente</button></div>
-      <div class="tabla-cont"><table class="t-compacta t-ajustes"><thead><tr><th>Cliente</th><th class="col-opc">Documento</th><th class="col-opc">Correo</th><th class="col-opc">Teléfono</th><th></th></tr></thead>
-      <tbody>${clis.map(c => `<tr><td><b>${esc(c.nombre)}</b><div class="sub">${c.tipo === 'empresa' ? 'Empresa' : 'Persona'}${c.representante ? ' · ' + esc(c.representante) : ''}</div></td>
-        <td class="col-opc">${c.documento ? esc((c.tipo_documento ? c.tipo_documento + ' ' : '') + c.documento) : '<span class="xxx">XXX</span>'}</td>
-        <td class="col-opc">${c.email ? esc(c.email) : '<span class="xxx">Sin correo</span>'}</td>
-        <td class="col-opc">${esc(c.telefono || '—')}</td>
-        <td class="acciones-fila">${btnIco('editar', 'Editar cliente', `data-cli="${c.id}"`)}</td></tr>`).join('') || '<tr><td colspan="5" class="sub">Sin clientes.</td></tr>'}</tbody></table></div></section>
+    <section class="panel"><div class="od-cab"><h3>Clientes</h3><span class="sub">${clis.length} · ahora están en Recursos, junto a personas y proveedores</span><a class="btn mini sec" href="#/recursos/clientes" style="margin-left:auto">Ver clientes</a></div></section>
+    <section class="panel"><div class="od-cab"><h3>Base de precios</h3><span class="sub">APU e insumos comunes a todos los encargos</span><a class="btn mini sec" href="#/base-precios" style="margin-left:auto">Abrir</a></div></section>
     <section class="panel" id="datos-reg"><div class="od-cab"><h3>Cuentas de cobro</h3><span class="sub">Tu RUT va en todas las cuentas de cobro; la cuenta de ahorros y el titular ya están en la plantilla</span></div>
       <form id="f-rut" class="fila-rut" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label style="flex:1;min-width:220px">Número de RUT<input name="rut" inputmode="numeric" autocomplete="off" placeholder="Escríbelo una vez"></label>
         <button class="btn sec" type="submit">Guardar</button></form><p class="sub" id="rut-aviso" role="status"></p></section>
@@ -2662,8 +2669,6 @@ async function vistaAjustes(s, qs) {
   document.querySelectorAll('[data-us]').forEach(b => b.onclick = () => modalUsuario(us.find(u => u.id === b.dataset.us)));
   $('#us-nuevo').onclick = () => modalNuevaCuenta(encs, us);
   document.querySelectorAll('[data-quitar-us]').forEach(b => b.onclick = () => quitarCuenta(us.find(u => u.id === b.dataset.quitarUs), us, encs, b));
-  document.querySelectorAll('[data-cli]').forEach(b => b.onclick = () => modalCliente(clis.find(c => c.id === b.dataset.cli)));
-  $('#cli-nuevo').onclick = () => modalCliente(null);
   document.querySelectorAll('[data-copia]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copia); } catch (err) {} const o = b.textContent; b.textContent = 'Copiado ✓'; setTimeout(() => b.textContent = o, 1600); });
 }
 
@@ -2690,10 +2695,47 @@ function calendarioFestivos(el, fest) {
 }
 
 // Clientes: los datos legales y de contacto quedan en un solo lugar (propuestas, contratos, avisos)
-function modalCliente(c) {
+// Selector de cliente de la propuesta y del encargo: «+ Nuevo cliente…» abre la ficha completa (documento opcional) y
+// debajo se ven los datos de la ficha, con un enlace para completarla. En la propuesta, el documento vacío o «XXX» se toma de la ficha.
+function selectorCliente(f, cli, fondo, { mayus = false, documento = false } = {}) {
+  const caja = $('.ficha-cli', fondo);
+  const docDe = c => c?.documento ? [c.tipo_documento, c.documento].filter(Boolean).join(' ') : '';
+  const pintar = () => {
+    const c = cli.find(x => x.id === f.cliente_id.value);
+    if (!caja) return;
+    if (!c) { caja.innerHTML = ''; return; }
+    const datos = [docDe(c), c.email, c.telefono].filter(Boolean);
+    caja.innerHTML = `${datos.length ? datos.map(esc).join(' · ') : 'Ficha sin documento, correo ni teléfono'} · <a href="#" class="completar-ficha">${datos.length === 3 ? 'Editar ficha' : 'Completar ficha'}</a>`;
+    $('.completar-ficha', caja).onclick = ev => { ev.preventDefault(); modalCliente(c, n => { if (n) { Object.assign(c, n); llenarDoc(true); pintar(); } }); };
+    llenarDoc();
+  };
+  const llenarDoc = (forzar = false) => {
+    if (!documento || !f.documento_cliente) return;
+    const c = cli.find(x => x.id === f.cliente_id.value), d = docDe(c);
+    if (d && (forzar || !f.documento_cliente.value.trim() || /^xxx$/i.test(f.documento_cliente.value.trim()))) f.documento_cliente.value = d;
+  };
+  f.cliente_id.onchange = () => {
+    if (f.cliente_id.value !== '__nuevo') return pintar();
+    modalCliente(null, c => {
+      if (!c) { f.cliente_id.value = ''; return pintar(); }
+      if (mayus && c.nombre !== c.nombre.toUpperCase()) { c.nombre = c.nombre.toUpperCase(); D.actualizarCliente(c.id, { nombre: c.nombre }).catch(() => {}); }
+      cli.push(c);
+      f.cliente_id.insertAdjacentHTML('afterbegin', `<option value="${c.id}">${esc(c.nombre)}</option>`);
+      f.cliente_id.value = c.id; pintar();
+    });
+  };
+  pintar();
+  return { pintar };
+}
+
+// Ficha única del cliente: la usan propuestas, encargos, contratos, cuentas de cobro y avisos. El documento es opcional
+// (no todos los clientes tienen RUT: a veces es solo el número). alListo(cliente) se usa al crearlo desde una propuesta o un encargo.
+function modalCliente(c, alListo = null, nombreInicial = '') {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
-  const v = k => esc(c?.[k] || '');
+  const v = k => esc(c?.[k] || (k === 'nombre' ? nombreInicial : ''));
   fondo.innerHTML = `<form class="modal" id="fcli"><h2>${c ? 'Cliente' : 'Nuevo cliente'}</h2>
+    <p class="sub">Se escribe una sola vez y lo usan la propuesta, el encargo, los contratos y las cuentas de cobro. El documento es opcional: si tiene RUT puedes leerlo, si no, basta con el número o dejarlo vacío.</p>
+    <label class="btn sec mini" id="cli-rut-l" style="margin:4px 0 12px;display:inline-flex">${ico('subir')}Ingresar desde RUT (opcional)<input type="file" id="cli-rut" accept="application/pdf,.pdf" hidden></label>
     <div class="grilla-form">
       <div class="ancho"><label>Nombre o razón social</label><input name="nombre" required value="${v('nombre')}"></div>
       <div><label>Tipo</label><select name="tipo"><option value="persona"${c?.tipo !== 'empresa' ? ' selected' : ''}>Persona</option><option value="empresa"${c?.tipo === 'empresa' ? ' selected' : ''}>Empresa</option></select></div>
@@ -2709,7 +2751,21 @@ function modalCliente(c) {
     <div class="aviso" id="aviso"></div>
     <div class="pie-modal"><button type="button" class="btn sec" id="cancelar">Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`;
   document.body.appendChild(fondo);
-  $('#cancelar', fondo).onclick = () => fondo.remove();
+  $('#cancelar', fondo).onclick = () => { fondo.remove(); if (alListo) alListo(null); };
+  // RUT opcional: prellena la ficha (el PDF no se sube ni se guarda)
+  $('#cli-rut', fondo).onchange = async ev => {
+    const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
+    const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
+    try {
+      const { leerRut } = await import('./rut.js?v=276'); const r = await leerRut(a);
+      const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
+      pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
+      if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
+      if (r.tipo_persona) f.tipo.value = r.tipo_persona === 'juridica' ? 'empresa' : 'persona';
+      av.textContent = Object.keys(r).length ? 'Datos leídos del RUT. Revísalos antes de guardar.' : 'No encontré texto en este PDF; llena los datos a mano.';
+    } catch (e) { av.textContent = 'No se pudo leer el PDF. Llena los datos a mano.'; }
+    $('#cli-rut-l', fondo).classList.remove('cargando');
+  };
   $('#fcli', fondo).onsubmit = async ev => {
     ev.preventDefault();
     const d = Object.fromEntries([...new FormData(ev.target)].map(([k, x]) => [k, String(x).trim() || null]));
@@ -2722,7 +2778,8 @@ function modalCliente(c) {
         // Las propuestas de este cliente con Word: los corchetes que sigan pendientes (documento, correo, teléfono…) se llenan con la ficha nueva
         D.propuestas().then(ps => ps.filter(p => p.cliente_id === c.id && p.archivo_ruta && p.estado !== 'despego')
           .forEach(p => D.docsWord('escribir_propuesta', { propuesta_id: p.id, campos: [] }).catch(() => {}))).catch(() => {});
-      } else await D.crearCliente(d);
+        if (alListo) { fondo.remove(); alListo({ ...c, ...d }); return; }
+      } else { const n = await D.crearCliente(d); if (alListo) { fondo.remove(); alListo(n); return; } }
       fondo.remove(); ir();
     }
     catch (err) { $('#aviso', fondo).textContent = msg(err); }
@@ -2867,6 +2924,26 @@ async function vistaIdeas(s) {
 // Por ahora solo nombres. Es la lista que se elige en cada pago de Nómina y honorarios (Finanzas).
 // Quitar a alguien que ya tiene pagos lo saca de la lista sin borrarlo: su nombre se queda en esos pagos.
 const RH_TIPOS = { empleado: 'Empleado', contratista: 'Contratista', proveedor: 'Proveedor' };
+// Recursos: un solo directorio. Pestaña Personas y proveedores (pagos de Finanzas) y pestaña Clientes (ficha única del cliente).
+const rhTabs = act => `<nav class="lv-seg mk-tabs" aria-label="Recursos">${[['personas', 'Personas y proveedores', '#/recursos'], ['clientes', 'Clientes', '#/recursos/clientes']].map(([k, t, h]) => `<a href="${h}" class="${act === k ? 'activo' : ''}">${t}</a>`).join('')}</nav>`;
+async function vistaClientes(s) {
+  const clis = await D.clientes().catch(() => []);
+  const html = `${rhTabs('clientes')}
+    <p class="sub rh-intro">Cada cliente se escribe una sola vez. La propuesta, el encargo, los contratos, las cuentas de cobro y los avisos por correo toman sus datos de aquí. El documento es opcional.</p>
+    <section class="panel">
+<div class="od-cab"><h3>Clientes</h3><span class="sub">${clis.length} · la misma ficha en propuestas, encargos, contratos y cuentas de cobro</span><button type="button" class="btn mini sec" id="cli-nuevo" style="margin-left:auto">+ Nuevo cliente</button></div>
+      <div class="tabla-cont"><table class="t-compacta t-ajustes"><thead><tr><th>Cliente</th><th class="col-opc">Documento</th><th class="col-opc">Correo</th><th class="col-opc">Teléfono</th><th></th></tr></thead>
+      <tbody>${clis.map(c => `<tr><td><b>${esc(c.nombre)}</b><div class="sub">${c.tipo === 'empresa' ? 'Empresa' : 'Persona'}${c.representante ? ' · ' + esc(c.representante) : ''}</div></td>
+        <td class="col-opc">${c.documento ? esc((c.tipo_documento ? c.tipo_documento + ' ' : '') + c.documento) : '<span class="sub">Sin documento</span>'}</td>
+        <td class="col-opc">${c.email ? esc(c.email) : '<span class="xxx">Sin correo</span>'}</td>
+        <td class="col-opc">${esc(c.telefono || '—')}</td>
+        <td class="acciones-fila">${btnIco('editar', 'Editar cliente', `data-cli="${c.id}"`)}</td></tr>`).join('') || '<tr><td colspan="5" class="sub">Sin clientes.</td></tr>'}</tbody></table></div></section>
+`;
+  marco(s, { titulo: 'Recursos', ruta: 'Portal', activo: 'rrhh', eyebrow: `Clientes · ${clis.length}`, html });
+  document.querySelectorAll('[data-cli]').forEach(b => b.onclick = () => modalCliente(clis.find(c => c.id === b.dataset.cli)));
+  $('#cli-nuevo').onclick = () => modalCliente(null);
+}
+
 async function vistaRecursoHumano(s) {
   let lista = [], pagos = [];
   try { lista = await D.rhPersonas(); }
@@ -2882,7 +2959,7 @@ async function vistaRecursoHumano(s) {
       <div class="rh-acc">${quitada ? '<button type="button" class="btn sec mini" data-rh="volver">Volver a la lista</button>'
         : btnIco('editar', 'Ver y editar la ficha', 'data-rh="editar"') + btnIco('borrar', 'Quitar de la lista', 'data-rh="quitar"', 'sec peligro')}</div></li>`;
   const grupo = t => { const l = activas.filter(p => (p.tipo || 'empleado') === t); return l.length ? `<h4 class="rh-grupo">${RH_TIPOS[t]}${l.length === 1 ? '' : (t === 'proveedor' ? 'es' : 's')}</h4><ul class="rh-lista">${l.map(p => fila(p)).join('')}</ul>` : ''; };
-  const html = `<p class="sub rh-intro">Las personas y empresas de esta lista son las que eliges en cada pago de Nómina y honorarios o de Proveedores, en Finanzas. Si quitas a alguien que ya tiene pagos, su nombre se queda en esos pagos.</p>
+  const html = `${rhTabs('personas')}<p class="sub rh-intro">Las personas y empresas de esta lista son las que eliges en cada pago de Nómina y honorarios o de Proveedores, en Finanzas. Si quitas a alguien que ya tiene pagos, su nombre se queda en esos pagos.</p>
     <section class="panel rh"><div class="rh-cab"><h3>Personas y proveedores</h3>
       <div class="rh-botones"><label class="btn sec" id="rh-rut-l">${ico('subir')}Ingresar desde RUT<input type="file" id="rh-rut" accept="application/pdf,.pdf" hidden></label><button type="button" class="btn" id="rh-nueva"><span class="mas">+</span> Agregar</button></div></div>
       ${activas.length ? ['empleado', 'contratista', 'proveedor'].map(grupo).join('') : '<p class="sub">Todavía no hay nadie en la lista.</p>'}
@@ -2895,7 +2972,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=275'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=276'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
@@ -3167,7 +3244,7 @@ async function modalPropuesta(p = null) {
       <div><label>Código</label><input name="codigo" value="${esc(codigo)}" required ${p ? 'readonly' : ''}></div>
       <div><label>Nombre del proyecto (en mayúsculas)</label><input name="nombre" value="${esc(p?.nombre || '')}" placeholder="PROYECTO" required style="text-transform:uppercase"></div>
       <div class="ancho"><label>Código de proyecto (cuando despegue)</label><input id="codproy" readonly tabindex="-1" value=""></div>
-      <div><label>Cliente</label><select name="cliente_id"><option value="">— Elegir —</option>${op(cli, p?.cliente_id)}<option value="__nuevo">+ Nuevo cliente…</option></select></div>
+      <div><label>Cliente</label><select name="cliente_id"><option value="">— Elegir —</option>${op(cli, p?.cliente_id)}<option value="__nuevo">+ Nuevo cliente…</option></select><p class="sub ficha-cli" style="margin:6px 0 0"></p></div>
       ${checksServicios(svc, p)}
       <input type="hidden" name="tipo" value="${p?.tipo || 'ambos'}">
       <div><label>Fecha de envío</label><input name="fecha_envio" type="date" value="${p?.fecha_envio || ''}"></div>
@@ -3250,6 +3327,7 @@ async function modalPropuesta(p = null) {
       if (r.cliente) {
         const c = cli.find(x => x.nombre.toLowerCase() === r.cliente.toLowerCase());
         if (c) f.cliente_id.value = c.id; else { clienteNuevo = r.cliente; f.cliente_id.value = ''; }
+        selCli.pintar();
       }
       if (r.servicios) { const txt = r.servicios.toLowerCase(); f.querySelectorAll('input[name=servicios]').forEach(c => { if (txt.includes(c.value.toLowerCase())) c.checked = true; }); }
       codProy(); $('#datos', fondo).disabled = false;
@@ -3257,14 +3335,7 @@ async function modalPropuesta(p = null) {
       av.textContent = 'Datos cargados desde la propuesta. Revísalos y guarda.' + (clienteNuevo ? ` El cliente "${clienteNuevo}" no existe todavía: se crea al guardar.` : '');
     } catch (err) { av.textContent = 'No se pudo leer el Word: ' + msg(err); }
   };
-  f.cliente_id.onchange = async () => {
-    if (f.cliente_id.value !== '__nuevo') return;
-    const nombre = await preguntar('Nombre o razón social del cliente', { ok: 'Crear cliente' });
-    if (!nombre) { f.cliente_id.value = ''; return; }
-    const c = await D.crearCliente({ tipo: 'empresa', nombre: nombre.trim().toUpperCase() });
-    f.cliente_id.insertAdjacentHTML('afterbegin', `<option value="${c.id}">${esc(c.nombre)}</option>`);
-    f.cliente_id.value = c.id;
-  };
+  const selCli = selectorCliente(f, cli, fondo, { mayus: true, documento: true });
   f.onsubmit = async ev => {
     ev.preventDefault();
     const v = Object.fromEntries(new FormData(f)); leerServicios(f, v);

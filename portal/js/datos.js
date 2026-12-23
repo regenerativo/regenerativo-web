@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=275';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=276';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -354,6 +354,17 @@ export async function invitar(email, encargoId, rol) {
     throw new Error(msg);
   }
   return data;
+}
+
+/** Personas con acceso a un encargo (equipo y cliente), con su correo y nombre de perfil (solo administración). */
+export async function miembrosEncargo(encargoId) {
+  if (MODO_DEMO) return [];
+  const c = await cliente();
+  const { data: m, error } = await c.from('miembros_encargo').select('usuario_id, rol').eq('encargo_id', encargoId);
+  if (error) throw enEspanol(error);
+  if (!m?.length) return [];
+  const { data: p } = await c.from('perfiles').select('id, nombre, email').in('id', m.map(x => x.usuario_id));
+  return m.map(x => { const q = (p || []).find(y => y.id === x.usuario_id) || {}; return { usuario_id: x.usuario_id, rol: x.rol, nombre: q.nombre || '', email: (q.email || '').toLowerCase() }; });
 }
 
 /** Quita una cuenta del portal (Ajustes → Usuarios). La función cuida que siempre quede una cuenta de Administración. */
