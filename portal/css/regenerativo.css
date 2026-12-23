@@ -10780,3 +10780,29 @@ html body.v-enc .lv .btn.mini.ico svg { width: 17px !important; height: 17px !im
   html body.v-enc .lv .cont .btn.mini.ico, html body.v-enc .lv .btn.mini.ico, html body.v-enc .lv .cont .od-acc .btn.mini.ico {
     width: 40px !important; height: 40px !important; min-height: 40px !important; min-width: 40px !important; }
 }
+
+/* v291 · Programación con la paleta de SOMOS 2026 (REG I BRANDING / REG_SOMOS).
+   Planeado = gris claro (#D9D9D9, «base, también líneas»). Real según el estado:
+   a tiempo = azul #00758F · terminada a tiempo = azul isotipo #00A3CB · terminada antes = negro #1E221D
+   en curso con retraso = lima #DFDF3F · atrasada = vino #800000 · terminada con retraso = vino suave · sin iniciar = morado #E7DCE3.
+   Las etiquetas llevan el color en un fondo suave y el texto en negro, para que se lean igual en celular. */
+:root { --esperado: #D9D9D9; --t-sin: #E7DCE3; --t-ret: #800000; --t-cur: #00758F; --t-cret: #DFDF3F; --t-fant: #1E221D; --t-ftie: #00A3CB; --t-fret: #B36666; }
+.t-sin_iniciar { background: #F3EEF1 !important; color: #1E221D !important; box-shadow: inset 0 0 0 1px var(--t-sin); }
+.t-retrasada { background: color-mix(in srgb, var(--t-ret) 12%, #fff) !important; color: var(--t-ret) !important; }
+.t-en_curso { background: color-mix(in srgb, var(--t-cur) 14%, #fff) !important; color: #00586B !important; }
+.t-en_curso_retraso { background: color-mix(in srgb, var(--t-cret) 45%, #fff) !important; color: #1E221D !important; }
+.t-fin_antes { background: #1E221D !important; color: #fff !important; }
+.t-fin_tiempo { background: color-mix(in srgb, var(--t-ftie) 18%, #fff) !important; color: #00586B !important; }
+.t-fin_retraso { background: color-mix(in srgb, var(--t-fret) 22%, #fff) !important; color: var(--t-ret) !important; }
+.g-real.t-en_curso { background: var(--t-cur) !important; }
+.g-real.t-fin_tiempo { background: var(--t-ftie) !important; }
+.g-real.t-fin_antes { background: var(--t-fant) !important; }
+.g-real.t-en_curso_retraso { background: var(--t-cret) !important; box-shadow: inset 0 0 0 1px #B8B82A; }
+.g-real.t-retrasada { background: var(--t-ret) !important; }
+.g-real.t-fin_retraso { background: var(--t-fret) !important; }
+.g-esp, .pr-act .br i.e, .pr-ley i.e, .l-esp { background: var(--esperado) !important; }
+.g-hoy, .l-hoy { background: #1E221D !important; }
+.l-real, .pr-ley i.x { background: var(--t-cur) !important; }
+.pr-act .br i.x[style*="DFDF3F"], .pr-act .br i.x[style*="dfdf3f"] { box-shadow: inset 0 0 0 1px #B8B82A; }
+.pr-act .vl small.mal { color: #800000 !important; } .pr-act .vl small.bien { color: #00758F !important; }
+.pr-leyenda i { box-shadow: inset 0 0 0 1px rgba(30, 34, 29, 0.12); }

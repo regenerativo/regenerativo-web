@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=290';
-import { descargarPDF } from './pdf.js?v=290';
-import { btnIco } from './iconos.js?v=290';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=290';
+import * as D from './datos.js?v=291';
+import { descargarPDF } from './pdf.js?v=291';
+import { btnIco } from './iconos.js?v=291';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=291';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -402,10 +402,11 @@ async function gantt(ctx) {
   const kp = `<div class="kpis">
     <div class="kpi"><div class="et">Fecha de corte</div><div class="va">${fecha(corte)}</div><div class="su">${ctx.e.fecha_corte ? 'Fijada en ajustes' : 'Hoy'} · ${DIAS_TRABAJO[ctx.e.dias_trabajo]}</div></div>
     <div class="kpi"><div class="et">Esperado al corte</div><div class="va">${pct(g.esperadoTotal)}</div><div class="barra"><i style="width:${g.esperadoTotal * 100}%;background:var(--esperado)"></i></div></div>
-    <div class="kpi"><div class="et">Avance real</div><div class="va">${pct(g.realTotal)}</div><div class="barra"><i style="width:${g.realTotal * 100}%"></i></div></div>
+    <div class="kpi"><div class="et">Avance real</div><div class="va">${pct(g.realTotal)}</div><div class="barra"><i style="width:${g.realTotal * 100}%;background:var(--t-cur)"></i></div></div>
     <div class="kpi"><div class="et">Estado de la obra</div><div class="va" style="font-size:20px">${g.realTotal + 0.005 >= g.esperadoTotal ? 'A tiempo' : 'Con retraso'}</div><div class="su">${pct(g.realTotal - g.esperadoTotal)} frente a lo esperado</div></div></div>`;
   // Planeado vs real (referente TOTTO): avance esperado y real por actividad, y estado de las actividades
-  const COLOR_T = { sin_iniciar: '#D4D4D4', retrasada: '#8B2E2E', en_curso: '#1F6F7F', en_curso_retraso: '#D9822B', fin_antes: '#2E8B57', fin_tiempo: '#4FA3B3', fin_retraso: '#C0564D' };
+  // Colores de SOMOS 2026: azul y azul del isotipo a tiempo, negro terminada antes, lima con retraso, vino atrasada, morado sin iniciar
+  const COLOR_T = { sin_iniciar: '#E7DCE3', retrasada: '#800000', en_curso: '#00758F', en_curso_retraso: '#DFDF3F', fin_antes: '#1E221D', fin_tiempo: '#00A3CB', fin_retraso: '#B36666' };
   const cuentaT = Object.fromEntries(Object.keys(ESTADOS_TAREA).map(k => [k, filas.filter(f => f.estado === k).length]));
   const terminadas = filas.filter(f => f.fin_real).length;
   const R0 = 52, C0 = 2 * Math.PI * R0; let acum = 0;
