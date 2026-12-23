@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=293';
-import { descargarPDF } from './pdf.js?v=293';
-import { btnIco } from './iconos.js?v=293';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=293';
+import * as D from './datos.js?v=294';
+import { descargarPDF } from './pdf.js?v=294';
+import { btnIco } from './iconos.js?v=294';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=294';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -414,16 +414,14 @@ async function gantt(ctx) {
   const filaAct = f => { const d = Math.round(f.dif * 100);
     return `<div class="cr-fila" data-id="${f.id}" data-est="${f.estado}"${interno ? ' role="button" tabindex="0"' : ''}>
       <span class="cr-n">${f.n}</span>
-      <span class="cr-nom">${esc(f.nombre)}<small>${[f.capitulo ? esc(f.capitulo) : '', f.resp ? esc(f.resp.nombre) : ''].filter(Boolean).join(' · ') || '&nbsp;'}${interno && f.det.observacion ? ' · <em>con observación</em>' : ''}</small></span>
-      <span class="cr-fin">${fecha(f.finEsp).slice(0, 5)}</span>
-      <span class="cr-av"><b>${pct(f.avance)}</b><small>de ${pct(f.esperado)}</small></span>
-      <span class="cr-dif ${d < 0 ? 'mal' : d > 0 ? 'bien' : ''}">${d ? (d > 0 ? '+' : '') + d + ' pts' : '—'}</span>
+      <span class="cr-nom">${esc(f.nombre)}<small>${[`fin ${fecha(f.finEsp).slice(0, 5)}`, f.capitulo ? esc(f.capitulo) : '', f.resp ? esc(f.resp.nombre) : ''].filter(Boolean).join(' · ')}${interno && f.det.observacion ? ' · <em>con observación</em>' : ''}</small></span>
+      <span class="cr-av"><b>${pct(f.avance)}</b><small>de ${pct(f.esperado)}${d ? ` · <span class="cr-dif ${d < 0 ? 'mal' : 'bien'}">${d > 0 ? '+' : ''}${d} pts</span>` : ''}</small></span>
       <span class="cr-st">${chipT(f.estado)}</span></div>`; };
   const lista = `<div class="cr-cab"><b>Actividades</b><span class="sub">${interno ? 'toca una actividad para ver su detalle · en el cronograma se resalta' : 'avance de cada actividad al corte'}</span></div>
     <div class="cr-filtros">${filtro('est', 'Estado', Object.entries(ESTADOS_TAREA).filter(([k]) => cuentaT[k]).map(([k, t]) => [k, `${t} (${cuentaT[k]})`]))}
       ${resps.length > 1 ? filtro('resp', 'Responsable', resps.map(r => [r.id, r.nombre])) : ''}${caps.length ? filtro('cap', 'Capítulo', caps.map(c => [c, c])) : ''}
       <input type="search" class="cr-buscar" placeholder="Buscar actividad u observación" value="${esc(crEstado.f.q)}" aria-label="Buscar actividad"><span class="cr-cuenta"></span></div>
-    <div class="cr-tabla"><div class="cr-thead"><span>N°</span><span>Actividad</span><span>Fin plan.</span><span>Avance</span><span>Diferencia</span><span>Estado</span></div>
+    <div class="cr-tabla"><div class="cr-thead"><span>N°</span><span>Actividad</span><span>Avance</span><span>Estado</span></div>
       <div class="cr-cuerpo">${filas.map(filaAct).join('')}</div></div>`;
   // ---- Planeado vs real y estado de las actividades (abajo) ----
   const orden = [...filas].sort((a, b) => a.dif - b.dif);

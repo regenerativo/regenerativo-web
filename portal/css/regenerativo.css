@@ -10946,3 +10946,22 @@ html body .cr-det-cab h3 { font-size: 21px !important; font-weight: 500 !importa
 @media (max-width: 1250px) and (min-width: 1101px) { .ppto .pg-items .ppto-fila { grid-template-columns: minmax(0, 1fr) 120px 64px 112px 34px; } .ppto .pg-items .ppto-fila > span:nth-child(4) { display: none; } }
 html body .lv .cr-det .cr-det-cab h3, html body .ppto .cr-det .cr-det-cab h3, html body .cr-det .cr-det-cab h3 { font-size: 21px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; margin: 0 0 8px !important; line-height: 1.25 !important; }
 html body.v-enc .lv .cont .panel .cr-det .cr-det-cab h3, html body.v-enc .lv .cont .cr-det .cr-det-cab h3 { font-size: 21px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; margin: 0 0 8px !important; line-height: 1.25 !important; }
+/* v293 · lista de actividades más compacta (cabe junto al cronograma con el menú lateral abierto) */
+.cr-thead, .cr-fila { grid-template-columns: 26px minmax(0, 1fr) 104px 168px !important; }
+.cr-thead span:nth-child(3), .cr-fila .cr-av { text-align: right; }
+.cr-fila .cr-st { text-align: right; }
+.cr-av small .cr-dif { font-size: 11px; }
+.cr-filtros .cr-pill { flex: 0 0 auto; }
+html body .cr-pill select, html body.v-enc .lv .cont .cr-pill select { width: auto !important; min-width: 0 !important; }
+.cr-kpis .cr-res { white-space: normal !important; font-size: 14px !important; line-height: 1.2; } .cr-kpis .cr-res b { font-size: 24px !important; }
+@media (max-width: 700px) {
+  .cr-fila { grid-template-columns: 22px minmax(0, 1fr) auto !important; grid-template-areas: "n nom av" "n st st" !important; }
+  .cr-fila .cr-st { text-align: left; }
+}
+html body .cr-filtros .cr-pill, html body.v-enc .lv .cont .cr-filtros .cr-pill, html body .cr-guardar .cr-pill { display: inline-flex !important; width: auto !important; max-width: 100%; margin: 0 !important; }
+html body .cr-filtros .cr-pill select { max-width: 200px !important; }
+.cr-thead, .cr-fila { grid-template-columns: 26px minmax(0, 1fr) 118px 168px !important; }
+.cr-av small { white-space: nowrap; }
+html body .cr-pill select, html body.v-enc .lv .cont .cr-pill select { font-size: 13.5px !important; max-width: 160px !important; padding-right: 22px !important; }
+html body .cr-pill input { font-size: 13.5px !important; }
+html body .cr-buscar, html body.v-enc .lv .cont .cr-buscar { font-size: 13.5px !important; }
