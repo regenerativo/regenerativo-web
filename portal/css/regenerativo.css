@@ -10765,3 +10765,6 @@ html body.v-enc .lv .cont .ppto .kpi .va { font-size: clamp(17px, 1.65vw, 24px) 
 .enc-mod .sub { font-size: 12px; }
 .enc-mod-ir { font-size: 12.5px; white-space: nowrap; color: inherit; }
 @media (max-width: 640px) { .enc-modulos { grid-template-columns: 1fr; } }
+/* v288 · Estimado vs ejecutado: cinco indicadores en una fila sin que la cifra se corte */
+html body.v-enc .lv .cont .ppto .ej-kpis .kpi .va, .ppto .ej-kpis .kpi .va { font-size: clamp(15px, 1.18vw, 20px) !important; white-space: normal !important; overflow-wrap: anywhere; line-height: 1.15; }
+@media (max-width: 1180px) { html body.v-enc .lv .cont .ppto .ej-kpis .kpi .va { font-size: 20px !important; } }

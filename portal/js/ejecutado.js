@@ -1,8 +1,8 @@
 // Estimado vs. ejecutado en obra (interno: el cliente nunca lo ve).
 // El estimado sale del Excel interno (lo que lee presupuesto.js); el ejecutado se registra aquí, ítem por ítem,
 // y se guarda en la base (presupuesto_ejecutado) para no tocar las fórmulas del Excel.
-import * as D from './datos.js?v=287';
-import { cop, esc } from './formato.js?v=287';
+import * as D from './datos.js?v=288';
+import { cop, esc } from './formato.js?v=288';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 const dec = v => { if (typeof v === 'number') return v; const t = String(v ?? '').trim(); if (!t) return null; const x = Number(t.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
