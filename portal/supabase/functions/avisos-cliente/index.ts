@@ -48,7 +48,10 @@ async function documentos(at: string, base: string) {
   for (const c of ENVIADOS) { const raiz = await hijos(at, `${base}/${c}`); if (!raiz) continue; await andar(c, raiz, 3, false); break; }
   for (const g of LEGALES) for (const c of g) { const raiz = await hijos(at, `${base}/${c}`); if (!raiz) continue; await andar(c, raiz, 3, true); break; }
   for (const g of CARPETAS_OBRA) for (const c of g) { const raiz = await hijos(at, `${base}/${c}`); if (!raiz) continue; await andar(c, raiz, 3, false); break; }
-  return out.filter((d) => !/XXXX/.test(d.ruta) && !/(^|\/)ZL_/i.test(d.ruta) && !d.nombre.startsWith("~"));
+  // Lo interno no se avisa: lo mismo que el portal le esconde al cliente (enlace-onedrive)
+  const oculto = (n: string) => /^ZL_/i.test(n) || n.startsWith("~") || n.startsWith(".") || /PRESUPUESTO INTERNO/i.test(n) || /^SOPORTES DE OBRA$/i.test(n)
+    || (/\.xlsx$/i.test(n) && (/^REGCRO_/i.test(n) || /CRONOGRAMA DE OBRA/i.test(n)));
+  return out.filter((d) => !/XXXX/.test(d.ruta) && !d.ruta.split("/").some(oculto));
 }
 // Membrete de los correos: encabezado y pie van como imagen (Stolzl se ve igual en cualquier correo); el texto en Metronic Pro con Arial de respaldo.
 const MEMB = "https://regenerativo.co/portal/assets/correo";
