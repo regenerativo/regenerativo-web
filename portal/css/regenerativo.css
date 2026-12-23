@@ -10465,3 +10465,7 @@ html body .lv .lv-seg.ppto-tabs { display: flex; flex-wrap: nowrap !important; w
 }
 .lv .coord-tabs .t-corto { display: none; }
 @media (max-width: 640px) { .lv .coord-tabs .t-largo { display: none; } .lv .coord-tabs .t-corto { display: inline; } }
+/* Coordinación: botón de informe de cada pestaña */
+.lv .coord-acc { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -6px 0 18px; }
+.lv .coord-acc .sub { font-size: 12px; }
+@media (max-width: 640px) { .lv .coord-acc .btn { width: 100%; justify-content: center; } .lv .coord-acc .sub { display: none; } }

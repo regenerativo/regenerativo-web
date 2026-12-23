@@ -1,9 +1,9 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=283';
-import { cop, esc, fecha } from './formato.js?v=283';
-import { ico } from './iconos.js?v=283';
+import * as D from './datos.js?v=284';
+import { cop, esc, fecha } from './formato.js?v=284';
+import { ico } from './iconos.js?v=284';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -17,8 +17,8 @@ const UNIDADES_BASE = [['Un', 'Unidad', 'Cantidad'], ['Gl', 'Global', 'Cantidad'
   ['Ml', 'Metro lineal', 'Longitud'], ['M2', 'Metro cuadrado', 'Área'], ['M3', 'Metro cúbico', 'Volumen'], ['Lt', 'Litro', 'Volumen'], ['Gal', 'Galón', 'Volumen'],
   ['Kg', 'Kilogramo', 'Peso'], ['Vj', 'Viaje', 'Transporte'], ['Hr', 'Hora', 'Tiempo'], ['Día', 'Día', 'Tiempo'], ['Mes', 'Mes', 'Tiempo'],
   ['OF', 'Oficial', 'Mano de obra'], ['AY', 'Ayudante', 'Mano de obra']].map(([codigo, nombre, clase]) => ({ codigo, nombre, clase }));
-// Busca la unidad de la lista: igual, o igual sin mayúsculas (UN → Un). GL queda aparte: puede ser global o galón.
-const unidadDe = (l, v) => { const t = String(v ?? '').trim(); if (!t) return ''; const x = l.find(u => u.codigo === t) || (t.toUpperCase() !== 'GL' && l.find(u => u.codigo.toLowerCase() === t.toLowerCase())); return x ? x.codigo : t; };
+// Busca la unidad de la lista: igual, o igual sin mayúsculas (UN → Un, GL → Gl, que es global)
+const unidadDe = (l, v) => { const t = String(v ?? '').trim(); if (!t) return ''; const x = l.find(u => u.codigo === t) || l.find(u => u.codigo.toLowerCase() === t.toLowerCase()); return x ? x.codigo : t; };
 function selUnidad(l, valor, attrs, vacio = '—') {
   const v = unidadDe(l, valor), clases = [...new Set(l.map(u => u.clase))];
   const fuera = v && !l.some(u => u.codigo === v) ? `<optgroup label="Sin clasificar"><option value="${esc(v)}" selected>${esc(v)}</option></optgroup>` : '';

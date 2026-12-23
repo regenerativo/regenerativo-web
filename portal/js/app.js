@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=283';
-import * as M from './modulos.js?v=283';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=283';
-import { vistaPersonal } from './personal.js?v=283';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=283';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=283';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=283';
-import { leerPropuestaXml } from './leer-propuesta.js?v=283';
-import { montarPresupuesto } from './presupuesto.js?v=283';
+import * as D from './datos.js?v=284';
+import * as M from './modulos.js?v=284';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=284';
+import { vistaPersonal } from './personal.js?v=284';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=284';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=284';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=284';
+import { leerPropuestaXml } from './leer-propuesta.js?v=284';
+import { montarPresupuesto } from './presupuesto.js?v=284';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2005,10 +2005,11 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const nombreSec = seccion === 'legales' || seccion === 'enviados' || seccion === 'recibidos' ? 'Documentos' : (MODULOS.find(m => m[0] === seccion) || [, 'Inicio'])[1];
   const encMarco = { nombre: e.nombre, href: base, volver: !esCliente };
   const pintar = (html, acciones = engranaje) => {
-    if (coordSub) html = coordTabs() + html;
+    if (coordSub) html = coordTabs() + (admin && !verCli ? `<div class="coord-acc"><button type="button" class="btn" id="coord-informe"><span class="mas">+</span> ${INFORME_DE[coordSub][1]}</button><span class="sub">Word con la plantilla de regenerativo, en ${INFORME_DE[coordSub][2]}</span></div>` : '') + html;
     if (verCli) html = `<div class="vista-cli-franja" role="status"><span>${ico('ojo')} Así ve el portal el cliente · solo para mirar</span><button type="button" class="btn mini" id="salir-vista-cli">Volver al proyecto</button></div>` + html;
     marco(s, { titulo: esc(e.nombre), h1: seccion === 'resumen' ? esc(e.nombre) : nombreSec, menu: `<div id="menu-enc">${pintaMenu()}</div>`, enc: encMarco, html, acciones, eyebrow: seccion === 'resumen' ? ([e.cliente?.nombre, ...servs(e)].filter(Boolean).join(' · ') || 'Encargo') : e.nombre, bajada: seccion === 'resumen' ? [e.cliente?.nombre, e.servicio?.nombre].filter(Boolean).map(esc).join(' · ') : esc(e.nombre) });
     const bg = $('#ajustes-enc'); if (bg) bg.onclick = () => modalAjustesEncargo(e, prop);
+    const bi = $('#coord-informe'); if (bi) bi.onclick = () => modalInforme(e, coordSub, () => { olvidarConteos(); ir(); });
     const vc = $('#ver-cliente'); if (vc) vc.onclick = () => { try { sessionStorage.setItem('reg-ver-cliente', e.id); sessionStorage.setItem('reg-ver-cliente-slug', D.slugEncargo(e)); } catch (_) {} location.hash = base; ir(); };
     const salirVista = ev => { ev?.preventDefault(); try { sessionStorage.removeItem('reg-ver-cliente'); } catch (_) {} if (location.hash === base) ir(); else location.hash = base; };
     const sv = $('#salir-vista-cli'); if (sv) sv.onclick = salirVista;
@@ -2343,6 +2344,33 @@ async function modalCuentaCobro(e) {
   };
   f.onsubmit = ev => { ev.preventDefault(); generar(false); };
   $('#cc-manual', fondo).onclick = () => generar(true);
+}
+
+// ---------------- Informe desde Coordinación: un toque, en la carpeta de esa coordinación ----------------
+const INFORME_DE = { informes: ['admin', 'Informe administrativo', 'COOR _ ADMIN / 00 INFORMES ADMIN'], obra: ['obra', 'Informe de obra', 'COOR _ OBRA / 00 INFORMES OBRA'], tecnica: ['tecnica', 'Informe técnico', 'COOR _ TÉCNICA / 00 INFORMES TÉCNICOS'] };
+function modalInforme(e, sub, alCrear) {
+  const [area, titulo, carpeta] = INFORME_DE[sub] || INFORME_DE.informes;
+  const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+  fondo.innerHTML = `<form class="modal" style="max-width:520px"><h2>${titulo}</h2>
+    <p class="sub">Se crea el Word REGIN con los datos del encargo y el número siguiente, en ${esc(carpeta)}. Lo terminas en Word y el PDF se arma solo.</p>
+    <label>Tema (opcional)<input name="asunto" maxlength="80" placeholder="Ej.: Avance semana 3" autocomplete="off"></label>
+    <div class="aviso" data-av></div>
+    <div class="pie-modal"><button class="btn" type="submit">Crear informe</button><button type="button" class="btn sec" data-cerrar>Cancelar</button></div></form>`;
+  document.body.appendChild(fondo);
+  const f = fondo.querySelector('form'), av = t => { fondo.querySelector('[data-av]').textContent = t; };
+  fondo.querySelector('[data-cerrar]').onclick = () => fondo.remove();
+  setTimeout(() => f.asunto.focus(), 50);
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Creando…'; av('');
+    try {
+      const r = await D.docsWord('crear', { encargo_id: e.id, tipo: 'informe', area, asunto: f.asunto.value.trim() });
+      const falta = (r.faltan || []).length ? ` Quedan ${r.faltan.length} campos entre corchetes por llenar.` : '';
+      f.innerHTML = `<h2>Informe listo</h2><p class="sub">«${esc(r.nombre)}» quedó en ${esc(r.carpeta.replace(/\//g, ' / '))}.${esc(falta)}</p>
+        <div class="pie-modal"><a class="btn" href="${esc(r.web)}" target="_blank" rel="noopener">Abrir en Word</a><button type="button" class="btn sec" data-ok>Cerrar</button></div>`;
+      f.querySelector('[data-ok]').onclick = () => { fondo.remove(); if (alCrear) alCrear(); };
+    } catch (err) { b.disabled = false; b.textContent = 'Crear informe'; av(msg(err)); }
+  };
 }
 
 // ---------------- Documento legal nuevo: se arma el Word desde la plantilla y se termina a mano ----------------
@@ -2765,7 +2793,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=283'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=284'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -2980,7 +3008,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=283'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=284'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

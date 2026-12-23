@@ -6,7 +6,7 @@
 //   {accion:'crear', encargo_id, tipo, asunto?, subtipo?} → adenda, acta, informe o carta: Word desde la plantilla de REG  I  GESTION DOCUMENTAL
 //        con sus [CAMPOS] llenos con los datos del encargo (lo que no se sabe queda entre corchetes para terminarlo a mano)
 //        adenda → LEGALES/02 ADENDAS (REGAD_CÓDIGO_NOMBRE_NN, también la primera con _01) · acta → LEGALES/03 ACTAS DE ENTREGA (REGAC_CÓDIGO_NOMBRE_NN)
-//        informe → COOR _ ADMIN/00 INFORMES ADMIN (REGIN_CÓDIGO_NOMBRE_NN) · carta → COOR _ ADMIN (REGCT_NN_ASUNTO; nunca en DOC _ ENV, que se le manda al cliente)
+//        informe → {area:'admin'|'obra'|'tecnica'} COOR _ ADMIN/00 INFORMES ADMIN, COOR _ OBRA/00 INFORMES OBRA o COOR _ TÉCNICA/00 INFORMES TÉCNICOS (REGIN_CÓDIGO_NOMBRE_NN, un solo consecutivo) · carta → COOR _ ADMIN (REGCT_NN_ASUNTO; nunca en DOC _ ENV, que se le manda al cliente)
 //   {accion:'pdf', encargo_id, ruta} | {propuesta_id, nombre} → PDF de ese Word ahora
 //   {accion:'sincronizar_propuestas', propuesta_id?, forzar?} → el portal toma los datos del Word de cada propuesta que cambió en OneDrive
 //        (etiqueta y valor del formato nuevo o «Etiqueta: valor» del anterior; si en la carpeta hay un Word más nuevo del mismo código, pasa a ser el de la propuesta)
@@ -37,6 +37,12 @@ const NUEVOS: Record<string, { carpetas: string[]; prefijo: string }> = {
   acta: { carpetas: ["LEGALES/03 ACTAS DE ENTREGA", "LEGALES/04 ACTAS DE ENTREGA"], prefijo: "REGAC" },
   informe: { carpetas: ["COOR _ ADMIN/00 INFORMES ADMIN"], prefijo: "REGIN" },
   carta: { carpetas: ["COOR _ ADMIN"], prefijo: "REGCT" },
+};
+// Informes por coordinación (botón de cada pestaña de Coordinación en el portal)
+const INFORMES: Record<string, string[]> = {
+  admin: ["COOR _ ADMIN/00 INFORMES ADMIN"],
+  obra: ["COOR _ OBRA/00 INFORMES OBRA"],
+  tecnica: ["COOR _ TÉCNICA/00 INFORMES TÉCNICOS"],
 };
 // Documentos hechos con las plantillas nuevas (los únicos que esperan a no tener [CAMPOS] para sacar PDF)
 const PLANTILLA_NUEVA = /^(\d{6}_)?(REG(AD|AC|IN|CT|CC|PE|CD|CO|SB|JV|PS|OT|ND)|(AD|AC|IN|CT|CC|SC|CD|CO|CS|JV|PS|OT|ND)REG)_/i;   // REG + acrónimo (y el formato anterior)
@@ -203,7 +209,7 @@ async function revisar() {
     }
   };
   const { data: encs } = await admin.from("encargos").select("id,nombre,onedrive_carpeta").not("onedrive_carpeta", "is", null);
-  for (const e of encs || []) { await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/LEGALES`, 2); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ ADMIN`, 2); }
+  for (const e of encs || []) { await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/LEGALES`, 2); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ ADMIN`, 2); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ OBRA/00 INFORMES OBRA`, 1); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ TÉCNICA/00 INFORMES TÉCNICOS`, 1); }
   // Propuestas preliminares que todavía no despegan (su carpeta en REG  I  PROPUESTAS)
   const { data: props } = await admin.from("propuestas").select("codigo,nombre,archivo_ruta,encargo_id").not("archivo_ruta", "is", null);
   for (const p of props || []) { const c = String(p.archivo_ruta).split("/").slice(0, -1).join("/"); if (c.startsWith(PROPUESTAS + "/")) await procesar(p.encargo_id, p.codigo, c, 1); }
@@ -331,8 +337,11 @@ async function crearNuevo(at: string, b: any) {
   const subtipo = String(b.subtipo || "").toUpperCase();
   if (tipo === "carta" && !asunto) throw new Error("Escribe el asunto de la carta.");
   if (tipo === "acta" && subtipo && !ACTA_SUBTIPOS[subtipo]) throw new Error("Tipo de acta no válido.");
-  let carpeta = t.carpetas[0];
-  for (const c of t.carpetas) if (await GJ(at, `/me/drive/root:/${enc(`${base}/${c}`)}?$select=id`)) { carpeta = c; break; }
+  // Informe: va a la coordinación que se pida (administrativa, de obra o técnica); el número sigue uno solo para las tres
+  const area = tipo === "informe" ? (INFORMES[String(b.area || "admin")] ? String(b.area || "admin") : "admin") : "";
+  const opciones = area ? INFORMES[area] : t.carpetas;
+  let carpeta = opciones[0];
+  for (const c of opciones) if (await GJ(at, `/me/drive/root:/${enc(`${base}/${c}`)}?$select=id`)) { carpeta = c; break; }
   const cod = String(e.codigo || "2XXXX").replace(/^(REGPE|SCREG)_/i, "");
   const nom = corto(e.nombre);
   // Número siguiente: el mayor de los que ya hay con ese prefijo, más uno (cartas: en todo OneDrive, son consecutivas de regenerativo)
@@ -343,7 +352,8 @@ async function crearNuevo(at: string, b: any) {
   } else {
     // Cuenta también los del formato anterior (ADREG_, ACREG_…) y deja fuera la trazabilidad, que vive en la misma carpeta
     const viejo = t.prefijo.replace(/^REG(..)$/, "$1REG");
-    const ya = ((await hijos(at, `${base}/${carpeta}`)) || []).map((x) => x.name.toUpperCase()).filter((n) => (n.includes(`${t.prefijo}_${cod}_`) || n.includes(`${viejo}_${cod}_`)) && !/TRAZABILIDAD/.test(n));
+    const donde = area ? Object.values(INFORMES).map((l) => l[0]) : [carpeta];
+    const ya = (await Promise.all(donde.map((c) => hijos(at, `${base}/${c}`).catch(() => [])))).flat().filter(Boolean).map((x: any) => x.name.toUpperCase()).filter((n) => (n.includes(`${t.prefijo}_${cod}_`) || n.includes(`${viejo}_${cod}_`)) && !/TRAZABILIDAD/.test(n));
     nums = ya.map((n) => Number((n.replace(/\.\w+$/, "").match(/_(\d{1,3})$/) || [])[1] || 1));
   }
   const nn = String(Math.max(0, ...nums) + 1).padStart(2, "0");
@@ -386,7 +396,8 @@ Deno.serve(async (req) => {
       let carpeta = t.carpetas[0];
       for (const c of t.carpetas) if (await GJ(at, `/me/drive/root:/${enc(`${base}/${c}`)}?$select=id`)) { carpeta = c; break; }
       await asegurarCarpeta(at, `${base}/${carpeta}`);
-      const ya = ((await hijos(at, `${base}/${carpeta}`)) || []).map((x) => x.name.toUpperCase());
+      const donde = area ? Object.values(INFORMES).map((l) => l[0]) : [carpeta];
+    const ya = (await Promise.all(donde.map((c) => hijos(at, `${base}/${c}`).catch(() => [])))).flat().filter(Boolean).map((x: any) => x.name.toUpperCase());
       const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).replaceAll("-", " ");
       const r = await G(at, `/me/drive/root:/${enc(`${PLANTILLAS}/${plantilla}`)}:/content`); if (!r.ok) throw new Error("No encontré la plantilla en OneDrive.");
       const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
@@ -426,7 +437,7 @@ Deno.serve(async (req) => {
         ruta = `${p.archivo_ruta.split("/").slice(0, -1).join("/")}/${nombre}`; encargoId = p.encargo_id;
       } else {
         const { base } = await baseEncargo(b.encargo_id); const rel = rutaSegura(String(b.ruta || ""));
-        if (!/^(LEGALES|COOR _ ADMIN)\//.test(rel)) return json({ error: "Solo documentos de LEGALES o COOR _ ADMIN." }, 400);
+        if (!/^(LEGALES|COOR _ ADMIN|COOR _ OBRA|COOR _ TÉCNICA)\//.test(rel)) return json({ error: "Solo documentos de LEGALES o de Coordinación." }, 400);
         ruta = `${base}/${rel}`; encargoId = b.encargo_id;
       }
       if (!/\.docx$/i.test(ruta)) return json({ error: "Solo documentos Word (.docx)." }, 400);
