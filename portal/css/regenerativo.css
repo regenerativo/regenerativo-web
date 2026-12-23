@@ -10975,7 +10975,7 @@ html body .cr-buscar, html body.v-enc .lv .cont .cr-buscar { font-size: 13.5px !
 /* Lista de encargos · orden visual (23 dic 2026): sin franja de imagen, zonas de alto fijo alineadas entre tarjetas de la misma fila,
    el pie siempre al fondo, una sola línea de separación y la barra del tiempo con la regla de color de Programación */
 html body.v-enc .lv .cont .lv-enc-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important; column-gap: 14px !important; row-gap: 14px !important; align-items: stretch; }
-html body.v-enc .lv .cont .lv-enc { display: flex !important; flex-direction: column; padding: 14px 16px 12px !important; border: 1px solid #E6E6E6 !important; border-radius: 14px !important; box-shadow: none !important; background: #fff !important; }
+html body.v-enc .lv .cont .lv-enc { display: flex !important; flex-direction: column; min-width: 0; overflow: hidden; padding: 14px 16px 12px !important; border: 1px solid #E6E6E6 !important; border-radius: 14px !important; box-shadow: none !important; background: #fff !important; }
 html body.v-enc .lv .cont .lv-enc-cov { display: none !important; }
 html body.v-enc .lv .cont .lv-enc-cab { position: static !important; display: flex; align-items: center; gap: 8px; min-height: 30px; margin: 0 !important; }
 html body.v-enc .lv .cont .lv-enc-chips { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
@@ -10985,7 +10985,7 @@ html body.v-enc .lv .cont .lv-enc-cab .lv-ir svg { width: 15px; height: 15px; }
 html body.v-enc .lv .cont .lv-enc h2 { margin: 12px 0 0 !important; font-size: 17px !important; line-height: 1.25 !important; font-weight: 400 !important;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 html body.v-enc .lv .cont .lv-enc-sub { margin: 3px 0 0 !important; font-size: 12px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html body.v-enc .lv .cont .lv-enc-serv { margin: 12px 0 0; font-size: 12.5px; color: rgba(30, 34, 29, 0.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body.v-enc .lv .cont .lv-enc-serv { margin: 12px 0 0 !important; font-size: 12.5px !important; line-height: 1.4 !important; color: rgba(30, 34, 29, 0.78) !important; max-width: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body.v-enc .lv .cont .lv-enc-tiempo { margin: 10px 0 0; }
 html body.v-enc .lv .cont .lv-enc-av { margin: 0 !important; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11px !important; letter-spacing: .06em; text-transform: uppercase; color: #7A7A7A; }
 html body.v-enc .lv .cont .lv-enc-av b { font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0; color: #1E221D; }
@@ -11009,7 +11009,7 @@ html body.v-enc .lv .cont .lv-enc .lv-od { width: 30px; height: 30px; border-rad
 /* Las zonas (título, ubicación, servicios, tiempo, pie) quedan a la misma altura en toda la fila */
 @supports (grid-template-rows: subgrid) {
   html body.v-enc .lv .cont .lv-enc-grid { row-gap: 0 !important; }
-  html body.v-enc .lv .cont .lv-enc { display: grid !important; grid-row: span 6; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 14px; align-content: start; }
+  html body.v-enc .lv .cont .lv-enc { display: grid !important; grid-row: span 6; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-bottom: 14px; align-content: start; }
   html body.v-enc .lv .cont .lv-enc-pie { align-self: end; }
 }
 @media (max-width: 560px) {
