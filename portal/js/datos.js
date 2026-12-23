@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=291';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=292';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -543,6 +543,8 @@ export async function finBorrarSoporte(s) {
 // OneDrive (función onedrive-conexion): url | estado | despegar | subir
 const OD_ASOCIADO = ['archivos_encargo', 'conteos_encargo', 'explorar', 'archivo_encargo'];
 export async function onedrive(accion, extra = {}) {
+  // El cronograma de obra (REGCRO) se escribe desde la función presupuesto, que compara con lo editado a mano en el Excel
+  if (accion === 'gantt_excel' && !MODO_DEMO) return presupuesto('crono_excel', extra);
   // El asociado (equipo) lee los documentos de su encargo por una función propia
   const fn = OD_ASOCIADO.includes(accion) && extra.encargo_id && !(await esAdmin()) ? 'od-asociado' : 'onedrive-conexion';
   const { data, error } = await (await cliente()).functions.invoke(fn, { body: { accion, ...extra } });
@@ -604,7 +606,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    return JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=291')).default));
+    return JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=292')).default));
   }
   const { data, error } = await (await cliente()).functions.invoke('presupuesto', { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
@@ -616,7 +618,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=291')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=292')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

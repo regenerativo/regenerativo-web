@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=291';
-import * as M from './modulos.js?v=291';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=291';
-import { vistaPersonal } from './personal.js?v=291';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=291';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=291';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=291';
-import { leerPropuestaXml } from './leer-propuesta.js?v=291';
-import { montarPresupuesto } from './presupuesto.js?v=291';
+import * as D from './datos.js?v=292';
+import * as M from './modulos.js?v=292';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=292';
+import { vistaPersonal } from './personal.js?v=292';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=292';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=292';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=292';
+import { leerPropuestaXml } from './leer-propuesta.js?v=292';
+import { montarPresupuesto } from './presupuesto.js?v=292';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1392,13 +1392,19 @@ async function leerCronograma(base64) {
 }
 // ¿Módulo activo en el encargo? Vacío (encargos de antes) = activo si se venía usando
 const modOn = (e, m) => { const v = m === 'presupuesto' ? e.modulo_presupuesto : e.modulo_programacion; return v == null ? (m === 'gantt' || !!e.tiene_obra) : v; };
+// Al guardar el cronograma, lo cambiado a mano en el Excel no se pisa: si el mismo dato cambió en los dos lados, queda el del Excel y se avisa
+function avisoCrono(r) {
+  const c = r?.conflictos || [];
+  if (c.length) alert(`Guardado. En el Excel alguien había cambiado lo mismo que tú, y se dejó lo del Excel:\n\n${c.slice(0, 6).map(x => `• ${x.actividad} · ${x.campo}: Excel ${x.excel || 'vacío'} · portal ${x.portal || 'vacío'}`).join('\n')}${c.length > 6 ? `\n… y ${c.length - 6} más` : ''}`);
+  return r;
+}
 async function programacionExcel(ctx, pintar) {
   // Equipo: ve y edita el Gantt del portal (cada cambio se pasa al Excel). La lectura del Excel la hace administración.
-  if (!ctx.admin) { const v = await M.VISTAS.gantt({ ...ctx, alGuardar: () => D.onedrive('gantt_excel', { encargo_id: ctx.e.id }) }); pintar(v.html); if (v.montar) v.montar(); return; }
+  if (!ctx.admin) { const v = await M.VISTAS.gantt({ ...ctx, alGuardar: () => D.onedrive('gantt_excel', { encargo_id: ctx.e.id }).then(avisoCrono) }); pintar(v.html); if (v.montar) v.montar(); return; }
   pintar('<section class="panel visor" id="visor"><p class="sub">Leyendo el cronograma de la carpeta PROGRAMACIÓN…</p></section><div id="g-web"></div>');
   const el = $('#visor');
   // Cada cambio en el portal se escribe en el Excel antes de volver a pintar (así el Excel y el portal quedan iguales)
-  const alGuardar = async () => { const r = await D.onedrive('gantt_excel', { encargo_id: ctx.e.id, crear: true }); if (!r?.archivo) throw new Error('No se pudo escribir en el Excel.'); };
+  const alGuardar = async () => { const r = await D.onedrive('gantt_excel', { encargo_id: ctx.e.id, crear: true }); if (!r?.archivo) throw new Error('No se pudo escribir en el Excel.'); avisoCrono(r); };
   const pintarGantt = async (cab, nota = '') => {
     const v = await M.VISTAS.gantt({ ...ctx, editarTodo: true, alGuardar });
     const g = $('#g-web'); if (!el.isConnected || !g) return;   // ya se pasó a otra página mientras cargaba
@@ -2834,7 +2840,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=291'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=292'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3049,7 +3055,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=291'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=292'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

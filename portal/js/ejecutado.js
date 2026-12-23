@@ -1,8 +1,9 @@
 // Estimado vs. ejecutado en obra (interno: el cliente nunca lo ve).
-// El estimado sale del Excel interno (lo que lee presupuesto.js); el ejecutado se registra aquí, ítem por ítem,
-// y se guarda en la base (presupuesto_ejecutado) para no tocar las fórmulas del Excel.
-import * as D from './datos.js?v=291';
-import { cop, esc } from './formato.js?v=291';
+// El estimado y lo ejecutado viven en el mismo Excel interno de PRESUPUESTO (columnas P a V de la hoja PRESUPUESTO, en la fila de
+// cada ítem). Se registra aquí o a mano en el Excel; al guardar, el portal escribe solo las celdas de ese ítem y, si alguien las
+// cambió en el Excel mientras tanto, no las pisa: muestra lo que hay en el Excel.
+import * as D from './datos.js?v=292';
+import { cop, esc } from './formato.js?v=292';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 const dec = v => { if (typeof v === 'number') return v; const t = String(v ?? '').trim(); if (!t) return null; const x = Number(t.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
@@ -23,23 +24,29 @@ const clave = (item, espacio) => `${item}|${espacio || ''}`;
 
 export async function vistaEjecutado(c, P, { e }) {
   c.innerHTML = '<p class="sub cargando-cli" role="status"><span class="giro" aria-hidden="true"></span>Leyendo lo ejecutado en obra…</p>';
-  let reg;
-  try { reg = await D.ejecutadoLeer(e.id); }
-  catch (err) { c.innerHTML = `<div class="error-cli" role="alert"><p class="sub">No se pudo leer lo ejecutado: ${esc(err?.message || err)}</p></div>`; return; }
-  const mapa = new Map(reg.map(r => [clave(r.item, r.espacio), r]));
+  const enExcel = P.ejecutado_columnas !== undefined;   // portal conectado: lo ejecutado viene en cada ítem del Excel
+  let reg = [];
+  if (!enExcel) {
+    try { reg = await D.ejecutadoLeer(e.id); }
+    catch (err) { c.innerHTML = `<div class="error-cli" role="alert"><p class="sub">No se pudo leer lo ejecutado: ${esc(err?.message || err)}</p></div>`; return; }
+  }
+  let mapa = new Map();
+  const armarMapa = () => { mapa = enExcel ? new Map((P.items || []).filter(it => it.ej).map(it => [clave(it.item, it.espacio || ''), it.ej])) : new Map(reg.map(r => [clave(r.item, r.espacio), r])); };
+  armarMapa();
   const R = P.resumen || {}, d = P.datos || {};
   // Factor del cierre (administración, utilidad e IVA sobre la utilidad), el mismo del Excel
   const factor = n(R.capitulos) ? n(R.total) / n(R.capitulos) : 1 + n(d.administracion) + n(d.utilidad) + n(d.utilidad) * n(d.iva);
   const st = { q: '', estado: '', por: 'capitulo', orden: null, dir: 1, capAbierto: null };
 
   const filas = () => (P.items || []).filter(it => n(it.cant) > 0).map(it => {
-    const r = mapa.get(clave(it.item, it.espacio || '')) || mapa.get(clave(it.item, ''));
+    const r = mapa.get(clave(it.item, it.espacio || '')) || (enExcel ? null : mapa.get(clave(it.item, '')));
     const estado = r?.estado || 'sin_registrar';
     const unitEj = r?.valor_unit_ejec != null ? n(r.valor_unit_ejec) : n(it.unitario);
     const cantEj = estado === 'no_ejecutado' ? 0 : (r?.cant_ejec != null ? n(r.cant_ejec) : null);
     const valEj = cantEj == null ? null : cantEj * unitEj;
     const valEst = n(it.total);
-    return { it, r, estado, cantEst: n(it.cant), cantEj, unitEj, valEst, valEj, dif: valEj == null ? null : valEj - valEst, espacio: it.espacio || 'General', capitulo: it.capitulo || 'Sin capítulo' };
+    const indirecto = /indirect/i.test(it.grupo || '');
+    return { it, r, estado, cantEst: n(it.cant), cantEj, unitEj, valEst, valEj, dif: valEj == null ? null : valEj - valEst, espacio: it.espacio || 'General', capitulo: it.capitulo || 'Sin capítulo', indirecto };
   });
 
   function pintar() {
@@ -114,8 +121,10 @@ export async function vistaEjecutado(c, P, { e }) {
       <section class="ej-card ej-resumen"><header><b>Resumen económico</b><span class="sub">estimado del Excel · ejecutado registrado en obra</span></header>
         <div class="ej-rt cab"><span>Capítulo</span><span class="num">Estimado</span><span class="num">Ejecutado</span><span class="num">Diferencia en lo registrado</span></div>
         ${caps.map(x => `<div class="ej-rt"><span>${esc(x.cap)}</span><span class="num">${cop(x.est)}</span><span class="num">${cop(x.ej)}</span><span class="num">${flecha(x.reg ? x.ej - x.fs.filter(f => f.valEj != null).reduce((t, f) => t + f.valEst, 0) : null)}</span></div>`).join('')}
-        <div class="ej-rt sub-t"><span>Total capítulos</span><span class="num">${cop(sumEst)}</span><span class="num">${cop(sumEj)}</span><span class="num">${flecha(registradas.length ? sumEj - sumEstReg : null)}</span></div>
-        <div class="ej-rt"><span>Administración, utilidad e IVA</span><span class="num">${cop(totEst - sumEst)}</span><span class="num">${cop(totEj - sumEj)}</span><span></span></div>
+        ${['directo', 'indirecto'].map(k => { const fs = F.filter(f => (k === 'indirecto') === f.indirecto), rg = fs.filter(f => f.valEj != null); const es = fs.reduce((t, f) => t + f.valEst, 0), ej = rg.reduce((t, f) => t + f.valEj, 0);
+          return `<div class="ej-rt sub-t"><span>Costo ${k}${k === 'indirecto' ? ' (capítulos de indirectos)' : ' (obra)'}</span><span class="num">${cop(es)}</span><span class="num">${cop(ej)}</span><span class="num">${flecha(rg.length ? ej - rg.reduce((t, f) => t + f.valEst, 0) : null)}</span></div>`; }).join('')}
+        <div class="ej-rt sub-t"><span>Total capítulos (directo + indirecto)</span><span class="num">${cop(sumEst)}</span><span class="num">${cop(sumEj)}</span><span class="num">${flecha(registradas.length ? sumEj - sumEstReg : null)}</span></div>
+        <div class="ej-rt"><span>AIU · administración, utilidad e IVA</span><span class="num">${cop(totEst - sumEst)}</span><span class="num">${cop(totEj - sumEj)}</span><span></span></div>
         <div class="ej-rt total"><span>Total del encargo</span><span class="num">${cop(totEst)}</span><span class="num">${cop(totEj)}</span><span class="num">${flecha(registradas.length ? difReg : null)}</span></div>
       </section>
       <section class="ej-card ej-detalle"><header><b>Detalle por actividad</b><span class="sub">toca una actividad para registrar lo ejecutado</span></header>
@@ -175,7 +184,19 @@ export async function vistaEjecutado(c, P, { e }) {
       let estado = fm.estado.value; const cant = dec(fm.cant.value);
       if (estado === 'sin_registrar' && cant != null) estado = fm.soporte.value.trim() ? 'ok' : 'validar_soporte';   // con cantidad y sin soporte queda por validar
       const fila = { item: f.it.item, espacio: f.it.espacio || '', cant_ejec: estado === 'no_ejecutado' ? 0 : cant, valor_unit_ejec: dec(String(fm.unit.value).replace(/\./g, '')), estado, observacion: fm.obs.value.trim(), soporte: fm.soporte.value.trim() };
-      try { const g = await D.ejecutadoGuardar(e.id, fila); mapa.set(clave(fila.item, fila.espacio), { ...fila, ...(g || {}) }); fondo.remove(); pintar(); }
+      try {
+        if (enExcel) {
+          const L = await D.presupuesto('pres_guardar', { encargo_id: e.id, ejecutado: { fila: f.it.fila, item: f.it.item, espacio: f.it.espacio || '', antes: f.r || null, nuevo: fila } });
+          Object.assign(P, L); armarMapa();
+          if (L.conflicto) {
+            fondo.remove(); pintar();
+            const x = L.conflicto.excel;
+            alert(`No guardé tu cambio en ${f.it.item}: mientras lo editabas, alguien cambió esta actividad en el Excel.\n\nQuedó lo del Excel: ${x ? `cantidad ${x.cant_ejec ?? '—'}, estado ${ESTADO[x.estado]?.t || x.estado}${x.observacion ? ', «' + x.observacion + '»' : ''}` : 'sin registrar'}.\n\nÁbrela de nuevo si quieres cambiarla.`);
+            return;
+          }
+        } else { const g = await D.ejecutadoGuardar(e.id, fila); mapa.set(clave(fila.item, fila.espacio), { ...fila, ...(g || {}) }); }
+        fondo.remove(); pintar();
+      }
       catch (err) { b.disabled = false; b.textContent = 'Guardar'; fondo.querySelector('[data-aviso]').textContent = 'No se pudo guardar: ' + (err?.message || err); }
     };
     setTimeout(() => fm.cant.focus(), 30);
