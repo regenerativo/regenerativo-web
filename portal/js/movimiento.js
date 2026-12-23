@@ -17,7 +17,8 @@ const CIFRAS = '.kpi .va, .ce-va, .mon-cifra, .cifra-grande, .tile b';
 function contar(base) {
   if (quieto) return;
   base.querySelectorAll(CIFRAS).forEach(el => {
-    if (el.dataset.contado) return;
+    if (el.dataset.contado || el.hasAttribute('data-no-cuenta')) return;
+    if (/\d\s*\/\s*\d/.test(el.textContent)) return;   // una fecha (23/12/2026) no se cuenta: antes salía «0/12/2026»
     const nodo = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent));
     if (!nodo) return;
     const txt = nodo.textContent, m = txt.match(/\d[\d.]*/);

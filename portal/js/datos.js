@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=292';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=293';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -487,12 +487,32 @@ export const apuDetalle = id => q(c => c.from('apu_insumos').select('coeficiente
 export const insumos = () => q(c => c.from('insumos').select('*').order('nombre')).then(ok);
 export const actualizarInsumo = (id, cambios) => q(c => c.from('insumos').update(cambios).eq('id', id)).then(ok);
 
-export const ganttTareas = encargoId => q(c => c.from('gantt_tareas').select('*').eq('encargo_id', encargoId).order('orden')).then(ok);
+export const ganttTareas = encargoId => MODO_DEMO ? Promise.resolve(ganttDemo()) : q(c => c.from('gantt_tareas').select('*').eq('encargo_id', encargoId).order('orden')).then(ok);
+/** Observación de obra y soportes de cada actividad (tabla privada: el cliente no la lee). */
+let detDemo = null;
+export async function ganttDetalle(encargoId) {
+  if (MODO_DEMO) return (detDemo = detDemo || [{ tarea_id: 'gd5', observacion: 'Se reprogramó porque el estuco llegó tarde; el contratista pide 3 días más.', soporte: 'Foto del avance https://example.com/foto' }]).map(x => ({ ...x }));
+  return q(c => c.from('gantt_detalle').select('*').eq('encargo_id', encargoId)).then(ok);
+}
+export async function guardarDetalleTarea(tareaId, encargoId, cambios) {
+  if (MODO_DEMO) { detDemo = detDemo || []; const i = detDemo.findIndex(x => x.tarea_id === tareaId); if (i >= 0) Object.assign(detDemo[i], cambios); else detDemo.push({ tarea_id: tareaId, ...cambios }); return; }
+  return q(c => c.from('gantt_detalle').upsert({ tarea_id: tareaId, encargo_id: encargoId, ...cambios, actualizado: new Date().toISOString() }, { onConflict: 'tarea_id' })).then(ok);
+}
+// Cronograma de ejemplo para la demostración (datos inventados)
+let gDemo = null;
+function ganttDemo() {
+  if (gDemo) return gDemo;
+  const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  const A = [['Preliminares y demoliciones', -38, 6, -38, -33, 1, '1.1 Actividades preliminares'], ['Redes eléctricas', -31, 15, -30, -10, 1, '1.4 Salidas de luminarias'], ['Redes hidrosanitarias', -31, 12, -31, -18, 1, '2.5 Baños y servicios'],
+    ['Muros livianos y cielos rasos', -22, 15, -21, null, 0.85, '2.3 Muros y techos'], ['Pañetes y estucos', -12, 12, -10, null, 0.4, '2.3 Muros y techos'], ['Enchapes de baños y cocina', -7, 15, null, null, 0, '2.5 Baños y servicios'],
+    ['Pisos de madera', 12, 10, null, null, 0, '2.2 Pisos'], ['Carpintería de cocina', 15, 12, null, null, 0, null], ['Pintura', 26, 10, null, null, 0, '2.3 Muros y techos'], ['Aseo y entrega', 40, 6, null, null, 0, '2.8 Aseo general']];
+  return (gDemo = A.map(([nombre, i, dias, ir, fr, av, cap], k) => ({ id: 'gd' + (k + 1), encargo_id: 'demo', orden: k + 1, nombre, responsable_id: null, peso_manual: null, inicio_esperado: d(i), dias_esperados: dias, inicio_real: ir == null ? null : d(ir), fin_real: fr == null ? null : d(fr), avance: av, capitulo: cap })));
+}
 export async function reemplazarTareas(encargoId, filas) {
   await q(c => c.from('gantt_tareas').delete().eq('encargo_id', encargoId)).then(ok);
   if (filas.length) await q(c => c.from('gantt_tareas').insert(filas)).then(ok);
 }
-export const actualizarTarea = (id, cambios) => q(c => c.from('gantt_tareas').update(cambios).eq('id', id)).then(ok);
+export const actualizarTarea = (id, cambios) => MODO_DEMO ? Promise.resolve(Object.assign(ganttDemo().find(t => t.id === id) || {}, cambios)) : q(c => c.from('gantt_tareas').update(cambios).eq('id', id)).then(ok);
 
 export function ordenCodigo(a, b) {
   const n = s => s.split(/[.\-]/).map(Number);
@@ -606,7 +626,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    return JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=292')).default));
+    return JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=293')).default));
   }
   const { data, error } = await (await cliente()).functions.invoke('presupuesto', { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
@@ -618,7 +638,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=292')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=293')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

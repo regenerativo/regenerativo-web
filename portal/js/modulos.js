@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=292';
-import { descargarPDF } from './pdf.js?v=292';
-import { btnIco } from './iconos.js?v=292';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=292';
+import * as D from './datos.js?v=293';
+import { descargarPDF } from './pdf.js?v=293';
+import { btnIco } from './iconos.js?v=293';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=293';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -321,7 +321,7 @@ export async function modalApu(apuId) {
 
 // ---------------- Gantt ----------------
 export async function datosGantt(ctx) {
-  const [tareas, p] = await Promise.all([D.ganttTareas(ctx.e.id), ctx.esCliente ? D.presupuestoResumen(ctx.e.id) : D.presupuestoCompleto(ctx.e.id)]);
+  const [tareas, p] = await Promise.all([D.ganttTareas(ctx.e.id), (ctx.esCliente ? D.presupuestoResumen(ctx.e.id) : D.presupuestoCompleto(ctx.e.id)).catch(() => null)]);
   const totalesAct = new Map();
   if (p?.capitulos) p.capitulos.forEach(c => c.actividades.forEach(a => totalesAct.set(a.id, a.items.reduce((s, i) => s + i.cantidad * i.valor_unitario, 0))));
   if (p?.totalesActividad) p.totalesActividad.forEach(r => totalesAct.set(r.actividad_id, Number(r.total)));
@@ -350,29 +350,102 @@ export async function datosGantt(ctx) {
   return { filas, corte, esperadoTotal, realTotal };
 }
 
+// Cronograma de obra con la construcción del referente TOTTO: KPIs, lista de actividades a la izquierda (se toca una y se abre su
+// detalle: planeado vs real, observación de obra, soportes, informes de obra y los ítems del presupuesto de su capítulo) y el
+// cronograma a la derecha (tocar una barra abre su actividad; abrir una actividad la resalta en el cronograma).
+const COLOR_T = { sin_iniciar: '#E7DCE3', retrasada: '#800000', en_curso: '#00758F', en_curso_retraso: '#DFDF3F', fin_antes: '#1E221D', fin_tiempo: '#00A3CB', fin_retraso: '#B36666' };
+const DESC_T = { sin_iniciar: 'Programada; todavía no le toca empezar', retrasada: 'Debía haber empezado y no ha empezado', en_curso: 'En obra y al día con lo esperado',
+  en_curso_retraso: 'En obra, por debajo de lo esperado o pasada de su fin', fin_antes: 'Terminó antes de su fin planeado', fin_tiempo: 'Terminó el día planeado', fin_retraso: 'Terminó después de su fin planeado' };
+const crEstado = { sel: null, enc: null, f: { resp: '', est: '', cap: '', q: '' } };   // se conserva al guardar y volver a pintar
+const presCache = new Map();
+const capCodigo = c => String(c || '').match(/^\d+(\.\d+)*/)?.[0] || '';
 async function gantt(ctx) {
   const g = await datosGantt(ctx);
-  // En teléfono el Gantt es solo para ver; se edita en iPad o computador (o en el Excel)
+  if (crEstado.enc !== ctx.e.id) { crEstado.enc = ctx.e.id; crEstado.sel = null; crEstado.f = { resp: '', est: '', cap: '', q: '' }; }
+  // En teléfono el cronograma es solo para ver; se edita en iPad o computador (o en el Excel)
   const telefono = matchMedia('(max-width: 700px)').matches;
   const todo = !!ctx.editarTodo && !telefono, editable = (ctx.admin || ctx.rol === 'equipo') && !telefono;
-  // En teléfono, administración puede al menos iniciar el cronograma y sumar actividades con un formulario corto
+  const interno = !ctx.esCliente && (ctx.admin || ctx.rol === 'equipo');   // el cliente no ve observaciones, soportes ni el detalle por actividad
   const nuevaTel = !!ctx.editarTodo && telefono;
   const nueva = todo || nuevaTel ? `<button class="btn ${g.filas.length ? 'sec ' : ''}mini" id="g-nueva"${g.filas.length >= 15 ? ' disabled title="El Excel tiene 15 filas de actividades"' : ''}>${g.filas.length ? '+ Actividad' : 'Iniciar cronograma de obra'}</button>` : '';
   const estadoGuardar = '<span class="sub" id="g-guarda" aria-live="polite"></span>';
   if (!g.filas.length) return { html: todo || nuevaTel ? `<div class="vacio">Todavía no hay actividades en el cronograma de obra.<div style="margin-top:12px">${nueva}</div>${estadoGuardar}</div>` : vacioDoc(ctx, 'cronograma'), montar: () => montarGantt(ctx, g, telefono) };
   const { filas, corte } = g;
+  let detOk = true;
+  const det = interno ? await D.ganttDetalle(ctx.e.id).catch(() => { detOk = false; return []; }) : [];
+  const detDe = id => det.find(d => d.tarea_id === id) || {};
+  filas.forEach((f, i) => { f.n = i + 1; f.det = detDe(f.id); f.dif = Number(f.avance) - f.esperado; });
+  // ---- Cronograma (barras) ----
   const fechas = filas.flatMap(f => [aFecha(f.inicio_esperado), f.finEsp, aFecha(f.inicio_real), aFecha(f.fin_real)]).filter(Boolean);
   const min = new Date(Math.min(...fechas, corte)); min.setDate(min.getDate() - 1);
   const max = new Date(Math.max(...fechas, corte)); max.setDate(max.getDate() + 2);
   const dias = Math.round((max - min) / 86400000) + 1;
-  const W = 22, x = d => Math.round((aFecha(d) - min) / 86400000) * W;
+  const W = 22, NW = interno ? 170 : 220, x = d => Math.round((aFecha(d) - min) / 86400000) * W;
   const lineas = Array.from({ length: dias }, (_, i) => { const d = new Date(min); d.setDate(d.getDate() + i); return d; });
+  const grafico = `<div class="gantt-cont"><div class="gantt" style="width:${dias * W + NW}px;--gn:${NW}px">
+    <div class="g-cab" style="margin-left:${NW}px">${lineas.map(d => `<div class="g-dia${d.getDay() === 1 ? ' lunes' : ''}" style="width:${W}px">${d.getDay() === 1 ? `<span>${fecha(d).slice(0, 5)}</span>` : ''}</div>`).join('')}</div>
+    <div class="g-cuerpo">
+      <div class="g-rejilla" style="left:${NW}px">${lineas.map((d, i) => `<i style="left:${i * W}px" class="${d.getDay() === 0 || d.getDay() === 6 || ctx.fest.has(iso(d)) ? 'libre' : ''}"></i>`).join('')}
+        <b class="g-hoy" style="left:${x(corte) + W / 2}px"></b></div>
+      ${filas.map(f => {
+        const finReal = f.fin_real ? aFecha(f.fin_real) : (f.inicio_real ? corte : null);
+        return `<div class="g-fila" data-est="${f.estado}" data-id="${f.id}"${interno ? ' role="button" tabindex="-1"' : ''}><div class="g-nombre" style="width:${NW - 22}px" title="${esc(f.nombre)}">${f.n}. ${esc(f.nombre)}</div>
+          <div class="g-barras" style="left:${NW}px">
+            <span class="g-esp" style="left:${x(f.inicio_esperado) + 3}px;width:${x(f.finEsp) - x(f.inicio_esperado) + W - 6}px"></span>
+            ${f.inicio_real ? `<span class="g-real t-${f.estado}" style="left:${x(f.inicio_real) + 2}px;width:${Math.max(W - 4, x(finReal) - x(f.inicio_real) + W - 4)}px"></span>` : ''}
+          </div></div>`;
+      }).join('')}
+    </div></div></div>
+    <div class="g-leyenda"><span><i class="l-esp"></i>Planeado</span><span><i class="l-real"></i>Real (color según estado)</span><span><i class="l-hoy"></i>Corte ${fecha(corte)}</span></div>`;
+  // ---- KPIs ----
+  const cuentaT = Object.fromEntries(Object.keys(ESTADOS_TAREA).map(k => [k, filas.filter(f => f.estado === k).length]));
+  const porResolver = cuentaT.retrasada + cuentaT.en_curso_retraso;
+  const kp = `<div class="kpis cr-kpis${ctx.esCliente ? ' cr-k4' : ''}">
+    <div class="kpi"><div class="et">Fecha de corte</div><div class="va" data-no-cuenta>${fecha(corte)}</div><div class="su">${ctx.e.fecha_corte ? 'Fijada en ajustes' : 'Hoy'} · ${DIAS_TRABAJO[ctx.e.dias_trabajo]}</div></div>
+    <div class="kpi"><div class="et">Esperado al corte</div><div class="va">${pct(g.esperadoTotal)}</div><div class="barra"><i style="width:${g.esperadoTotal * 100}%;background:var(--esperado)"></i></div></div>
+    <div class="kpi"><div class="et">Avance real</div><div class="va">${pct(g.realTotal)}</div><div class="barra"><i style="width:${g.realTotal * 100}%;background:var(--t-cur)"></i></div></div>
+    <div class="kpi"><div class="et">Estado de la obra</div><div class="va cr-est ${g.realTotal + 0.005 >= g.esperadoTotal ? 'ok' : 'mal'}">${g.realTotal + 0.005 >= g.esperadoTotal ? 'A tiempo' : 'Con retraso'}</div><div class="su">${pct(g.realTotal - g.esperadoTotal)} frente a lo esperado</div></div>
+    ${ctx.esCliente ? '' : `<div class="kpi"><div class="et">Por resolver</div><div class="va cr-res"><b>${porResolver}</b> actividad${porResolver === 1 ? '' : 'es'}</div><div class="su">${cuentaT.retrasada} sin empezar a tiempo · ${cuentaT.en_curso_retraso} en curso con retraso</div></div>`}</div>`;
+  // ---- Lista de actividades (izquierda) ----
+  const chipT = k => `<span class="chip-t t-${k}"><i></i>${ESTADOS_TAREA[k]}</span>`;
+  const resps = [...new Map(filas.filter(f => f.resp).map(f => [f.resp.id, f.resp])).values()];
+  const caps = [...new Set(filas.map(f => f.capitulo).filter(Boolean))];
+  const filtro = (k, et, ops) => `<label class="cr-pill"><span>${et}</span><select data-cr-f="${k}"><option value="">Todos</option>${ops.map(([v, t]) => `<option value="${esc(v)}"${crEstado.f[k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const filaAct = f => { const d = Math.round(f.dif * 100);
+    return `<div class="cr-fila" data-id="${f.id}" data-est="${f.estado}"${interno ? ' role="button" tabindex="0"' : ''}>
+      <span class="cr-n">${f.n}</span>
+      <span class="cr-nom">${esc(f.nombre)}<small>${[f.capitulo ? esc(f.capitulo) : '', f.resp ? esc(f.resp.nombre) : ''].filter(Boolean).join(' · ') || '&nbsp;'}${interno && f.det.observacion ? ' · <em>con observación</em>' : ''}</small></span>
+      <span class="cr-fin">${fecha(f.finEsp).slice(0, 5)}</span>
+      <span class="cr-av"><b>${pct(f.avance)}</b><small>de ${pct(f.esperado)}</small></span>
+      <span class="cr-dif ${d < 0 ? 'mal' : d > 0 ? 'bien' : ''}">${d ? (d > 0 ? '+' : '') + d + ' pts' : '—'}</span>
+      <span class="cr-st">${chipT(f.estado)}</span></div>`; };
+  const lista = `<div class="cr-cab"><b>Actividades</b><span class="sub">${interno ? 'toca una actividad para ver su detalle · en el cronograma se resalta' : 'avance de cada actividad al corte'}</span></div>
+    <div class="cr-filtros">${filtro('est', 'Estado', Object.entries(ESTADOS_TAREA).filter(([k]) => cuentaT[k]).map(([k, t]) => [k, `${t} (${cuentaT[k]})`]))}
+      ${resps.length > 1 ? filtro('resp', 'Responsable', resps.map(r => [r.id, r.nombre])) : ''}${caps.length ? filtro('cap', 'Capítulo', caps.map(c => [c, c])) : ''}
+      <input type="search" class="cr-buscar" placeholder="Buscar actividad u observación" value="${esc(crEstado.f.q)}" aria-label="Buscar actividad"><span class="cr-cuenta"></span></div>
+    <div class="cr-tabla"><div class="cr-thead"><span>N°</span><span>Actividad</span><span>Fin plan.</span><span>Avance</span><span>Diferencia</span><span>Estado</span></div>
+      <div class="cr-cuerpo">${filas.map(filaAct).join('')}</div></div>`;
+  // ---- Planeado vs real y estado de las actividades (abajo) ----
+  const orden = [...filas].sort((a, b) => a.dif - b.dif);
+  const totT = filas.length;
+  const pr = `<div class="pr-graficos">
+    <section class="pr-card"><header><b>Avance planeado y real por actividad</b><span class="sub">primero las más atrasadas · al corte ${fecha(corte)}</span><span class="pr-ley"><i class="e"></i>Planeado <i class="x"></i>Real</span></header>
+      ${orden.map(f => { const d = Math.round(f.dif * 100); return `<div class="pr-act" data-est="${f.estado}" data-id="${f.id}"${interno ? ' role="button" tabindex="0"' : ''}><span class="nm">${esc(f.nombre)}<small>${ESTADOS_TAREA[f.estado]}${f.resp ? ' · ' + esc(f.resp.nombre) : ''}</small></span>
+        <span class="br"><i class="e" style="width:${f.esperado * 100}%"></i><i class="x" style="width:${Number(f.avance) * 100}%;background:${COLOR_T[f.estado]}"></i></span>
+        <span class="vl">${pct(f.avance)}<small class="${d < 0 ? 'mal' : d > 0 ? 'bien' : ''}">${d > 0 ? '+' : ''}${d} pts</small></span></div>`; }).join('')}
+    </section>
+    <section class="pr-card cr-estados"><header><b>Estado de las actividades</b><span class="sub">${filas.filter(f => f.fin_real).length} de ${totT} terminadas</span></header>
+      <div class="cr-apilada" aria-hidden="true">${Object.keys(ESTADOS_TAREA).filter(k => cuentaT[k]).map(k => `<i style="flex:${cuentaT[k]};background:${COLOR_T[k]}" title="${ESTADOS_TAREA[k]}: ${cuentaT[k]}"></i>`).join('')}</div>
+      <ul class="cr-est-l">${Object.entries(ESTADOS_TAREA).map(([k]) => `<li><button type="button" data-filtro-t="${k}"${cuentaT[k] ? '' : ' disabled'}>${chipT(k)}<span class="d">${DESC_T[k]}</span><b>${cuentaT[k]}</b></button></li>`).join('')}</ul>
+      <p class="sub pr-nota">Toca un estado para ver solo esas actividades.</p>
+    </section></div>`;
+  // ---- Tabla de edición (fechas, avance, responsables): la de siempre, debajo ----
   const resp = ctx.e.responsables || [];
   const selResp = f => `<select data-t="${f.id}" data-k="responsable_id"><option value="">—</option>${resp.map(r => `<option value="${r.id}"${r.id === f.responsable_id ? ' selected' : ''}>${r.numero}. ${esc(r.nombre)}</option>`).join('')}</select>`;
-  const ed = todo ? '' : 'col-opc';   // en edición, los campos editables nunca se esconden (antes en iPad no se podían editar)
+  const ed = todo ? '' : 'col-opc';
   const tabla = `<div class="tabla-cont"><table class="tabla-gantt"><thead><tr><th>N°</th><th>Actividad</th><th class="${ed}">Resp.</th><th class="num">Peso</th>
     <th class="${ed}">Inicio esp.</th><th class="num ${ed}">Días</th><th class="col-opc">Fin esp.</th><th>Inicio real</th><th>Fin real</th><th class="num">Avance</th><th class="num col-opc">Esperado</th><th>Estado</th>${todo ? '<th></th>' : ''}</tr></thead><tbody>
-    ${filas.map((f, i) => `<tr data-est="${f.estado}"><td>${i + 1}</td>
+    ${filas.map(f => `<tr data-est="${f.estado}" data-id="${f.id}"><td>${f.n}</td>
       <td>${todo ? `<input class="g-nom" data-t="${f.id}" data-k="nombre" value="${esc(f.nombre)}">` : esc(f.nombre)}</td>
       <td class="${ed}">${todo ? selResp(f) : (f.resp ? `${f.resp.numero}. ${esc(f.resp.nombre)}` : '—')}</td>
       <td class="num">${todo ? `<input class="cant" data-t="${f.id}" data-k="peso_manual" value="${Math.round(f.peso * 1000) / 10}" inputmode="decimal">%` : pct(f.peso)}</td>
@@ -384,55 +457,125 @@ async function gantt(ctx) {
       <td class="num col-opc">${pct(f.esperado)}</td><td><span class="etiqueta t-${f.estado}">${ESTADOS_TAREA[f.estado]}</span></td>
       ${todo ? `<td><button class="g-borrar" data-borrar="${f.id}" title="Quitar actividad" aria-label="Quitar ${esc(f.nombre)}">×</button></td>` : ''}</tr>`).join('')}
     </tbody></table></div>`;
-  const grafico = `<div class="gantt-cont"><div class="gantt" style="width:${dias * W + 220}px">
-    <div class="g-cab" style="margin-left:220px">${lineas.map(d => `<div class="g-dia${d.getDay() === 1 ? ' lunes' : ''}" style="width:${W}px">${d.getDay() === 1 ? `<span>${fecha(d).slice(0, 5)}</span>` : ''}</div>`).join('')}</div>
-    <div class="g-cuerpo">
-      <div class="g-rejilla" style="left:220px">${lineas.map((d, i) => `<i style="left:${i * W}px" class="${d.getDay() === 0 || d.getDay() === 6 || ctx.fest.has(iso(d)) ? 'libre' : ''}"></i>`).join('')}
-        <b class="g-hoy" style="left:${x(corte) + W / 2}px"></b></div>
-      ${filas.map((f, i) => {
-        const finReal = f.fin_real ? aFecha(f.fin_real) : (f.inicio_real ? corte : null);
-        return `<div class="g-fila" data-est="${f.estado}"><div class="g-nombre">${i + 1}. ${esc(f.nombre)}</div>
-          <div class="g-barras" style="left:220px">
-            <span class="g-esp" style="left:${x(f.inicio_esperado) + 3}px;width:${x(f.finEsp) - x(f.inicio_esperado) + W - 6}px"></span>
-            ${f.inicio_real ? `<span class="g-real t-${f.estado}" style="left:${x(f.inicio_real) + 2}px;width:${Math.max(W - 4, x(finReal) - x(f.inicio_real) + W - 4)}px"></span>` : ''}
-          </div></div>`;
-      }).join('')}
-    </div></div></div>
-    <div class="g-leyenda"><span><i class="l-esp"></i>Esperado</span><span><i class="l-real"></i>Real (color según estado)</span><span><i class="l-hoy"></i>Fecha de corte ${fecha(corte)}</span></div>`;
-  const kp = `<div class="kpis">
-    <div class="kpi"><div class="et">Fecha de corte</div><div class="va">${fecha(corte)}</div><div class="su">${ctx.e.fecha_corte ? 'Fijada en ajustes' : 'Hoy'} · ${DIAS_TRABAJO[ctx.e.dias_trabajo]}</div></div>
-    <div class="kpi"><div class="et">Esperado al corte</div><div class="va">${pct(g.esperadoTotal)}</div><div class="barra"><i style="width:${g.esperadoTotal * 100}%;background:var(--esperado)"></i></div></div>
-    <div class="kpi"><div class="et">Avance real</div><div class="va">${pct(g.realTotal)}</div><div class="barra"><i style="width:${g.realTotal * 100}%;background:var(--t-cur)"></i></div></div>
-    <div class="kpi"><div class="et">Estado de la obra</div><div class="va" style="font-size:20px">${g.realTotal + 0.005 >= g.esperadoTotal ? 'A tiempo' : 'Con retraso'}</div><div class="su">${pct(g.realTotal - g.esperadoTotal)} frente a lo esperado</div></div></div>`;
-  // Planeado vs real (referente TOTTO): avance esperado y real por actividad, y estado de las actividades
-  // Colores de SOMOS 2026: azul y azul del isotipo a tiempo, negro terminada antes, lima con retraso, vino atrasada, morado sin iniciar
-  const COLOR_T = { sin_iniciar: '#E7DCE3', retrasada: '#800000', en_curso: '#00758F', en_curso_retraso: '#DFDF3F', fin_antes: '#1E221D', fin_tiempo: '#00A3CB', fin_retraso: '#B36666' };
-  const cuentaT = Object.fromEntries(Object.keys(ESTADOS_TAREA).map(k => [k, filas.filter(f => f.estado === k).length]));
-  const terminadas = filas.filter(f => f.fin_real).length;
-  const R0 = 52, C0 = 2 * Math.PI * R0; let acum = 0;
-  const arcos = Object.keys(ESTADOS_TAREA).filter(k => cuentaT[k]).map(k => { const l = cuentaT[k] / filas.length * C0; const a = `<circle r="${R0}" cx="64" cy="64" stroke="${COLOR_T[k]}" stroke-dasharray="${l} ${C0 - l}" stroke-dashoffset="${-acum}"/>`; acum += l; return a; }).join('');
-  const orden = [...filas].sort((a, b) => (Number(a.avance) - a.esperado) - (Number(b.avance) - b.esperado));
-  const pr = `<div class="pr-graficos">
-    <section class="pr-card"><header><b>Avance planeado y real por actividad</b><span class="sub">primero las más atrasadas · al corte ${fecha(corte)}</span><span class="pr-ley"><i class="e"></i>Planeado <i class="x"></i>Real</span></header>
-      ${orden.map(f => { const d = Math.round((Number(f.avance) - f.esperado) * 100); return `<div class="pr-act" data-est="${f.estado}"><span class="nm">${esc(f.nombre)}<small>${ESTADOS_TAREA[f.estado]}${f.resp ? ' · ' + esc(f.resp.nombre) : ''}</small></span>
-        <span class="br"><i class="e" style="width:${f.esperado * 100}%"></i><i class="x" style="width:${Number(f.avance) * 100}%;background:${COLOR_T[f.estado]}"></i></span>
-        <span class="vl">${pct(f.avance)}<small class="${d < 0 ? 'mal' : d > 0 ? 'bien' : ''}">${d > 0 ? '+' : ''}${d} pts</small></span></div>`; }).join('')}
-    </section>
-    <section class="pr-card pr-anillo"><header><b>Estado de las actividades</b></header>
-      <div class="pr-dona"><svg viewBox="0 0 128 128" aria-hidden="true"><circle r="${R0}" cx="64" cy="64" stroke="#F1F1F1"/>${arcos}</svg><div class="pr-dona-c"><b>${terminadas}</b><span>de ${filas.length} terminadas</span></div></div>
-      <ul class="pr-leyenda">${Object.entries(ESTADOS_TAREA).map(([k, t]) => `<li><button type="button" data-filtro-t="${k}"><span><i style="background:${COLOR_T[k]}"></i>${t}</span><b>${cuentaT[k]}</b></button></li>`).join('')}</ul>
-      <p class="sub pr-nota">Toca un estado para ver solo esas actividades en el cronograma.</p>
-    </section></div>`;
   const cuerpoXls = () => `<h1>Cronograma ${esc(ctx.e.nombre)}</h1>${tabla.replace(/<select[\s\S]*?<\/select>/g, '').replace(/<button[^>]*>×<\/button>/g, '').replace(/<input[^>]*value="([^"]*)"[^>]*>%?/g, '$1')}`;
-  const ayuda = telefono && (ctx.admin || ctx.rol === 'equipo') ? '<span class="solo-ver">Solo visualización</span> Para editar, abre el portal en iPad o computador.' : todo ? 'Edita aquí cualquier dato; se guarda también en el Excel del encargo.' : editable ? 'Escribe aquí las fechas reales y el avance; el estado, el peso y los totales se calculan solos.' : 'Cronograma del encargo.';
-  return { html: kp + pr + `<div class="barra-doc"><div class="sub">${ayuda} ${estadoGuardar}</div><div class="barra-acc">${nueva}${ctx.esCliente || ctx.alGuardar ? '' : btnIco('excel', 'Descargar Excel', 'id="xls-g"')}</div></div>` + grafico + tabla,
+  const ayuda = telefono && (ctx.admin || ctx.rol === 'equipo') ? '<span class="solo-ver">Solo visualización</span> Para editar, abre el portal en iPad o computador.' : todo ? 'Edita aquí cualquier dato; se guarda también en el Excel del encargo.' : editable ? 'Escribe aquí las fechas reales y el avance; el estado, el peso y los totales se calculan solos.' : '';
+  const edicion = interno ? `<section class="cr-edicion"><div class="barra-doc"><div><b class="cr-sec">Datos del cronograma</b><div class="sub">${ayuda} ${estadoGuardar}</div></div><div class="barra-acc">${nueva}${ctx.esCliente || ctx.alGuardar ? '' : btnIco('excel', 'Descargar Excel', 'id="xls-g"')}</div></div>${tabla}</section>` : '';
+  const obra = interno
+    ? `<div class="cr-obra"><section class="cr-card cr-act" id="cr-act">${lista}</section><section class="cr-card cr-crono"><div class="cr-cab"><b>Cronograma</b><span class="sub">toca una barra para abrir su actividad</span></div>${grafico}</section></div>`
+    : `<section class="cr-card cr-crono cr-solo"><div class="cr-cab"><b>Cronograma</b></div>${grafico}</section>`;
+  return { html: kp + obra + pr + edicion,
     montar: () => { const b = $('#xls-g'); if (b) b.onclick = () => descargar(nombreArchivo(ctx.e, 'gantt', { fecha: iso(new Date()) }, 'xls'), cuerpoXls(), 'xls'); montarGantt(ctx, g, telefono);
+      // El cronograma se abre mostrando la fecha de corte
+      const gc = $('.gantt-cont'); if (gc) gc.scrollLeft = Math.max(0, x(corte) - gc.clientWidth / 2 + NW);
       let filtroT = '';
+      const aplicar = () => {
+        const q = crEstado.f.q.trim().toLowerCase(); let n = 0;
+        document.querySelectorAll('.cr-fila[data-id]').forEach(r => { const f = filas.find(y => y.id === r.dataset.id);
+          const vis = (!crEstado.f.est || f.estado === crEstado.f.est) && (!filtroT || f.estado === filtroT) && (!crEstado.f.resp || f.responsable_id === crEstado.f.resp) && (!crEstado.f.cap || f.capitulo === crEstado.f.cap)
+            && (!q || `${f.nombre} ${f.capitulo || ''} ${f.resp?.nombre || ''} ${f.det.observacion || ''}`.toLowerCase().includes(q));
+          r.hidden = !vis; if (vis) n++; });
+        document.querySelectorAll('.tabla-gantt tr[data-est], .g-fila[data-est], .pr-act[data-est]').forEach(r => { r.hidden = !!filtroT && r.dataset.est !== filtroT; });
+        const c = $('.cr-cuenta'); if (c) c.textContent = `${n} de ${filas.length}`;
+      };
+      document.querySelectorAll('[data-cr-f]').forEach(s => s.onchange = () => { crEstado.f[s.dataset.crF] = s.value; aplicar(); });
+      const bq = $('.cr-buscar'); if (bq) bq.oninput = () => { crEstado.f.q = bq.value; aplicar(); };
       document.querySelectorAll('[data-filtro-t]').forEach(bt => bt.onclick = () => {
         filtroT = filtroT === bt.dataset.filtroT ? '' : bt.dataset.filtroT;
-        document.querySelectorAll('[data-filtro-t]').forEach(x => x.classList.toggle('activo', x.dataset.filtroT === filtroT));
-        document.querySelectorAll('.tabla-gantt tr[data-est], .g-fila[data-est], .pr-act[data-est]').forEach(r => { r.hidden = !!filtroT && r.dataset.est !== filtroT; });
-      }); } };
+        document.querySelectorAll('[data-filtro-t]').forEach(x2 => x2.classList.toggle('activo', x2.dataset.filtroT === filtroT));
+        aplicar();
+      });
+      aplicar();
+      if (!interno) return;
+      const abrir = id => { crEstado.sel = id; detalleActividad(ctx, g, filas.find(f => f.id === id), { editable, detOk, cerrar: () => { crEstado.sel = null; $('#cr-act').innerHTML = lista; montarLista(); resaltar(null); }, resaltar }); };
+      const resaltar = id => { document.querySelector('.gantt')?.classList.toggle('cr-aislar', !!id); document.querySelectorAll('.g-fila[data-id]').forEach(r => r.classList.toggle('sel', r.dataset.id === id));
+        const r = id && document.querySelector(`.g-fila[data-id="${id}"] .g-real, .g-fila[data-id="${id}"] .g-esp`); if (r && gc) gc.scrollTo({ left: Math.max(0, r.offsetLeft - 40), behavior: 'smooth' }); };
+      const conToque = (sel, fn) => document.querySelectorAll(sel).forEach(r => { r.onclick = () => fn(r.dataset.id); r.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(r.dataset.id); } }; });
+      const montarLista = () => { conToque('.cr-fila[data-id]', abrir);
+        document.querySelectorAll('[data-cr-f]').forEach(s => s.onchange = () => { crEstado.f[s.dataset.crF] = s.value; aplicar(); });
+        const bq2 = $('.cr-buscar'); if (bq2) bq2.oninput = () => { crEstado.f.q = bq2.value; aplicar(); }; aplicar(); };
+      montarLista();
+      const irDetalle = id => { abrir(id); $('#cr-act')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      conToque('.g-fila[data-id]', irDetalle); conToque('.pr-act[data-id]', irDetalle);
+      if (crEstado.sel && filas.some(f => f.id === crEstado.sel)) abrir(crEstado.sel);
+    } };
+}
+// Detalle de una actividad (interno), en el lugar de la lista, como la memoria de cálculo del referente TOTTO
+function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar }) {
+  const caja = $('#cr-act'); if (!caja || !f) return;
+  const modo = ctx.e.dias_trabajo, fest = ctx.fest, corte = g.corte;
+  const ini = aFecha(f.inicio_esperado), ir = aFecha(f.inicio_real), fr = aFecha(f.fin_real);
+  const dEj = ir ? diasDeTrabajo(ir, fr || corte, modo, fest) : 0;
+  const d = Math.round(f.dif * 100);
+  // Qué cambió frente a lo planeado, en palabras
+  let cambio = '';
+  if (fr && f.finEsp && +fr !== +f.finEsp) { const n = fr > f.finEsp ? diasDeTrabajo(new Date(f.finEsp.getTime() + 864e5), fr, modo, fest) : diasDeTrabajo(new Date(fr.getTime() + 864e5), f.finEsp, modo, fest); cambio = `Terminó el ${fecha(fr)}: ${n} día${n === 1 ? '' : 's'} de trabajo ${fr > f.finEsp ? 'después' : 'antes'} de lo planeado (${fecha(f.finEsp)}).`; }
+  else if (!fr && ir && f.finEsp && corte > f.finEsp) { const n = diasDeTrabajo(new Date(f.finEsp.getTime() + 864e5), corte, modo, fest); cambio = `Sigue en obra ${n} día${n === 1 ? '' : 's'} de trabajo después de su fin planeado (${fecha(f.finEsp)}), con ${pct(f.avance)} de avance.`; }
+  else if (!ir && ini && corte > ini) { const n = diasDeTrabajo(ini, corte, modo, fest); cambio = `Debía empezar el ${fecha(ini)} y lleva ${n} día${n === 1 ? '' : 's'} de trabajo sin empezar.`; }
+  else if (ir && ini && +ir !== +ini) cambio = `Empezó el ${fecha(ir)} (planeado el ${fecha(ini)}).`;
+  const obs = f.det.observacion || '', sop = f.det.soporte || '';
+  const enlaces = sop.split(/\s*\n\s*/).filter(Boolean).map(l => { const u = l.match(/https?:\/\/\S+/)?.[0]; const t = l.replace(u || '', '').trim() || (u ? 'Soporte' : l);
+    return u ? `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a></li>` : `<li>${esc(l)}</li>`; }).join('');
+  const presOn = ctx.e.modulo_presupuesto !== false && (ctx.e.modulo_presupuesto === true || !!ctx.e.tiene_obra);
+  caja.innerHTML = `<div class="cr-det">
+    <div class="cr-det-cab"><div><div class="cr-miga">${[f.capitulo ? 'Capítulo ' + esc(f.capitulo) : 'Sin capítulo del presupuesto', f.resp ? esc(f.resp.nombre) : ''].filter(Boolean).join(' · ')}</div>
+      <h3><span>${f.n}</span> ${esc(f.nombre)}</h3>
+      <div class="cr-chips"><span class="chip-t t-${f.estado}"><i></i>${ESTADOS_TAREA[f.estado]}</span><span class="cr-peso">Peso ${pct(f.peso)}</span></div></div>
+      <button type="button" class="cr-x" aria-label="Cerrar el detalle y volver a la lista">×</button></div>
+    <div class="cr-mini">
+      <div><span class="et">Planeado</span><b>${fecha(f.inicio_esperado).slice(0, 5)} → ${fecha(f.finEsp).slice(0, 5)}</b><small>${f.dias_esperados} día${f.dias_esperados == 1 ? '' : 's'} de trabajo</small></div>
+      <div><span class="et">Real</span><b>${ir ? `${fecha(ir).slice(0, 5)} → ${fr ? fecha(fr).slice(0, 5) : 'en obra'}` : 'Sin empezar'}</b><small>${ir ? `${dEj} día${dEj === 1 ? '' : 's'} de trabajo${fr ? '' : ' al corte'}` : '—'}</small></div>
+      <div><span class="et">Avance</span><b>${pct(f.avance)} <small class="${d < 0 ? 'mal' : d > 0 ? 'bien' : ''}">${d ? (d > 0 ? '+' : '') + d + ' pts' : 'al día'}</small></b><small>esperado ${pct(f.esperado)} al ${fecha(corte).slice(0, 5)}</small></div></div>
+    ${cambio ? `<div class="cr-cambio"><span class="et">Frente a lo planeado</span>${esc(cambio)}</div>` : ''}
+    <div class="cr-bloque cr-obs"><span class="et">Observación de obra</span>
+      ${editable && !detOk ? '<p class="sub">La observación y los soportes se guardan cuando quede activa la tabla privada de detalle.</p>' : editable ? `<textarea rows="3" id="cr-obs" placeholder="Ej.: se reprogramó por la entrega del enchape; falta acta del contratista">${esc(obs)}</textarea>` : `<p>${obs ? esc(obs) : '<span class="sub">Sin observación.</span>'}</p>`}</div>
+    <div class="cr-bloque"><span class="et">Soportes</span>${enlaces ? `<ul class="cr-sop">${enlaces}</ul>` : '<p class="sub">Sin soportes.</p>'}
+      ${editable && detOk ? `<textarea rows="2" id="cr-sop" placeholder="Un enlace por línea: Acta de entrega https://…">${esc(sop)}</textarea>` : ''}</div>
+    ${editable ? `<div class="cr-guardar"><label class="cr-pill"><span>Capítulo</span><select id="cr-cap"><option value="">${f.capitulo ? esc(f.capitulo) : 'Cargando capítulos…'}</option></select></label><button type="button" class="btn mini" id="cr-g">Guardar</button><span class="sub" id="cr-av" aria-live="polite"></span></div>` : ''}
+    <div class="cr-sec-t"><b>Informes de obra</b><span class="sub">desde que empezó la actividad</span></div><div id="cr-inf"><p class="sub">Buscando informes…</p></div>
+    ${presOn ? `<div class="cr-sec-t"><b>Presupuesto del capítulo</b><span class="sub">${f.capitulo ? 'estimado y ejecutado de sus ítems' : 'elige el capítulo para cruzarlo'}</span></div><div id="cr-pres">${f.capitulo ? '<p class="sub">Leyendo el presupuesto…</p>' : ''}</div>` : ''}
+  </div>`;
+  resaltar(f.id);
+  caja.querySelector('.cr-x').onclick = cerrar;
+  // Informes REGIN de COOR _ OBRA, desde el inicio de la actividad
+  D.onedrive('explorar', { encargo_id: ctx.e.id, ruta: 'COOR _ OBRA/00 INFORMES OBRA' }).catch(() => D.onedrive('explorar', { encargo_id: ctx.e.id, ruta: 'COOR _ OBRA' })).then(r => {
+    const el = $('#cr-inf'); if (!el) return;
+    const desde = ir || ini;
+    const fNom = n => { const m = String(n).match(/^(\d{2})(\d{2})(\d{2})_/); return m ? new Date(2000 + +m[1], +m[2] - 1, +m[3]) : null; };
+    const l = (r?.items || []).filter(a => !a.carpeta && /REGIN|INFORME/i.test(a.nombre)).map(a => ({ ...a, f: fNom(a.nombre) || (a.fecha ? new Date(a.fecha) : null) }))
+      .filter(a => !desde || !a.f || a.f >= desde).sort((a, b) => (b.f || 0) - (a.f || 0));
+    el.innerHTML = l.length ? `<ul class="cr-docs">${l.map(a => `<li><span>${esc(a.nombre.replace(/\.[^.]+$/, ''))}<small>${a.f ? fecha(a.f) : ''}</small></span><a class="btn mini sec" href="${esc(a.web)}" target="_blank" rel="noopener">Abrir</a></li>`).join('')}</ul>`
+      : '<p class="sub">No hay informes de obra en COOR _ OBRA desde que empezó esta actividad.</p>';
+  }).catch(() => { const el = $('#cr-inf'); if (el) el.innerHTML = '<p class="sub">No se pudieron leer los informes en este momento.</p>'; });
+  // Presupuesto: capítulos para el cruce e ítems del capítulo (lectura del Excel interno, una vez por encargo)
+  const pintarPres = P => {
+    const sel = $('#cr-cap');
+    if (sel && P) { const capsP = [...new Map((P.items || []).filter(i => i.capitulo).map(i => [i.capitulo, i.capitulo])).keys()];
+      sel.innerHTML = `<option value="">Sin capítulo</option>${capsP.map(c => `<option${c === f.capitulo ? ' selected' : ''}>${esc(c)}</option>`).join('')}${f.capitulo && !capsP.includes(f.capitulo) ? `<option selected>${esc(f.capitulo)}</option>` : ''}`; }
+    const el = $('#cr-pres'); if (!el || !P || !f.capitulo) return;
+    const items = (P.items || []).filter(i => i.capitulo === f.capitulo || (capCodigo(f.capitulo) && capCodigo(i.capitulo) === capCodigo(f.capitulo)));
+    if (!items.length) { el.innerHTML = '<p class="sub">Ese capítulo no tiene ítems en el presupuesto.</p>'; return; }
+    const est = items.reduce((s, i) => s + (Number(i.total) || 0), 0), ejs = items.filter(i => i.ej && i.ej.valor_ejec != null), ej = ejs.reduce((s, i) => s + Number(i.ej.valor_ejec), 0);
+    const ESTA = { ok: 'OK', validar_aclaracion: 'Validar · aclaración', validar_soporte: 'Validar · sin soporte', no_ejecutado: 'No ejecutado' };
+    el.innerHTML = `<div class="cr-ptab"><div class="cr-pth"><span>Ítem</span><span>Estimado</span><span>Ejecutado</span><span>Estado</span></div>
+      ${items.map(i => `<div class="cr-ptr"><span><b>${esc(i.item)}</b> ${esc(i.descripcion || '')}<small>${esc(i.espacio || 'General')} · ${esc(String(i.cant ?? ''))} ${esc(i.unidad || '')}</small></span><span>${cop(i.total)}</span><span>${i.ej?.valor_ejec != null ? cop(i.ej.valor_ejec) : '—'}</span><span class="sub">${i.ej?.estado ? ESTA[i.ej.estado] || i.ej.estado : 'Sin registrar'}</span></div>`).join('')}
+      <div class="cr-ptr cr-ptot"><span>${items.length} ítem${items.length === 1 ? '' : 's'} · ${ejs.length} registrados</span><span>${cop(est)}</span><span>${ejs.length ? cop(ej) : '—'}</span><span></span></div></div>`;
+  };
+  if (presOn && (editable || f.capitulo)) {
+    const k = ctx.e.id;
+    if (!presCache.has(k)) presCache.set(k, D.presupuesto('pres_leer', { encargo_id: k }).catch(() => null));
+    presCache.get(k).then(P => { if (!$('.cr-det') || crEstado.sel !== f.id) return; if (!P) { const el = $('#cr-pres'); if (el) el.innerHTML = '<p class="sub">No se pudo leer el presupuesto en este momento.</p>'; const s = $('#cr-cap'); if (s && !f.capitulo) s.innerHTML = '<option value="">Sin presupuesto</option>'; return; } pintarPres(P); });
+  }
+  const bg = $('#cr-g');
+  if (bg) bg.onclick = () => {
+    const o = $('#cr-obs') ? $('#cr-obs').value.trim() : obs, s = $('#cr-sop') ? $('#cr-sop').value.trim() : sop, c = $('#cr-cap').value;
+    const cambiaCap = c !== (f.capitulo || '') && !/^Cargando|^Sin presupuesto/.test($('#cr-cap').selectedOptions[0]?.textContent || '');
+    if (o === obs && s === sop && !cambiaCap) { $('#cr-av').textContent = 'Sin cambios.'; return; }
+    bg.disabled = true; $('#cr-av').textContent = 'Guardando…';
+    guardarGantt(ctx, async () => {
+      if (o !== obs || s !== sop) await D.guardarDetalleTarea(f.id, ctx.e.id, { observacion: o || null, soporte: s || null });
+      if (cambiaCap) await D.actualizarTarea(f.id, { capitulo: c || null });
+    });
+  };
 }
 // Guardar un cambio del Gantt: portal primero, luego el Excel (si hay), y se vuelve a pintar
 let ganttOcupado = false;
