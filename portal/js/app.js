@@ -1,11 +1,11 @@
-import * as D from './datos.js?v=278';
-import * as M from './modulos.js?v=278';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=278';
-import { vistaPersonal } from './personal.js?v=278';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=278';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=278';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=278';
-import { leerPropuestaXml } from './leer-propuesta.js?v=278';
+import * as D from './datos.js?v=279';
+import * as M from './modulos.js?v=279';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=279';
+import { vistaPersonal } from './personal.js?v=279';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=279';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=279';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=279';
+import { leerPropuestaXml } from './leer-propuesta.js?v=279';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1960,8 +1960,8 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (k === 'comentarios') return !interno;   // para el equipo, Comentarios e Historial están dentro del Resumen
     if (k === 'historial') return false;
     if (k === 'presupuesto' && esCliente) return true;   // el cliente siempre ve Presupuesto (visor + icono de carpeta), en todos los encargos
-    if (!e.tiene_obra && (k === 'presupuesto' || k === 'obra')) return false;
-    if (e.tiene_diseno === false && k === 'tecnica') return false;
+    if (!e.tiene_obra && k === 'presupuesto') return false;
+    // Coordinación: administrativa, obra y técnica se ven siempre para el equipo, sin importar el alcance (pedido de Andrés, 23 dic 2026)
     if (k === 'historial') return interno;   // historial de cambios: administrador y asociados
     if (k === 'resena') return false;   // el cliente la ve al final de Comentarios
     if (k === 'correos') return false;   // los correos van dentro de Inicio (equipo y cliente)
@@ -2148,9 +2148,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
 
   if (seccion === 'carpetas' && interno) {
     pintar('<section class="panel od" id="od"></section>');
-    // Pedido de Andrés (23 dic 2026): en Folder solo se ven las tres coordinaciones (administrativa, obra y técnica).
-    // Lo demás sigue en su módulo: Documentos (LEGALES, DOC _ ENV, DOC _ REC), Presupuesto y Programación.
-    return panelOneDrive($('#od'), e, [FUENTES.informes[0], FUENTES.obra[0], FUENTES.tecnica[0]], { titulo: 'Coordinaciones del encargo' });
+    return panelOneDrive($('#od'), e, [['']], { titulo: 'Folders del encargo' });
   }
   if (seccion === 'comentarios') return vistaComentarios(ctx, coms, pintar, pend);
   if (seccion === 'correos') return pintar(vistaCorreos(correos, interno, e));
@@ -2759,7 +2757,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=278'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=279'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -2974,7 +2972,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=278'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=279'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
