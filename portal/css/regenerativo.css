@@ -10965,3 +10965,10 @@ html body .cr-filtros .cr-pill select { max-width: 200px !important; }
 html body .cr-pill select, html body.v-enc .lv .cont .cr-pill select { font-size: 13.5px !important; max-width: 160px !important; padding-right: 22px !important; }
 html body .cr-pill input { font-size: 13.5px !important; }
 html body .cr-buscar, html body.v-enc .lv .cont .cr-buscar { font-size: 13.5px !important; }
+/* v295 · soporte de una actividad: archivo que va a PROGRAMACIÓN / SOPORTES DE OBRA del Drive */
+.cr-det .cr-arch{display:inline-flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;flex-wrap:wrap}
+.cr-det .cr-arch input{position:absolute;width:1px;height:1px;opacity:0}
+.cr-det .cr-arch span{text-transform:none;letter-spacing:0;border:1px dashed #00758F;color:#00758F;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
+.cr-det .cr-arch:focus-within span{outline:2px solid #00A3CB;outline-offset:2px}
+.cr-det .cr-arch em{font-style:normal;font-size:12.5px;color:var(--gris,#6b6b6b)}
+.cr-det .et small{font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px}

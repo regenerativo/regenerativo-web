@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=294';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=295';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -488,15 +488,19 @@ export const insumos = () => q(c => c.from('insumos').select('*').order('nombre'
 export const actualizarInsumo = (id, cambios) => q(c => c.from('insumos').update(cambios).eq('id', id)).then(ok);
 
 export const ganttTareas = encargoId => MODO_DEMO ? Promise.resolve(ganttDemo()) : q(c => c.from('gantt_tareas').select('*').eq('encargo_id', encargoId).order('orden')).then(ok);
-/** Observación de obra y soportes de cada actividad (tabla privada: el cliente no la lee). */
+/** Capítulo, observación de obra y soportes de cada actividad: viven en el Drive (hoja DETALLE del Excel REGCRO y carpeta
+ *  PROGRAMACIÓN/SOPORTES DE OBRA). Devuelve { detalle: { 'nombre en minúsculas': {capitulo, observacion, soportes:[{nombre, web}]} } }. */
 let detDemo = null;
 export async function ganttDetalle(encargoId) {
-  if (MODO_DEMO) return (detDemo = detDemo || [{ tarea_id: 'gd5', observacion: 'Se reprogramó porque el estuco llegó tarde; el contratista pide 3 días más.', soporte: 'Foto del avance https://example.com/foto' }]).map(x => ({ ...x }));
-  return q(c => c.from('gantt_detalle').select('*').eq('encargo_id', encargoId)).then(ok);
+  if (MODO_DEMO) return { demo: true, detalle: JSON.parse(JSON.stringify(detDemo = detDemo || { 'pañetes y estucos': { capitulo: '2.3 Muros y techos', observacion: 'Se reprogramó porque el estuco llegó tarde; el contratista pide 3 días más.', soportes: [{ nombre: '261218_FOTO AVANCE ESTUCO.jpg', web: 'https://example.com/foto' }] } })) };
+  return presupuesto('crono_detalle', { encargo_id: encargoId });
 }
-export async function guardarDetalleTarea(tareaId, encargoId, cambios) {
-  if (MODO_DEMO) { detDemo = detDemo || []; const i = detDemo.findIndex(x => x.tarea_id === tareaId); if (i >= 0) Object.assign(detDemo[i], cambios); else detDemo.push({ tarea_id: tareaId, ...cambios }); return; }
-  return q(c => c.from('gantt_detalle').upsert({ tarea_id: tareaId, encargo_id: encargoId, ...cambios, actualizado: new Date().toISOString() }, { onConflict: 'tarea_id' })).then(ok);
+/** Guarda en el Excel REGCRO (hoja DETALLE) el capítulo y la observación de una actividad, y sube un soporte a su carpeta del Drive. */
+export async function guardarDetalleCrono(encargoId, cambios) {
+  if (MODO_DEMO) { detDemo = detDemo || {}; const k = cambios.actividad.toLowerCase(); const d = detDemo[k] = detDemo[k] || { capitulo: '', observacion: '', soportes: [] };
+    if (cambios.capitulo !== undefined) d.capitulo = cambios.capitulo; if (cambios.observacion !== undefined) d.observacion = cambios.observacion;
+    if (cambios.archivo) d.soportes.push({ nombre: cambios.archivo.nombre.toUpperCase(), web: '#' }); return { ok: true }; }
+  return presupuesto('crono_detalle_guardar', { encargo_id: encargoId, ...cambios });
 }
 // Cronograma de ejemplo para la demostración (datos inventados)
 let gDemo = null;
@@ -626,7 +630,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    return JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=294')).default));
+    return JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=295')).default));
   }
   const { data, error } = await (await cliente()).functions.invoke('presupuesto', { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
@@ -638,7 +642,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=294')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=295')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

@@ -1,11 +1,11 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=294';
-import { cop, esc, fecha } from './formato.js?v=294';
-import { ico } from './iconos.js?v=294';
-import { vistaEjecutado } from './ejecutado.js?v=294';
-import { datosGantt } from './modulos.js?v=294';
+import * as D from './datos.js?v=295';
+import { cop, esc, fecha } from './formato.js?v=295';
+import { ico } from './iconos.js?v=295';
+import { vistaEjecutado } from './ejecutado.js?v=295';
+import { datosGantt, conDetalle } from './modulos.js?v=295';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -201,7 +201,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       $('#pg-cant').onchange = ev => marca(f, { cant: ev.target.value === '' ? '' : dec(ev.target.value) });
       $('#pg-quitar').onclick = () => marca(f, { borrar: !(pend.get(f)?.borrar) });
       // Cruce con el cronograma por el capítulo
-      if (!gCache) gCache = datosGantt(ctx).catch(() => null);
+      if (!gCache) gCache = datosGantt(ctx).then(async g => { await conDetalle(ctx, g).catch(() => {}); return g; }).catch(() => null);
       gCache.then(g => { const el = $('#pg-crono'); if (!el || selFila !== f) return;
         const cod = String(it.capitulo || '').match(/^\d+(\.\d+)*/)?.[0];
         const acts = (g?.filas || []).filter(t => t.capitulo && (t.capitulo === it.capitulo || (cod && String(t.capitulo).startsWith(cod + ' '))));

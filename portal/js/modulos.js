@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=294';
-import { descargarPDF } from './pdf.js?v=294';
-import { btnIco } from './iconos.js?v=294';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=294';
+import * as D from './datos.js?v=295';
+import { descargarPDF } from './pdf.js?v=295';
+import { btnIco } from './iconos.js?v=295';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=295';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -350,6 +350,16 @@ export async function datosGantt(ctx) {
   return { filas, corte, esperadoTotal, realTotal };
 }
 
+// Detalle de las actividades (capítulo, observación, soportes) desde el Excel REGCRO del Drive; se une por el nombre de la actividad
+const detCache = new Map();
+export async function conDetalle(ctx, g, fresco = false) {
+  const k = ctx.e.id;
+  if (fresco || !detCache.has(k)) detCache.set(k, D.ganttDetalle(k));
+  let r; try { r = await detCache.get(k); } catch (err) { detCache.delete(k); throw err; }
+  const m = r?.detalle || {};
+  (g?.filas || []).forEach(f => { const d = m[String(f.nombre || '').trim().toLowerCase()]; f.det = d || {}; if (d?.capitulo) f.capitulo = d.capitulo; else if (!r?.demo) f.capitulo = null; });
+  return r;
+}
 // Cronograma de obra con la construcción del referente TOTTO: KPIs, lista de actividades a la izquierda (se toca una y se abre su
 // detalle: planeado vs real, observación de obra, soportes, informes de obra y los ítems del presupuesto de su capítulo) y el
 // cronograma a la derecha (tocar una barra abre su actividad; abrir una actividad la resalta en el cronograma).
@@ -372,9 +382,8 @@ async function gantt(ctx) {
   if (!g.filas.length) return { html: todo || nuevaTel ? `<div class="vacio">Todavía no hay actividades en el cronograma de obra.<div style="margin-top:12px">${nueva}</div>${estadoGuardar}</div>` : vacioDoc(ctx, 'cronograma'), montar: () => montarGantt(ctx, g, telefono) };
   const { filas, corte } = g;
   let detOk = true;
-  const det = interno ? await D.ganttDetalle(ctx.e.id).catch(() => { detOk = false; return []; }) : [];
-  const detDe = id => det.find(d => d.tarea_id === id) || {};
-  filas.forEach((f, i) => { f.n = i + 1; f.det = detDe(f.id); f.dif = Number(f.avance) - f.esperado; });
+  const det = interno ? await conDetalle(ctx, g).catch(() => { detOk = false; }) : null;
+  filas.forEach((f, i) => { f.n = i + 1; f.det = f.det || {}; f.dif = Number(f.avance) - f.esperado; });
   // ---- Cronograma (barras) ----
   const fechas = filas.flatMap(f => [aFecha(f.inicio_esperado), f.finEsp, aFecha(f.inicio_real), aFecha(f.fin_real)]).filter(Boolean);
   const min = new Date(Math.min(...fechas, corte)); min.setDate(min.getDate() - 1);
@@ -510,9 +519,8 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
   else if (!fr && ir && f.finEsp && corte > f.finEsp) { const n = diasDeTrabajo(new Date(f.finEsp.getTime() + 864e5), corte, modo, fest); cambio = `Sigue en obra ${n} día${n === 1 ? '' : 's'} de trabajo después de su fin planeado (${fecha(f.finEsp)}), con ${pct(f.avance)} de avance.`; }
   else if (!ir && ini && corte > ini) { const n = diasDeTrabajo(ini, corte, modo, fest); cambio = `Debía empezar el ${fecha(ini)} y lleva ${n} día${n === 1 ? '' : 's'} de trabajo sin empezar.`; }
   else if (ir && ini && +ir !== +ini) cambio = `Empezó el ${fecha(ir)} (planeado el ${fecha(ini)}).`;
-  const obs = f.det.observacion || '', sop = f.det.soporte || '';
-  const enlaces = sop.split(/\s*\n\s*/).filter(Boolean).map(l => { const u = l.match(/https?:\/\/\S+/)?.[0]; const t = l.replace(u || '', '').trim() || (u ? 'Soporte' : l);
-    return u ? `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a></li>` : `<li>${esc(l)}</li>`; }).join('');
+  const obs = f.det.observacion || '', capAntes = f.capitulo || '';
+  const enlaces = (f.det.soportes || []).map(s => s.web ? `<li><a href="${esc(s.web)}" target="_blank" rel="noopener">${esc(s.nombre)} ↗</a></li>` : `<li>${esc(s.nombre)}</li>`).join('');
   const presOn = ctx.e.modulo_presupuesto !== false && (ctx.e.modulo_presupuesto === true || !!ctx.e.tiene_obra);
   caja.innerHTML = `<div class="cr-det">
     <div class="cr-det-cab"><div><div class="cr-miga">${[f.capitulo ? 'Capítulo ' + esc(f.capitulo) : 'Sin capítulo del presupuesto', f.resp ? esc(f.resp.nombre) : ''].filter(Boolean).join(' · ')}</div>
@@ -525,9 +533,9 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
       <div><span class="et">Avance</span><b>${pct(f.avance)} <small class="${d < 0 ? 'mal' : d > 0 ? 'bien' : ''}">${d ? (d > 0 ? '+' : '') + d + ' pts' : 'al día'}</small></b><small>esperado ${pct(f.esperado)} al ${fecha(corte).slice(0, 5)}</small></div></div>
     ${cambio ? `<div class="cr-cambio"><span class="et">Frente a lo planeado</span>${esc(cambio)}</div>` : ''}
     <div class="cr-bloque cr-obs"><span class="et">Observación de obra</span>
-      ${editable && !detOk ? '<p class="sub">La observación y los soportes se guardan cuando quede activa la tabla privada de detalle.</p>' : editable ? `<textarea rows="3" id="cr-obs" placeholder="Ej.: se reprogramó por la entrega del enchape; falta acta del contratista">${esc(obs)}</textarea>` : `<p>${obs ? esc(obs) : '<span class="sub">Sin observación.</span>'}</p>`}</div>
-    <div class="cr-bloque"><span class="et">Soportes</span>${enlaces ? `<ul class="cr-sop">${enlaces}</ul>` : '<p class="sub">Sin soportes.</p>'}
-      ${editable && detOk ? `<textarea rows="2" id="cr-sop" placeholder="Un enlace por línea: Acta de entrega https://…">${esc(sop)}</textarea>` : ''}</div>
+      ${editable && !detOk ? '<p class="sub">No se pudo leer el Excel del cronograma (REGCRO) en este momento; vuelve a abrir Programación para editar.</p>' : editable ? `<textarea rows="3" id="cr-obs" placeholder="Ej.: se reprogramó por la entrega del enchape; falta acta del contratista">${esc(obs)}</textarea>` : `<p>${obs ? esc(obs) : '<span class="sub">Sin observación.</span>'}</p>`}</div>
+    <div class="cr-bloque"><span class="et">Soportes <small class="sub">en el Drive · PROGRAMACIÓN / SOPORTES DE OBRA</small></span>${enlaces ? `<ul class="cr-sop">${enlaces}</ul>` : '<p class="sub">Sin soportes.</p>'}
+      ${editable && detOk ? `<label class="cr-arch"><input type="file" id="cr-arch" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"><span>+ Subir soporte</span><em id="cr-arch-n"></em></label>` : ''}</div>
     ${editable ? `<div class="cr-guardar"><label class="cr-pill"><span>Capítulo</span><select id="cr-cap"><option value="">${f.capitulo ? esc(f.capitulo) : 'Cargando capítulos…'}</option></select></label><button type="button" class="btn mini" id="cr-g">Guardar</button><span class="sub" id="cr-av" aria-live="polite"></span></div>` : ''}
     <div class="cr-sec-t"><b>Informes de obra</b><span class="sub">desde que empezó la actividad</span></div><div id="cr-inf"><p class="sub">Buscando informes…</p></div>
     ${presOn ? `<div class="cr-sec-t"><b>Presupuesto del capítulo</b><span class="sub">${f.capitulo ? 'estimado y ejecutado de sus ítems' : 'elige el capítulo para cruzarlo'}</span></div><div id="cr-pres">${f.capitulo ? '<p class="sub">Leyendo el presupuesto…</p>' : ''}</div>` : ''}
@@ -563,16 +571,21 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
     if (!presCache.has(k)) presCache.set(k, D.presupuesto('pres_leer', { encargo_id: k }).catch(() => null));
     presCache.get(k).then(P => { if (!$('.cr-det') || crEstado.sel !== f.id) return; if (!P) { const el = $('#cr-pres'); if (el) el.innerHTML = '<p class="sub">No se pudo leer el presupuesto en este momento.</p>'; const s = $('#cr-cap'); if (s && !f.capitulo) s.innerHTML = '<option value="">Sin presupuesto</option>'; return; } pintarPres(P); });
   }
+  const arch = $('#cr-arch');
+  if (arch) arch.onchange = () => { const a = arch.files[0]; $('#cr-arch-n').textContent = a ? `${a.name} · se sube al guardar` : ''; };
   const bg = $('#cr-g');
-  if (bg) bg.onclick = () => {
-    const o = $('#cr-obs') ? $('#cr-obs').value.trim() : obs, s = $('#cr-sop') ? $('#cr-sop').value.trim() : sop, c = $('#cr-cap').value;
-    const cambiaCap = c !== (f.capitulo || '') && !/^Cargando|^Sin presupuesto/.test($('#cr-cap').selectedOptions[0]?.textContent || '');
-    if (o === obs && s === sop && !cambiaCap) { $('#cr-av').textContent = 'Sin cambios.'; return; }
-    bg.disabled = true; $('#cr-av').textContent = 'Guardando…';
-    guardarGantt(ctx, async () => {
-      if (o !== obs || s !== sop) await D.guardarDetalleTarea(f.id, ctx.e.id, { observacion: o || null, soporte: s || null });
-      if (cambiaCap) await D.actualizarTarea(f.id, { capitulo: c || null });
-    });
+  if (bg) bg.onclick = async () => {
+    const o = $('#cr-obs') ? $('#cr-obs').value.trim() : obs, c = $('#cr-cap').value, a = arch?.files?.[0];
+    const cambiaCap = c !== capAntes && !/^Cargando|^Sin presupuesto/.test($('#cr-cap').selectedOptions[0]?.textContent || '');
+    if (o === obs && !cambiaCap && !a) { $('#cr-av').textContent = 'Sin cambios.'; return; }
+    if (a && a.size > 6 * 1024 * 1024) { $('#cr-av').textContent = 'El soporte pesa más de 6 MB: súbelo directo a la carpeta del Drive.'; return; }
+    bg.disabled = true; $('#cr-av').textContent = a ? 'Subiendo el soporte al Drive y guardando en el Excel…' : 'Guardando en el Excel…';
+    try {
+      const archivo = a ? { nombre: a.name, base64: await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = mal; r.readAsDataURL(a); }) } : undefined;
+      const r = await D.guardarDetalleCrono(ctx.e.id, { actividad: f.nombre, antes: { capitulo: capAntes, observacion: obs }, ...(o !== obs ? { observacion: o } : {}), ...(cambiaCap ? { capitulo: c } : {}), archivo });
+      if (r?.conflicto) { bg.disabled = false; $('#cr-av').textContent = `En el Excel alguien cambió esta actividad mientras la tenías abierta (capítulo «${r.conflicto.excel.capitulo || '—'}», observación «${r.conflicto.excel.observacion || '—'}»). No guardé encima${r.soporte ? '; el soporte sí quedó en el Drive' : ''}. Vuelve a abrir Programación.`; return; }
+      detCache.delete(ctx.e.id); ctx.recargar();
+    } catch (err) { bg.disabled = false; $('#cr-av').textContent = 'No se pudo guardar: ' + (err.message || err); }
   };
 }
 // Guardar un cambio del Gantt: portal primero, luego el Excel (si hay), y se vuelve a pintar
