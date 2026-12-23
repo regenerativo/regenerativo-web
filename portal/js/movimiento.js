@@ -31,7 +31,7 @@ function contar(base) {
     const antes = txt.slice(0, m.index), despues = txt.slice(m.index + m[0].length);
     const t0 = performance.now(), dur = 900;
     const paso = t => {
-      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+      const p = Math.min(1, Math.max(0, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 4);   // nunca negativo: el reloj del cuadro puede venir un poco atrás
       nodo.textContent = antes + fmt(fin * e) + despues;
       if (p < 1) requestAnimationFrame(paso); else nodo.textContent = txt;
     };
