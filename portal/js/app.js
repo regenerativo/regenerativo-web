@@ -1,11 +1,11 @@
-import * as D from './datos.js?v=274';
-import * as M from './modulos.js?v=274';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=274';
-import { vistaPersonal } from './personal.js?v=274';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=274';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=274';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=274';
-import { leerPropuestaXml } from './leer-propuesta.js?v=274';
+import * as D from './datos.js?v=275';
+import * as M from './modulos.js?v=275';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=275';
+import { vistaPersonal } from './personal.js?v=275';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=275';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=275';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=275';
+import { leerPropuestaXml } from './leer-propuesta.js?v=275';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2895,7 +2895,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=274'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=275'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

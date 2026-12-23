@@ -1,8 +1,8 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=274';
-import { cop, fecha, iso, esc } from './formato.js?v=274';
-import { btnIco, ico } from './iconos.js?v=274';
-import { leerMonai } from './monai.js?v=274';
+import * as D from './datos.js?v=275';
+import { cop, fecha, iso, esc } from './formato.js?v=275';
+import { btnIco, ico } from './iconos.js?v=275';
+import { leerMonai } from './monai.js?v=275';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -105,7 +105,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=274');
+  const { descargarPDF } = await import('./pdf.js?v=275');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -240,7 +240,7 @@ export async function vistaFinanzas(mesSel, listaSel) {
       <section class="mon">
         <div class="mon-total">
           <div class="mon-et">Balance de la operación</div>
-          <div class="mon-cifra">${balance < 0 ? '−' : '+'}${cop(Math.abs(balance)).replace(' COP', '')}<span>COP</span></div>
+          <div class="mon-cifra" data-contado="1">${balance < 0 ? '−' : '+'}${cop(Math.abs(balance)).replace(' COP', '')}<span>COP</span></div>
           <div class="mon-pills"><span class="pill-gas">− ${cop(gas)}</span><span class="pill-ing">+ ${cop(ing)}</span><span class="pill-aho">${cop(aho)} ahorro</span></div>
           <div class="mon-sal"><span>Nómina y honorarios <b>${cop(sal)}</b> <small>(incluida en los gastos)</small></span></div>
           <div class="mon-filtros">
@@ -286,7 +286,7 @@ export async function vistaFinanzas(mesSel, listaSel) {
     <div class="fin-grid">
       <section class="panel panel-anio"><div class="od-cab"><h3>Ingresos y egresos</h3><span class="graf-vistas" role="group" aria-label="Periodo"><button type="button" class="chip-f${GRAF.vista === 'anio' ? ' on' : ''}" data-graf="anio">Año ${a}</button><button type="button" class="chip-f${GRAF.vista === 'seis' ? ' on' : ''}" data-graf="seis">6 meses</button></span></div>
         ${GRAF.vista === 'anio' ? barras(serieAnio, 'Egresos') + tablaAnio : barras(serie)}</section>
-      <section class="panel"><h3>Por cobrar</h3><div class="cifra-grande">${cop(porCobrar)}</div><p class="sub">${porEnc.filter(r => r.porCobrar > 0).length} encargos con saldo · valor de propuestas y adicionales menos lo recibido</p>
+      <section class="panel"><h3>Por cobrar</h3><div class="cifra-grande" data-contado="1">${cop(porCobrar)}</div><p class="sub">${porEnc.filter(r => r.porCobrar > 0).length} encargos con saldo · valor de propuestas y adicionales menos lo recibido</p>
         <div class="lista-filas">${porEnc.filter(r => r.esperado && !r.pagado && !r.saldado).map(r => `<button class="mov-fila" data-lista="${r.e.id}"><span class="mov-txt"><b>${esc(r.e.nombre)}</b><span class="barra"><i style="width:${Math.min(100, r.recibido / r.esperado * 100)}%"></i></span></span><span class="mov-val">${cop(r.porCobrar)}</span></button>`).join('')}</div>
       </section>
     </div>
@@ -617,16 +617,16 @@ function rendimiento({ movs, cats, porEnc, a, m, mes, suma }) {
   });
   const sinCat = delM(mes).filter(x => x.tipo === 'gasto' && !x.categoria_id).length;
   if (sinCat) obs.push(['bajo', `${sinCat} gasto${sinCat > 1 ? 's' : ''} de este mes sin categoría: no se ven en el análisis por categoría.`]);
-  if (mesesCaja !== null && mesesCaja < 2) obs.push(['alto', `Con el gasto promedio de los últimos 3 meses, la caja estimada alcanza para ${mesesCaja.toFixed(1)} meses.`]);
+  if (mesesCaja !== null && mesesCaja < 2) obs.push(['alto', `Con el gasto promedio de los últimos 3 meses, la caja estimada alcanza para ${mesesCaja.toFixed(1).replace('.', ',')} meses.`]);
   if (yIng && pct(yIng - yGas, yIng) >= 30) obs.push(['bien', `Margen del año en ${pct(yIng - yGas, yIng)} %: lo que entra cubre con holgura lo que sale.`]);
   if (!obs.length) obs.push(['bien', 'Sin alertas este mes.']);
-  const kpi = (t, v, s, cls = '') => `<div class="kpi ${cls}"><div class="et">${t}</div><div class="va">${v}</div><div class="su">${s}</div></div>`;
+  const kpi = (t, v, s, cls = '') => `<div class="kpi ${cls}"><div class="et">${t}</div><div class="va" data-contado="1">${v}</div><div class="su">${s}</div></div>`;
   return `
   <div class="kpis kpis-4 rend-kpis">
     ${kpi('Resultado del mes', cop(ing - gas), ing ? `Margen ${pct(ing - gas, ing)} % · ${MESES[m - 1]}` : 'Sin ingresos este mes', ing - gas < 0 ? 'neg' : '')}
     ${kpi('Resultado del año', cop(yIng - yGas), yIng ? `Margen ${pct(yIng - yGas, yIng)} % · ${a}` : 'Sin ingresos en el año', yIng - yGas < 0 ? 'neg' : '')}
     ${kpi('Caja estimada', cop(saldo), suma(movs, 'ahorro') ? `Recibido menos gastado · ${cop(suma(movs, 'ahorro'))} apartados en ahorro` : 'Todo lo recibido menos todo lo gastado')}
-    ${kpi('Alcanza para', mesesCaja === null ? '—' : `${mesesCaja.toFixed(1)} meses`, prom3 ? `Gasto promedio ${cop(Math.round(prom3))}/mes` : 'Sin gastos recientes')}
+    ${kpi('Alcanza para', mesesCaja === null ? '—' : `${mesesCaja.toFixed(1).replace('.', ',')} meses`, prom3 ? `Gasto promedio ${cop(Math.round(prom3))}/mes` : 'Sin gastos recientes')}
   </div>
   <section class="panel"><h3>Observaciones</h3><ul class="rend-obs">${obs.map(([n, t]) => `<li class="${n}"><i></i><span>${esc(t)}</span></li>`).join('')}</ul></section>
   <section class="panel"><h3>Últimos ${nM} meses</h3>${barras(serie)}</section>
