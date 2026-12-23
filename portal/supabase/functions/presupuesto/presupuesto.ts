@@ -117,6 +117,11 @@ function bloquesApu(nh: string, filas: unknown[][], formulas?: unknown[][]) {
   return out;
 }
 
+const UNIDADES_BASE = [["Un", "Unidad", "Cantidad"], ["Gl", "Global", "Cantidad"], ["Jgo", "Juego", "Cantidad"], ["Paso", "Paso", "Cantidad"],
+  ["Ml", "Metro lineal", "Longitud"], ["M2", "Metro cuadrado", "Área"], ["M3", "Metro cúbico", "Volumen"], ["Lt", "Litro", "Volumen"], ["Gal", "Galón", "Volumen"],
+  ["Kg", "Kilogramo", "Peso"], ["Vj", "Viaje", "Transporte"], ["Hr", "Hora", "Tiempo"], ["Día", "Día", "Tiempo"], ["Mes", "Mes", "Tiempo"],
+  ["OF", "Oficial", "Mano de obra"], ["AY", "Ayudante", "Mano de obra"]].map(([codigo, nombre, clase]) => ({ codigo, nombre, clase }));
+
 // ---- Lectura completa ----
 export async function leerPresupuesto(h: H, encargoId: string) {
   const x = await excelPresupuesto(h, encargoId, false);
@@ -124,12 +129,13 @@ export async function leerPresupuesto(h: H, encargoId: string) {
   return await sesion(h, x.item.id, false, (g) => leerTodo(g, x.item));
 }
 async function leerTodo(g: any, item: any) {
-  const [datos, filas, caps, esps, cierre, ...apus] = await Promise.all([
+  const [datos, filas, caps, esps, cierre, unids, ...apus] = await Promise.all([
     leerRango(g, "DATOS", "A4:B21"),
     leerRango(g, "PRESUPUESTO", `A${FILA0}:K${FILA1}`),
     leerRango(g, "LISTAS", "A5:J54"),
     leerRango(g, "LISTAS", "L5:R34"),
     leerRango(g, "LISTAS", "T5:V12"),
+    leerRango(g, "LISTAS", "AC5:AE34").catch(() => []),
     ...HOJAS_APU.map((n) => g(`${hoja(n)}/usedRange(valuesOnly=true)?$select=values`).then((r: any) => r?.values || []).catch(() => [])),
   ]);
   const d: Record<string, unknown> = {};
@@ -142,11 +148,14 @@ async function leerTodo(g: any, item: any) {
   const filasLibresCap = caps.map((r: unknown[], i: number) => (txt(r[0]) ? 0 : 5 + i)).filter(Boolean);
   const espacios = esps.filter((r: unknown[]) => txt(r[0])).map((r: unknown[]) => ({ nombre: txt(r[0]), items: numero(r[1]), subtotal: numero(r[6]) }));
   const totales = cierre.filter((r: unknown[]) => txt(r[1])).map((r: unknown[]) => ({ tipo: txt(r[0]), texto: txt(r[1]), valor: numero(r[2]) }));
+  // Unidades: lista editable de LISTAS (AC unidad, AD nombre, AE clase); los presupuestos creados antes usan la lista base
+  let unidades = (unids || []).filter((r: unknown[]) => txt(r[0])).map((r: unknown[]) => ({ codigo: txt(r[0]), nombre: txt(r[1]), clase: txt(r[2]) || "Otras" }));
+  if (!unidades.length) unidades = UNIDADES_BASE;
   const apu = apus.flatMap((f: unknown[][], i: number) => bloquesApu(HOJAS_APU[i], f));
   const val = (t: RegExp) => totales.find((x: any) => t.test(x.texto))?.valor || 0;
   return {
     archivo: { id: item.id, nombre: item.name, web: item.webUrl, fecha: item.lastModifiedDateTime },
-    datos: d, items, capitulos, espacios, totales, apu, filas_libres_capitulo: filasLibresCap,
+    datos: d, items, capitulos, espacios, totales, apu, unidades, filas_libres_capitulo: filasLibresCap,
     resumen: { directos: val(/directos/i), indirectos: val(/indirectos/i), capitulos: val(/^total cap/i), total: val(/total del encargo/i),
       con_cantidad: items.filter((r: any) => (r.cant || 0) > 0).length, libres: NFILAS - filas.filter((r: unknown[]) => txt(r[0])).length },
   };

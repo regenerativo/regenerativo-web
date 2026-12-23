@@ -1,9 +1,9 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=282';
-import { cop, esc, fecha } from './formato.js?v=282';
-import { ico } from './iconos.js?v=282';
+import * as D from './datos.js?v=283';
+import { cop, esc, fecha } from './formato.js?v=283';
+import { ico } from './iconos.js?v=283';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -12,13 +12,26 @@ const num = v => (Math.round(n(v) * 100) / 100).toLocaleString('es-CO', { maximu
 const pctTxt = v => `${Math.round(n(v) * 1000) / 10} %`;
 const cargando = t => `<p class="sub cargando-cli" role="status"><span class="giro" aria-hidden="true"></span>${t}</p>`;
 const msg = e => (e && e.message) || String(e || 'Error');
+// Unidades: vienen de la hoja LISTAS del Excel (UNIDADES); si el Excel es anterior, esta lista base
+const UNIDADES_BASE = [['Un', 'Unidad', 'Cantidad'], ['Gl', 'Global', 'Cantidad'], ['Jgo', 'Juego', 'Cantidad'], ['Paso', 'Paso', 'Cantidad'],
+  ['Ml', 'Metro lineal', 'Longitud'], ['M2', 'Metro cuadrado', 'Área'], ['M3', 'Metro cúbico', 'Volumen'], ['Lt', 'Litro', 'Volumen'], ['Gal', 'Galón', 'Volumen'],
+  ['Kg', 'Kilogramo', 'Peso'], ['Vj', 'Viaje', 'Transporte'], ['Hr', 'Hora', 'Tiempo'], ['Día', 'Día', 'Tiempo'], ['Mes', 'Mes', 'Tiempo'],
+  ['OF', 'Oficial', 'Mano de obra'], ['AY', 'Ayudante', 'Mano de obra']].map(([codigo, nombre, clase]) => ({ codigo, nombre, clase }));
+// Busca la unidad de la lista: igual, o igual sin mayúsculas (UN → Un). GL queda aparte: puede ser global o galón.
+const unidadDe = (l, v) => { const t = String(v ?? '').trim(); if (!t) return ''; const x = l.find(u => u.codigo === t) || (t.toUpperCase() !== 'GL' && l.find(u => u.codigo.toLowerCase() === t.toLowerCase())); return x ? x.codigo : t; };
+function selUnidad(l, valor, attrs, vacio = '—') {
+  const v = unidadDe(l, valor), clases = [...new Set(l.map(u => u.clase))];
+  const fuera = v && !l.some(u => u.codigo === v) ? `<optgroup label="Sin clasificar"><option value="${esc(v)}" selected>${esc(v)}</option></optgroup>` : '';
+  return `<select ${attrs}><option value="">${vacio}</option>${clases.map(c => `<optgroup label="${esc(c)}">${l.filter(u => u.clase === c).map(u => `<option value="${esc(u.codigo)}" ${u.codigo === v ? 'selected' : ''}>${esc(u.codigo)} · ${esc(u.nombre)}</option>`).join('')}</optgroup>`).join('')}${fuera}</select>`;
+}
 
 export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
   const { e, admin } = ctx;
   const tabs = document.createElement('div');
   tabs.className = 'lv-seg coord-tabs'; tabs.setAttribute('role', 'tablist'); tabs.hidden = true;
   el.before(tabs);
-  let P = null, pestana = 'general', filtroApu = '', capApu = '';
+  let P = null, pestana = 'general', filtroApu = '', capApu = '', uniApu = '';
+  const unidades = () => (P?.unidades?.length ? P.unidades : UNIDADES_BASE);
   const pend = new Map();   // fila → {item, espacio, cant, borrar}
   const nuevos = [];        // ítems agregados sin guardar
   const sucio = () => pend.size > 0 || nuevos.length > 0;
@@ -168,15 +181,17 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     const c = $('.ppto-cuerpo');
     const caps = [...new Set((P.apu || []).map(a => a.capitulo).filter(Boolean))];
     const q = filtroApu.toLowerCase();
-    const l = (P.apu || []).filter(a => (!capApu || a.capitulo === capApu) && (!q || `${a.codigo} ${a.descripcion}`.toLowerCase().includes(q)));
+    const l = (P.apu || []).filter(a => (!capApu || a.capitulo === capApu) && (!uniApu || unidadDe(unidades(), a.unidad) === uniApu) && (!q || `${a.codigo} ${a.descripcion}`.toLowerCase().includes(q)));
     const usados = new Set((P.items || []).filter(it => n(it.cant) > 0).map(it => it.item));
     c.innerHTML = `<div class="ppto-apu-filtros"><input type="search" id="apu-q" placeholder="Buscar por código o descripción" value="${esc(filtroApu)}" aria-label="Buscar APU">
         <select id="apu-cap" aria-label="Capítulo"><option value="">Todos los capítulos</option>${caps.map(x => `<option ${x === capApu ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
-        <button type="button" class="btn" id="apu-nuevo">+ Nuevo APU</button></div>
+        ${selUnidad(unidades(), uniApu, 'id="apu-uni" aria-label="Unidad"', 'Todas las unidades')}
+      <button type="button" class="btn" id="apu-nuevo">+ Nuevo APU</button></div>
       <p class="sub">${l.length} de ${P.apu.length} APU · el costo incluye materia prima, mano de obra y el ajuste a la centena</p>
       <ul class="ppto-lista ppto-apus">${l.slice(0, 200).map(a => `<li class="clic" data-apu="${esc(a.codigo)}" tabindex="0"><span><b>${esc(a.codigo)}</b> ${esc(a.descripcion)}<span class="sub">${esc(a.capitulo)} · ${esc(a.unidad)}${usados.has(a.codigo) ? ' · en el presupuesto' : ''}</span></span><span class="num">${cop(a.costo)}</span></li>`).join('')}</ul>`;
     const qi = $('#apu-q'); qi.oninput = () => { filtroApu = qi.value; const pos = qi.selectionStart; vApu(); const x = $('#apu-q'); x.focus(); x.setSelectionRange(pos, pos); };
     $('#apu-cap').onchange = ev => { capApu = ev.target.value; vApu(); };
+    $('#apu-uni').onchange = ev => { uniApu = ev.target.value; vApu(); };
     $('#apu-nuevo').onclick = () => modalApu(null);
     c.querySelectorAll('[data-apu]').forEach(li => { const abrir = () => modalApu(P.apu.find(a => a.codigo === li.dataset.apu)); li.onclick = abrir; li.onkeydown = ev => { if (ev.key === 'Enter') abrir(); }; });
   }
@@ -188,7 +203,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     const mo = nuevo ? Array.from({ length: 5 }, vacio) : a.mo.map(s => ({ ...s }));
     const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
     const filaIns = (s, k, i) => `<div class="apu-ins" data-k="${k}" data-i="${i}"><input data-c="insumo" value="${esc(s.insumo)}" placeholder="Insumo" aria-label="Insumo">
-      <input data-c="unidad" value="${esc(s.unidad)}" placeholder="Un" aria-label="Unidad"><input data-c="coef" inputmode="decimal" value="${s.coef ? String(s.coef).replace('.', ',') : ''}" placeholder="0" aria-label="Cantidad (coeficiente)">
+      ${selUnidad(unidades(), s.unidad, 'data-c="unidad" aria-label="Unidad"')}<input data-c="coef" inputmode="decimal" value="${s.coef ? String(s.coef).replace('.', ',') : ''}" placeholder="0" aria-label="Cantidad (coeficiente)">
       <input data-c="precio" inputmode="numeric" value="${s.precio ? Math.round(s.precio).toLocaleString('es-CO') : ''}" placeholder="0" aria-label="Precio unitario"><span class="num" data-tot>${cop(n(s.coef) * n(s.precio))}</span></div>`;
     const capsOpc = (P.capitulos || []).map(x => `<option value="${esc(x.codigo)}">${esc(x.titulo)}</option>`).join('');
     fondo.innerHTML = `<form class="modal modal-apu"><h2>${nuevo ? 'Nuevo APU' : `APU ${esc(a.codigo)}`}</h2>
@@ -197,7 +212,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
         <div class="apu-capnuevo" hidden><label>Código del capítulo<input name="cap_codigo" placeholder="Ej.: 2.15"></label><label>Nombre<input name="cap_nombre"></label>
           <label>Grupo<select name="cap_grupo"><option>OBRA CIVIL</option><option>REDES ELECTRICAS</option><option>INDIRECTOS</option></select></label></div>` : ''}
       <label>Descripción<textarea name="descripcion" rows="2" required>${esc(a?.descripcion || '')}</textarea></label>
-      <label class="apu-und">Unidad<input name="unidad" value="${esc(a?.unidad || 'Un')}"></label>
+      <label class="apu-und">Unidad${selUnidad(unidades(), a?.unidad || 'Un', 'name="unidad" required')}</label>
       <h3>Materia prima</h3><div class="apu-ins cab"><span>Insumo</span><span>Unidad</span><span>Cant.</span><span>Precio</span><span class="num">Total</span></div>${mp.map((s, i) => filaIns(s, 'mp', i)).join('')}
       <h3>Mano de obra</h3><div class="apu-ins cab"><span>Insumo</span><span>Unidad</span><span>Cant.</span><span>Precio</span><span class="num">Total</span></div>${mo.map((s, i) => filaIns(s, 'mo', i)).join('')}
       <div class="apu-total"><span>Costo del APU (con ajuste a la centena)</span><b data-costo></b></div>

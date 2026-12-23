@@ -10389,16 +10389,16 @@ html body .lv .lv-seg.ppto-tabs { display: flex; flex-wrap: nowrap !important; w
 .ppto .ppto-cierre div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dotted #CFCFCF; font-size: 14px; }
 .ppto .ppto-cierre .sub-total { font-weight: 600; }
 .ppto .ppto-cierre .total { font-weight: 600; font-size: 16px; border-bottom: 0; background: #D9D9D9; padding: 10px 12px; border-radius: 8px; margin-top: 6px; }
-.ppto .ppto-apu-filtros { display: grid; grid-template-columns: 1fr 260px auto; gap: 10px; margin-bottom: 8px; }
+.ppto .ppto-apu-filtros { display: grid; grid-template-columns: 1fr 240px 210px auto; gap: 10px; margin-bottom: 8px; }
 .ppto .ppto-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .ppto .ppto-datos h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(30, 34, 29, .55); }
 .ppto .ppto-datos-g h4:not(:first-child) { margin-top: 18px; }
 .ppto .ppto-datos .pie-ppto { grid-column: 1 / -1; }
 .modal-apu { max-width: 860px; }
 .modal-apu h3 { margin: 18px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
-.modal-apu .apu-ins { display: grid; grid-template-columns: 1fr 70px 90px 130px 130px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.modal-apu .apu-ins { display: grid; grid-template-columns: 1fr 120px 80px 120px 120px; gap: 8px; align-items: center; margin-bottom: 6px; }
 .modal-apu .apu-ins.cab { font-size: 11px; color: rgba(30, 34, 29, .55); margin-bottom: 2px; }
-.modal-apu .apu-ins input { min-height: 36px; font-size: 14px; }
+.modal-apu .apu-ins input, .modal-apu .apu-ins select { min-height: 36px; font-size: 14px; width: 100%; }
 .modal-apu .apu-ins input[data-c="coef"], .modal-apu .apu-ins input[data-c="precio"] { text-align: right; }
 .modal-apu .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .modal-apu .apu-und { max-width: 200px; }
