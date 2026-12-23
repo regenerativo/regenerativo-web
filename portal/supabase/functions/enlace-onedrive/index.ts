@@ -1,7 +1,7 @@
 // Enlace "cualquiera con el enlace" de un documento o carpeta de OneDrive, para abrirlo desde el portal sin iniciar sesión en Microsoft.
 // POST {url} (webUrl de OneDrive) → {url} del enlace compartido (edición). Solo administración.
 // POST {encargo_id, modulo:'presupuesto'|'gantt'} → enlace de solo lectura a la carpeta PRESUPUESTO o PROGRAMACIÓN del encargo,
-//   para el icono de carpeta del visor (cualquier persona invitada al encargo, clientes incluidos).
+//   para el icono de carpeta del visor (equipo del encargo; el cliente va a Documentos).
 // POST {accion:'listar', encargo_id, modulo} → archivos de PRESUPUESTO o PROGRAMACIÓN por subcarpeta (sin carpetas ZL_), para Documentos del cliente.
 // POST {accion:'archivo', encargo_id, ruta} → enlace de descarga directa de un archivo de esas carpetas.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -69,7 +69,8 @@ Deno.serve(async (req) => {
       const at = await acceso();
       const enc = (p: string) => p.split("/").map(encodeURIComponent).join("/");
       const G = async (ruta: string, q = "") => { const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${e.onedrive_carpeta}/${ruta}`)}${q}`, { headers: { Authorization: `Bearer ${at}` } }); return r.ok ? await r.json() : null; };
-      const oculto = (n: string) => /^ZL_/i.test(n) || n.startsWith("~") || n.startsWith(".");
+      // ZL_ (obsoletos y temporales) y el Excel interno del presupuesto ("PRESUPUESTO INTERNO") no se muestran al cliente
+      const oculto = (n: string) => /^ZL_/i.test(n) || n.startsWith("~") || n.startsWith(".") || /PRESUPUESTO INTERNO/i.test(n);
       if (b.accion === "archivo") {
         const ruta = String(b.ruta || "");
         const partes = ruta.split("/");
@@ -103,7 +104,8 @@ Deno.serve(async (req) => {
     if (b.encargo_id && ["presupuesto", "gantt"].includes(b.modulo)) {
       const { data: rol } = await usuario.rpc("rol_en_encargo", { p_encargo: b.encargo_id });
       const { data: k } = b.clave ? await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle() : { data: null };
-      if (!rol && !esAdmin && !(k?.refresh_token && b.clave === k.refresh_token)) return json({ error: "Sin acceso." }, 403);
+      // El enlace a la carpeta entera es solo para el equipo: el cliente ve sus documentos en Documentos (sin el Excel interno)
+      if ((!rol || rol === "cliente") && !esAdmin && !(k?.refresh_token && b.clave === k.refresh_token)) return json({ error: "Sin acceso." }, 403);
       const { data: e } = await admin.from("encargos").select("onedrive_carpeta").eq("id", b.encargo_id).single();
       if (!e?.onedrive_carpeta) return json({ error: "El encargo no tiene carpeta en OneDrive." }, 404);
       const at = await acceso();

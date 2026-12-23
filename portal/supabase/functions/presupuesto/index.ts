@@ -1,0 +1,74 @@
+// Presupuesto del encargo desde el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive de regenerativo).
+// POST {accion, encargo_id, ...} · administración y equipo del encargo (la clave del cron sirve para el despegue y las pruebas):
+//   'pres_leer'    → datos, ítems, capítulos, espacios, cierre y APU leídos del Excel (con las fórmulas ya calculadas)
+//   'pres_crear'   → crea el Excel desde REGPE_2XXXX_PLANTILLA PRESUPUESTO.xlsx (REG  I  GESTION DOCUMENTAL) si no existe
+//   'pres_guardar' → {items?, datos?, apu?, apu_nuevo?, capitulo_nuevo?}: escribe en el Excel y devuelve la lectura nueva
+//   'pres_pdf'     → {vista:'capitulos'|'espacios', publicar?}: PDF de la hoja del cliente; publicar lo deja en PRESUPUESTO (lo ve el cliente)
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { excelPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto } from "./presupuesto.ts";
+
+const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
+const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
+const ALCANCE = "offline_access Files.ReadWrite Mail.Read User.Read";
+const GESTION = "REG/REG  I  GESTION INTEGRAL/REG  I  GESTION DOCUMENTAL";
+const RAIZ = "REG";
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (c: unknown, s = 200) => new Response(JSON.stringify(c), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const URL_SB = Deno.env.get("SUPABASE_URL")!;
+const admin = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const enc = (p: string) => p.split("/").map(encodeURIComponent).join("/");
+
+async function accesoGraph() {
+  const { data } = await admin.from("integraciones").select("refresh_token").eq("id", "onedrive").maybeSingle();
+  if (!data?.refresh_token) throw new Error("OneDrive no está conectado. Conéctalo en Ajustes generales.");
+  const r = await fetch(`https://login.microsoftonline.com/${TENANT}/oauth2/v2.0/token`, {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: CLIENTE, client_secret: Deno.env.get("MS_CLIENT_SECRET") ?? "", scope: ALCANCE, grant_type: "refresh_token", refresh_token: data.refresh_token }),
+  });
+  const t = await r.json(); if (!r.ok) throw new Error(t.error_description || "Microsoft rechazó la conexión.");
+  if (t.refresh_token) await admin.from("integraciones").update({ refresh_token: t.refresh_token, actualizado: new Date().toISOString() }).eq("id", "onedrive");
+  return t.access_token as string;
+}
+async function graph(at: string, ruta: string, init: RequestInit = {}) {
+  const r = await fetch(`https://graph.microsoft.com/v1.0${ruta}`, { ...init, headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/json", ...(init.headers || {}) } });
+  if (r.status === 204) return null;
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d?.error?.message || `Graph ${r.status}`); (e as any).status = r.status; throw e; }
+  return d;
+}
+async function baseEncargo(encargoId: string) {
+  const { data: e } = await admin.from("encargos").select("nombre,onedrive_carpeta").eq("id", encargoId).single();
+  if (!e) throw new Error("Encargo no encontrado");
+  return e.onedrive_carpeta || `${RAIZ}/${e.nombre.toUpperCase()}`;
+}
+async function asegurarCarpeta(at: string, ruta: string) {
+  const partes = ruta.split("/"); const nombre = partes.pop()!; const padre = partes.join("/");
+  try { return await graph(at, `/me/drive/root:/${enc(ruta)}`); } catch (_) { /* no existe */ }
+  const destino = padre ? `/me/drive/root:/${enc(padre)}:/children` : `/me/drive/root/children`;
+  return await graph(at, destino, { method: "POST", body: JSON.stringify({ name: nombre, folder: {}, "@microsoft.graph.conflictBehavior": "fail" }) });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const b = await req.json().catch(() => ({}));
+    if (!b.encargo_id) return json({ error: "Falta el encargo." }, 400);
+    const usuario = createClient(URL_SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+    const [{ data: esAdmin }, { data: rol }] = await Promise.all([usuario.rpc("es_admin"), usuario.rpc("rol_en_encargo", { p_encargo: b.encargo_id })]);
+    const { data: k } = b.clave ? await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle() : { data: null };
+    const conClave = !!(k?.refresh_token && b.clave === k.refresh_token);
+    if (!esAdmin && rol !== "equipo" && !conClave) return json({ error: "Sin acceso." }, 403);   // el cliente nunca ve el presupuesto interno
+    const h = { at: await accesoGraph(), graph, enc, admin, baseEncargo, asegurarCarpeta, GESTION };
+    if (b.accion === "pres_leer") return json(await leerPresupuesto(h, b.encargo_id));
+    if (b.accion === "pres_crear") {
+      const x = await excelPresupuesto(h, b.encargo_id, true);
+      if (b.solo_archivo) return json({ archivo: { nombre: x?.item?.name, web: x?.item?.webUrl, nuevo: x?.nuevo } });
+      return json(await leerPresupuesto(h, b.encargo_id));
+    }
+    if (b.accion === "pres_guardar") return json(await guardarPresupuesto(h, b.encargo_id, b));
+    if (b.accion === "pres_pdf") return json(await pdfPresupuesto(h, b.encargo_id, String(b.vista || "capitulos"), !!b.publicar && (!!esAdmin || conClave)));
+    return json({ error: "Acción desconocida" }, 400);
+  } catch (err) {
+    return json({ error: (err as Error).message }, 500);
+  }
+});

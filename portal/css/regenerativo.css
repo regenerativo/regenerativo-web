@@ -10352,3 +10352,77 @@ html body .lv .lv-pie-lado .pie-correo { transition: color 0.45s ease; }
 /* Anillos del bloque Sobre regenerativo: más abajo y a la derecha para no cruzar el texto */
 html body .lv .hero-about .anillos { width: 320px; height: 320px; right: -160px; bottom: -160px; }
 @media (max-width: 760px) { html body .lv .hero-about .anillos { width: 260px; height: 260px; right: -130px; bottom: -130px; } }
+
+/* ---------------- Presupuesto del encargo (Excel interno ⇄ portal) ---------------- */
+.ppto .ppto-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.ppto .ppto-cab h3 { margin: 0 0 4px; }
+.ppto .ppto-cab .sub { display: block; }
+.ppto .ppto-acc { display: flex; gap: 8px; flex-wrap: wrap; }
+.ppto .ppto-acc .btn svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+:root body .ppto label.ppto-publicar { text-transform: none !important; letter-spacing: 0 !important; font-weight: 400 !important; font-family: var(--t-texto) !important; font-size: 13px !important; margin: 0 0 14px !important; }
+.ppto .ppto-publicar { display: flex; gap: 8px; align-items: center; font-size: 13px; color: rgba(30, 34, 29, .7); margin: 0 0 14px; }
+.ppto .ppto-publicar input { width: auto; margin: 0; }
+.ppto .ppto-kpis { margin-bottom: 18px; }
+html body .lv .lv-seg.ppto-tabs { display: flex; flex-wrap: nowrap !important; width: max-content; max-width: 100%; margin: 0 0 6px; }
+.ppto .ppto-aviso { min-height: 18px; margin: 0 0 8px; font-size: 13px; }
+.ppto .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ppto .ppto-items { border-top: 1px dotted #CFCFCF; }
+.ppto .ppto-fila { display: grid; grid-template-columns: minmax(220px, 1fr) 170px 90px 130px 140px 40px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dotted #CFCFCF; font-size: 14px; }
+.ppto .ppto-fila.cab { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(30, 34, 29, .55); padding: 8px 0; }
+.ppto .ppto-fila .sub { display: block; font-size: 12px; }
+.ppto .ppto-fila select, .ppto .ppto-fila input { width: 100%; min-height: 36px; font-size: 14px; }
+.ppto .ppto-fila input[data-cant] { text-align: right; }
+.ppto .ppto-fila.cambiada { background: rgba(231, 220, 227, .35); }
+.ppto .ppto-fila.nueva { background: rgba(217, 217, 217, .3); }
+.ppto .ppto-fila.borrada .ppto-it, .ppto .ppto-fila.borrada .num { text-decoration: line-through; opacity: .5; }
+.ppto .ppto-agregar { display: grid; grid-template-columns: 1fr 190px 110px auto; gap: 10px; align-items: end; margin: 16px 0 6px; }
+.ppto .ppto-agregar label { margin: 0; }
+.ppto .ppto-ayuda { margin: 8px 0 0; font-size: 12px; }
+.ppto .pie-ppto { display: flex; gap: 12px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+.ppto .ppto-lista { list-style: none; margin: 0; padding: 0; }
+.ppto .ppto-lista li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px dotted #CFCFCF; font-size: 14px; }
+.ppto .ppto-lista li .sub { display: block; font-size: 12px; }
+.ppto .ppto-lista li.clic { cursor: pointer; }
+.ppto .ppto-lista li.clic:hover, .ppto .ppto-lista li.clic:focus { background: rgba(243, 239, 230, .7); outline: none; }
+.ppto .ppto-grupos .cli-carpeta summary .sub { margin-left: auto; }
+.ppto .ppto-cierre { margin-top: 18px; max-width: 520px; margin-left: auto; }
+.ppto .ppto-cierre div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dotted #CFCFCF; font-size: 14px; }
+.ppto .ppto-cierre .sub-total { font-weight: 600; }
+.ppto .ppto-cierre .total { font-weight: 600; font-size: 16px; border-bottom: 0; background: #D9D9D9; padding: 10px 12px; border-radius: 8px; margin-top: 6px; }
+.ppto .ppto-apu-filtros { display: grid; grid-template-columns: 1fr 260px auto; gap: 10px; margin-bottom: 8px; }
+.ppto .ppto-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.ppto .ppto-datos h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(30, 34, 29, .55); }
+.ppto .ppto-datos-g h4:not(:first-child) { margin-top: 18px; }
+.ppto .ppto-datos .pie-ppto { grid-column: 1 / -1; }
+.modal-apu { max-width: 860px; }
+.modal-apu h3 { margin: 18px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.modal-apu .apu-ins { display: grid; grid-template-columns: 1fr 70px 90px 130px 130px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.modal-apu .apu-ins.cab { font-size: 11px; color: rgba(30, 34, 29, .55); margin-bottom: 2px; }
+.modal-apu .apu-ins input { min-height: 36px; font-size: 14px; }
+.modal-apu .apu-ins input[data-c="coef"], .modal-apu .apu-ins input[data-c="precio"] { text-align: right; }
+.modal-apu .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.modal-apu .apu-und { max-width: 200px; }
+.modal-apu .apu-total { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 10px 12px; background: #D9D9D9; border-radius: 8px; }
+.modal-apu .apu-capnuevo { display: grid; grid-template-columns: 140px 1fr 180px; gap: 8px; }
+@media (max-width: 900px) {
+  .ppto .ppto-fila { grid-template-columns: 1fr 150px 80px 120px 36px; }
+  .ppto .ppto-fila > span:nth-child(4) { display: none; }
+}
+@media (max-width: 640px) {
+  .ppto .ppto-fila { grid-template-columns: 1fr 1fr 90px 36px; grid-template-areas: "it it it x" "esp esp cant x" "tot tot tot tot"; gap: 6px 8px; }
+  .ppto .ppto-fila.cab { display: none; }
+  .ppto .ppto-fila > span:nth-child(1) { grid-area: it; }
+  .ppto .ppto-fila > span:nth-child(2) { grid-area: esp; }
+  .ppto .ppto-fila > span:nth-child(3) { grid-area: cant; }
+  .ppto .ppto-fila > span:nth-child(5) { grid-area: tot; }
+  .ppto .ppto-fila > span:nth-child(6) { grid-area: x; align-self: start; }
+  .ppto .ppto-agregar { grid-template-columns: 1fr 1fr; }
+  .ppto .ppto-agregar label:first-child { grid-column: 1 / -1; }
+  .ppto .ppto-agregar .btn { grid-column: 1 / -1; }
+  .ppto .ppto-apu-filtros { grid-template-columns: 1fr; }
+  .ppto .ppto-datos { grid-template-columns: 1fr; }
+  .modal-apu .apu-ins { grid-template-columns: 1fr 1fr; }
+  .modal-apu .apu-ins.cab { display: none; }
+  .modal-apu .apu-ins input[data-c="insumo"] { grid-column: 1 / -1; }
+  .modal-apu .apu-capnuevo { grid-template-columns: 1fr; }
+}

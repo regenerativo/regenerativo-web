@@ -68,17 +68,25 @@ const ESTRUCTURA = [
   "PRESUPUESTO", "PROGRAMACIÓN", "ZL_OBSOLETOS",
 ];
 const CARPETA_PROPUESTA = "LEGALES/00 PROPUESTA";
-const PLANTILLA = "REG/REG  I  GESTION INTEGRAL/REG  I  LIBRERIAS/REG_TEM DOCUMENTAL";
+// Paquete de carpetas de proyecto: primero el de REG  I  GESTION DOCUMENTAL; si no está, el de LIBRERIAS; si tampoco, la lista fija ESTRUCTURA
+const PLANTILLAS_CARPETAS = [`${GESTION}/REG_TEM DOCUMENTAL`, "REG/REG  I  GESTION INTEGRAL/REG  I  LIBRERIAS/REG_TEM DOCUMENTAL"];
+const PLANTILLA = PLANTILLAS_CARPETAS[0];
+async function raizPlantilla(at: string) {
+  for (const r of PLANTILLAS_CARPETAS) { try { await graph(at, `/me/drive/root:/${enc(r)}?$select=id`); return r; } catch (_) { /* siguiente */ } }
+  return null;
+}
 // Lee la plantilla viva de OneDrive: cualquier carpeta que se agregue allá se crea en los encargos nuevos
-async function carpetasPlantilla(at: string, rel = "", out: string[] = []) {
-  for (const h of await hijos(at, rel ? `${PLANTILLA}/${rel}` : PLANTILLA)) {
+async function carpetasPlantilla(at: string, raiz: string, rel = "", out: string[] = []) {
+  for (const h of await hijos(at, rel ? `${raiz}/${rel}` : raiz)) {
     if (!h.folder) continue;
     const r = rel ? `${rel}/${h.name}` : h.name;
     out.push(r);
-    await carpetasPlantilla(at, r, out);
+    await carpetasPlantilla(at, raiz, r, out);
   }
   return out;
 }
+// El Excel interno del presupuesto (función presupuesto) no se muestra en el visor del cliente
+const esInterno = (n: string) => /PRESUPUESTO INTERNO/i.test(n || "");
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -130,7 +138,7 @@ async function despegar(at: string, encargoId: string) {
   const base = `${RAIZ}/${e.nombre.toUpperCase()}`;
   await asegurarCarpeta(at, base);
   let estructura = ESTRUCTURA;
-  try { const p = await carpetasPlantilla(at); if (p.length) estructura = p; } catch (_) { /* si no se lee la plantilla, se usa la lista fija */ }
+  try { const raiz = await raizPlantilla(at); const p = raiz ? await carpetasPlantilla(at, raiz) : []; if (p.length) estructura = p; } catch (_) { /* si no se lee la plantilla, se usa la lista fija */ }
   for (const sub of estructura) await asegurarCarpeta(at, `${base}/${sub}`);
   await admin.from("encargos").update({ onedrive_carpeta: base }).eq("id", e.id);
   // La propuesta aprobada se COPIA (el original queda en REG  I  PROPUESTAS):
@@ -144,7 +152,14 @@ async function despegar(at: string, encargoId: string) {
     else if (ap.word) { const n = await pdfDesdeWord(at, ap.word, dl.id); if (n) legales.push(n); }
     enviados = await propuestaEnviados(at, e.id, ap);
   } catch (_) { /* no detiene el despegue */ }
-  return { carpeta: base, legales, enviados };
+  // Presupuesto interno desde la plantilla de REG  I  GESTION DOCUMENTAL (no se muestra al cliente)
+  let presupuesto: string | null = null;
+  try {
+    const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
+    const r = await fetch(`${URL_SB}/functions/v1/presupuesto`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: "pres_crear", encargo_id: e.id, clave: k?.refresh_token, solo_archivo: true }) });
+    presupuesto = (await r.json().catch(() => ({})))?.archivo?.nombre || null;
+  } catch (_) { /* no detiene el despegue */ }
+  return { carpeta: base, legales, enviados, presupuesto };
 }
 
 // Word y PDF de la propuesta aprobada (carpeta de la propuesta en REG  I  PROPUESTAS o donde indique archivo_ruta)
@@ -544,7 +559,7 @@ async function visorCarpeta(at: string, encargoId: string, modulo: string) {
   const carpeta = await primeraCarpeta(at, base, CARPETAS_VISOR[modulo] || []);
   if (!carpeta) return { archivo: null };
   const sel = "$top=200&$select=id,name,file,webUrl,size,lastModifiedDateTime";
-  const l = ((await graph(at, `/me/drive/root:/${enc(`${base}/${carpeta}`)}:/children?${sel}`))?.value || []).filter((x: any) => x.file);
+  const l = ((await graph(at, `/me/drive/root:/${enc(`${base}/${carpeta}`)}:/children?${sel}`))?.value || []).filter((x: any) => x.file && !esInterno(x.name) && !/^ZL_/i.test(x.name));
   const peso = (n: string) => modulo === "gantt" ? (/\.xlsx$/i.test(n) ? 0 : /\.pdf$/i.test(n) ? 1 : 2) : (/\.pdf$/i.test(n) ? 0 : /\.xlsx?$/i.test(n) ? 1 : 2);
   l.sort((a: any, b: any) => (peso(a.name) - peso(b.name)) || (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
   const f = l.find((x: any) => peso(x.name) < 2) || l[0];
@@ -567,7 +582,11 @@ async function excelCronograma(at: string, encargoId: string, crear: boolean) {
     .filter((x: any) => x.file && /\.xlsx$/i.test(x.name)).sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
   if (l[0]) return { item: l[0], carpeta };
   if (!crear) return null;
-  const pl = ((await graph(at, `/me/drive/root:/${enc(`${PLANTILLA}/PROGRAMACIÓN`)}:/children?$select=id,name,file`))?.value || []).find((x: any) => x.file && /\.xlsx$/i.test(x.name));
+  let pl: any = null;
+  for (const raiz of PLANTILLAS_CARPETAS) {
+    try { pl = ((await graph(at, `/me/drive/root:/${enc(`${raiz}/PROGRAMACIÓN`)}:/children?$select=id,name,file`))?.value || []).find((x: any) => x.file && /\.xlsx$/i.test(x.name)); } catch (_) { /* siguiente */ }
+    if (pl) break;
+  }
   if (!pl) throw new Error("No encontré la plantilla del cronograma en REG_TEM DOCUMENTAL/PROGRAMACIÓN.");
   const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${at}` } });
   if (!bin.ok) throw new Error("No se pudo leer la plantilla del cronograma.");
@@ -661,7 +680,7 @@ Deno.serve(async (req) => {
       const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
       if (!k?.refresh_token || b.clave !== k.refresh_token) return json({ error: "Sin acceso." }, 403);
       const url = String(b.url || ""), ruta = rutaSegura(String(b.ruta || ""));
-      if (!url.startsWith("https://raw.githubusercontent.com/regenerativo/regenerativo-web/") || !ruta.startsWith(PLANTILLA + "/")) return json({ error: "No permitido." }, 400);
+      if (!url.startsWith("https://raw.githubusercontent.com/regenerativo/regenerativo-web/") || !PLANTILLAS_CARPETAS.some((p) => ruta.startsWith(p + "/"))) return json({ error: "No permitido." }, 400);
       const f = await fetch(url); if (!f.ok) return json({ error: "No se pudo leer " + url }, 400);
       const at0 = await accesoGraph();
       const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(ruta)}:/content`, { method: "PUT", headers: { Authorization: `Bearer ${at0}`, "Content-Type": "application/octet-stream" }, body: await f.arrayBuffer() });
@@ -699,6 +718,14 @@ Deno.serve(async (req) => {
         await avisoCliente(b.encargo_id, "El cliente descargó un documento", ruta.split("/").pop() || ruta, web);
       }
       return json(archivo);
+    }
+    // Mantenimiento (clave del cron): despegar un encargo de prueba
+    if (b.accion === "despegar_prueba") {
+      const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
+      if (!k?.refresh_token || b.clave !== k.refresh_token) return json({ error: "Sin acceso." }, 403);
+      const { data: e } = await admin.from("encargos").select("codigo").eq("id", b.encargo_id).single();
+      if (!/^REGPE_99\d{3}$/.test(e?.codigo || "")) return json({ error: "Solo encargos de prueba (REGPE_99xxx)." }, 400);
+      return json(await despegar(await accesoGraph(), b.encargo_id));
     }
     if (b.accion === "gantt_excel") {
       const { data: rol } = await usuario.rpc("rol_en_encargo", { p_encargo: b.encargo_id });

@@ -1,11 +1,12 @@
-import * as D from './datos.js?v=279';
-import * as M from './modulos.js?v=279';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=279';
-import { vistaPersonal } from './personal.js?v=279';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=279';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=279';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=279';
-import { leerPropuestaXml } from './leer-propuesta.js?v=279';
+import * as D from './datos.js?v=280';
+import * as M from './modulos.js?v=280';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=280';
+import { vistaPersonal } from './personal.js?v=280';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=280';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=280';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=280';
+import { leerPropuestaXml } from './leer-propuesta.js?v=280';
+import { montarPresupuesto } from './presupuesto.js?v=280';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2191,6 +2192,13 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     await programacionExcel(ctx, h => pintar(listaCarpeta('gantt') + h));
     return cargarCarpetaCli(ctx, 'gantt');
   }
+  // Presupuesto (equipo): el Excel interno del encargo se lee y se edita aquí; debajo, lo que ve el cliente en Documentos
+  if (seccion === 'presupuesto' && interno) {
+    pintar(`<section class="panel ppto" id="ppto"></section>${D.MODO_DEMO ? '' : `${listaCarpeta('presupuesto')}<section class="panel visor" id="visor"></section>`}`);
+    montarPresupuesto(ctx, $('#ppto'), { bajarBase64 });
+    if (!D.MODO_DEMO) { cargarCarpetaCli(ctx, 'presupuesto'); visorDocumento(ctx, 'presupuesto', $('#visor')); }
+    return;
+  }
   if ((seccion === 'presupuesto' || seccion === 'gantt') && !D.MODO_DEMO) {
     const v = web[seccion] > 0 && M.VISTAS[seccion] ? await M.VISTAS[seccion](ctx) : null;
     pintar(`${listaCarpeta(seccion)}<section class="panel visor" id="visor"></section>${v ? `<section class="panel"><h3>${seccion === 'gantt' ? 'Programación en el portal' : 'Presupuesto en el portal'}</h3></section>` + v.html : ''}`);
@@ -2757,7 +2765,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=279'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=280'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -2972,7 +2980,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=279'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=280'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
