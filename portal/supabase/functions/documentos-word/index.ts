@@ -396,8 +396,7 @@ Deno.serve(async (req) => {
       let carpeta = t.carpetas[0];
       for (const c of t.carpetas) if (await GJ(at, `/me/drive/root:/${enc(`${base}/${c}`)}?$select=id`)) { carpeta = c; break; }
       await asegurarCarpeta(at, `${base}/${carpeta}`);
-      const donde = area ? Object.values(INFORMES).map((l) => l[0]) : [carpeta];
-    const ya = (await Promise.all(donde.map((c) => hijos(at, `${base}/${c}`).catch(() => [])))).flat().filter(Boolean).map((x: any) => x.name.toUpperCase());
+      const ya = ((await hijos(at, `${base}/${carpeta}`)) || []).map((x) => x.name.toUpperCase());
       const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).replaceAll("-", " ");
       const r = await G(at, `/me/drive/root:/${enc(`${PLANTILLAS}/${plantilla}`)}:/content`); if (!r.ok) throw new Error("No encontré la plantilla en OneDrive.");
       const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
