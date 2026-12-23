@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=286';
-import * as M from './modulos.js?v=286';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=286';
-import { vistaPersonal } from './personal.js?v=286';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=286';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=286';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=286';
-import { leerPropuestaXml } from './leer-propuesta.js?v=286';
-import { montarPresupuesto } from './presupuesto.js?v=286';
+import * as D from './datos.js?v=287';
+import * as M from './modulos.js?v=287';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=287';
+import { vistaPersonal } from './personal.js?v=287';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=287';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=287';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=287';
+import { leerPropuestaXml } from './leer-propuesta.js?v=287';
+import { montarPresupuesto } from './presupuesto.js?v=287';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1390,6 +1390,8 @@ async function leerCronograma(base64) {
   }
   return { tareas: [], encontrado: false };
 }
+// ¿Módulo activo en el encargo? Vacío (encargos de antes) = activo si se venía usando
+const modOn = (e, m) => { const v = m === 'presupuesto' ? e.modulo_presupuesto : e.modulo_programacion; return v == null ? (m === 'gantt' || !!e.tiene_obra) : v; };
 async function programacionExcel(ctx, pintar) {
   // Equipo: ve y edita el Gantt del portal (cada cambio se pasa al Excel). La lectura del Excel la hace administración.
   if (!ctx.admin) { const v = await M.VISTAS.gantt({ ...ctx, alGuardar: () => D.onedrive('gantt_excel', { encargo_id: ctx.e.id }) }); pintar(v.html); if (v.montar) v.montar(); return; }
@@ -1963,6 +1965,9 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (k === 'resumen') return true;
     if (k === 'comentarios') return !interno;   // para el equipo, Comentarios e Historial están dentro del Resumen
     if (k === 'historial') return false;
+    // Presupuesto y Programación se activan por encargo: apagado no aparece; activo aparece (vacío = como antes)
+    if ((k === 'presupuesto' && e.modulo_presupuesto === false) || (k === 'gantt' && e.modulo_programacion === false)) return false;
+    if ((k === 'presupuesto' && e.modulo_presupuesto === true) || (k === 'gantt' && e.modulo_programacion === true)) return true;
     if (k === 'presupuesto' && esCliente) return true;   // el cliente siempre ve Presupuesto (visor + icono de carpeta), en todos los encargos
     if (!e.tiene_obra && k === 'presupuesto') return false;
     // Coordinación: administrativa, obra y técnica se ven siempre para el equipo, sin importar el alcance (pedido de Andrés, 23 dic 2026)
@@ -2099,6 +2104,10 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       <button type="button" class="btn sec" data-rapido="pendiente">${ico('mas')}Pendiente</button>
       <a class="btn sec" href="${base}/coordinacion">Coordinación</a>
       ${webCarpeta(e) ? `<a class="btn sec" href="${esc(webCarpeta(e))}" target="_blank" rel="noopener">Abrir folder ↗</a>` : ''}</div>`;
+    // Presupuesto y Programación: no todos los encargos los tienen; se activan aquí y al activarlos se crean la carpeta y el Excel
+    const tarjMod = (m, k, nom, desc) => { const on = modOn(e, m); return `<div class="enc-mod ${on ? 'on' : ''}"><div><b>${nom}</b><span class="sub">${on ? 'Activo · ' + desc : 'No activado en este encargo'}</span></div>
+      ${admin ? `<button type="button" class="btn ${on ? 'sec' : ''} mini" data-modulo="${k}" data-on="${on ? 1 : 0}">${on ? 'Desactivar' : 'Activar ' + nom.toLowerCase()}</button>` : ''}${on ? `<a class="enc-mod-ir" href="${base}/${m}" aria-label="Abrir ${nom}">Abrir →</a>` : ''}</div>`; };
+    const modulos = interno ? `<section class="enc-modulos" aria-label="Módulos del encargo">${tarjMod('presupuesto', 'modulo_presupuesto', 'Presupuesto', 'estimado y ejecutado en obra')}${tarjMod('gantt', 'modulo_programacion', 'Programación', 'cronograma planeado y real')}</section>` : '';
     const html = `
       <div class="kpis">
         ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : V ? (valor.adic.length ? `Propuesta + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : 'Propuesta aprobada') : 'Falta el valor del encargo', undefined, admin && !V && !sinCosto ? kpiBoton('valor', 'Agregar valor') : '')}
@@ -2110,6 +2119,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         ${interno ? kpi('Conversación', String(comAb), comAb ? 'Sin resolver' : (coms.length ? 'Todo resuelto' : 'Sin mensajes')) : ''}
       </div>
       ${interno ? rapido : ''}
+      ${modulos}
       ${V || sinCosto || valor.adic.length || !interno ? `<div class="dos">
         <section class="panel">
           <div class="panel-cab"><h3>Valor del encargo</h3>${admin ? '<button type="button" class="btn mini sec" id="editar-valor">Editar valor, adicionales e ingresos</button>' : ''}</div>
@@ -2157,6 +2167,16 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       if (cambio.estado === 'activo' && !e.inicio) cambio.inicio = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
       document.querySelectorAll('[data-etapa]').forEach(x => x.disabled = true);
       try { await D.actualizarEncargo(e.id, cambio); ir(); } catch (err) { alert(msg(err)); document.querySelectorAll('[data-etapa]').forEach(x => x.disabled = false); }
+    });
+    document.querySelectorAll('[data-modulo]').forEach(b => b.onclick = async () => {
+      const k = b.dataset.modulo, nom = k === 'modulo_presupuesto' ? 'Presupuesto' : 'Programación', activar = b.dataset.on !== '1';
+      if (!activar && !confirm(`${nom} deja de verse en este encargo. La carpeta y el Excel en el Drive se quedan como están. ¿Desactivarlo?`)) return;
+      b.disabled = true; b.textContent = activar ? 'Creando carpeta y Excel…' : 'Desactivando…';
+      try {
+        await D.actualizarEncargo(e.id, { [k]: activar });
+        if (activar) { if (k === 'modulo_presupuesto') await D.presupuesto('pres_crear', { encargo_id: e.id, solo_archivo: true }); else await D.onedrive('gantt_excel', { encargo_id: e.id, crear: true }); }
+        ir();
+      } catch (err) { alert(`${nom} quedó ${activar ? 'activo, pero no se pudo crear el archivo en el Drive' : 'igual'}: ${msg(err)}`); ir(); }
     });
     document.querySelectorAll('[data-alcance]').forEach(c => c.onchange = async () => {
       c.disabled = true;
@@ -2814,7 +2834,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=286'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=287'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3029,7 +3049,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=286'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=287'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

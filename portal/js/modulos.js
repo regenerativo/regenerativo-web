@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=286';
-import { descargarPDF } from './pdf.js?v=286';
-import { btnIco } from './iconos.js?v=286';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=286';
+import * as D from './datos.js?v=287';
+import { descargarPDF } from './pdf.js?v=287';
+import { btnIco } from './iconos.js?v=287';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=287';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -372,7 +372,7 @@ async function gantt(ctx) {
   const ed = todo ? '' : 'col-opc';   // en edición, los campos editables nunca se esconden (antes en iPad no se podían editar)
   const tabla = `<div class="tabla-cont"><table class="tabla-gantt"><thead><tr><th>N°</th><th>Actividad</th><th class="${ed}">Resp.</th><th class="num">Peso</th>
     <th class="${ed}">Inicio esp.</th><th class="num ${ed}">Días</th><th class="col-opc">Fin esp.</th><th>Inicio real</th><th>Fin real</th><th class="num">Avance</th><th class="num col-opc">Esperado</th><th>Estado</th>${todo ? '<th></th>' : ''}</tr></thead><tbody>
-    ${filas.map((f, i) => `<tr><td>${i + 1}</td>
+    ${filas.map((f, i) => `<tr data-est="${f.estado}"><td>${i + 1}</td>
       <td>${todo ? `<input class="g-nom" data-t="${f.id}" data-k="nombre" value="${esc(f.nombre)}">` : esc(f.nombre)}</td>
       <td class="${ed}">${todo ? selResp(f) : (f.resp ? `${f.resp.numero}. ${esc(f.resp.nombre)}` : '—')}</td>
       <td class="num">${todo ? `<input class="cant" data-t="${f.id}" data-k="peso_manual" value="${Math.round(f.peso * 1000) / 10}" inputmode="decimal">%` : pct(f.peso)}</td>
@@ -391,7 +391,7 @@ async function gantt(ctx) {
         <b class="g-hoy" style="left:${x(corte) + W / 2}px"></b></div>
       ${filas.map((f, i) => {
         const finReal = f.fin_real ? aFecha(f.fin_real) : (f.inicio_real ? corte : null);
-        return `<div class="g-fila"><div class="g-nombre">${i + 1}. ${esc(f.nombre)}</div>
+        return `<div class="g-fila" data-est="${f.estado}"><div class="g-nombre">${i + 1}. ${esc(f.nombre)}</div>
           <div class="g-barras" style="left:220px">
             <span class="g-esp" style="left:${x(f.inicio_esperado) + 3}px;width:${x(f.finEsp) - x(f.inicio_esperado) + W - 6}px"></span>
             ${f.inicio_real ? `<span class="g-real t-${f.estado}" style="left:${x(f.inicio_real) + 2}px;width:${Math.max(W - 4, x(finReal) - x(f.inicio_real) + W - 4)}px"></span>` : ''}
@@ -404,10 +404,34 @@ async function gantt(ctx) {
     <div class="kpi"><div class="et">Esperado al corte</div><div class="va">${pct(g.esperadoTotal)}</div><div class="barra"><i style="width:${g.esperadoTotal * 100}%;background:var(--esperado)"></i></div></div>
     <div class="kpi"><div class="et">Avance real</div><div class="va">${pct(g.realTotal)}</div><div class="barra"><i style="width:${g.realTotal * 100}%"></i></div></div>
     <div class="kpi"><div class="et">Estado de la obra</div><div class="va" style="font-size:20px">${g.realTotal + 0.005 >= g.esperadoTotal ? 'A tiempo' : 'Con retraso'}</div><div class="su">${pct(g.realTotal - g.esperadoTotal)} frente a lo esperado</div></div></div>`;
+  // Planeado vs real (referente TOTTO): avance esperado y real por actividad, y estado de las actividades
+  const COLOR_T = { sin_iniciar: '#D4D4D4', retrasada: '#8B2E2E', en_curso: '#1F6F7F', en_curso_retraso: '#D9822B', fin_antes: '#2E8B57', fin_tiempo: '#4FA3B3', fin_retraso: '#C0564D' };
+  const cuentaT = Object.fromEntries(Object.keys(ESTADOS_TAREA).map(k => [k, filas.filter(f => f.estado === k).length]));
+  const terminadas = filas.filter(f => f.fin_real).length;
+  const R0 = 52, C0 = 2 * Math.PI * R0; let acum = 0;
+  const arcos = Object.keys(ESTADOS_TAREA).filter(k => cuentaT[k]).map(k => { const l = cuentaT[k] / filas.length * C0; const a = `<circle r="${R0}" cx="64" cy="64" stroke="${COLOR_T[k]}" stroke-dasharray="${l} ${C0 - l}" stroke-dashoffset="${-acum}"/>`; acum += l; return a; }).join('');
+  const orden = [...filas].sort((a, b) => (Number(a.avance) - a.esperado) - (Number(b.avance) - b.esperado));
+  const pr = `<div class="pr-graficos">
+    <section class="pr-card"><header><b>Avance planeado y real por actividad</b><span class="sub">primero las más atrasadas · al corte ${fecha(corte)}</span><span class="pr-ley"><i class="e"></i>Planeado <i class="x"></i>Real</span></header>
+      ${orden.map(f => { const d = Math.round((Number(f.avance) - f.esperado) * 100); return `<div class="pr-act" data-est="${f.estado}"><span class="nm">${esc(f.nombre)}<small>${ESTADOS_TAREA[f.estado]}${f.resp ? ' · ' + esc(f.resp.nombre) : ''}</small></span>
+        <span class="br"><i class="e" style="width:${f.esperado * 100}%"></i><i class="x" style="width:${Number(f.avance) * 100}%;background:${COLOR_T[f.estado]}"></i></span>
+        <span class="vl">${pct(f.avance)}<small class="${d < 0 ? 'mal' : d > 0 ? 'bien' : ''}">${d > 0 ? '+' : ''}${d} pts</small></span></div>`; }).join('')}
+    </section>
+    <section class="pr-card pr-anillo"><header><b>Estado de las actividades</b></header>
+      <div class="pr-dona"><svg viewBox="0 0 128 128" aria-hidden="true"><circle r="${R0}" cx="64" cy="64" stroke="#F1F1F1"/>${arcos}</svg><div class="pr-dona-c"><b>${terminadas}</b><span>de ${filas.length} terminadas</span></div></div>
+      <ul class="pr-leyenda">${Object.entries(ESTADOS_TAREA).map(([k, t]) => `<li><button type="button" data-filtro-t="${k}"><span><i style="background:${COLOR_T[k]}"></i>${t}</span><b>${cuentaT[k]}</b></button></li>`).join('')}</ul>
+      <p class="sub pr-nota">Toca un estado para ver solo esas actividades en el cronograma.</p>
+    </section></div>`;
   const cuerpoXls = () => `<h1>Cronograma ${esc(ctx.e.nombre)}</h1>${tabla.replace(/<select[\s\S]*?<\/select>/g, '').replace(/<button[^>]*>×<\/button>/g, '').replace(/<input[^>]*value="([^"]*)"[^>]*>%?/g, '$1')}`;
   const ayuda = telefono && (ctx.admin || ctx.rol === 'equipo') ? '<span class="solo-ver">Solo visualización</span> Para editar, abre el portal en iPad o computador.' : todo ? 'Edita aquí cualquier dato; se guarda también en el Excel del encargo.' : editable ? 'Escribe aquí las fechas reales y el avance; el estado, el peso y los totales se calculan solos.' : 'Cronograma del encargo.';
-  return { html: kp + `<div class="barra-doc"><div class="sub">${ayuda} ${estadoGuardar}</div><div class="barra-acc">${nueva}${ctx.esCliente || ctx.alGuardar ? '' : btnIco('excel', 'Descargar Excel', 'id="xls-g"')}</div></div>` + grafico + tabla,
-    montar: () => { const b = $('#xls-g'); if (b) b.onclick = () => descargar(nombreArchivo(ctx.e, 'gantt', { fecha: iso(new Date()) }, 'xls'), cuerpoXls(), 'xls'); montarGantt(ctx, g, telefono); } };
+  return { html: kp + pr + `<div class="barra-doc"><div class="sub">${ayuda} ${estadoGuardar}</div><div class="barra-acc">${nueva}${ctx.esCliente || ctx.alGuardar ? '' : btnIco('excel', 'Descargar Excel', 'id="xls-g"')}</div></div>` + grafico + tabla,
+    montar: () => { const b = $('#xls-g'); if (b) b.onclick = () => descargar(nombreArchivo(ctx.e, 'gantt', { fecha: iso(new Date()) }, 'xls'), cuerpoXls(), 'xls'); montarGantt(ctx, g, telefono);
+      let filtroT = '';
+      document.querySelectorAll('[data-filtro-t]').forEach(bt => bt.onclick = () => {
+        filtroT = filtroT === bt.dataset.filtroT ? '' : bt.dataset.filtroT;
+        document.querySelectorAll('[data-filtro-t]').forEach(x => x.classList.toggle('activo', x.dataset.filtroT === filtroT));
+        document.querySelectorAll('.tabla-gantt tr[data-est], .g-fila[data-est], .pr-act[data-est]').forEach(r => { r.hidden = !!filtroT && r.dataset.est !== filtroT; });
+      }); } };
 }
 // Guardar un cambio del Gantt: portal primero, luego el Excel (si hay), y se vuelve a pintar
 let ganttOcupado = false;

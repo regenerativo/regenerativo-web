@@ -10721,3 +10721,47 @@ html body.v-enc .lv .cont .ppto .kpi .va { font-size: clamp(17px, 1.65vw, 24px) 
   html body.v-enc .lv .ppto ~ * .coord-tabs, html body.v-enc .lv .coord-tabs { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
   html body.v-enc .lv .coord-tabs button { flex: none; }
 }
+
+/* ===== Programación · planeado vs real (referente TOTTO) ===== */
+.pr-graficos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr); gap: 14px; margin: 14px 0; }
+.pr-card { border: 1px solid #E8E8E8; border-radius: 14px; padding: 14px 16px; background: #fff; }
+.pr-card > header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
+.pr-card > header b { font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+.pr-ley { margin-left: auto; font-size: 11.5px; color: #666; display: inline-flex; gap: 6px; align-items: center; }
+.pr-ley i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.pr-ley i.e, .pr-act .br i.e { background: var(--esperado); }
+.pr-ley i.x { background: #1F6F7F; }
+.pr-act { display: grid; grid-template-columns: minmax(150px, 260px) 1fr 74px; gap: 12px; align-items: center; padding: 5px 4px; border-bottom: 1px dotted #E2E2E2; }
+.pr-act[hidden], .tabla-gantt tr[hidden], .g-fila[hidden] { display: none !important; }
+.pr-act .nm { font-size: 12.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-act small { display: block; font-size: 10.5px; color: #7A7A7A; }
+.pr-act .br { display: flex; flex-direction: column; gap: 3px; }
+.pr-act .br i { display: block; height: 6px; border-radius: 99px; min-width: 2px; }
+.pr-act .vl { text-align: right; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pr-act .vl small.mal { color: #A33A3A; } .pr-act .vl small.bien { color: #2E7D5B; }
+.pr-dona { position: relative; width: 160px; margin: 4px auto 12px; }
+.pr-dona svg { width: 100%; transform: rotate(-90deg); }
+.pr-dona circle { fill: none; stroke-width: 16; }
+.pr-dona-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pr-dona-c b { font-size: 26px; font-weight: 600; line-height: 1; }
+.pr-dona-c span { font-size: 11px; color: #777; margin-top: 4px; }
+.pr-leyenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pr-leyenda button { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 4px 6px; border-radius: 8px; font: inherit; font-size: 12px; cursor: pointer; }
+.pr-leyenda button:hover, .pr-leyenda button.activo { background: #F2F2F2; }
+.pr-leyenda span { display: inline-flex; gap: 8px; align-items: center; }
+.pr-leyenda i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.pr-nota { margin-top: 8px; font-size: 11px; }
+@media (max-width: 1000px) { .pr-graficos { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .pr-act { grid-template-columns: 1fr 64px; grid-template-areas: "nm vl" "br br"; gap: 4px 8px; }
+  .pr-act .nm { grid-area: nm; } .pr-act .vl { grid-area: vl; } .pr-act .br { grid-area: br; }
+}
+/* Inicio · activar Presupuesto y Programación por encargo */
+.enc-modulos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+.enc-mod { display: flex; align-items: center; gap: 12px; border: 1px dashed #CFCFCF; border-radius: 14px; padding: 12px 16px; background: #fff; }
+.enc-mod.on { border-style: solid; border-color: #E8E8E8; }
+.enc-mod > div { flex: 1; min-width: 0; }
+.enc-mod b { display: block; font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+.enc-mod .sub { font-size: 12px; }
+.enc-mod-ir { font-size: 12.5px; white-space: nowrap; color: inherit; }
+@media (max-width: 640px) { .enc-modulos { grid-template-columns: 1fr; } }

@@ -139,6 +139,8 @@ async function despegar(at: string, encargoId: string) {
   await asegurarCarpeta(at, base);
   let estructura = ESTRUCTURA;
   try { const raiz = await raizPlantilla(at); const p = raiz ? await carpetasPlantilla(at, raiz) : []; if (p.length) estructura = p; } catch (_) { /* si no se lee la plantilla, se usa la lista fija */ }
+  // PRESUPUESTO y PROGRAMACIÓN no se crean al despegar: se crean al activarlas en el Inicio del encargo (Andrés, 23 dic 2026)
+  estructura = estructura.filter((r) => !/^(PRESUPUESTO|PROGRAMACI[OÓ]N)(\/|$)/i.test(r));
   for (const sub of estructura) await asegurarCarpeta(at, `${base}/${sub}`);
   await admin.from("encargos").update({ onedrive_carpeta: base }).eq("id", e.id);
   // La propuesta aprobada se COPIA (el original queda en REG  I  PROPUESTAS):
@@ -152,13 +154,8 @@ async function despegar(at: string, encargoId: string) {
     else if (ap.word) { const n = await pdfDesdeWord(at, ap.word, dl.id); if (n) legales.push(n); }
     enviados = await propuestaEnviados(at, e.id, ap);
   } catch (_) { /* no detiene el despegue */ }
-  // Presupuesto interno desde la plantilla de REG  I  GESTION DOCUMENTAL (no se muestra al cliente)
-  let presupuesto: string | null = null;
-  try {
-    const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
-    const r = await fetch(`${URL_SB}/functions/v1/presupuesto`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: "pres_crear", encargo_id: e.id, clave: k?.refresh_token, solo_archivo: true }) });
-    presupuesto = (await r.json().catch(() => ({})))?.archivo?.nombre || null;
-  } catch (_) { /* no detiene el despegue */ }
+  // El presupuesto interno ya no se crea al despegar: se crea al activar Presupuesto en el Inicio del encargo
+  const presupuesto: string | null = null;
   return { carpeta: base, legales, enviados, presupuesto };
 }
 
