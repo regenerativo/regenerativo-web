@@ -1,9 +1,9 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=281';
-import { cop, esc, fecha } from './formato.js?v=281';
-import { ico } from './iconos.js?v=281';
+import * as D from './datos.js?v=282';
+import { cop, esc, fecha } from './formato.js?v=282';
+import { ico } from './iconos.js?v=282';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -15,7 +15,10 @@ const msg = e => (e && e.message) || String(e || 'Error');
 
 export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
   const { e, admin } = ctx;
-  let P = null, pestana = 'items', filtroApu = '', capApu = '';
+  const tabs = document.createElement('div');
+  tabs.className = 'lv-seg coord-tabs'; tabs.setAttribute('role', 'tablist'); tabs.hidden = true;
+  el.before(tabs);
+  let P = null, pestana = 'general', filtroApu = '', capApu = '';
   const pend = new Map();   // fila → {item, espacio, cant, borrar}
   const nuevos = [];        // ítems agregados sin guardar
   const sucio = () => pend.size > 0 || nuevos.length > 0;
@@ -34,6 +37,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
   const avisar = t => { const a = $('.ppto-aviso'); if (a) { a.textContent = t; setTimeout(() => { if (a.textContent === t) a.textContent = ''; }, 5000); } };
 
   function pintar() {
+    tabs.hidden = !P?.archivo;
     if (!P?.archivo) {
       el.innerHTML = `<div class="ppto-cab"><h3>Presupuesto</h3></div>
         <p class="sub">Este encargo todavía no tiene presupuesto. Se crea en la carpeta PRESUPUESTO desde la plantilla de REG I GESTION DOCUMENTAL, con los datos del encargo ya puestos.</p>
@@ -44,28 +48,31 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     const R = P.resumen || {}, d = P.datos || {};
     const aiu = (R.total || 0) - (R.capitulos || 0);
     const area = n(d.area);
-    el.innerHTML = `<div class="ppto-cab"><div><h3>Presupuesto</h3><span class="sub">${esc(P.archivo.nombre.replace(/\.xlsx$/i, ''))} · Excel interno, el cliente no lo ve</span></div>
+    // Pestañas con la misma matriz que Coordinación: Presupuesto general · Por espacios · Por capítulos
+    const cuenta = { general: R.con_cantidad || 0, espacios: (P.espacios || []).filter(x => x.items > 0).length, capitulos: (P.capitulos || []).filter(x => x.items > 0).length };
+    tabs.innerHTML = [['general', 'Presupuesto general', 'General'], ['espacios', 'Por espacios', 'Espacios'], ['capitulos', 'Por capítulos', 'Capítulos']]
+      .map(([k, t, c]) => `<button type="button" role="tab" data-tab="${k}" class="${k === pestana ? 'activo' : ''}" aria-selected="${k === pestana}"><span class="t-largo">${t}</span><span class="t-corto">${c}</span>${cuenta[k] ? ` <i>${cuenta[k]}</i>` : ''}</button>`).join('');
+    const titulo = { general: 'Presupuesto general', espacios: 'Presupuesto por espacios', capitulos: 'Presupuesto por capítulos', apu: 'Análisis de precios unitarios (APU)', datos: 'Datos y cierre' }[pestana];
+    el.innerHTML = `<div class="ppto-cab"><div><h3>${titulo}</h3><span class="sub">${esc(P.archivo.nombre.replace(/\.xlsx$/i, ''))} · Excel interno, el cliente no lo ve</span></div>
         <div class="ppto-acc"><a class="btn mini sec" href="${esc(P.archivo.web)}" target="_blank" rel="noopener">Abrir en Excel ↗</a>
-          <button type="button" class="btn mini sec" data-pdf="capitulos">${ico('descargar')} PDF por capítulos</button>
-          <button type="button" class="btn mini sec" data-pdf="espacios">${ico('descargar')} PDF por espacios</button></div></div>
-      ${admin ? '<label class="ppto-publicar"><input type="checkbox" id="ppto-pub"> Dejar el PDF también en la carpeta PRESUPUESTO (el cliente lo ve en Documentos)</label>' : ''}
-      <div class="kpis ppto-kpis">
+          <button type="button" class="btn mini sec ${pestana === 'apu' ? 'activo' : ''}" data-tab="apu">APU</button>
+          <button type="button" class="btn mini sec ${pestana === 'datos' ? 'activo' : ''}" data-tab="datos">Datos y cierre</button></div></div>
+      ${pestana === 'general' ? `<div class="kpis ppto-kpis">
         <div class="kpi"><div class="et">Total capítulos</div><div class="va">${cop(R.capitulos)}</div><div class="su">Directos ${cop(R.directos)} · indirectos ${cop(R.indirectos)}</div></div>
         <div class="kpi"><div class="et">Administración, utilidad e IVA</div><div class="va">${cop(aiu)}</div><div class="su">${pctTxt(d.administracion)} · ${pctTxt(d.utilidad)} · IVA ${pctTxt(d.iva)} de la utilidad</div></div>
         <div class="kpi"><div class="et">Total del encargo</div><div class="va">${cop(R.total)}</div><div class="su">${R.con_cantidad || 0} ítem${R.con_cantidad === 1 ? '' : 's'} con cantidad</div></div>
         <div class="kpi"><div class="et">Valor por m²</div><div class="va">${area ? cop(R.total / area) : '—'}</div><div class="su">${area ? `${num(area)} m² intervenidos` : 'Falta el área en Datos y cierre'}</div></div>
-      </div>
-      <div class="lv-seg ppto-tabs" role="tablist">${[['items', 'Ítems'], ['capitulos', 'Por capítulo'], ['espacios', 'Por espacio'], ['apu', 'APU'], ['datos', 'Datos y cierre']]
-        .map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" class="${k === pestana ? 'activo' : ''}">${t}</button>`).join('')}</div>
+      </div>` : ''}
       <p class="aviso ppto-aviso" role="status" aria-live="polite"></p>
       <div class="ppto-cuerpo"></div>`;
-    el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
-      if (pestana === 'items' && sucio() && !confirm('Hay cambios en los ítems sin guardar. ¿Salir sin guardarlos?')) return;
-      if (pestana === 'items') { pend.clear(); nuevos.length = 0; }
-      pestana = b.dataset.tab; pintar();
-    });
-    el.querySelectorAll('[data-pdf]').forEach(b => b.onclick = () => pdf(b));
-    ({ items: vItems, capitulos: () => vGrupos('capitulos'), espacios: () => vGrupos('espacios'), apu: vApu, datos: vDatos })[pestana]();
+    const ir = k => {
+      if (k === pestana) return;
+      if (pestana === 'general' && sucio() && !confirm('Hay cambios en los ítems sin guardar. ¿Salir sin guardarlos?')) return;
+      if (pestana === 'general') { pend.clear(); nuevos.length = 0; }
+      pestana = k; pintar();
+    };
+    [...tabs.querySelectorAll('[data-tab]'), ...el.querySelectorAll('[data-tab]')].forEach(b => b.onclick = () => ir(b.dataset.tab));
+    ({ general: vItems, capitulos: () => vGrupos('capitulos'), espacios: () => vGrupos('espacios'), apu: vApu, datos: vDatos })[pestana]();
   }
 
   async function pdf(b) {
@@ -125,16 +132,35 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     $('#pi-guardar').onclick = ev => guardar({ items: [...[...pend.entries()].map(([fila, v]) => ({ fila, ...v })), ...nuevos] }, ev.currentTarget, 'Ítems guardados en el Excel. Totales recalculados.');
   }
 
-  // ---- Resumen por capítulo o por espacio (como las hojas del cliente) ----
+  // ---- Por espacios / por capítulos: la hoja del cliente, aquí mismo (igual que CLIENTE ESPACIOS / CLIENTE CAPITULOS) ----
   function vGrupos(tipo) {
-    const c = $('.ppto-cuerpo');
-    const grupos = (tipo === 'capitulos' ? P.capitulos.map(x => ({ nombre: x.titulo, items: x.items, subtotal: x.subtotal })) : P.espacios).filter(x => x.items > 0);
-    const de = g => P.items.filter(it => (n(it.cant) > 0) && (tipo === 'capitulos' ? it.capitulo === g.nombre : (it.espacio || 'General') === g.nombre));
-    c.innerHTML = grupos.length ? `<div class="ppto-grupos">${grupos.map(g => `<details class="cli-carpeta"><summary><b>${esc(g.nombre)}</b><span class="sub">${g.items} · ${cop(g.subtotal)}</span></summary>
-        <ul class="ppto-lista">${de(g).map(it => `<li><span><b>${esc(it.item)}</b> ${esc(it.descripcion)}<span class="sub">${tipo === 'capitulos' ? esc(it.espacio || 'General') : esc(it.capitulo)} · ${num(it.cant)} ${esc(it.unidad)} × ${cop(it.unitario)}</span></span><span class="num">${cop(it.total)}</span></li>`).join('')}</ul></details>`).join('')}</div>
-      <div class="ppto-cierre">${(P.totales || []).map(t => `<div class="${t.tipo === 'CT' ? 'total' : t.tipo === 'CS' ? 'sub-total' : ''}"><span>${esc(t.texto)}</span><span class="num">${cop(t.valor)}</span></div>`).join('')}</div>
-      <p class="sub ppto-ayuda">Así sale en la hoja ${tipo === 'capitulos' ? 'CLIENTE CAPITULOS' : 'CLIENTE ESPACIOS'} del Excel y en su PDF.</p>`
-      : '<p class="sub">Todavía no hay ítems con cantidad.</p>';
+    const c = $('.ppto-cuerpo'), d = P.datos || {};
+    const conCant = (P.items || []).filter(it => n(it.cant) > 0);
+    const esp = it => it.espacio || 'General';
+    const grupos = tipo === 'capitulos'
+      ? (P.capitulos || []).map(x => ({ cod: x.codigo, nombre: x.nombre || x.titulo, subtotal: x.subtotal, items: conCant.filter(it => it.capitulo === x.titulo) }))
+      : [...(P.espacios || []).map(x => x.nombre), ...new Set(conCant.map(esp))].filter((v, i, a) => a.indexOf(v) === i)
+          .map(nom => { const items = conCant.filter(it => esp(it) === nom); const x = (P.espacios || []).find(y => y.nombre === nom); return { cod: '', nombre: nom, subtotal: x ? x.subtotal : items.reduce((t, it) => t + n(it.total), 0), items }; });
+    const llenos = grupos.filter(g => g.items.length);
+    const fila = it => `<div class="hj-fila"><span class="hj-it">${esc(it.item)}</span><span class="hj-desc">${esc(it.descripcion)}<span class="sub">${tipo === 'capitulos' ? esc(esp(it)) : esc(it.capitulo)}</span></span>
+      <span class="hj-un">${esc(it.unidad)}</span><span class="num hj-cant">${num(it.cant)}</span><span class="num hj-vu">${cop(it.unitario)}</span><span class="num hj-vt">${cop(it.total)}</span></div>`;
+    c.innerHTML = `<div class="ppto-hoja-acc"><button type="button" class="btn sec" data-pdf="${tipo}">${ico('descargar')} PDF ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</button>
+        ${admin ? '<label class="ppto-publicar"><input type="checkbox" id="ppto-pub"> Dejar el PDF también en la carpeta PRESUPUESTO (el cliente lo ve en Documentos)</label>' : ''}</div>
+      <article class="ppto-hoja">
+        <header class="hj-cab"><span>Presupuesto</span><span>${esc(d.codigo || '')}</span><span>${esc(d.fecha || '')}</span></header>
+        <h4 class="hj-titulo">${esc(d.encargo || e.nombre || '')}</h4>
+        <dl class="hj-datos"><div><dt>Cliente</dt><dd>${esc(d.cliente || '—')}</dd></div><div><dt>Encargo</dt><dd>${esc(d.codigo || '—')}</dd></div>
+          <div><dt>Contacto del encargo</dt><dd>${esc(d.contacto || '—')}</dd></div><div><dt>Área intervenida</dt><dd>${n(d.area) ? num(d.area) + ' m²' : '—'}</dd></div></dl>
+        <div class="hj-tabla">
+          <div class="hj-fila hj-th"><span>Ítem</span><span>Descripción</span><span>Unidad</span><span class="num">Cant.</span><span class="num hj-vu">Valor unitario</span><span class="num">Valor total</span></div>
+          ${llenos.length ? llenos.map(g => `<div class="hj-grupo"><span>${g.cod ? esc(g.cod) + ' ' : ''}${esc(g.nombre)}</span></div>${g.items.map(fila).join('')}
+            <div class="hj-sub"><span>Subtotal ${esc(g.nombre)}</span><span class="num">${cop(g.subtotal)}</span></div>`).join('')
+            : `<p class="sub hj-vacio">Todavía no hay ítems con cantidad. Agrégalos en Presupuesto general y aquí se arma solo, ${tipo === 'capitulos' ? 'capítulo por capítulo' : 'espacio por espacio'}.</p>`}
+        </div>
+        <div class="ppto-cierre">${(P.totales || []).map(t => `<div class="${t.tipo === 'CT' ? 'total' : t.tipo === 'CS' ? 'sub-total' : ''}"><span>${esc(t.texto)}</span><span class="num">${cop(t.valor)}</span></div>`).join('')}</div>
+      </article>
+      <p class="sub ppto-ayuda">Es la hoja ${tipo === 'capitulos' ? 'CLIENTE CAPITULOS' : 'CLIENTE ESPACIOS'} del Excel. El PDF sale de ahí mismo, con las condiciones del encargo.</p>`;
+    c.querySelector('[data-pdf]').onclick = ev => pdf(ev.currentTarget);
   }
 
   // ---- APU: ver y ajustar cada análisis de precio; crear uno nuevo ----

@@ -10427,3 +10427,41 @@ html body .lv .lv-seg.ppto-tabs { display: flex; flex-wrap: nowrap !important; w
   .modal-apu .apu-capnuevo { grid-template-columns: 1fr; }
 }
 .modal-apu .apu-capnuevo[hidden] { display: none !important; }
+
+/* Presupuesto: Por espacios / Por capítulos = la hoja del cliente dentro del portal */
+.ppto .ppto-cab .btn.activo { background: #1E221D; color: #fff; border-color: #1E221D; }
+.ppto .ppto-hoja-acc { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.ppto .ppto-hoja-acc .ppto-publicar { margin: 0 !important; }
+.ppto .ppto-hoja-acc .btn svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+.ppto .ppto-hoja { border: 1px dotted #CFCFCF; border-radius: 14px; padding: 28px 30px; background: #fff; }
+.ppto .hj-cab { display: flex; gap: 18px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: rgba(30, 34, 29, .55); }
+.ppto .hj-cab span + span::before { content: "|"; margin-right: 18px; opacity: .5; }
+.ppto .hj-titulo { margin: 10px 0 18px; font-size: 20px; font-weight: 500; }
+.ppto .hj-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin: 0 0 22px; }
+.ppto .hj-datos dt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(30, 34, 29, .55); }
+.ppto .hj-datos dd { margin: 2px 0 0; font-size: 14px; }
+.ppto .hj-fila { display: grid; grid-template-columns: 70px minmax(200px, 1fr) 60px 70px 120px 130px; gap: 10px; padding: 8px 10px; border-bottom: 1px dotted #CFCFCF; font-size: 14px; align-items: baseline; }
+.ppto .hj-fila .sub { display: block; font-size: 12px; }
+.ppto .hj-th { background: #D9D9D9; border-radius: 8px; padding: 8px 10px; border-bottom: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #1E221D; }
+.ppto .hj-grupo { padding: 14px 10px 6px; font-weight: 600; font-size: 14px; border-bottom: 1px dotted #CFCFCF; }
+.ppto .hj-sub { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px 12px; font-weight: 600; font-size: 14px; }
+.ppto .hj-vacio { padding: 18px 0; }
+.ppto .ppto-hoja .ppto-cierre { max-width: 460px; }
+@media (max-width: 900px) {
+  .ppto .ppto-hoja { padding: 20px 18px; }
+  .ppto .hj-fila { grid-template-columns: 60px minmax(0, 1fr) 50px 60px 110px; }
+  .ppto .hj-fila .hj-vu { display: none; }
+}
+@media (max-width: 640px) {
+  .ppto .ppto-hoja { padding: 16px 14px; border-radius: 12px; }
+  .ppto .hj-datos { grid-template-columns: 1fr; }
+  .ppto .hj-th { display: none; }
+  .ppto .hj-fila { grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .ppto .hj-fila .hj-it { grid-column: 1 / -1; font-size: 12px; color: rgba(30, 34, 29, .55); }
+  .ppto .hj-fila .hj-desc { grid-column: 1; }
+  .ppto .hj-fila .hj-vt { grid-column: 2; grid-row: 2; font-weight: 600; }
+  .ppto .hj-fila .hj-un, .ppto .hj-fila .hj-cant { display: none; }
+  .ppto .hj-cab { gap: 10px; flex-wrap: wrap; } .ppto .hj-cab span + span::before { margin-right: 10px; }
+}
+.lv .coord-tabs .t-corto { display: none; }
+@media (max-width: 640px) { .lv .coord-tabs .t-largo { display: none; } .lv .coord-tabs .t-corto { display: inline; } }
