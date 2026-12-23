@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=284';
-import * as M from './modulos.js?v=284';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=284';
-import { vistaPersonal } from './personal.js?v=284';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=284';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=284';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=284';
-import { leerPropuestaXml } from './leer-propuesta.js?v=284';
-import { montarPresupuesto } from './presupuesto.js?v=284';
+import * as D from './datos.js?v=285';
+import * as M from './modulos.js?v=285';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=285';
+import { vistaPersonal } from './personal.js?v=285';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=285';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=285';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=285';
+import { leerPropuestaXml } from './leer-propuesta.js?v=285';
+import { montarPresupuesto } from './presupuesto.js?v=285';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -507,6 +507,7 @@ let firmaMarco = '', hashMarco = '';
 function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo = '', enc = null, h1 = '', bajada = '', eyebrow = '' }) {
   D.escucharCambios(programarRefresco).catch(() => {});
   if (!s.email.endsWith('@clientes.portal.regenerativo.co')) refrescarAvisos();
+  document.body.classList.toggle('v-enc', !!enc || activo === 'encargos');   // capa operativa de Encargos (más densa)
   document.body.classList.remove('ingreso');  // el pie del ingreso (Por regenerativo fijo abajo) no debe quedar encima del menú
   const esCli = s.email.endsWith('@clientes.portal.regenerativo.co');
   const enlacesGen = esCli || enc ? '' : `
@@ -682,7 +683,9 @@ function armarTabs() {
   // Menú lateral en pantallas bajas: si hay más opciones abajo, se insinúan con un desvanecido
   const navL = lado?.querySelector('.lv-nav');
   if (navL) { const marca = () => navL.classList.toggle('con-mas', navL.scrollHeight > navL.clientHeight + 4 && navL.scrollTop + navL.clientHeight < navL.scrollHeight - 4); marca(); setTimeout(marca, 400); setTimeout(marca, 1500); navL.onscroll = marca; window.onresize = marca; }
-  const enl = [...document.querySelectorAll('.lv-nav a:not(.volver):not(.enc-nom):not([data-buscar]):not([data-avisos])')];
+  let enl = [...document.querySelectorAll('.lv-nav a:not(.volver):not(.enc-nom):not([data-buscar]):not([data-avisos])')];
+  // Dentro de un encargo (uso en obra): Folder pasa a «Más»; abajo quedan Inicio, Coordinación, Documentos y lo siguiente
+  if (document.body.classList.contains('v-enc')) { const f = enl.find(a => /\/carpetas$/.test(a.getAttribute('href') || '')); if (f) enl = [...enl.filter(a => a !== f), f]; }
   const com = enl.find(a => /\/comentarios$/.test(a.getAttribute('href')));
   const prim = com ? [...enl.filter(a => a !== com).slice(0, 3), com] : enl.slice(0, 4);
   const resto = enl.filter(a => !prim.includes(a));
@@ -2090,6 +2093,12 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       pintar(htmlCli);
       return montarComentario(ctx);
     }
+    const pendAb = (pend || []).filter(x => !x.hecho).length, comAb = coms.filter(c => c.estado === 'abierto').length;
+    // Accesos rápidos para obra: crear informe, anotar un pendiente, ir a coordinación y abrir el folder, en un toque
+    const rapido = `<div class="enc-rapido">${admin ? `<button type="button" class="btn" data-rapido="informe">${ico('mas')}${e.tiene_obra ? 'Informe de obra' : 'Informe técnico'}</button>` : ''}
+      <button type="button" class="btn sec" data-rapido="pendiente">${ico('mas')}Pendiente</button>
+      <a class="btn sec" href="${base}/coordinacion">Coordinación</a>
+      ${webCarpeta(e) ? `<a class="btn sec" href="${esc(webCarpeta(e))}" target="_blank" rel="noopener">Abrir folder ↗</a>` : ''}</div>`;
     const html = `
       <div class="kpis">
         ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : V ? (valor.adic.length ? `Propuesta + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : 'Propuesta aprobada') : 'Falta el valor del encargo', undefined, admin && !V && !sinCosto ? kpiBoton('valor', 'Agregar valor') : '')}
@@ -2097,8 +2106,11 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         ${s.facturacion ? kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? (sinCosto ? 'Sin costo' : 'Se calcula cuando tenga valor') : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido') : ''}
         ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), total ? `${Math.max(0, total - hechos)} días de trabajo restantes${e.tiene_obra && g?.filas.length ? ' · avance real ' + pct(g.realTotal) : ''}` : (e.inicio ? `Desde el ${fecha(e.inicio)} · falta la fecha de entrega` : 'Faltan las fechas de inicio y entrega'), t || 0,
           admin && e.estado === 'activo' && !total ? (!e.inicio ? kpiBoton('inicio', 'Inicio') : '') + (!e.fin ? kpiBoton('fin', 'Entrega') : '') : '')}
+        ${interno ? kpi('Pendientes', String(pendAb), pendAb ? `${pend.length - pendAb} hecho${pend.length - pendAb === 1 ? '' : 's'} de ${pend.length}` : (pend.length ? 'Todo al día' : 'Sin pendientes')) : ''}
+        ${interno ? kpi('Conversación', String(comAb), comAb ? 'Sin resolver' : (coms.length ? 'Todo resuelto' : 'Sin mensajes')) : ''}
       </div>
-      <div class="dos">
+      ${interno ? rapido : ''}
+      ${V || sinCosto || valor.adic.length || !interno ? `<div class="dos">
         <section class="panel">
           <div class="panel-cab"><h3>Valor del encargo</h3>${admin ? '<button type="button" class="btn mini sec" id="editar-valor">Editar valor, adicionales e ingresos</button>' : ''}</div>
           ${V ? `<div class="barra-apilada">${seg(valor.base, '#00758F', 'Propuesta ' + cop(valor.base))}${valor.adic.map((a, i) => seg(a.valor, COL_AD[i % 4], `Adicional ${a.numero} ${cop(a.valor)}`)).join('')}</div>
@@ -2115,18 +2127,23 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         ${interno ? `<section class="panel folder-proy"><h3>Folder del proyecto</h3>
           ${webCarpeta(e) ? `<a class="folder-link" href="${esc(webCarpeta(e))}" target="_blank" rel="noopener"><span class="folder-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span><b>${esc(e.nombre)}</b><small>Abrir en OneDrive</small></span><span class="folder-flecha">↗</span></a>` : '<p class="sub">El encargo aún no tiene carpeta conectada.</p>'}
         </section>` : `<section class="panel"><h3>Documentos</h3><div class="tiles" id="tiles">${tiles()}</div></section>`}
-      </div>
-      ${detallesEnc}`;
+      </div>` : ''}`;
     if (interno) {
       // Comentarios e historial quedan dentro del Resumen (pedido de Andrés): abajo, después de los datos del encargo
       const [hist, catsH] = await Promise.all([D.historialEncargo(e.id).catch(() => []), D.finCategorias().catch(() => [])]);
       const histHtml = vistaHistorial(hist.slice(0, 15), catsH) + (hist.length > 15 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/historial">Ver todo el historial (${hist.length} cambios)</a></p>` : '');
       // Correos con el cliente también en Inicio (los 10 más recientes; el resto en «Ver todos»)
       const corHtml = vistaCorreos(correos.slice(0, 10), interno, e) + (correos.length > 10 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/correos">Ver todos los correos (${correos.length})</a></p>` : '');
-      vistaComentarios(ctx, coms, h => pintar(`${html}<div class="res-coment" id="comentarios">${h}</div><div id="correos">${corHtml}</div>${histHtml}`), pend);
-    } else pintar(html);
+      const pliegue = (tit, n, cont, id = '') => `<details class="enc-pliegue"${id ? ` id="${id}"` : ''}><summary>${tit}<span class="sub">${n}</span></summary>${cont}</details>`;
+      vistaComentarios(ctx, coms, h => pintar(`${html}<div class="res-coment" id="comentarios">${h}</div>${detallesEnc}`
+        + pliegue('Correos con el cliente', `${correos.length} correo${correos.length === 1 ? '' : 's'}`, corHtml, 'correos') + pliegue('Historial de cambios', `${hist.length} cambio${hist.length === 1 ? '' : 's'} · no lo ve el cliente`, histHtml)), pend);
+    } else pintar(html + detallesEnc);
     if (abrirAjustes) modalAjustesEncargo(e, prop);
     const bv = $('#editar-valor'); if (bv) bv.onclick = () => modalValores(e, prop, ir);
+    document.querySelectorAll('[data-rapido]').forEach(b => b.onclick = () => {
+      if (b.dataset.rapido === 'informe') return modalInforme(e, e.tiene_obra ? 'obra' : 'tecnica', () => { olvidarConteos(); });
+      const i = document.querySelector('#f-pend input'); if (i) { i.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => i.focus(), 350); }
+    });
     // Botones de las tarjetas: completar lo que falta sin buscarlo
     document.querySelectorAll('[data-kpi]').forEach(b => b.onclick = () => {
       if (b.dataset.kpi === 'valor') return modalValores(e, prop, ir);
@@ -2159,16 +2176,20 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   if (seccion === 'recibidos' && !interno) { location.hash = base + '/enviados'; return; }   // el cliente ve lo recibido dentro de Documentos
   if (interno && (seccion === 'enviados' || seccion === 'recibidos' || seccion === 'legales')) {
     // Una sola pestaña, en el mismo orden que la ve el cliente: Legales, Enviados y Recibidos
-    pintar(panelTrazabilidad(e) + '<section class="panel od" id="od-leg"></section><section class="panel od" id="od-env"></section><section class="panel od" id="od-rec"></section>'); armarTrazabilidad(e);
-    if (seccion !== 'enviados') setTimeout(() => $(seccion === 'legales' ? '#od-leg' : '#od-rec')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
-    panelOneDrive($('#od-leg'), e, FUENTES.legales, { titulo: 'Legales', legales: admin, nuevo: admin });
-    panelOneDrive($('#od-rec'), e, FUENTES.recibidos, { titulo: 'Recibidos del cliente · DOC _ REC', envios: true });
-    return panelOneDrive($('#od-env'), e, FUENTES.enviados, { titulo: 'Enviados al cliente · DOC _ ENV', envios: true, subir: true });
+    // Pestañas como en Coordinación: Legales · Enviados · Recibidos (una a la vez, menos scroll en obra)
+    const DOCS_T = [['legales', 'Legales'], ['enviados', 'Enviados'], ['recibidos', 'Recibidos']];
+    const dsub = seccion === 'enviados' ? (DOCS_T.some(([k]) => k === sub) ? sub : 'legales') : seccion;
+    pintar(`<div class="lv-seg coord-tabs" role="tablist">${DOCS_T.map(([k, n]) => `<button type="button" role="tab" data-dtab="${k}" class="${k === dsub ? 'activo' : ''}" aria-selected="${k === dsub}">${n}</button>`).join('')}</div>`
+      + (dsub === 'legales' ? panelTrazabilidad(e) : '') + '<section class="panel od" id="od-doc"></section>');
+    document.querySelectorAll('[data-dtab]').forEach(b => b.onclick = () => { location.hash = `${base}/enviados/${b.dataset.dtab}`; });
+    if (dsub === 'legales') { armarTrazabilidad(e); return panelOneDrive($('#od-doc'), e, FUENTES.legales, { titulo: 'Legales', legales: admin, nuevo: admin }); }
+    if (dsub === 'recibidos') return panelOneDrive($('#od-doc'), e, FUENTES.recibidos, { titulo: 'Recibidos del cliente', envios: true });
+    return panelOneDrive($('#od-doc'), e, FUENTES.enviados, { titulo: 'Enviados al cliente', envios: true, subir: true });
   }
   if (seccion === 'finanzas' && (s.facturacion || esEquipo)) return finanzasEncargo(ctx, movsOk, valor, pintar);
   if ((seccion === 'obra' || seccion === 'tecnica') && interno) {
     pintar('<section class="panel od" id="od"></section>');
-    return panelOneDrive($('#od'), e, FUENTES[seccion], { titulo: seccion === 'obra' ? 'Coordinación de obra · 00 INFORMES OBRA y personal' : 'Coordinación técnica · 00 INFORMES TÉCNICOS, ARQ, MEP y STR' });
+    return panelOneDrive($('#od'), e, FUENTES[seccion], { titulo: seccion === 'obra' ? 'Informes y documentos de obra' : 'Informes y documentos técnicos' });
   }
   if (seccion === 'resena') {
     pintar(htmlResena(coms));
@@ -2269,7 +2290,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
 // ---------------- Trazabilidad del cliente: PDF armado con lo registrado en el portal (siempre al día) ----------------
 // Ingresos y costos de inversión (honorarios de las propuestas + adicionales) de TODOS los encargos del mismo cliente.
 const panelTrazabilidad = e => `<section class="panel traz"><div class="od-cab"><h3>Trazabilidad</h3><button type="button" class="btn mini" data-traz>${ico('descargar')} Descargar PDF</button></div>
-  <p class="sub">Ingresos y costos de inversión de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}, con lo registrado en el portal. Queda en PDF en LEGALES / 02 ADENDAS y se rehace sola unos minutos después de cada ingreso o adicional que registres; el cliente recibe el aviso en su correo de documentos.</p><p class="aviso traz-aviso" role="status">${e.trazabilidad_error ? esc('La última vez que se rehízo sola (' + fechaHora(e.trazabilidad_en) + ') falló: ' + e.trazabilidad_error) : ''}</p></section>`;
+  <p class="sub">Ingresos y adicionales de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}. El PDF queda en LEGALES / 02 ADENDAS y se rehace solo.</p><p class="aviso traz-aviso" role="status">${e.trazabilidad_error ? esc('La última vez que se rehízo sola (' + fechaHora(e.trazabilidad_en) + ') falló: ' + e.trazabilidad_error) : ''}</p></section>`;
 function armarTrazabilidad(e) {
   document.querySelectorAll('[data-traz]').forEach(b => b.onclick = async () => {
     const av = b.closest('.traz')?.querySelector('.traz-aviso'), t = b.innerHTML;
@@ -2793,7 +2814,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=284'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=285'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3008,7 +3029,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=284'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=285'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

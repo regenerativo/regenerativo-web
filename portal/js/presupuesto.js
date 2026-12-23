@@ -1,9 +1,9 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=284';
-import { cop, esc, fecha } from './formato.js?v=284';
-import { ico } from './iconos.js?v=284';
+import * as D from './datos.js?v=285';
+import { cop, esc, fecha } from './formato.js?v=285';
+import { ico } from './iconos.js?v=285';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -70,7 +70,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
         <div class="ppto-acc"><a class="btn mini sec" href="${esc(P.archivo.web)}" target="_blank" rel="noopener">Abrir en Excel ↗</a>
           <button type="button" class="btn mini sec ${pestana === 'apu' ? 'activo' : ''}" data-tab="apu">APU</button>
           <button type="button" class="btn mini sec ${pestana === 'datos' ? 'activo' : ''}" data-tab="datos">Datos y cierre</button></div></div>
-      ${pestana === 'general' ? `<div class="kpis ppto-kpis">
+      ${pestana !== 'apu' && pestana !== 'datos' ? `<div class="kpis ppto-kpis">
         <div class="kpi"><div class="et">Total capítulos</div><div class="va">${cop(R.capitulos)}</div><div class="su">Directos ${cop(R.directos)} · indirectos ${cop(R.indirectos)}</div></div>
         <div class="kpi"><div class="et">Administración, utilidad e IVA</div><div class="va">${cop(aiu)}</div><div class="su">${pctTxt(d.administracion)} · ${pctTxt(d.utilidad)} · IVA ${pctTxt(d.iva)} de la utilidad</div></div>
         <div class="kpi"><div class="et">Total del encargo</div><div class="va">${cop(R.total)}</div><div class="su">${R.con_cantidad || 0} ítem${R.con_cantidad === 1 ? '' : 's'} con cantidad</div></div>
@@ -155,9 +155,17 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       : [...(P.espacios || []).map(x => x.nombre), ...new Set(conCant.map(esp))].filter((v, i, a) => a.indexOf(v) === i)
           .map(nom => { const items = conCant.filter(it => esp(it) === nom); const x = (P.espacios || []).find(y => y.nombre === nom); return { cod: '', nombre: nom, subtotal: x ? x.subtotal : items.reduce((t, it) => t + n(it.total), 0), items }; });
     const llenos = grupos.filter(g => g.items.length);
-    const fila = it => `<div class="hj-fila"><span class="hj-it">${esc(it.item)}</span><span class="hj-desc">${esc(it.descripcion)}<span class="sub">${tipo === 'capitulos' ? esc(esp(it)) : esc(it.capitulo)}</span></span>
+    const fila = it => `<div class="hj-fila" data-u="${esc(it.unidad)}" data-t="${esc(`${it.item} ${it.descripcion} ${it.espacio} ${it.capitulo}`.toLowerCase())}"><span class="hj-it">${esc(it.item)}</span><span class="hj-desc">${esc(it.descripcion)}<span class="sub">${tipo === 'capitulos' ? esc(esp(it)) : esc(it.capitulo)}</span></span>
       <span class="hj-un">${esc(it.unidad)}</span><span class="num hj-cant">${num(it.cant)}</span><span class="num hj-vu">${cop(it.unitario)}</span><span class="num hj-vt">${cop(it.total)}</span></div>`;
-    c.innerHTML = `<div class="ppto-hoja-acc"><button type="button" class="btn sec" data-pdf="${tipo}">${ico('descargar')} PDF ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</button>
+    const totalG = llenos.reduce((t, g) => t + n(g.subtotal), 0) || 1;
+    const maxG = Math.max(1, ...llenos.map(g => n(g.subtotal)));
+    const barras = llenos.length ? `<section class="ppto-barras"><div class="ppto-barras-cab"><b>Peso de cada ${tipo === 'capitulos' ? 'capítulo' : 'espacio'}</b><span class="sub">costo directo · toca una barra para ir a sus ítems</span></div>
+      ${[...llenos].sort((a, b) => n(b.subtotal) - n(a.subtotal)).map(g => `<button type="button" class="ppto-barra" data-ir="${esc(g.nombre)}"><span class="bnm">${esc(g.nombre)}<small>${g.items.length} ítem${g.items.length === 1 ? '' : 's'}</small></span>
+        <span class="btr"><i style="width:${(n(g.subtotal) / maxG * 100).toFixed(1)}%"></i></span><span class="bpc">${cop(g.subtotal)}<small>${Math.round(n(g.subtotal) / totalG * 1000) / 10} %</small></span></button>`).join('')}</section>` : '';
+    const unis = [...new Set(conCant.map(it => it.unidad).filter(Boolean))];
+    const filtros = conCant.length ? `<div class="ppto-filtros"><input type="search" data-fq placeholder="Buscar ítem o descripción" aria-label="Buscar en el presupuesto">
+      ${unis.length > 1 ? `<select data-fu aria-label="Unidad"><option value="">Todas las unidades</option>${unis.map(u => `<option>${esc(u)}</option>`).join('')}</select>` : ''}<span class="sub" data-fn>${conCant.length} ítems</span></div>` : '';
+    c.innerHTML = barras + filtros + `<div class="ppto-hoja-acc"><button type="button" class="btn sec" data-pdf="${tipo}">${ico('descargar')} PDF ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</button>
         ${admin ? '<label class="ppto-publicar"><input type="checkbox" id="ppto-pub"> Dejar el PDF también en la carpeta PRESUPUESTO (el cliente lo ve en Documentos)</label>' : ''}</div>
       <article class="ppto-hoja">
         <header class="hj-cab"><span>Presupuesto</span><span>${esc(d.codigo || '')}</span><span>${esc(d.fecha || '')}</span></header>
@@ -166,7 +174,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
           <div><dt>Contacto del encargo</dt><dd>${esc(d.contacto || '—')}</dd></div><div><dt>Área intervenida</dt><dd>${n(d.area) ? num(d.area) + ' m²' : '—'}</dd></div></dl>
         <div class="hj-tabla">
           <div class="hj-fila hj-th"><span>Ítem</span><span>Descripción</span><span>Unidad</span><span class="num">Cant.</span><span class="num hj-vu">Valor unitario</span><span class="num">Valor total</span></div>
-          ${llenos.length ? llenos.map(g => `<div class="hj-grupo"><span>${g.cod ? esc(g.cod) + ' ' : ''}${esc(g.nombre)}</span></div>${g.items.map(fila).join('')}
+          ${llenos.length ? llenos.map(g => `<div class="hj-grupo" data-g="${esc(g.nombre)}"><span>${g.cod ? esc(g.cod) + ' ' : ''}${esc(g.nombre)}</span></div>${g.items.map(fila).join('')}
             <div class="hj-sub"><span>Subtotal ${esc(g.nombre)}</span><span class="num">${cop(g.subtotal)}</span></div>`).join('')
             : `<p class="sub hj-vacio">Todavía no hay ítems con cantidad. Agrégalos en Presupuesto general y aquí se arma solo, ${tipo === 'capitulos' ? 'capítulo por capítulo' : 'espacio por espacio'}.</p>`}
         </div>
@@ -174,6 +182,16 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       </article>
       <p class="sub ppto-ayuda">Es la hoja ${tipo === 'capitulos' ? 'CLIENTE CAPITULOS' : 'CLIENTE ESPACIOS'} del Excel. El PDF sale de ahí mismo, con las condiciones del encargo.</p>`;
     c.querySelector('[data-pdf]').onclick = ev => pdf(ev.currentTarget);
+    c.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const g = [...c.querySelectorAll('.hj-grupo')].find(x => x.dataset.g === b.dataset.ir); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const fq = c.querySelector('[data-fq]'), fu = c.querySelector('[data-fu]'), fn = c.querySelector('[data-fn]');
+    const filtrar = () => {
+      const q = (fq?.value || '').trim().toLowerCase(), u = fu?.value || ''; let k = 0;
+      c.querySelectorAll('.hj-fila[data-t]').forEach(r => { const ver = (!q || r.dataset.t.includes(q)) && (!u || r.dataset.u === u); r.hidden = !ver; if (ver) k++; });
+      // un grupo sin filas visibles se oculta con su subtotal
+      c.querySelectorAll('.hj-grupo').forEach(g => { let x = g.nextElementSibling, alguna = false; while (x && !x.classList.contains('hj-sub')) { if (x.matches('.hj-fila') && !x.hidden) alguna = true; x = x.nextElementSibling; } g.hidden = !alguna; if (x) x.hidden = !alguna; });
+      if (fn) fn.textContent = q || u ? `${k} de ${conCant.length} ítems` : `${conCant.length} ítems`;
+    };
+    if (fq) fq.oninput = filtrar; if (fu) fu.onchange = filtrar;
   }
 
   // ---- APU: ver y ajustar cada análisis de precio; crear uno nuevo ----

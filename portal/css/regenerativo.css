@@ -10469,3 +10469,135 @@ html body .lv .lv-seg.ppto-tabs { display: flex; flex-wrap: nowrap !important; w
 .lv .coord-acc { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -6px 0 18px; }
 .lv .coord-acc .sub { font-size: 12px; }
 @media (max-width: 640px) { .lv .coord-acc .btn { width: 100%; justify-content: center; } .lv .coord-acc .sub { display: none; } }
+
+/* ==========================================================================
+   ENCARGOS · capa operativa (dic 2026). Referente: memoria de liquidación TOTTO.
+   Más denso y liviano: títulos contenidos, tarjetas con borde fino, etiquetas
+   pequeñas en mayúscula, cifras claras, un botón principal por bloque.
+   Solo aplica en la lista de encargos y dentro de cada encargo (body.v-enc).
+   ========================================================================== */
+html body.v-enc .lv .titulo-pag { padding-bottom: 6px !important; }
+html body.v-enc .lv .titulo-pag h1 { font-size: 40px !important; line-height: 1.05 !important; letter-spacing: -0.02em !important; }
+html body.v-enc .lv .titulo-pag .lv-ceja { font-size: 10.5px !important; letter-spacing: 0.14em !important; }
+html body.v-enc .lv .cont { font-size: 14px !important; }
+html body.v-enc .lv .cont .sub, html body.v-enc .lv .cont p.sub { font-size: 12px !important; line-height: 1.5 !important; }
+
+/* Tarjetas: borde fino, menos aire, título como encabezado corto */
+html body.v-enc .lv .cont .panel { border: 1px solid #E8E8E8 !important; border-radius: 14px !important; box-shadow: none !important; padding: 16px 18px !important; margin-bottom: 14px !important; }
+html body.v-enc .lv .cont .panel h3, html body.v-enc .lv .cont .od-cab h3, html body.v-enc .lv .cont .ppto-cab h3 {
+  font-size: 12px !important; font-weight: 500 !important; letter-spacing: 0.1em !important; text-transform: uppercase !important;
+  color: #1E221D !important; line-height: 1.3 !important; margin: 0 0 10px !important; }
+html body.v-enc .lv .cont .panel-cab, html body.v-enc .lv .cont .lv-card-cab, html body.v-enc .lv .cont .od-cab { gap: 8px 12px !important; margin-bottom: 8px !important; align-items: center !important; }
+html body.v-enc .lv .cont .panel-cab h3, html body.v-enc .lv .cont .lv-card-cab h3, html body.v-enc .lv .cont .od-cab h3 { margin: 0 !important; }
+html body.v-enc .lv .cont .lv-cuenta { font-size: 11.5px !important; }
+html body.v-enc .lv .cont .dos { gap: 14px !important; }
+
+/* Cifras (KPI) como en el referente: etiqueta mínima, número firme, nota corta */
+html body.v-enc .lv .cont .kpis { gap: 12px !important; margin-bottom: 14px !important; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important; }
+html body.v-enc .lv .cont .kpi { border: 1px solid #E8E8E8 !important; border-radius: 14px !important; box-shadow: none !important; padding: 14px 16px !important; min-height: 0 !important; }
+html body.v-enc .lv .cont .kpi .et { font-size: 10px !important; letter-spacing: 0.14em !important; color: #7A7A7A !important; margin-bottom: 6px !important; }
+html body.v-enc .lv .cont .kpi .va { font-size: 26px !important; font-weight: 500 !important; letter-spacing: -0.02em !important; line-height: 1.1 !important; font-variant-numeric: tabular-nums; }
+html body.v-enc .lv .cont .kpi .su { font-size: 11.5px !important; margin-top: 4px !important; }
+html body.v-enc .lv .cont .kpi .barra { height: 4px !important; margin-top: 8px !important; }
+html body.v-enc .lv .cont .kpi .va.alerta { color: #8B1A1A !important; }
+
+/* Botones: más pequeños; en las cabeceras de tarjeta van con contorno */
+html body.v-enc .lv .cont .btn { font-size: 13px !important; font-weight: 500 !important; min-height: 34px !important; padding: 6px 14px !important; letter-spacing: 0 !important; }
+html body.v-enc .lv .cont .btn.mini { font-size: 12.5px !important; min-height: 30px !important; padding: 4px 12px !important; }
+html body.v-enc .lv .cont .od-cab .btn:not(.sec), html body.v-enc .lv .cont .panel-cab .btn:not(.sec), html body.v-enc .lv .cont .lv-card-cab .btn:not(.sec) {
+  background: #fff !important; color: #1E221D !important; border: 1px solid #CFCFCF !important; box-shadow: none !important; }
+html body.v-enc .lv .titulo-pag .acciones .btn { font-size: 13px !important; min-height: 34px !important; }
+
+/* Detalles del encargo: etiqueta pequeña en mayúscula sobre el valor */
+html body.v-enc .lv .cont dl.datos dt { font-size: 10.5px !important; letter-spacing: 0.12em !important; text-transform: uppercase !important; color: #7A7A7A !important; padding-top: 3px !important; }
+html body.v-enc .lv .cont dl.datos dd { font-size: 14px !important; }
+html body.v-enc .lv .cont .etapa { font-size: 12px !important; padding: 3px 10px !important; min-height: 0 !important; }
+html body.v-enc .lv .cont .lv-check { font-size: 13px !important; }
+html body.v-enc .lv .cont .dd-fechas small { font-size: 10.5px !important; letter-spacing: 0.06em; }
+
+/* Pestañas en píldora (Coordinación, Documentos, Presupuesto) */
+html body.v-enc .lv .lv-seg.coord-tabs { margin-bottom: 14px !important; }
+html body.v-enc .lv .lv-seg button { font-size: 12.5px !important; padding: 6px 12px !important; }
+html body.v-enc .lv .lv-seg button i { font-style: normal; font-size: 11px; opacity: .6; margin-left: 2px; }
+
+/* Tablas y listas densas */
+html body.v-enc .lv .cont table { font-size: 12.5px !important; }
+html body.v-enc .lv .cont th { font-size: 10px !important; letter-spacing: 0.1em !important; text-transform: uppercase !important; color: #7A7A7A !important; }
+html body.v-enc .lv .cont .num { font-variant-numeric: tabular-nums; }
+
+/* Accesos rápidos del inicio del encargo (obra) */
+.lv .enc-rapido { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.lv .enc-rapido .btn svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+html body.v-enc .lv .cont details.enc-pliegue { border: 1px solid #E8E8E8; border-radius: 14px; margin-bottom: 14px; background: #fff; }
+html body.v-enc .lv .cont details.enc-pliegue > summary { list-style: none; cursor: pointer; padding: 13px 18px; font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+html body.v-enc .lv .cont details.enc-pliegue > summary::-webkit-details-marker { display: none; }
+html body.v-enc .lv .cont details.enc-pliegue > summary::after { content: "+"; font-size: 16px; font-weight: 300; color: #7A7A7A; }
+html body.v-enc .lv .cont details.enc-pliegue[open] > summary::after { content: "–"; }
+html body.v-enc .lv .cont details.enc-pliegue > summary .sub { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: auto; }
+html body.v-enc .lv .cont details.enc-pliegue > .panel { border: 0 !important; margin: 0 !important; padding-top: 0 !important; }
+html body.v-enc .lv .cont details.enc-pliegue > .panel h3 { display: none !important; }
+html body.v-enc .lv .cont details.enc-pliegue > .panel .od-cab h3 + .sub { margin-left: 0; }
+
+/* Lista de encargos: tarjetas más compactas */
+html body.v-enc .lv .cont .enc-card, html body.v-enc .lv .cont .tarjeta-enc { border-radius: 14px !important; }
+html body.v-enc .lv .cont h2 { font-size: 22px !important; }
+
+@media (max-width: 900px) {
+  html body.v-enc .lv .titulo-pag h1 { font-size: 34px !important; }
+}
+@media (max-width: 640px) {
+  html body.v-enc .lv .titulo-pag h1 { font-size: 28px !important; }
+  html body.v-enc .lv .cont .panel { padding: 14px !important; border-radius: 12px !important; }
+  html body.v-enc .lv .cont .kpis { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+  html body.v-enc .lv .cont .kpi { padding: 12px !important; }
+  html body.v-enc .lv .cont .kpi .va { font-size: 21px !important; }
+  html body.v-enc .lv .cont dl.datos { display: block !important; }
+  html body.v-enc .lv .cont dl.datos dt { margin-top: 10px !important; }
+  html body.v-enc .lv .cont dl.datos dd { margin: 2px 0 0 !important; }
+  .lv .enc-rapido { display: grid; grid-template-columns: 1fr 1fr; }
+  .lv .enc-rapido .btn { justify-content: center; width: 100%; }
+}
+/* Lista de encargos, más compacta (capa operativa) */
+html body.v-enc .lv .cont .lv-enc-grid { gap: 12px !important; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important; }
+html body.v-enc .lv .cont .lv-enc { border: 1px solid #E8E8E8 !important; box-shadow: none !important; border-radius: 14px !important; }
+html body.v-enc .lv .cont .lv-enc-cov { height: 56px !important; }
+html body.v-enc .lv .cont .lv-enc h2 { font-size: 17px !important; line-height: 1.25 !important; margin: 10px 16px 2px !important; font-weight: 400 !important; }
+html body.v-enc .lv .cont .lv-enc-sub { font-size: 12px !important; margin: 0 16px 10px !important; }
+html body.v-enc .lv .cont .lv-enc-av { font-size: 12px !important; margin: 0 16px !important; }
+html body.v-enc .lv .cont .lv-enc-av b { font-size: 13px !important; font-weight: 500 !important; }
+html body.v-enc .lv .cont .lv-enc .lv-pill.grande { height: 4px !important; margin: 6px 16px 0 !important; }
+html body.v-enc .lv .cont .lv-enc-pie { padding: 10px 16px 12px !important; font-size: 12px !important; }
+html body.v-enc .lv .cont .lv-enc-pie small { font-size: 10px !important; letter-spacing: .08em; text-transform: uppercase; }
+html body.v-enc .lv .cont .lv-enc .lv-chip { font-size: 11px !important; padding: 3px 9px !important; }
+html body.v-enc .lv .cont .enc-anio-cab h2 { font-size: 22px !important; }
+html body.v-enc .lv .cont .enc-anio-cab span { font-size: 12px !important; }
+html body.v-enc .lv .cont .lv-filtros { margin-bottom: 14px !important; }
+html body.v-enc .lv .cont .lv-buscar input { font-size: 13px !important; min-height: 36px !important; }
+/* Presupuesto · vista del cliente con barras y filtros (referente TOTTO) */
+.ppto .ppto-barras { border: 1px solid #E8E8E8; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+.ppto .ppto-barras-cab { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
+.ppto .ppto-barras-cab b { font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+.ppto .ppto-barra { display: grid; grid-template-columns: minmax(140px, 260px) 1fr 130px; gap: 14px; align-items: center; width: 100%; background: none; border: 0; border-radius: 8px; padding: 6px 6px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.ppto .ppto-barra:hover { background: #F5F5F5; }
+.ppto .ppto-barra .bnm { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppto .ppto-barra .bnm small, .ppto .ppto-barra .bpc small { display: block; font-size: 10.5px; color: #7A7A7A; }
+.ppto .ppto-barra .btr { height: 8px; background: #EFEFEF; border-radius: 99px; overflow: hidden; }
+.ppto .ppto-barra .btr i { display: block; height: 100%; background: #1E221D; border-radius: 99px; }
+.ppto .ppto-barra .bpc { font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+.ppto .ppto-filtros { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.ppto .ppto-filtros input[type=search] { flex: 1 1 220px; min-height: 36px; border: 1px solid #DADADA; border-radius: 99px; padding: 0 14px; font-size: 13px; }
+.ppto .ppto-filtros select { min-height: 36px; border: 1px solid #DADADA; border-radius: 99px; padding: 0 12px; font-size: 13px; }
+.ppto .hj-fila[hidden], .ppto .hj-grupo[hidden], .ppto .hj-sub[hidden] { display: none !important; }
+@media (max-width: 640px) {
+  .ppto .ppto-barra { grid-template-columns: 1fr auto; grid-template-areas: "bnm bpc" "btr btr"; gap: 4px 10px; }
+  .ppto .ppto-barra .bnm { grid-area: bnm; } .ppto .ppto-barra .bpc { grid-area: bpc; } .ppto .ppto-barra .btr { grid-area: btr; }
+}
+html body.v-enc .lv .cont .ppto .ppto-filtros input[type=search], html body.v-enc .lv .cont .ppto .ppto-filtros select { width: auto !important; border: 1px solid #DADADA !important; border-radius: 99px !important; padding: 0 14px !important; min-height: 36px !important; font-size: 13px !important; background: #fff !important; box-shadow: none !important; }
+html body.v-enc .lv .cont .ppto .ppto-filtros input[type=search] { flex: 1 1 240px !important; max-width: 420px; }
+html body.v-enc .lv .cont .ppto .ppto-filtros select { flex: 0 0 auto !important; }
+@media (max-width: 640px) {
+  html body.v-enc .lv .cont .kpi .va { font-size: 18px !important; white-space: nowrap; }
+  html body.v-enc .lv .cont .kpi .et { font-size: 9.5px !important; letter-spacing: .1em !important; }
+  html body.v-enc .lv .cont .ppto .kpi .su { display: none !important; }
+}
+@media (min-width: 641px) { html body.v-enc .lv .cont .kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; } }
