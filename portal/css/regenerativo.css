@@ -11218,3 +11218,23 @@ html body.v-enc .lv .cont .lv-enc .lv-od { width: 30px; height: 30px; border-rad
 :root body .mon-pills .pill-ing { background: #E3F3F7 !important; color: #00758F !important; }
 :root body .mon-pills .pill-gas { background: #F7E4E2 !important; color: #800000 !important; }
 :root body .mon-pills .pill-aho { background: #F3F3D6 !important; color: #6E6E1F !important; }
+
+/* ---------- Documentos: Word y PDF del mismo documento en una sola fila (v311) ---------- */
+:root body .od-fmt { display: inline-flex; gap: 4px; align-items: center; }
+:root body .od-fmt-b {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 28px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid #D9D9D9; background: #fff; color: #1E221D;
+  font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1; letter-spacing: 0.02em; cursor: pointer; white-space: nowrap;
+}
+:root body .od-fmt-b svg { width: 14px; height: 14px; flex: none; }
+:root body .od-fmt-b:hover { border-color: #00758F; color: #00758F; }
+:root body .od-fmt-b:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 600px) {
+  :root body .od-acc { flex-wrap: wrap; justify-content: flex-end; }
+  :root body .od-fmt-b { padding: 0 7px; }
+}
+/* Nuevo documento: la plantilla de cada tipo, sin lista para elegir */
+#fnd .nd-pl { display: flex; flex-direction: column; gap: 4px; margin: 14px 0 4px; }
+#fnd .nd-pl-k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #7A7A7A; }
+#fnd .nd-pl-v { font-size: 14px; color: #1E221D; padding: 10px 12px; border: 1px dashed #D9D9D9; border-radius: 10px; background: #FBF8F1; overflow-wrap: anywhere; }

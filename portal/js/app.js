@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=310';
-import * as M from './modulos.js?v=310';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=310';
-import { vistaPersonal } from './personal.js?v=310';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=310';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=310';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=310';
-import { leerPropuestaXml } from './leer-propuesta.js?v=310';
-import { montarPresupuesto } from './presupuesto.js?v=310';
+import * as D from './datos.js?v=311';
+import * as M from './modulos.js?v=311';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=311';
+import { vistaPersonal } from './personal.js?v=311';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=311';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=311';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=311';
+import { leerPropuestaXml } from './leer-propuesta.js?v=311';
+import { montarPresupuesto } from './presupuesto.js?v=311';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1179,9 +1179,21 @@ const listaDocsCli = (l, pref) => {
   return grupos.map(g => { const idx = l.map((a, i) => [a, i]).filter(([a]) => sub(a) === g).sort(([a], [b]) => porLlegada(a, b));
     return `<details class="cli-carpeta" ${g ? '' : 'open'}><summary><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><b>${esc(g || 'Documentos sueltos')}</b><span class="sub">${idx.length}</span></summary>${listaPlanaCli(idx.map(([a]) => a), pref).replace(new RegExp(`data-${pref}="(\\d+)"`, 'g'), (m, n) => `data-${pref}="${idx[+n][1]}"`)}</details>`; }).join('');
 };
-const listaPlanaCli = (l, pref) => l.length ? `<ul class="lv-docs">${l.map((a, i) => `<li><span class="lv-doc-ico">${(a.nombre.split('.').pop() || '').toUpperCase().slice(0, 4)}</span>
-      <span class="lv-doc-t"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b><span class="sub">${a.fecha ? fecha(a.fecha.slice(0, 10)) : ''}</span></span>
-      <span class="lv-doc-acc">${/\.(docx?|xlsx?|pptx?)$/i.test(a.nombre) ? btnIco('archivo', 'Descargar en PDF', `data-${pref}="${i}" data-pdf="1"`) : ''}${btnIco('descargar', 'Descargar', `data-${pref}="${i}"`)}</span></li>`).join('')}</ul>` : '';
+// Documentos que se cuentan: un Word y su PDF valen por uno
+const contarDocsCli = l => { const w = new Set(l.filter(a => /\.docx?$/i.test(a.nombre)).map(a => `${a.carpeta || ''}|${a.nombre.replace(/\.[^.]+$/, '').toLowerCase()}`));
+  return l.filter(a => !(/\.pdf$/i.test(a.nombre) && w.has(`${a.carpeta || ''}|${a.nombre.replace(/\.[^.]+$/, '').toLowerCase()}`))).length; };
+// Un Word y su PDF (mismo nombre, misma carpeta) se muestran como un solo documento con los dos formatos
+const listaPlanaCli = (l, pref) => {
+  if (!l.length) return '';
+  const base = a => `${a.carpeta || ''}|${a.nombre.replace(/\.[^.]+$/, '').toLowerCase()}`;
+  const pdfDe = new Map(l.map((a, i) => [a, i]).filter(([a]) => /\.pdf$/i.test(a.nombre)).map(([a, i]) => [base(a), i]));
+  const pareja = new Map(), ocultos = new Set();
+  l.forEach((a, i) => { if (!/\.docx?$/i.test(a.nombre)) return; const j = pdfDe.get(base(a)); if (j == null) return; pareja.set(i, j); ocultos.add(j); });
+  return `<ul class="lv-docs">${l.map((a, i) => ocultos.has(i) ? '' : `<li><span class="lv-doc-ico">${pareja.has(i) ? 'DOC' : (a.nombre.split('.').pop() || '').toUpperCase().slice(0, 4)}</span>
+      <span class="lv-doc-t"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b><span class="sub">${[a.fecha ? fecha(a.fecha.slice(0, 10)) : '', pareja.has(i) ? 'Word y PDF' : ''].filter(Boolean).join(' · ')}</span></span>
+      <span class="lv-doc-acc">${pareja.has(i) ? `<span class="od-fmt"><button type="button" class="od-fmt-b" data-${pref}="${i}" title="Descargar el Word">${ico('descargar')}Word</button><button type="button" class="od-fmt-b" data-${pref}="${pareja.get(i)}" title="Descargar el PDF">${ico('descargar')}PDF</button></span>`
+        : `${/\.(docx?|xlsx?|pptx?)$/i.test(a.nombre) ? btnIco('archivo', 'Descargar en PDF', `data-${pref}="${i}" data-pdf="1"`) : ''}${btnIco('descargar', 'Descargar', `data-${pref}="${i}"`)}`}</span></li>`).join('')}</ul>`;
+};
 async function enviadosCliente(ctx, pintar) {
   const acceso = (mod, titulo, txt) => `<section class="panel cli-docs" id="cli-${mod}"><div class="cli-docs-cab"><h3>${titulo}</h3><p class="sub">${txt}</p></div><div class="cli-docs-l">${cargandoCli('Cargando documentos…')}</div></section>`;
   pintar(`${htmlLegalesCli()}
@@ -1202,7 +1214,7 @@ async function enviadosCliente(ctx, pintar) {
     try { const l = accion === 'cli_enviados' ? await enviadosDe(ctx.e.id, fresco) : ((await conLimite(D.onedrive(accion, { encargo_id: ctx.e.id }))).archivos || []);
       if (!document.body.contains(caja)) return;
       caja.innerHTML = listaDocsCli(l, pref) || `<p class="sub">${vacio}</p>`; bajar(l, pref, caja);
-      const n = $(`#${id} .cli-n`); if (n) n.textContent = l.length ? String(l.length) : ''; }
+      const n = $(`#${id} .cli-n`); if (n) { const k = contarDocsCli(l); n.textContent = k ? String(k) : ''; } }
     catch (err) { if (!document.body.contains(caja)) return; caja.innerHTML = errorCli('No se pudieron cargar los documentos en este momento.', id); caja.querySelector('[data-reintentar]').onclick = () => cargar(accion, id, pref, vacio, true); }
   };
   // Cada sección de Documentos se despliega o se recoge tocando su título; todas empiezan cerradas
@@ -2497,49 +2509,57 @@ function modalInforme(e, sub, alCrear) {
 }
 
 // ---------------- Documento legal nuevo: se arma el Word desde la plantilla y se termina a mano ----------------
-// [tipo, nombre, plantilla de REG  I  GESTION DOCUMENTAL/CONTRATOS que se sugiere (null: plantilla propia de REG  I  GESTION DOCUMENTAL), campo de asunto]
-const TIPOS_DOC = [['adenda', 'Adenda', null, 'Asunto de la adenda'], ['acta', 'Acta', null, ''], ['informe', 'Informe', null, 'Tema del informe'],
-  ['carta', 'Carta', null, 'Asunto de la carta'], ['cuenta', 'Cuenta de cobro', null, ''],
-  ['contrato', 'Contrato', /^REGCD_/i, ''], ['facturacion', 'Facturación', /Membrete/i, '']];
+// Cada tipo sale de su propia plantilla REG (tabla de códigos de regenerativo):
+// [clave, nombre en la lista, tipo para el servidor, código REG, campo de asunto]
+// Contratos, otrosí y confidencialidad: su plantilla de REG  I  GESTION DOCUMENTAL/CONTRATOS (por el código). Los demás: su plantilla propia.
+const TIPOS_DOC = [
+  ['adenda', 'Adenda', 'adenda', 'REGAD', 'Asunto de la adenda'], ['acta', 'Acta', 'acta', 'REGAC', ''], ['informe', 'Informe', 'informe', 'REGIN', 'Tema del informe'],
+  ['carta', 'Carta', 'carta', 'REGCT', 'Asunto de la carta'], ['cuenta', 'Cuenta de cobro', 'cuenta', 'REGCC', ''],
+  ['cd', 'Contrato de diseño', 'contrato', 'REGCD', ''], ['co', 'Contrato de obra', 'contrato', 'REGCO', ''], ['sb', 'Contrato con contratista', 'contrato', 'REGSB', ''],
+  ['ps', 'Contrato de prestación de servicios', 'contrato', 'REGPS', ''], ['jv', 'Contrato joint venture', 'contrato', 'REGJV', ''],
+  ['ot', 'Otrosí', 'contrato', 'REGOT', ''], ['nd', 'Acuerdo de confidencialidad', 'contrato', 'REGND', '']];
+const PLANTILLA_PROPIA = { REGAD: 'REGAD_2XXXX_PLANTILLA ADENDA', REGAC: 'REGAC_2XXXX_PLANTILLA ACTA', REGIN: 'REGIN_2XXXX_PLANTILLA INFORME', REGCT: 'REGCT_2XXXX_PLANTILLA CARTA', REGCC: 'REGCC_2XXXX_PLANTILLA CUENTA DE COBRO' };
 const DOCS_NUEVOS = ['adenda', 'acta', 'informe', 'carta'];
 async function modalNuevoDoc(e, alCrear) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal" id="fnd" style="max-width:560px"><h2>Nuevo documento</h2>
     <p class="sub">Se crea el Word en su carpeta desde la plantilla de regenerativo, con los datos del encargo ya puestos; lo que falte queda entre corchetes para terminarlo en Word. Cuando lo guardes completo, el portal arma el PDF con la letra de regenerativo (en máximo una hora); el cliente ve solo el PDF de LEGALES.</p>
-    <label>Tipo<select name="tipo">${TIPOS_DOC.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+    <label>Tipo<select name="tipo">${TIPOS_DOC.map(([k, n, , c]) => `<option value="${k}">${n} · ${c}</option>`).join('')}</select></label>
     <label class="nd-sub" hidden>Acta de<select name="subtipo"><option value="ENTREGA">Entrega</option><option value="INICIO">Inicio</option><option value="REUNIÓN">Reunión</option></select></label>
     <label class="nd-asunto" hidden><span></span><input name="asunto" maxlength="80"></label>
-    <label class="nd-pl">Plantilla<select name="plantilla" disabled><option>Cargando plantillas…</option></select></label>
+    <p class="nd-pl"><span class="nd-pl-k">Plantilla</span><span class="nd-pl-v">Buscando la plantilla…</span></p>
     <div class="aviso" id="nd-aviso"></div>
     <div class="pie-modal"><button class="btn" type="submit" disabled>Crear Word</button><button type="button" class="btn sec" id="nd-cancelar">Cancelar</button></div></form>`;
   document.body.appendChild(fondo);
   const f = $('#fnd', fondo), av = t => { $('#nd-aviso', fondo).textContent = t; };
   $('#nd-cancelar', fondo).onclick = () => fondo.remove();
-  let pls = [];
+  let pls = null;
+  const tipo = () => TIPOS_DOC.find(x => x[0] === f.tipo.value);
+  const plantillaDe = t => t[2] === 'contrato' ? (pls || []).find(n => n.toUpperCase().startsWith(t[3] + '_')) || null : PLANTILLA_PROPIA[t[3]] + '.docx';
   const elegir = () => {
-    const t = TIPOS_DOC.find(x => x[0] === f.tipo.value);
-    $('.nd-pl', fondo).hidden = !t[2];
+    const t = tipo(); av('');
     $('.nd-sub', fondo).hidden = t[0] !== 'acta';
-    $('.nd-asunto', fondo).hidden = !t[3]; $('.nd-asunto span', fondo).textContent = t[3] + (t[0] === 'carta' ? '' : ' (opcional)');
+    $('.nd-asunto', fondo).hidden = !t[4]; $('.nd-asunto span', fondo).textContent = t[4] + (t[0] === 'carta' ? '' : ' (opcional)');
     f.querySelector('[type=submit]').textContent = t[0] === 'cuenta' ? 'Seguir' : 'Crear Word';
-    if (t[2] && pls.length) { const d = pls.find(n => t[2].test(n)); if (d) f.plantilla.value = d; }
+    if (t[2] === 'contrato' && pls === null) return;   // todavía cargando la lista de CONTRATOS
+    const pl = plantillaDe(t);
+    $('.nd-pl-v', fondo).textContent = pl ? pl.replace(/\.docx$/i, '') : `No está la plantilla ${t[3]} en GESTION DOCUMENTAL / CONTRATOS`;
+    f.querySelector('[type=submit]').disabled = !pl;
   };
   f.tipo.onchange = elegir;
-  try {
-    pls = (await D.docsWord('plantillas')).plantillas || [];
-    f.plantilla.innerHTML = pls.map(n => `<option value="${esc(n)}">${esc(n.replace(/\.docx$/i, ''))}</option>`).join('') || '<option value="">No hay plantillas en GESTION DOCUMENTAL / CONTRATOS</option>';
-    f.plantilla.disabled = false; f.querySelector('[type=submit]').disabled = false; elegir();
-  } catch (err) { av(msg(err)); return; }
+  elegir();
+  try { pls = (await D.docsWord('plantillas')).plantillas || []; elegir(); }
+  catch (err) { pls = []; elegir(); if (tipo()[2] === 'contrato') av(msg(err)); }
   f.onsubmit = async ev => {
     ev.preventDefault();
     if (f.tipo.value === 'cuenta') { fondo.remove(); return modalCuentaCobro(e); }
-    const nuevo = DOCS_NUEVOS.includes(f.tipo.value);
-    if (!nuevo && !f.plantilla.value) return av('Elige una plantilla.');
+    const t = tipo(), nuevo = DOCS_NUEVOS.includes(t[2]), pl = plantillaDe(t);
+    if (!nuevo && !pl) return av(`No está la plantilla ${t[3]} en GESTION DOCUMENTAL / CONTRATOS.`);
     if (f.tipo.value === 'carta' && !f.asunto.value.trim()) return av('Escribe el asunto de la carta.');
     const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Creando…'; av('');
     try {
       const r = await D.docsWord('crear', nuevo ? { encargo_id: e.id, tipo: f.tipo.value, asunto: f.asunto.value.trim(), subtipo: f.tipo.value === 'acta' ? f.subtipo.value : '' }
-        : { encargo_id: e.id, tipo: f.tipo.value, plantilla: f.plantilla.value });
+        : { encargo_id: e.id, tipo: t[2], plantilla: pl });
       const falta = (r.faltan || []).length ? ` Quedan ${r.faltan.length} campos entre corchetes por llenar.` : '';
       f.innerHTML = `<h2>Word listo</h2><p class="sub">Quedó en ${esc(r.carpeta.replace(/\//g, ' / '))} como «${esc(r.nombre)}».${esc(falta)} Termínalo en Word: el PDF se arma solo cuando lo guardes completo.</p>
         <div class="pie-modal"><a class="btn" href="${esc(r.web)}" target="_blank" rel="noopener">Abrir Word</a><button type="button" class="btn sec" id="nd-ok">Cerrar</button></div>`;
@@ -2611,19 +2631,26 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   const fila = (x, ruta, nivel, items = []) => {
     const r = ruta ? `${ruta}/${x.nombre}` : x.nombre;
     const f = fechaNombre(x.nombre);
-    const nom = f && (envios || x.carpeta) ? f.resto : x.nombre;
-    const meta = x.carpeta ? `${f ? fecha(f.fecha) + ' · ' : ''}${x.n ?? 0} elemento${x.n === 1 ? '' : 's'}` : [tipoDoc(x.nombre), x.fecha ? fecha(x.fecha.slice(0, 10)) : '', tamano(x.tamano)].filter(Boolean).join(' · ');
+    const nom0 = f && (envios || x.carpeta) ? f.resto : x.nombre;
+    const nom = x.pdf ? nom0.replace(/\.docx?$/i, '') : nom0;
+    const meta = x.carpeta ? `${f ? fecha(f.fecha) + ' · ' : ''}${x.n ?? 0} elemento${x.n === 1 ? '' : 's'}` : [x.pdf ? 'Word y PDF' : tipoDoc(x.nombre), x.fecha ? fecha(x.fecha.slice(0, 10)) : '', x.pdf ? '' : tamano(x.tamano)].filter(Boolean).join(' · ');
+    const rPdf = x.pdf ? (ruta ? `${ruta}/${x.pdf.nombre}` : x.pdf.nombre) : '';
+    const bajarF = x.pdf ? `<span class="od-fmt">${(x.tamano || 0) < MAX_DESCARGA ? `<button type="button" class="od-fmt-b" data-bajar="${esc(r)}" title="Descargar el Word">${ico('descargar')}Word</button>` : ''}${(x.pdf.tamano || 0) < MAX_DESCARGA ? `<button type="button" class="od-fmt-b" data-bajar="${esc(rPdf)}" title="Descargar el PDF">${ico('descargar')}PDF</button>` : ''}</span>` : '';
     return `<div class="od-fila${x.carpeta ? ' es-carpeta' : ''}" style="--n:${nivel}" ${x.carpeta ? `data-abre="${esc(r)}" data-nivel="${nivel}"` : ''}>
       <span class="od-ico">${ico(x.carpeta ? 'carpeta' : 'archivo')}</span>
       <span class="od-nom" title="${esc(x.nombre)}">${esc(nom)}</span>
       <span class="od-meta">${meta}${estadoPdf(x, r, items)}</span>
-      <span class="od-acc">${enlaceIco('abrir', 'Abrir en OneDrive', esc(x.web))}${!x.carpeta && (x.tamano || 0) < MAX_DESCARGA ? btnIco('descargar', 'Descargar', `data-bajar="${esc(r)}"`) : ''}</span>
+      <span class="od-acc">${enlaceIco('abrir', 'Abrir en OneDrive', esc(x.web))}${x.pdf ? bajarF : !x.carpeta && (x.tamano || 0) < MAX_DESCARGA ? btnIco('descargar', 'Descargar', `data-bajar="${esc(r)}"`) : ''}</span>
     </div>${x.carpeta ? '<div class="od-hijos" hidden></div>' : ''}`;
   };
-  const filas = (items, ruta, nivel) => ordenar(items).map(x => fila(x, ruta, nivel, items)).join('');
+  // Word y su PDF (mismo nombre) son el mismo documento: una sola fila con los dos formatos para descargar
+  const juntar = items => { const pdfs = new Map(items.filter(y => !y.carpeta && /\.pdf$/i.test(y.nombre)).map(y => [y.nombre.replace(/\.pdf$/i, '').toLowerCase(), y]));
+    const usados = new Set(); const out = items.map(x => { if (x.carpeta || !/\.docx?$/i.test(x.nombre)) return x; const p = pdfs.get(x.nombre.replace(/\.docx?$/i, '').toLowerCase()); if (!p) return x; usados.add(p); return { ...x, pdf: p }; });
+    return out.filter(x => !usados.has(x)); };
+  const filas = (items, ruta, nivel) => ordenar(juntar(items)).map(x => fila(x, ruta, nivel, items)).join('');
   if (!bloques.length) { el.innerHTML = cab() + `<p class="sub">${errOd ? (/desconocida/i.test(msg(errOd)) ? 'La conexión con OneDrive se está actualizando: en unos minutos aparecen aquí los documentos.' : 'No se pudo leer OneDrive: ' + esc(msg(errOd))) : 'Esta carpeta todavía no existe en OneDrive.'}</p>`; conNuevo(); return; }
   const items = b => { const l = Array.isArray(b.items) ? b.items : []; return b.soloArchivos ? l.filter(x => !x.carpeta) : l; };
-  const totalN = bloques.reduce((a, b) => a + items(b).length, 0);
+  const totalN = bloques.reduce((a, b) => a + juntar(items(b)).length, 0);
   const uno = bloques.length === 1;
   el.innerHTML = cab(`${totalN} elemento${totalN === 1 ? '' : 's'}${uno && bloques[0].ruta ? ' · ' + esc(bloques[0].ruta.split('/').pop()) : ''}`, uno ? bloques[0].web : '') +
     bloques.map(b => (uno ? '' : `<div class="od-grupo">${esc(b.ruta.split('/').pop())}${enlaceIco('abrir', 'Abrir folder en OneDrive', esc(b.web))}</div>`) +
@@ -2910,7 +2937,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=310'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=311'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3125,7 +3152,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=310'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=311'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
