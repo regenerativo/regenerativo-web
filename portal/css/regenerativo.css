@@ -11164,3 +11164,14 @@ html body.v-enc .lv .cont .lv-enc .lv-od { width: 30px; height: 30px; border-rad
   .ppto .pg-items .pg-fila > span:nth-child(6) { grid-area: tot; text-align: right; } .ppto .pg-items .pg-fila > .pg-est { grid-area: est; }
   .ppto .pg-items .ppto-fila.pg-fila input[data-cant] { max-width: 90px; }
 }
+/* Con el menú lateral abierto el cuerpo del presupuesto es angosto: la tabla va a todo el ancho y los cuadros de capítulos y estado debajo, lado a lado */
+.ppto .ppto-cuerpo { container-type: inline-size; container-name: ppc; }
+@container ppc (max-width: 1150px) {
+  .pg-obra { grid-template-columns: 1fr !important; }
+  .pg-obra .pg-lado { position: static !important; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+}
+@container ppc (max-width: 720px) { .pg-obra .pg-lado { grid-template-columns: 1fr; } }
+@container (min-width: 821px) {
+  .ppto .pg-items .ppto-fila.pg-fila { grid-template-columns: 62px minmax(0, 1fr) 40px 64px 108px 116px 128px !important; }
+  .ppto .pg-items .ppto-fila.pg-fila .pg-vu { display: block !important; }
+}
