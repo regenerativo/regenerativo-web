@@ -11196,16 +11196,16 @@ html body.v-enc .lv .cont .lv-enc .lv-od { width: 30px; height: 30px; border-rad
 @container (max-width: 520px) { .pp-cli .kpis .kpi .va, .ppto .ppto-kpis .kpi .va { font-size: clamp(18px, 5.4cqi, 26px) !important; } .cr-kpis .kpi .va { font-size: clamp(18px, 5.4cqi, 26px) !important; } }
 #ppto-ver ~ .ppto-aviso:empty { display: none; }
 /* v306 · Finanzas (solo visual): «Por confirmar» en tarjeta limpia y cada movimiento en dos renglones, sin cortar las listas */
-.pend { background: #fff !important; border: 1px dotted #CDD0CC !important; border-radius: 16px !important; padding: 18px 20px !important; }
-.pend .pend-n { background: #800000; color: #fff; border-radius: 999px; padding: 1px 9px; }
-.pend-fila { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "txt val" "sel acc"; gap: 8px 14px !important; padding: 14px 0 !important; border-bottom: 1px dotted #D9D9D9; }
-.pend-fila:last-of-type { border-bottom: 0; }
-.pend-fila .pend-txt { grid-area: txt; }
-.pend-fila .pend-val { grid-area: val; align-self: start; font-weight: 600; white-space: nowrap; }
-.pend-fila .pend-sel { grid-area: sel; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; order: 0 !important; grid-column: auto !important; }
-.pend-fila .pend-sel select { min-width: 0; width: 100%; }
-.pend-fila .pend-acc { grid-area: acc; align-self: center; }
-@media (max-width: 760px) { .pend-fila { grid-template-areas: "txt val" "sel sel" "acc acc" !important; } .pend-fila .pend-sel { grid-template-columns: 1fr; } .pend-fila .pend-acc { justify-self: end; } }
+:root body section.pend { background: #fff !important; border: 1px dotted #CDD0CC !important; border-radius: 16px !important; padding: 18px 20px !important; }
+:root body section.pend .pend-n { background: #800000; color: #fff; border-radius: 999px; padding: 1px 9px; }
+:root body section.pend .pend-fila { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "txt val" "sel acc" !important; gap: 8px 14px !important; padding: 14px 0 !important; border-bottom: 1px dotted #D9D9D9; }
+:root body section.pend .pend-fila:last-of-type { border-bottom: 0; }
+:root body section.pend .pend-fila .pend-txt { grid-area: txt !important; }
+:root body section.pend .pend-fila .pend-val { grid-area: val !important; align-self: start; font-weight: 600; white-space: nowrap; }
+:root body section.pend .pend-fila .pend-sel { grid-area: sel !important; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; order: 0 !important; }
+:root body section.pend .pend-fila .pend-sel select { min-width: 0; width: 100%; }
+:root body section.pend .pend-fila .pend-acc { grid-area: acc !important; align-self: center; }
+@media (max-width: 760px) { :root body section.pend .pend-fila { grid-template-areas: "txt val" "sel sel" "acc acc" !important; } :root body section.pend .pend-fila .pend-sel { grid-template-columns: 1fr !important; } :root body section.pend .pend-fila .pend-acc { justify-self: end; } }
 /* v306 · Encargos: KPI del inicio en filas parejas (antes quedaba «Conversación» sola abajo) */
 @media (min-width: 761px) { html body.v-enc .lv .cont .kpis.kpis-enc { grid-template-columns: repeat(var(--kpi-col, 3), minmax(0, 1fr)) !important; } }
 /* v306 · pestañas Por capítulos / Por espacios: barras con el mismo azul del resto del presupuesto (antes negras) */
