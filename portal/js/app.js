@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=305';
-import * as M from './modulos.js?v=305';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=305';
-import { vistaPersonal } from './personal.js?v=305';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=305';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=305';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=305';
-import { leerPropuestaXml } from './leer-propuesta.js?v=305';
-import { montarPresupuesto } from './presupuesto.js?v=305';
+import * as D from './datos.js?v=306';
+import * as M from './modulos.js?v=306';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=306';
+import { vistaPersonal } from './personal.js?v=306';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=306';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=306';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=306';
+import { leerPropuestaXml } from './leer-propuesta.js?v=306';
+import { montarPresupuesto } from './presupuesto.js?v=306';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2193,8 +2193,10 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     const tarjMod = (m, k, nom, desc) => { const on = modOn(e, m); return `<div class="enc-mod ${on ? 'on' : ''}"><div><b>${nom}</b><span class="sub">${on ? 'Activo · ' + desc : 'No activado en este encargo'}</span></div>
       ${admin ? `<button type="button" class="btn ${on ? 'sec' : ''} mini" data-modulo="${k}" data-on="${on ? 1 : 0}">${on ? 'Desactivar' : 'Activar ' + nom.toLowerCase()}</button>` : ''}${on ? `<a class="enc-mod-ir" href="${base}/${m}" aria-label="Abrir ${nom}">Abrir →</a>` : ''}</div>`; };
     const modulos = interno ? `<section class="enc-modulos" aria-label="Módulos del encargo">${tarjMod('presupuesto', 'modulo_presupuesto', 'Presupuesto', 'estimado y ejecutado en obra')}${tarjMod('gantt', 'modulo_programacion', 'Programación', 'cronograma planeado y real')}</section>` : '';
+    // KPI del inicio en filas parejas: 6 → 3 y 3, 5 → 3 y 2, 4 o menos en una fila (nunca uno solo abajo)
+    const nKpi = 1 + (s.facturacion ? 2 : 0) + 1 + (interno ? 2 : 0);
     const html = `
-      <div class="kpis">
+      <div class="kpis kpis-enc" style="--kpi-col:${nKpi <= 4 ? nKpi : 3}">
         ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : V ? (valor.adic.length ? `Propuesta + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : 'Propuesta aprobada') : 'Falta el valor del encargo', undefined, admin && !V && !sinCosto ? kpiBoton('valor', 'Agregar valor') : '')}
         ${s.facturacion ? kpi('Recibido', cop(rec), V ? `${pct(rec / V)} del valor` : 'Ingresos registrados', V ? Math.min(1, rec / V) : undefined) : ''}
         ${s.facturacion ? kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? (sinCosto ? 'Sin costo' : 'Se calcula cuando tenga valor') : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido') : ''}
@@ -2908,7 +2910,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=305'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=306'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3123,7 +3125,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=305'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=306'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
