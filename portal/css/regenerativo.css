@@ -11150,3 +11150,17 @@ html body.v-enc .lv .cont .lv-enc .lv-od { width: 30px; height: 30px; border-rad
 @media (max-width: 1100px) { .cr-obra.cr-obra2 { grid-template-columns: 1fr !important; } }
 .gantt.g-pct .g-esp { background: #CDD0CC !important; }
 .cr-kpis .kpi .va.cr-res { font-size: 15px !important; line-height: 1.25 !important; } .cr-kpis .kpi .va.cr-res b { font-size: 30px !important; font-weight: 500; }
+/* La tabla de ítems se acomoda al ancho de SU tarjeta (con el menú lateral abierto la tarjeta es angosta aunque la pantalla sea ancha) */
+.ppto .pg-items { container-type: inline-size; }
+@container (max-width: 820px) {
+  .ppto .pg-items .ppto-fila.pg-fila { grid-template-columns: 54px minmax(0, 1fr) 34px 58px 112px 118px !important; gap: 8px !important; }
+  .ppto .pg-items .ppto-fila.pg-fila .pg-vu { display: none !important; }
+}
+@container (max-width: 600px) {
+  .ppto .pg-items .ppto-fila.pg-fila { grid-template-columns: 54px minmax(0, 1fr) 112px !important; grid-template-areas: "cod it it" "u cant tot" "est est est" !important; gap: 4px 10px !important; }
+  .ppto .pg-items .ppto-fila.pg-fila.cab { display: none !important; }
+  .ppto .pg-items .pg-fila > .pg-cod { grid-area: cod; } .ppto .pg-items .pg-fila > .ppto-it { grid-area: it; }
+  .ppto .pg-items .pg-fila > .pg-u { grid-area: u; align-self: center; } .ppto .pg-items .pg-fila > span:nth-child(4) { grid-area: cant; }
+  .ppto .pg-items .pg-fila > span:nth-child(6) { grid-area: tot; text-align: right; } .ppto .pg-items .pg-fila > .pg-est { grid-area: est; }
+  .ppto .pg-items .ppto-fila.pg-fila input[data-cant] { max-width: 90px; }
+}

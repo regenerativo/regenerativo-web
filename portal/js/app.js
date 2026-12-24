@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=300';
-import * as M from './modulos.js?v=300';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=300';
-import { vistaPersonal } from './personal.js?v=300';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=300';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=300';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=300';
-import { leerPropuestaXml } from './leer-propuesta.js?v=300';
-import { montarPresupuesto } from './presupuesto.js?v=300';
+import * as D from './datos.js?v=301';
+import * as M from './modulos.js?v=301';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=301';
+import { vistaPersonal } from './personal.js?v=301';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=301';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=301';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=301';
+import { leerPropuestaXml } from './leer-propuesta.js?v=301';
+import { montarPresupuesto } from './presupuesto.js?v=301';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2903,7 +2903,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=300'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=301'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3118,7 +3118,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=300'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=301'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
