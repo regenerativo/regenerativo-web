@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=302';
-import * as M from './modulos.js?v=302';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=302';
-import { vistaPersonal } from './personal.js?v=302';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=302';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=302';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=302';
-import { leerPropuestaXml } from './leer-propuesta.js?v=302';
-import { montarPresupuesto } from './presupuesto.js?v=302';
+import * as D from './datos.js?v=303';
+import * as M from './modulos.js?v=303';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=303';
+import { vistaPersonal } from './personal.js?v=303';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=303';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=303';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=303';
+import { leerPropuestaXml } from './leer-propuesta.js?v=303';
+import { montarPresupuesto } from './presupuesto.js?v=303';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2080,7 +2080,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (esCliente && k === 'enviados') nom = 'Documentos';
     if (esCliente && k === 'presupuesto' && e.modulo_programacion !== false) nom = 'Presupuesto y programación';
     const c = SIN_CONTEO.includes(k) || (esCliente && (k === 'enviados' || k === 'legales')) ? null : n(k);
-    return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === menuSec ? 'activo' : ''} ${c === 0 ? 'mod-vacio' : ''}">${icoMenu(k)}<span>${nom}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</a>`;
+    return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === menuSec ? 'activo' : ''} ${c === 0 && !(esCliente && (k === 'presupuesto' || k === 'gantt')) ? 'mod-vacio' : ''}">${icoMenu(k)}<span>${nom}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</a>`;
   }).join('');
   const coordTabs = () => {
     const vis = COORD.filter(([c]) => visible(c));
@@ -2091,11 +2091,12 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     return l.length ? l.map(([k, nom]) => `<a class="tile" href="${base}/${k}"><b>${n(k)}</b><span>${nom}</span></a>`).join('') : '<p class="sub">Todavía no hay documentos en los módulos.</p>';
   };
   const nombreSec = seccion === 'legales' || seccion === 'enviados' || seccion === 'recibidos' ? 'Documentos' : (MODULOS.find(m => m[0] === seccion) || [, 'Inicio'])[1];
+  const nombreSecCli = esCliente && seccion === 'presupuesto' && e.modulo_programacion !== false ? 'Presupuesto y programación' : null;
   const encMarco = { nombre: e.nombre, href: base, volver: !esCliente };
   const pintar = (html, acciones = engranaje) => {
     if (coordSub) html = coordTabs() + (admin && !verCli ? `<div class="coord-acc"><button type="button" class="btn" id="coord-informe"><span class="mas">+</span> ${INFORME_DE[coordSub][1]}</button><span class="sub">Word con la plantilla de regenerativo, en ${INFORME_DE[coordSub][2]}</span></div>` : '') + html;
     if (verCli) html = `<div class="vista-cli-franja" role="status"><span>${ico('ojo')} Así ve el portal el cliente · solo para mirar</span><button type="button" class="btn mini" id="salir-vista-cli">Volver al proyecto</button></div>` + html;
-    marco(s, { titulo: esc(e.nombre), h1: seccion === 'resumen' ? esc(e.nombre) : nombreSec, menu: `<div id="menu-enc">${pintaMenu()}</div>`, enc: encMarco, html, acciones, eyebrow: seccion === 'resumen' ? ([e.cliente?.nombre, ...servs(e)].filter(Boolean).join(' · ') || 'Encargo') : e.nombre, bajada: seccion === 'resumen' ? [e.cliente?.nombre, e.servicio?.nombre].filter(Boolean).map(esc).join(' · ') : esc(e.nombre) });
+    marco(s, { titulo: esc(e.nombre), h1: seccion === 'resumen' ? esc(e.nombre) : (nombreSecCli || nombreSec), menu: `<div id="menu-enc">${pintaMenu()}</div>`, enc: encMarco, html, acciones, eyebrow: seccion === 'resumen' ? ([e.cliente?.nombre, ...servs(e)].filter(Boolean).join(' · ') || 'Encargo') : e.nombre, bajada: seccion === 'resumen' ? [e.cliente?.nombre, e.servicio?.nombre].filter(Boolean).map(esc).join(' · ') : esc(e.nombre) });
     const bg = $('#ajustes-enc'); if (bg) bg.onclick = () => modalAjustesEncargo(e, prop);
     const bi = $('#coord-informe'); if (bi) bi.onclick = () => modalInforme(e, coordSub, () => { olvidarConteos(); ir(); });
     const vc = $('#ver-cliente'); if (vc) vc.onclick = () => { try { sessionStorage.setItem('reg-ver-cliente', e.id); sessionStorage.setItem('reg-ver-cliente-slug', D.slugEncargo(e)); } catch (_) {} location.hash = base; ir(); };
@@ -2903,7 +2904,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=302'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=303'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3118,7 +3119,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=302'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=303'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
