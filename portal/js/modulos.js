@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=313';
-import { descargarPDF } from './pdf.js?v=313';
-import { btnIco } from './iconos.js?v=313';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=313';
+import * as D from './datos.js?v=314';
+import { descargarPDF } from './pdf.js?v=314';
+import { btnIco } from './iconos.js?v=314';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=314';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -417,7 +417,7 @@ async function gantt(ctx) {
     <div class="kpi"><div class="et">Esperado al corte</div><div class="va">${pct(g.esperadoTotal)}</div><div class="barra"><i style="width:${g.esperadoTotal * 100}%;background:var(--esperado)"></i></div></div>
     <div class="kpi"><div class="et">Avance real</div><div class="va">${pct(g.realTotal)}</div><div class="barra"><i style="width:${g.realTotal * 100}%;background:var(--t-cur)"></i></div></div>
     <div class="kpi"><div class="et">Estado de la obra</div><div class="va cr-est ${g.realTotal + 0.005 >= g.esperadoTotal ? 'ok' : 'mal'}">${g.realTotal + 0.005 >= g.esperadoTotal ? 'A tiempo' : 'Con retraso'}</div><div class="su">${pct(g.realTotal - g.esperadoTotal)} frente a lo esperado</div></div>
-    ${ctx.esCliente ? '' : `<div class="kpi"><div class="et">Por resolver</div><div class="va cr-res"><b>${porResolver}</b> actividad${porResolver === 1 ? '' : 'es'}</div><div class="su">${cuentaT.retrasada} sin empezar a tiempo · ${cuentaT.en_curso_retraso} en curso con retraso</div></div>`}</div>`;
+    ${ctx.esCliente ? '' : `<div class="kpi"><div class="et">Por resolver</div><div class="va cr-res${porResolver ? '' : ' cero'}"><b>${porResolver}</b> actividad${porResolver === 1 ? '' : 'es'}</div><div class="su">${cuentaT.retrasada} sin empezar a tiempo · ${cuentaT.en_curso_retraso} en curso con retraso</div></div>`}</div>`;
   // ---- Lista de actividades (izquierda) ----
   const chipT = k => `<span class="chip-t t-${k}"><i></i>${ESTADOS_TAREA[k]}</span>`;
   const resps = [...new Map(filas.filter(f => f.resp).map(f => [f.resp.id, f.resp])).values()];

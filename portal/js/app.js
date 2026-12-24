@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=313';
-import * as M from './modulos.js?v=313';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=313';
-import { vistaPersonal } from './personal.js?v=313';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=313';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=313';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=313';
-import { leerPropuestaXml } from './leer-propuesta.js?v=313';
-import { montarPresupuesto } from './presupuesto.js?v=313';
+import * as D from './datos.js?v=314';
+import * as M from './modulos.js?v=314';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=314';
+import { vistaPersonal } from './personal.js?v=314';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=314';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=314';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=314';
+import { leerPropuestaXml } from './leer-propuesta.js?v=314';
+import { montarPresupuesto } from './presupuesto.js?v=314';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -378,9 +378,9 @@ ir();
 
 // ---------------- Sincronización en tiempo real ----------------
 // Cualquier cambio en la base de datos (desde otro equipo, el cliente o Claude) vuelve a pintar la página sola.
-// Si hay un formulario abierto o se está escribiendo, espera a que termine para no borrar lo que se escribe.
+// Si hay un formulario abierto, se está escribiendo o hay cambios sin guardar (presupuesto), espera para no borrar lo que se escribe.
 let refrescoPendiente = false, tRefresco = null, ocultaDesde = 0;
-const ocupado = () => !!document.querySelector('.modal-fondo') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.body.classList.contains('ingreso') || document.hidden;
+const ocupado = () => !!document.querySelector('.modal-fondo, [data-sin-guardar]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.body.classList.contains('ingreso') || document.hidden;
 async function refrescar() {
   if (ocupado()) { refrescoPendiente = true; return; }
   refrescoPendiente = false;
@@ -1294,7 +1294,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
     const gs = grupos(), max = Math.max(1, ...gs.map(g => g.sub)), base = totCap || gs.reduce((t, g) => t + g.sub, 0) || 1;
     caja.innerHTML = `<div class="kpis">
         <div class="kpi"><div class="et">Total del encargo</div><div class="va">${cop(total)}</div><div class="su">con administración, utilidad e IVA</div></div>
-        <div class="kpi"><div class="et">${por === 'capitulos' ? 'Capítulos' : 'Espacios'}</div><div class="va">${gs.length}</div><div class="su">${P.items.length} ítems presupuestados</div></div>
+        <div class="kpi"><div class="et">${por === 'capitulos' ? 'Capítulos' : 'Espacios'}</div><div class="va">${gs.length}</div><div class="su">${P.items.length} ítem${P.items.length === 1 ? '' : 's'} presupuestado${P.items.length === 1 ? '' : 's'}</div></div>
         <div class="kpi"><div class="et">Valor por m²</div><div class="va">${area ? cop(total / area) : '—'}</div><div class="su">${area ? numC(area) + ' m² intervenidos' : 'sin área registrada'}</div></div></div>
       <div class="pp-seg" role="tablist"><button type="button" data-por="capitulos" class="${por === 'capitulos' ? 'activo' : ''}">Por capítulos</button><button type="button" data-por="espacios" class="${por === 'espacios' ? 'activo' : ''}">Por espacios</button></div>
       <div class="pp-grid"><div class="pp-filas">${gs.map(g => `<details class="pp-fila"><summary><span class="nm">${esc(g.nm)}<small>${g.its.length} ítem${g.its.length === 1 ? '' : 's'} · ${Math.round(g.sub / base * 1000) / 10} %</small></span>
@@ -1699,11 +1699,6 @@ async function vistaEncargos(s) {
 }
 
 // Semáforo del tiempo: rojo si ya pasó la fecha de fin y sigue activo, amarillo al pasar el 85 %
-function semaforo(e) {
-  if (e.estado !== 'activo' || !e.fin) return '';
-  if (e.fin < iso(new Date())) return 'sem-rojo';
-  return (e.tiempo || 0) >= 0.85 ? 'sem-amarillo' : 'sem-verde';
-}
 function kpi(et, va, su, barra, accion) {
   return `<div class="kpi"><div class="et">${et}</div><div class="va">${va}</div><div class="su">${su || ''}</div>${barra !== undefined ? `<div class="barra"><i style="width:${Math.round(barra * 100)}%"></i></div>` : ''}${accion ? `<div class="kpi-acc">${accion}</div>` : ''}</div>`;
 }
@@ -1875,7 +1870,6 @@ const FUENTES = {
 };
 const COORD = [['informes', 'Administrativa'], ['obra', 'Obra'], ['tecnica', 'Técnica']];   // orden de OneDrive: COOR _ ADMIN, COOR _ OBRA, COOR _ TÉCNICA
 const SIN_CONTEO = ['resumen', 'carpetas', 'ajustes', 'resena', 'historial'];
-const NO_DOC = ['comentarios', 'enviados'];
 const CONTEO_TTL = 10 * 60 * 1000;
 const conteoGuardado = id => { try { const c = JSON.parse(sessionStorage.getItem('reg-conteo-' + id)); if (c && Date.now() - c.t < CONTEO_TTL) return c.c; } catch (_) {} return null; };
 const guardarConteo = (id, c) => { try { sessionStorage.setItem('reg-conteo-' + id, JSON.stringify({ t: Date.now(), c })); } catch (_) {} };
@@ -2921,7 +2915,9 @@ function selectorCliente(f, cli, fondo, { mayus = false, documento = false } = {
       if (!c) { f.cliente_id.value = ''; return pintar(); }
       if (mayus && c.nombre !== c.nombre.toUpperCase()) { c.nombre = c.nombre.toUpperCase(); D.actualizarCliente(c.id, { nombre: c.nombre }).catch(() => {}); }
       cli.push(c);
-      f.cliente_id.insertAdjacentHTML('afterbegin', `<option value="${c.id}">${esc(c.nombre)}</option>`);
+      // El cliente nuevo entra en su lugar alfabético, debajo de «— Elegir —» (antes quedaba encima)
+      const sig = [...f.cliente_id.options].find(o => o.value && o.value !== '__nuevo' && o.text.localeCompare(c.nombre, 'es') > 0) || f.cliente_id.querySelector('option[value="__nuevo"]');
+      sig.insertAdjacentHTML('beforebegin', `<option value="${c.id}">${esc(c.nombre)}</option>`);
       f.cliente_id.value = c.id; pintar();
     });
   };
@@ -2958,7 +2954,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=313'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=314'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3173,7 +3169,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=313'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=314'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

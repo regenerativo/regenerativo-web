@@ -2,8 +2,8 @@
 // El estimado y lo ejecutado viven en el mismo Excel interno de PRESUPUESTO (columnas P a V de la hoja PRESUPUESTO, en la fila de
 // cada ítem). Se registra aquí o a mano en el Excel; al guardar, el portal escribe solo las celdas de ese ítem y, si alguien las
 // cambió en el Excel mientras tanto, no las pisa: muestra lo que hay en el Excel.
-import * as D from './datos.js?v=313';
-import { cop, esc } from './formato.js?v=313';
+import * as D from './datos.js?v=314';
+import { cop, esc } from './formato.js?v=314';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 const dec = v => { if (typeof v === 'number') return v; const t = String(v ?? '').trim(); if (!t) return null; const x = Number(t.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
@@ -42,7 +42,8 @@ export async function vistaEjecutado(c, P, { e }) {
     const r = mapa.get(clave(it.item, it.espacio || '')) || (enExcel ? null : mapa.get(clave(it.item, '')));
     const estado = r?.estado || 'sin_registrar';
     const unitEj = r?.valor_unit_ejec != null ? n(r.valor_unit_ejec) : n(it.unitario);
-    const cantEj = estado === 'no_ejecutado' ? 0 : (r?.cant_ejec != null ? n(r.cant_ejec) : null);
+    // Solo cuenta como registrado lo que tiene estado: el Excel trae la cantidad ejecutada igual a la estimada mientras nadie la registra
+    const cantEj = estado === 'no_ejecutado' ? 0 : (estado !== 'sin_registrar' && r?.cant_ejec != null ? n(r.cant_ejec) : null);
     const valEj = cantEj == null ? null : cantEj * unitEj;
     const valEst = n(it.total);
     const indirecto = /indirect/i.test(it.grupo || '');

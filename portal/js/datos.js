@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=313';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=314';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -225,16 +225,6 @@ export async function esAdmin() {
 }
 
 /** Datos de regenerativo para los documentos (RUT de las cuentas de cobro). Solo administración. */
-export async function datosRegenerativo() {
-  if (MODO_DEMO) return {};
-  const { data } = await (await cliente()).from('datos_regenerativo').select('id,valor');
-  return Object.fromEntries((data || []).map(x => [x.id, x.valor]));
-}
-export async function guardarDatoRegenerativo(id, valor) {
-  const { error } = await (await cliente()).from('datos_regenerativo').upsert({ id, valor: valor || null, actualizado: new Date().toISOString() });
-  if (error) throw enEspanol(error);
-}
-
 // ---------------- Catálogos ----------------
 export async function servicios() {
   if (MODO_DEMO) return leer().servicios;
@@ -632,7 +622,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=313')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=314')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
@@ -653,7 +643,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=313')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=314')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

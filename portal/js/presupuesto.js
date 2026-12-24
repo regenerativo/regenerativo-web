@@ -1,11 +1,11 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=313';
-import { cop, esc, fecha } from './formato.js?v=313';
-import { ico } from './iconos.js?v=313';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=313';
-import { datosGantt, conDetalle } from './modulos.js?v=313';
+import * as D from './datos.js?v=314';
+import { cop, esc, fecha } from './formato.js?v=314';
+import { ico } from './iconos.js?v=314';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=314';
+import { datosGantt, conDetalle } from './modulos.js?v=314';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -27,12 +27,15 @@ function selUnidad(l, valor, attrs, vacio = '—') {
   return `<select ${attrs}><option value="">${vacio}</option>${clases.map(c => `<optgroup label="${esc(c)}">${l.filter(u => u.clase === c).map(u => `<option value="${esc(u.codigo)}" ${u.codigo === v ? 'selected' : ''}>${esc(u.codigo)} · ${esc(u.nombre)}</option>`).join('')}</optgroup>`).join('')}${fuera}</select>`;
 }
 
+// Pestaña abierta por encargo: el refresco automático del portal vuelve a montar la vista y no debe devolverla a la general
+const PESTANA = new Map();
+
 export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
   const { e, admin } = ctx;
   const tabs = document.createElement('div');
   tabs.className = 'lv-seg coord-tabs'; tabs.setAttribute('role', 'tablist'); tabs.hidden = true;
   el.before(tabs);
-  let P = null, pestana = 'general', filtroApu = '', capApu = '', uniApu = '';
+  let P = null, pestana = PESTANA.get(e.id) || 'general', filtroApu = '', capApu = '', uniApu = '';
   const unidades = () => (P?.unidades?.length ? P.unidades : UNIDADES_BASE);
   const pend = new Map();   // fila → {item, espacio, cant, borrar}
   const nuevos = [];        // ítems agregados sin guardar
@@ -85,7 +88,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       if (k === pestana) return;
       if (pestana === 'general' && sucio() && !confirm('Hay cambios en los ítems sin guardar. ¿Salir sin guardarlos?')) return;
       if (pestana === 'general') { pend.clear(); nuevos.length = 0; }
-      pestana = k; pintar();
+      pestana = k; PESTANA.set(e.id, k); pintar();
     };
     [...tabs.querySelectorAll('[data-tab]'), ...el.querySelectorAll('[data-tab]')].forEach(b => b.onclick = () => ir(b.dataset.tab));
     pintarVersion();
@@ -190,7 +193,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
         <label>Cantidad<input id="pn-cant" inputmode="decimal" placeholder="0"></label>
         <button type="button" class="btn sec" id="pn-mas">+ Agregar</button></div>
       <p class="sub ppto-ayuda">Un ítem que va en varios espacios se agrega una vez por espacio. Descripción, unidad y precio salen del APU del código; los cambias en la pestaña APU.</p>
-      <div class="pie-ppto"><button type="button" class="btn" id="pi-guardar" ${sucio() ? '' : 'disabled'}>Guardar en el Excel</button>${sucio() ? `<span class="sub">${pend.size + nuevos.length} cambio${pend.size + nuevos.length === 1 ? '' : 's'} sin guardar</span>` : ''}</div>
+      <div class="pie-ppto"${sucio() ? ' data-sin-guardar' : ''}><button type="button" class="btn" id="pi-guardar" ${sucio() ? '' : 'disabled'}>Guardar en el Excel</button>${sucio() ? `<span class="sub">${pend.size + nuevos.length} cambio${pend.size + nuevos.length === 1 ? '' : 's'} sin guardar</span>` : ''}</div>
       ${resumenEc}`;
     const caja = $('#pg-act');
     const marca = (f, cambio) => { const it = P.items.find(x => x.fila === f); pend.set(f, { ...(pend.get(f) || { item: it.item, espacio: it.espacio, cant: it.cant }), ...cambio }); vItems(); };
@@ -279,7 +282,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
         <span class="btr"><i style="width:${(n(g.subtotal) / maxG * 100).toFixed(1)}%"></i></span><span class="bpc">${cop(g.subtotal)}<small>${Math.round(n(g.subtotal) / totalG * 1000) / 10} %</small></span></button>`).join('')}</section>` : '';
     const unis = [...new Set(conCant.map(it => it.unidad).filter(Boolean))];
     const filtros = conCant.length ? `<div class="ppto-filtros"><input type="search" data-fq placeholder="Buscar ítem o descripción" aria-label="Buscar en el presupuesto">
-      ${unis.length > 1 ? `<select data-fu aria-label="Unidad"><option value="">Todas las unidades</option>${unis.map(u => `<option>${esc(u)}</option>`).join('')}</select>` : ''}<span class="sub" data-fn>${conCant.length} ítems</span></div>` : '';
+      ${unis.length > 1 ? `<select data-fu aria-label="Unidad"><option value="">Todas las unidades</option>${unis.map(u => `<option>${esc(u)}</option>`).join('')}</select>` : ''}<span class="sub" data-fn>${conCant.length} ítem${conCant.length === 1 ? '' : 's'}</span></div>` : '';
     c.innerHTML = barras + filtros + `<div class="ppto-hoja-acc"><button type="button" class="btn sec" data-pdf="${tipo}">${ico('descargar')} PDF ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</button>
         ${admin ? '<label class="ppto-publicar"><input type="checkbox" id="ppto-pub"> Dejar el PDF también en la carpeta PRESUPUESTO (el cliente lo ve en Documentos)</label>' : ''}</div>
       <article class="ppto-hoja">
@@ -304,7 +307,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       c.querySelectorAll('.hj-fila[data-t]').forEach(r => { const ver = (!q || r.dataset.t.includes(q)) && (!u || r.dataset.u === u); r.hidden = !ver; if (ver) k++; });
       // un grupo sin filas visibles se oculta con su subtotal
       c.querySelectorAll('.hj-grupo').forEach(g => { let x = g.nextElementSibling, alguna = false; while (x && !x.classList.contains('hj-sub')) { if (x.matches('.hj-fila') && !x.hidden) alguna = true; x = x.nextElementSibling; } g.hidden = !alguna; if (x) x.hidden = !alguna; });
-      if (fn) fn.textContent = q || u ? `${k} de ${conCant.length} ítems` : `${conCant.length} ítems`;
+      if (fn) fn.textContent = q || u ? `${k} de ${conCant.length} ítems` : `${conCant.length} ítem${conCant.length === 1 ? '' : 's'}`;
     };
     if (fq) fq.oninput = filtrar; if (fu) fu.onchange = filtrar;
   }

@@ -14,6 +14,8 @@ function escalonar(base) {
 
 // Cifras que cuentan desde 0 hasta su valor (formato 1.234.567 COP)
 const CIFRAS = '.kpi .va, .ce-va, .mon-cifra, .cifra-grande, .tile b';
+// Una cifra se anima una sola vez por página: cuando el portal se refresca solo (cambios en tiempo real), no vuelve a contar desde 0
+const yaContadas = new Set();
 function contar(base) {
   if (quieto) return;
   base.querySelectorAll(CIFRAS).forEach(el => {
@@ -27,6 +29,9 @@ function contar(base) {
     const fin = Number(m[0].replace(/\./g, ''));
     if (!fin || fin < 2) return;
     el.dataset.contado = '1';
+    const clave = location.hash + '|' + txt;
+    if (yaContadas.has(clave)) return;
+    yaContadas.add(clave);
     if (document.hidden) return;   // en segundo plano no se anima: queda la cifra exacta
     el.setAttribute('aria-label', el.textContent.trim());   // los lectores de pantalla leen la cifra final
     const fmt = n => Math.round(n).toLocaleString('es-CO').replace(/,/g, '.');
