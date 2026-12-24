@@ -11212,3 +11212,9 @@ html body.v-enc .lv .cont .lv-enc .lv-od { width: 30px; height: 30px; border-rad
 /* v306 · pestañas Por capítulos / Por espacios: barras con el mismo azul del resto del presupuesto (antes negras) */
 .ppto .ppto-barras { background: #fff; }
 .ppto .ppto-barra .btr i { background: linear-gradient(90deg, #00A3CB, #00758F) !important; }
+/* v309 · Finanzas y Finanzas personales (solo visual): ingresos, gastos y ahorro como chips suaves, iguales a los del resto del portal */
+:root body .mon-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+:root body .mon-pills .pill-ing, :root body .mon-pills .pill-gas, :root body .mon-pills .pill-aho { border-radius: 999px !important; padding: 5px 12px !important; font-size: 12.5px !important; font-weight: 600 !important; line-height: 1.2 !important; border: 0 !important; }
+:root body .mon-pills .pill-ing { background: #E3F3F7 !important; color: #00758F !important; }
+:root body .mon-pills .pill-gas { background: #F7E4E2 !important; color: #800000 !important; }
+:root body .mon-pills .pill-aho { background: #F3F3D6 !important; color: #6E6E1F !important; }
