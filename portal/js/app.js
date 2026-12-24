@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=311';
-import * as M from './modulos.js?v=311';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=311';
-import { vistaPersonal } from './personal.js?v=311';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=311';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=311';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=311';
-import { leerPropuestaXml } from './leer-propuesta.js?v=311';
-import { montarPresupuesto } from './presupuesto.js?v=311';
+import * as D from './datos.js?v=312';
+import * as M from './modulos.js?v=312';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=312';
+import { vistaPersonal } from './personal.js?v=312';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=312';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=312';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=312';
+import { leerPropuestaXml } from './leer-propuesta.js?v=312';
+import { montarPresupuesto } from './presupuesto.js?v=312';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2538,8 +2538,10 @@ async function modalNuevoDoc(e, alCrear) {
   const plantillaDe = t => t[2] === 'contrato' ? (pls || []).find(n => n.toUpperCase().startsWith(t[3] + '_')) || null : PLANTILLA_PROPIA[t[3]] + '.docx';
   const elegir = () => {
     const t = tipo(); av('');
-    $('.nd-sub', fondo).hidden = t[0] !== 'acta';
-    $('.nd-asunto', fondo).hidden = !t[4]; $('.nd-asunto span', fondo).textContent = t[4] + (t[0] === 'carta' ? '' : ' (opcional)');
+    // style.display y no solo hidden: el estilo de los label del portal le gana al atributo hidden
+    const ver = (sel, si) => { const x = $(sel, fondo); x.hidden = !si; x.style.display = si ? '' : 'none'; };
+    ver('.nd-sub', t[0] === 'acta');
+    ver('.nd-asunto', !!t[4]); $('.nd-asunto span', fondo).textContent = t[4] ? t[4] + (t[0] === 'carta' ? '' : ' (opcional)') : '';
     f.querySelector('[type=submit]').textContent = t[0] === 'cuenta' ? 'Seguir' : 'Crear Word';
     if (t[2] === 'contrato' && pls === null) return;   // todavía cargando la lista de CONTRATOS
     const pl = plantillaDe(t);
@@ -2937,7 +2939,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=311'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=312'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3152,7 +3154,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=311'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=312'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
