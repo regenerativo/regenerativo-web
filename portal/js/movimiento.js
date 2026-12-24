@@ -18,6 +18,7 @@ function contar(base) {
   if (quieto) return;
   base.querySelectorAll(CIFRAS).forEach(el => {
     if (el.dataset.contado || el.hasAttribute('data-no-cuenta')) return;
+    if (el.closest('.ppto, .cr-kpis, .pp-cli')) return;   // presupuesto y programación: la cifra exacta de una vez, como el referente TOTTO (antes se veía «0 COP» mientras contaba)
     if (/\d\s*\/\s*\d/.test(el.textContent)) return;   // una fecha (23/12/2026) no se cuenta: antes salía «0/12/2026»
     const nodo = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent));
     if (!nodo) return;

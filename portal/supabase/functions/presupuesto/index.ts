@@ -1,11 +1,15 @@
 // Presupuesto del encargo desde el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive de regenerativo).
 // POST {accion, encargo_id, ...} · administración y equipo del encargo (la clave del cron sirve para el despegue y las pruebas):
-//   'pres_leer'    → datos, ítems, capítulos, espacios, cierre y APU leídos del Excel (con las fórmulas ya calculadas)
+//   'pres_leer'    → datos, ítems (con lo ejecutado en obra), capítulos, espacios, cierre y APU leídos del Excel (con las fórmulas ya calculadas)
 //   'pres_crear'   → crea el Excel desde REGPE_2XXXX_PLANTILLA PRESUPUESTO.xlsx (REG  I  GESTION DOCUMENTAL) si no existe
-//   'pres_guardar' → {items?, datos?, apu?, apu_nuevo?, capitulo_nuevo?}: escribe en el Excel y devuelve la lectura nueva
+//   'pres_guardar' → {items?, datos?, apu?, apu_nuevo?, capitulo_nuevo?, ejecutado?}: escribe en el Excel y devuelve la lectura nueva
 //   'pres_pdf'     → {vista:'capitulos'|'espacios', publicar?}: PDF de la hoja del cliente; publicar lo deja en PRESUPUESTO (lo ve el cliente)
+//   'crono_detalle'         → capítulo, observación y soportes de cada actividad, leídos de la hoja DETALLE del Excel REGCRO
+//   'crono_detalle_guardar' → {actividad, antes, capitulo?, observacion?, archivo?:{nombre,base64}}: lo escribe en el Excel y sube el soporte a PROGRAMACIÓN/SOPORTES DE OBRA
+//   'crono_excel'  → {crear?}: pasa el cronograma del portal al Excel de PROGRAMACIÓN (REGCRO_…_CRONOGRAMA DE OBRA.xlsx) sin pisar lo editado a mano
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { excelPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto } from "./presupuesto.ts";
+import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma } from "./cronograma.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -59,6 +63,9 @@ Deno.serve(async (req) => {
     const conClave = !!(k?.refresh_token && b.clave === k.refresh_token);
     if (!esAdmin && rol !== "equipo" && !conClave) return json({ error: "Sin acceso." }, 403);   // el cliente nunca ve el presupuesto interno
     const h = { at: await accesoGraph(), graph, enc, admin, baseEncargo, asegurarCarpeta, GESTION };
+    if (b.accion === "crono_excel") return json(await cronogramaExcel(h, b.encargo_id, !!b.crear && (!!esAdmin || conClave)));
+    if (b.accion === "crono_detalle") return json(await detalleCronograma(h, b.encargo_id));
+    if (b.accion === "crono_detalle_guardar") return json(await guardarDetalleCronograma(h, b.encargo_id, b));
     if (b.accion === "pres_leer") return json(await leerPresupuesto(h, b.encargo_id));
     if (b.accion === "pres_crear") {
       const x = await excelPresupuesto(h, b.encargo_id, true);

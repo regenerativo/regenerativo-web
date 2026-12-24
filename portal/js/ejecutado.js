@@ -2,8 +2,8 @@
 // El estimado y lo ejecutado viven en el mismo Excel interno de PRESUPUESTO (columnas P a V de la hoja PRESUPUESTO, en la fila de
 // cada ítem). Se registra aquí o a mano en el Excel; al guardar, el portal escribe solo las celdas de ese ítem y, si alguien las
 // cambió en el Excel mientras tanto, no las pisa: muestra lo que hay en el Excel.
-import * as D from './datos.js?v=299';
-import { cop, esc } from './formato.js?v=299';
+import * as D from './datos.js?v=300';
+import { cop, esc } from './formato.js?v=300';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 const dec = v => { if (typeof v === 'number') return v; const t = String(v ?? '').trim(); if (!t) return null; const x = Number(t.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
@@ -19,7 +19,7 @@ export const ESTADOS = [
   ['sin_registrar', 'Sin registrar', 'sin'],
 ];
 const ESTADO = Object.fromEntries(ESTADOS.map(([k, t, c]) => [k, { t, c }]));
-const chip = k => `<span class="ej-chip ej-${ESTADO[k]?.c || 'sin'}"><i></i>${esc(ESTADO[k]?.t || k)}</span>`;
+export const chip = k => `<span class="ej-chip ej-${ESTADO[k]?.c || 'sin'}"><i></i>${esc(ESTADO[k]?.t || k)}</span>`;
 const clave = (item, espacio) => `${item}|${espacio || ''}`;
 
 export async function vistaEjecutado(c, P, { e }) {

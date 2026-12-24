@@ -1,11 +1,11 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=299';
-import { cop, esc, fecha } from './formato.js?v=299';
-import { ico } from './iconos.js?v=299';
-import { vistaEjecutado } from './ejecutado.js?v=299';
-import { datosGantt, conDetalle } from './modulos.js?v=299';
+import * as D from './datos.js?v=300';
+import { cop, esc, fecha } from './formato.js?v=300';
+import { ico } from './iconos.js?v=300';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=300';
+import { datosGantt, conDetalle } from './modulos.js?v=300';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -117,38 +117,61 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     const unis = [...new Set(filas.map(it => it.unidad).filter(Boolean))];
     const esps = [...new Set(filas.map(it => it.espacio || 'General'))];
     const pill = (k, et, ops) => `<label class="cr-pill"><span>${et}</span><select data-pf="${k}"><option value="">Todos</option>${ops.map(o => `<option${fP[k] === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+    // Fila con la construcción de la tabla TOTTO: código en monoespaciado, descripción con su renglón gris (espacio), unidad, cantidad
+    // (se cambia aquí mismo), valores y el estado del ejecutado en un chip. El espacio y quitar el ítem están en su detalle.
     const fila = it => { const b = it.borrar; return `<div class="ppto-fila pg-fila ${b ? 'borrada' : ''} ${pend.has(it.fila) ? 'cambiada' : ''}" data-fila="${it.fila}" data-cap="${esc(it.capitulo || '')}" data-esp="${esc(it.espacio || 'General')}" data-u="${esc(it.unidad || '')}" data-t="${esc(`${it.item} ${it.descripcion} ${it.espacio} ${it.capitulo} ${it.obs || ''}`.toLowerCase())}">
-          <span class="ppto-it" role="button" tabindex="0" data-abrir><b>${esc(it.item)}</b> ${esc(it.descripcion || apuDe(it.item)?.descripcion || 'Código sin APU')}<span class="sub">${esc(it.espacio || 'General')}${it.unidad ? ' · ' + esc(it.unidad) : ''}${it.ej?.estado && it.ej.estado !== 'sin_registrar' ? ' · ejecutado registrado' : ''}</span></span>
-          <span>${selEsp(it.espacio, 'data-esp-sel')}</span>
-          <span class="num"><input inputmode="decimal" data-cant value="${it.cant == null || it.cant === '' ? '' : String(it.cant).replace('.', ',')}" aria-label="Cantidad"></span>
-          <span class="num">${cop(it.unitario)}</span>
+          <span class="pg-cod" role="button" tabindex="-1" data-abrir>${esc(it.item)}</span>
+          <span class="ppto-it" role="button" tabindex="0" data-abrir>${esc(it.descripcion || apuDe(it.item)?.descripcion || 'Código sin APU')}<span class="sub">${esc(it.espacio || 'General')}${it.obs ? ' · con observación' : ''}${b ? ' · se quita al guardar' : ''}</span></span>
+          <span class="pg-u">${esc(it.unidad || '—')}</span>
+          <span class="num"><input inputmode="decimal" data-cant value="${it.cant == null || it.cant === '' ? '' : String(it.cant).replace('.', ',')}" aria-label="Cantidad de ${esc(it.item)}"></span>
+          <span class="num pg-vu">${cop(it.unitario)}</span>
           <span class="num"><b>${cop(it.total)}</b></span>
-          <span><button type="button" class="btn mini sec ico" data-borrar title="${b ? 'Recuperar' : 'Quitar'} este ítem" aria-label="${b ? 'Recuperar' : 'Quitar'} este ítem">${b ? '↺' : '×'}</button></span></div>`; };
+          <span class="pg-est">${chipEj(it.ej?.estado || 'sin_registrar')}</span></div>`; };
     const porCap = caps.map(cp => ({ cap: cp, its: filas.filter(it => it.capitulo === cp) })).concat(filas.some(it => !it.capitulo) ? [{ cap: '', its: filas.filter(it => !it.capitulo) }] : []);
     const subCap = cp => { const x = (P.capitulos || []).find(y => y.titulo === cp); return x ? n(x.subtotal) : filas.filter(it => it.capitulo === cp).reduce((t, it) => t + n(it.total), 0); };
     const listaH = () => `<div class="cr-cab"><b>Ítems del presupuesto</b><span class="sub">toca un ítem para ver su detalle · cantidad y espacio se cambian aquí mismo</span></div>
       <div class="cr-filtros">${caps.length > 1 ? pill('cap', 'Capítulo', caps) : ''}${esps.length > 1 ? pill('esp', 'Espacio', esps) : ''}${unis.length > 1 ? pill('uni', 'Unidad', unis) : ''}
         <input type="search" class="cr-buscar" data-pq placeholder="Buscar ítem, descripción u observación" value="${esc(fP.q)}" aria-label="Buscar ítem"><span class="cr-cuenta" data-pn></span></div>
       <div class="ppto-items pg-items">
-        <div class="ppto-fila cab"><span>Ítem</span><span>Espacio</span><span class="num">Cant.</span><span class="num">V/ unitario</span><span class="num">Total</span><span></span></div>
+        <div class="ppto-fila pg-fila cab"><span>Ítem</span><span>Descripción</span><span>Und</span><span class="num">Cant.</span><span class="num pg-vu">V/ unitario</span><span class="num">Total</span><span>Ejecutado</span></div>
         ${porCap.map(g => `<div class="pg-grupo" data-g="${esc(g.cap)}"><span>${esc(g.cap || 'Sin capítulo')}</span><span class="num">${cop(subCap(g.cap))}</span></div>${g.its.map(fila).join('')}`).join('')}
-        ${nuevos.map((it, i) => `<div class="ppto-fila nueva" data-nuevo="${i}"><span class="ppto-it"><b>${esc(it.item)}</b> ${esc(apuDe(it.item)?.descripcion || 'Código sin APU: escribe descripción y precio en el Excel')}<span class="sub">Nuevo, sin guardar</span></span>
-          <span>${esc(it.espacio || '—')}</span><span class="num">${num(it.cant)}</span><span class="num">${cop(apuDe(it.item)?.costo)}</span><span class="num">${cop(n(it.cant) * (apuDe(it.item)?.costo || 0))}</span>
-          <span><button type="button" class="btn mini sec ico" data-quitar-nuevo="${i}" aria-label="Quitar">×</button></span></div>`).join('')}
+        ${nuevos.map((it, i) => `<div class="ppto-fila pg-fila nueva" data-nuevo="${i}"><span class="pg-cod">${esc(it.item)}</span><span class="ppto-it">${esc(apuDe(it.item)?.descripcion || 'Código sin APU: escribe descripción y precio en el Excel')}<span class="sub">${esc(it.espacio || 'General')} · nuevo, sin guardar</span></span>
+          <span class="pg-u">${esc(apuDe(it.item)?.unidad || '—')}</span><span class="num">${num(it.cant)}</span><span class="num pg-vu">${cop(apuDe(it.item)?.costo)}</span><span class="num">${cop(n(it.cant) * (apuDe(it.item)?.costo || 0))}</span>
+          <span><button type="button" class="btn mini sec" data-quitar-nuevo="${i}">Quitar</button></span></div>`).join('')}
         ${!filas.length && !nuevos.length ? '<p class="sub">Todavía no hay ítems. Agrega el primero aquí abajo.</p>' : ''}
       </div>`;
     const conTot = porCap.filter(g => g.cap && subCap(g.cap) > 0), maxC = Math.max(1, ...conTot.map(g => subCap(g.cap))), totC = conTot.reduce((t, g) => t + subCap(g.cap), 0) || 1;
-    const lado = `<div class="cr-cab"><b>Peso de cada capítulo</b><span class="sub">toca un capítulo para ver solo sus ítems</span></div>
-      <div class="pg-caps">${conTot.sort((x, y) => subCap(y.cap) - subCap(x.cap)).map(g => `<button type="button" class="pg-cap${fP.cap === g.cap ? ' activo' : ''}" data-pcap="${esc(g.cap)}"><span class="nm">${esc(g.cap)}<small>${g.its.filter(it => n(it.cant) > 0).length} ítems · ${/indirect/i.test(g.its[0]?.grupo || '') ? 'indirecto' : 'directo'}</small></span>
-        <span class="br"><i style="width:${(subCap(g.cap) / maxC * 100).toFixed(1)}%"></i></span><span class="vl">${cop(subCap(g.cap))}<small>${Math.round(subCap(g.cap) / totC * 1000) / 10} %</small></span></button>`).join('') || '<p class="sub" style="padding:0 16px">Sin capítulos con valor todavía.</p>'}</div>`;
+    // Lado derecho como el referente TOTTO: presupuestado y ejecutado por capítulo (dos barras) y el estado del ejecutado (barra apilada)
+    const ejCap = cp => filas.filter(it => it.capitulo === cp && it.ej?.estado && it.ej.estado !== 'sin_registrar').reduce((t, it) => t + n(it.ej.valor_ejec), 0);
+    const hayEj = filas.some(it => it.ej?.estado && it.ej.estado !== 'sin_registrar');
+    const maxB = Math.max(maxC, ...conTot.map(g => ejCap(g.cap)));
+    const lado = `<div class="cr-cab"><b>Peso de cada capítulo</b><span class="sub">toca un capítulo para ver solo sus ítems</span>${hayEj ? '<span class="pg-ley"><i class="e"></i>Presupuestado <i class="x"></i>Ejecutado</span>' : ''}</div>
+      <div class="pg-caps">${conTot.sort((x, y) => subCap(y.cap) - subCap(x.cap)).map(g => { const ej = ejCap(g.cap); return `<button type="button" class="pg-cap${fP.cap === g.cap ? ' activo' : ''}" data-pcap="${esc(g.cap)}"><span class="nm">${esc(g.cap)}<small>${g.its.filter(it => n(it.cant) > 0).length} ítems · ${/indirect/i.test(g.its[0]?.grupo || '') ? 'indirecto' : 'directo'} · ${Math.round(subCap(g.cap) / totC * 1000) / 10} %</small></span>
+        <span class="br"><i class="e${hayEj ? "" : " solo"}" style="width:${(subCap(g.cap) / maxB * 100).toFixed(1)}%"></i>${hayEj ? `<i class="x" style="width:${(ej / maxB * 100).toFixed(1)}%"></i>` : ''}</span><span class="vl">${cop(subCap(g.cap))}${hayEj ? `<small class="${ej > subCap(g.cap) ? 'mal' : ''}">${ej ? cop(ej) : 'sin ejecutado'}</small>` : ''}</span></button>`; }).join('') || '<p class="sub" style="padding:0 16px">Sin capítulos con valor todavía.</p>'}</div>`;
+    const conCant = filas.filter(it => n(it.cant) > 0);
+    const cuentaEj = ['ok', 'validar_aclaracion', 'validar_soporte', 'no_ejecutado', 'sin_registrar'].map(k => [k, conCant.filter(it => (it.ej?.estado || 'sin_registrar') === k)]);
+    const COL = { ok: '#00758F', validar_aclaracion: '#00A3CB', validar_soporte: '#E7DCE3', no_ejecutado: '#1E221D', sin_registrar: '#D9D9D9' };
+    const estadoEj = `<div class="cr-cab"><b>Estado del ejecutado</b><span class="sub">ítems con cantidad</span></div>
+      <div class="pg-apilada" aria-hidden="true">${cuentaEj.filter(([, l]) => l.length).map(([k, l]) => `<i style="flex:${l.length};background:${COL[k]}"></i>`).join('')}</div>
+      <ul class="pg-est-l">${cuentaEj.map(([k, l]) => `<li>${chipEj(k)}<b>${l.length}</b><span class="num">${cop(l.reduce((t, it) => t + n(it.total), 0))}</span></li>`).join('')}</ul>`;
+    // Resumen económico (abajo, a todo el ancho): subtotales por capítulo y cierre, como el formato del Excel
+    const R = P.resumen || {}, d0 = P.datos || {}, aiu0 = (R.total || 0) - (R.capitulos || 0), area0 = n(d0.area);
+    const resumenEc = `<section class="cr-card pg-resumen"><div class="cr-cab"><b>Resumen económico</b><span class="sub">subtotales por capítulo y cierre, tal como quedan en el Excel</span></div>
+      <div class="pg-rt cab"><span>Concepto</span><span class="num">Presupuestado</span><span class="num">%</span></div>
+      ${[...conTot].sort((x, y) => (x.cap > y.cap ? 1 : -1)).map(g => `<div class="pg-rt"><span>${esc(g.cap)}</span><span class="num">${cop(subCap(g.cap))}</span><span class="num">${Math.round(subCap(g.cap) / (R.total || totC) * 1000) / 10} %</span></div>`).join('')}
+      <div class="pg-rt sub-t"><span>Total capítulos</span><span class="num">${cop(R.capitulos)}</span><span class="num">${R.total ? Math.round(R.capitulos / R.total * 1000) / 10 + ' %' : '—'}</span></div>
+      <div class="pg-rt"><span>Administración, utilidad e IVA</span><span class="num">${cop(aiu0)}</span><span class="num">${R.total ? Math.round(aiu0 / R.total * 1000) / 10 + ' %' : '—'}</span></div>
+      <div class="pg-rt tot"><span>Total del encargo</span><span class="num">${cop(R.total)}</span><span class="num">100 %</span></div>
+      ${area0 ? `<div class="pg-rt"><span>Valor por m² (${num(area0)} m²)</span><span class="num">${cop(R.total / area0)}</span><span class="num"></span></div>` : ''}</section>`;
     c.innerHTML = `<datalist id="ppto-cat">${opciones}</datalist>
-      <div class="cr-obra pg-obra"><section class="cr-card cr-act" id="pg-act"></section><section class="cr-card cr-crono pg-lado">${lado}</section></div>
+      <div class="cr-obra pg-obra"><section class="cr-card cr-act" id="pg-act"></section><div class="pg-lado"><section class="cr-card">${lado}</section><section class="cr-card pg-estado">${estadoEj}</section></div></div>
       <div class="ppto-agregar"><label>Código del ítem<input list="ppto-cat" id="pn-item" placeholder="Ej.: 2.1-1 o busca por nombre" autocomplete="off"></label>
         <label>Tipo de espacio${selEsp('', 'id="pn-esp"')}</label>
         <label>Cantidad<input id="pn-cant" inputmode="decimal" placeholder="0"></label>
         <button type="button" class="btn sec" id="pn-mas">+ Agregar</button></div>
       <p class="sub ppto-ayuda">Un ítem que va en varios espacios se agrega una vez por espacio. Descripción, unidad y precio salen del APU del código; los cambias en la pestaña APU.</p>
-      <div class="pie-ppto"><button type="button" class="btn" id="pi-guardar" ${sucio() ? '' : 'disabled'}>Guardar en el Excel</button>${sucio() ? `<span class="sub">${pend.size + nuevos.length} cambio${pend.size + nuevos.length === 1 ? '' : 's'} sin guardar</span>` : ''}</div>`;
+      <div class="pie-ppto"><button type="button" class="btn" id="pi-guardar" ${sucio() ? '' : 'disabled'}>Guardar en el Excel</button>${sucio() ? `<span class="sub">${pend.size + nuevos.length} cambio${pend.size + nuevos.length === 1 ? '' : 's'} sin guardar</span>` : ''}</div>
+      ${resumenEc}`;
     const caja = $('#pg-act');
     const marca = (f, cambio) => { const it = P.items.find(x => x.fila === f); pend.set(f, { ...(pend.get(f) || { item: it.item, espacio: it.espacio, cant: it.cant }), ...cambio }); vItems(); };
     const aplicar = () => {
@@ -162,10 +185,8 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       caja.innerHTML = listaH();
       caja.querySelectorAll('[data-fila]').forEach(r => {
         const f = +r.dataset.fila;
-        r.querySelector('[data-esp-sel]').onchange = ev => marca(f, { espacio: ev.target.value });
         r.querySelector('[data-cant]').onchange = ev => marca(f, { cant: ev.target.value === '' ? '' : dec(ev.target.value) });
-        r.querySelector('[data-borrar]').onclick = () => marca(f, { borrar: !(pend.get(f)?.borrar) });
-        const ab = r.querySelector('[data-abrir]'); ab.onclick = () => abrir(f); ab.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(f); } };
+        r.querySelectorAll('[data-abrir]').forEach(ab => { ab.onclick = () => abrir(f); ab.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(f); } }; });
       });
       caja.querySelectorAll('[data-quitar-nuevo]').forEach(b => b.onclick = () => { nuevos.splice(+b.dataset.quitarNuevo, 1); vItems(); });
       caja.querySelectorAll('[data-pf]').forEach(s => s.onchange = () => { fP[s.dataset.pf] = s.value; aplicar(); });

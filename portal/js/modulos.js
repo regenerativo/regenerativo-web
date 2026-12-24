@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=299';
-import { descargarPDF } from './pdf.js?v=299';
-import { btnIco } from './iconos.js?v=299';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=299';
+import * as D from './datos.js?v=300';
+import { descargarPDF } from './pdf.js?v=300';
+import { btnIco } from './iconos.js?v=300';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=300';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -389,19 +389,22 @@ async function gantt(ctx) {
   const min = new Date(Math.min(...fechas, corte)); min.setDate(min.getDate() - 1);
   const max = new Date(Math.max(...fechas, corte)); max.setDate(max.getDate() + 2);
   const dias = Math.round((max - min) / 86400000) + 1;
-  const W = 22, NW = interno ? 170 : 220, x = d => Math.round((aFecha(d) - min) / 86400000) * W;
+  // El cronograma ocupa todo el ancho de su tarjeta (días en %), como el referente TOTTO: se ve la obra completa de un vistazo.
+  // Solo si son muchos días (o en teléfono) aparece el desplazamiento horizontal (mínimo 9 px por día).
+  const NW = interno ? 200 : 230, DMIN = 7, pd = 100 / dias, x = d => Math.round((aFecha(d) - min) / 86400000) * pd;
   const lineas = Array.from({ length: dias }, (_, i) => { const d = new Date(min); d.setDate(d.getDate() + i); return d; });
-  const grafico = `<div class="gantt-cont"><div class="gantt" style="width:${dias * W + NW}px;--gn:${NW}px">
-    <div class="g-cab" style="margin-left:${NW}px">${lineas.map(d => `<div class="g-dia${d.getDay() === 1 ? ' lunes' : ''}" style="width:${W}px">${d.getDay() === 1 ? `<span>${fecha(d).slice(0, 5)}</span>` : ''}</div>`).join('')}</div>
+  const cadaLunes = dias > 120 ? 2 : 1; let nl = 0;
+  const grafico = `<div class="gantt-cont"><div class="gantt g-pct" style="min-width:${dias * DMIN + NW}px;--gn:${NW}px">
+    <div class="g-cab" style="margin-left:${NW}px">${lineas.map(d => { const lu = d.getDay() === 1 && (nl++ % cadaLunes === 0); return `<div class="g-dia${d.getDay() === 1 ? ' lunes' : ''}" style="width:${pd}%">${lu ? `<span>${fecha(d).slice(0, 5)}</span>` : ''}</div>`; }).join('')}</div>
     <div class="g-cuerpo">
-      <div class="g-rejilla" style="left:${NW}px">${lineas.map((d, i) => `<i style="left:${i * W}px" class="${d.getDay() === 0 || d.getDay() === 6 || ctx.fest.has(iso(d)) ? 'libre' : ''}"></i>`).join('')}
-        <b class="g-hoy" style="left:${x(corte) + W / 2}px"></b></div>
+      <div class="g-rejilla" style="left:${NW}px">${lineas.map((d, i) => { const libre = d.getDay() === 0 || d.getDay() === 6 || ctx.fest.has(iso(d)); return libre || d.getDay() === 1 ? `<i style="left:${i * pd}%;${libre ? `width:${pd}%` : ''}" class="${libre ? 'libre' : 'lu'}"></i>` : ''; }).join('')}
+        <b class="g-hoy" style="left:${x(corte) + pd / 2}%"></b></div>
       ${filas.map(f => {
         const finReal = f.fin_real ? aFecha(f.fin_real) : (f.inicio_real ? corte : null);
-        return `<div class="g-fila" data-est="${f.estado}" data-id="${f.id}"${interno ? ' role="button" tabindex="-1"' : ''}><div class="g-nombre" style="width:${NW - 22}px" title="${esc(f.nombre)}">${f.n}. ${esc(f.nombre)}</div>
+        return `<div class="g-fila" data-est="${f.estado}" data-id="${f.id}"${interno ? ' role="button" tabindex="-1"' : ''}><div class="g-nombre" style="width:${NW}px" title="${esc(f.nombre)}">${f.n}. ${esc(f.nombre)}</div>
           <div class="g-barras" style="left:${NW}px">
-            <span class="g-esp" style="left:${x(f.inicio_esperado) + 3}px;width:${x(f.finEsp) - x(f.inicio_esperado) + W - 6}px"></span>
-            ${f.inicio_real ? `<span class="g-real t-${f.estado}" style="left:${x(f.inicio_real) + 2}px;width:${Math.max(W - 4, x(finReal) - x(f.inicio_real) + W - 4)}px"></span>` : ''}
+            <span class="g-esp" style="left:calc(${x(f.inicio_esperado)}% + 2px);width:calc(${x(f.finEsp) - x(f.inicio_esperado) + pd}% - 4px)"></span>
+            ${f.inicio_real ? `<span class="g-real t-${f.estado}" style="left:calc(${x(f.inicio_real)}% + 1px);width:max(8px, calc(${Math.max(pd, x(finReal) - x(f.inicio_real) + pd)}% - 2px))"></span>` : ''}
           </div></div>`;
       }).join('')}
     </div></div></div>
@@ -435,17 +438,19 @@ async function gantt(ctx) {
   // ---- Planeado vs real y estado de las actividades (abajo) ----
   const orden = [...filas].sort((a, b) => a.dif - b.dif);
   const totT = filas.length;
-  const pr = `<div class="pr-graficos">
+  const avanceSec = `
     <section class="pr-card"><header><b>Avance planeado y real por actividad</b><span class="sub">primero las más atrasadas · al corte ${fecha(corte)}</span><span class="pr-ley"><i class="e"></i>Planeado <i class="x"></i>Real</span></header>
       ${orden.map(f => { const d = Math.round(f.dif * 100); return `<div class="pr-act" data-est="${f.estado}" data-id="${f.id}"${interno ? ' role="button" tabindex="0"' : ''}><span class="nm">${esc(f.nombre)}<small>${ESTADOS_TAREA[f.estado]}${f.resp ? ' · ' + esc(f.resp.nombre) : ''}</small></span>
         <span class="br"><i class="e" style="width:${f.esperado * 100}%"></i><i class="x" style="width:${Number(f.avance) * 100}%;background:${COLOR_T[f.estado]}"></i></span>
         <span class="vl">${pct(f.avance)}<small class="${d < 0 ? 'mal' : d > 0 ? 'bien' : ''}">${d > 0 ? '+' : ''}${d} pts</small></span></div>`; }).join('')}
-    </section>
+    </section>`;
+  const estadosSec = `
     <section class="pr-card cr-estados"><header><b>Estado de las actividades</b><span class="sub">${filas.filter(f => f.fin_real).length} de ${totT} terminadas</span></header>
       <div class="cr-apilada" aria-hidden="true">${Object.keys(ESTADOS_TAREA).filter(k => cuentaT[k]).map(k => `<i style="flex:${cuentaT[k]};background:${COLOR_T[k]}" title="${ESTADOS_TAREA[k]}: ${cuentaT[k]}"></i>`).join('')}</div>
       <ul class="cr-est-l">${Object.entries(ESTADOS_TAREA).map(([k]) => `<li><button type="button" data-filtro-t="${k}"${cuentaT[k] ? '' : ' disabled'}>${chipT(k)}<span class="d">${DESC_T[k]}</span><b>${cuentaT[k]}</b></button></li>`).join('')}</ul>
       <p class="sub pr-nota">Toca un estado para ver solo esas actividades.</p>
-    </section></div>`;
+    </section>`;
+  const pr = `<div class="pr-graficos">${avanceSec}${estadosSec}</div>`;
   // ---- Tabla de edición (fechas, avance, responsables): la de siempre, debajo ----
   const resp = ctx.e.responsables || [];
   const selResp = f => `<select data-t="${f.id}" data-k="responsable_id"><option value="">—</option>${resp.map(r => `<option value="${r.id}"${r.id === f.responsable_id ? ' selected' : ''}>${r.numero}. ${esc(r.nombre)}</option>`).join('')}</select>`;
@@ -467,13 +472,16 @@ async function gantt(ctx) {
   const cuerpoXls = () => `<h1>Cronograma ${esc(ctx.e.nombre)}</h1>${tabla.replace(/<select[\s\S]*?<\/select>/g, '').replace(/<button[^>]*>×<\/button>/g, '').replace(/<input[^>]*value="([^"]*)"[^>]*>%?/g, '$1')}`;
   const ayuda = telefono && (ctx.admin || ctx.rol === 'equipo') ? '<span class="solo-ver">Solo visualización</span> Para editar, abre el portal en iPad o computador.' : todo ? 'Edita aquí cualquier dato; se guarda también en el Excel del encargo.' : editable ? 'Escribe aquí las fechas reales y el avance; el estado, el peso y los totales se calculan solos.' : '';
   const edicion = interno ? `<section class="cr-edicion"><div class="barra-doc"><div><b class="cr-sec">Datos del cronograma</b><div class="sub">${ayuda} ${estadoGuardar}</div></div><div class="barra-acc">${nueva}${ctx.esCliente || ctx.alGuardar ? '' : btnIco('excel', 'Descargar Excel', 'id="xls-g"')}</div></div>${tabla}</section>` : '';
+  // Como el referente TOTTO: el cronograma a todo el ancho (se ve la obra completa), debajo la lista de actividades junto al estado
+  // de las actividades, y al final el avance planeado y real de cada una
+  const crono = `<section class="cr-card cr-crono cr-ancho"><div class="cr-cab"><b>Cronograma</b><span class="sub">${interno ? 'toca una barra para abrir su actividad' : 'planeado y real de cada actividad'}</span></div>${grafico}</section>`;
   const obra = interno
-    ? `<div class="cr-obra"><section class="cr-card cr-act" id="cr-act">${lista}</section><section class="cr-card cr-crono"><div class="cr-cab"><b>Cronograma</b><span class="sub">toca una barra para abrir su actividad</span></div>${grafico}</section></div>`
-    : `<section class="cr-card cr-crono cr-solo"><div class="cr-cab"><b>Cronograma</b></div>${grafico}</section>`;
-  return { html: kp + obra + pr + edicion,
+    ? `${crono}<div class="cr-obra cr-obra2"><section class="cr-card cr-act" id="cr-act">${lista}</section><div class="cr-lado2">${estadosSec}</div></div><div class="pr-graficos pr-uno">${avanceSec}</div>`
+    : `${crono}${pr}`;
+  return { html: kp + obra + edicion,
     montar: () => { const b = $('#xls-g'); if (b) b.onclick = () => descargar(nombreArchivo(ctx.e, 'gantt', { fecha: iso(new Date()) }, 'xls'), cuerpoXls(), 'xls'); montarGantt(ctx, g, telefono);
       // El cronograma se abre mostrando la fecha de corte
-      const gc = $('.gantt-cont'); if (gc) gc.scrollLeft = Math.max(0, x(corte) - gc.clientWidth / 2 + NW);
+      const gc = $('.gantt-cont'); if (gc && gc.scrollWidth > gc.clientWidth + 4) { const ancho = gc.scrollWidth - NW; gc.scrollLeft = Math.max(0, NW + ancho * x(corte) / 100 - gc.clientWidth / 2); }
       let filtroT = '';
       const aplicar = () => {
         const q = crEstado.f.q.trim().toLowerCase(); let n = 0;

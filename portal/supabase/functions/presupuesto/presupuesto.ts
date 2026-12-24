@@ -1,6 +1,7 @@
 // Presupuesto del encargo ⇄ Excel de la carpeta PRESUPUESTO (plantilla REGPE_2XXXX_PLANTILLA PRESUPUESTO.xlsx de REG  I  GESTION DOCUMENTAL).
-// Todo se guarda en el Excel del OneDrive: ítems (código, tipo de espacio, cantidad), datos y condiciones, APU (insumos, cantidades y precios)
-// y APU nuevos. El portal solo escribe celdas de entrada; las fórmulas del Excel calculan todo lo demás.
+// Todo se guarda en el Excel del OneDrive: ítems (código, tipo de espacio, cantidad), datos y condiciones, APU (insumos, cantidades y precios),
+// APU nuevos y lo EJECUTADO EN OBRA (columnas P a V de la hoja PRESUPUESTO, en la misma fila de cada ítem).
+// El portal solo escribe celdas de entrada; las fórmulas del Excel calculan todo lo demás.
 // El Excel es interno (lleva "PRESUPUESTO INTERNO" en el nombre) y no se muestra al cliente; el cliente recibe los PDF de las hojas CLIENTE.
 
 export const PLANTILLA_PPTO = "REGPE_2XXXX_PLANTILLA PRESUPUESTO.xlsx";
@@ -14,6 +15,20 @@ const DATOS_EDITABLES: Record<string, string> = {
   B4: "codigo", B5: "encargo", B6: "servicio", B7: "cliente", B8: "contacto", B9: "ubicacion", B10: "area", B11: "fecha",
   B14: "validez", B15: "tiempo", B16: "plan_pagos", B19: "administracion", B20: "utilidad", B21: "iva",
 };
+// Ejecutado en obra: P cantidad, Q valor unitario real (vacío = el del presupuesto), R valor ejecutado (fórmula), S diferencia (fórmula),
+// T estado (lista), U observación, V soporte. Se llena desde el portal o a mano en el Excel.
+const EJ_CAB = ["CANT EJECUTADA", "V/ UNITARIO REAL", "VALOR EJECUTADO", "DIFERENCIA", "ESTADO DE OBRA", "OBSERVACIÓN DE OBRA", "SOPORTE"];
+const EJ_ESTADOS: [string, string][] = [["ok", "OK"], ["validar_aclaracion", "VALIDAR · ACLARACIÓN"], ["validar_soporte", "VALIDAR · SIN SOPORTE"], ["no_ejecutado", "NO EJECUTADO"]];
+const estadoDeTexto = (t: string) => {
+  const s = t.trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (!s) return "sin_registrar";
+  if (s === "OK" || s.startsWith("EJECUTADO")) return "ok";
+  if (s.includes("SOPORTE")) return "validar_soporte";
+  if (s.includes("ACLARA") || s.startsWith("VALIDAR")) return "validar_aclaracion";
+  if (s.startsWith("NO")) return "no_ejecutado";
+  return "validar_aclaracion";
+};
+const textoDeEstado = (k: string) => EJ_ESTADOS.find(([x]) => x === k)?.[1] || "";
 
 type H = {
   at: string;
@@ -28,6 +43,7 @@ type H = {
 const hoja = (n: string) => `worksheets('${encodeURIComponent(n.replace(/'/g, "''"))}')`;
 const txt = (v: unknown) => (v == null ? "" : String(v)).trim();
 const numero = (v: unknown) => { const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/\./g, "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
+const numONulo = (v: unknown) => (v === "" || v == null ? null : numero(v));
 
 // ---- Archivo ----
 async function hijosXlsx(h: H, ruta: string) {
@@ -86,8 +102,49 @@ async function llenarDatos(h: H, itemId: string, encargoId: string) {
   if (e?.ciudad || e?.direccion) vals.push(["B9", e?.ciudad || e?.direccion]);
   if (e?.area_m2) vals.push(["B10", Number(e.area_m2)]);
   if (e?.duracion_dias) vals.push(["B15", Number(e.duracion_dias)]);
-  await sesion(h, itemId, true, async (g) => { for (const [c, v] of vals) await ponerRango(g, "DATOS", `${c}:${c}`, [[v]]); });
+  await sesion(h, itemId, true, async (g) => { for (const [c, v] of vals) await ponerRango(g, "DATOS", `${c}:${c}`, [[v]]); await asegurarEjecutado(g); });
 }
+
+// ---- Columnas de ejecutado (P a V) en la hoja PRESUPUESTO: se agregan solas a los Excel que no las tienen ----
+async function asegurarEjecutado(g: any) {
+  const cab = await leerRango(g, "PRESUPUESTO", "P10:V10");
+  if (txt(cab[0]?.[0]).toUpperCase() === EJ_CAB[0]) return false;
+  const N = "PRESUPUESTO";
+  await ponerRango(g, N, "P3:P3", [["EJECUTADO EN OBRA · se llena en el portal o aquí mismo (solo cantidad, valor real, estado, observación y soporte)"]]);
+  await ponerRango(g, N, "P10:V10", [EJ_CAB]);
+  const fR = (r: number) => `=IF(AND(P${r}="",T${r}<>"NO EJECUTADO"),"",IF(T${r}="NO EJECUTADO",0,N(P${r}))*IF(Q${r}="",N(H${r}),Q${r}))`;
+  const fS = (r: number) => `=IF(R${r}="","",R${r}-N(I${r}))`;
+  const filas = Array.from({ length: NFILAS }, (_, i) => FILA0 + i);
+  await g(`${hoja(N)}/range(address='R${FILA0}:S${FILA1}')`, { method: "PATCH", body: JSON.stringify({ formulas: filas.map((r) => [fR(r), fS(r)]) }) });
+  await g(`${hoja(N)}/range(address='P4:Q7')`, { method: "PATCH", body: JSON.stringify({ formulas: [
+    ["Total ejecutado (directo)", `=SUM(R${FILA0}:R${FILA1})`],
+    ["Diferencia en lo registrado", `=SUM(S${FILA0}:S${FILA1})`],
+    ["Actividades registradas", `=SUMPRODUCT(ISNUMBER(G${FILA0}:G${FILA1})*(G${FILA0}:G${FILA1}>0)*(R${FILA0}:R${FILA1}<>""))`],
+    ["Por validar", `=COUNTIF(T${FILA0}:T${FILA1},"VALIDAR*")`],
+  ] }) });
+  // Formato: encabezado como el de la tabla, cifras en pesos y anchos legibles
+  const fondo = await g(`${hoja(N)}/range(address='K10')/format/fill`).catch(() => null);
+  const letra = await g(`${hoja(N)}/range(address='K10')/format/font`).catch(() => null);
+  if (fondo?.color) await g(`${hoja(N)}/range(address='P10:V10')/format/fill`, { method: "PATCH", body: JSON.stringify({ color: fondo.color }) }).catch(() => {});
+  await g(`${hoja(N)}/range(address='P10:V10')/format/font`, { method: "PATCH", body: JSON.stringify({ bold: true, ...(letra?.color ? { color: letra.color } : {}), ...(letra?.name ? { name: letra.name } : {}) }) }).catch(() => {});
+  await g(`${hoja(N)}/range(address='P3:P7')/format/font`, { method: "PATCH", body: JSON.stringify({ bold: true }) }).catch(() => {});
+  await g(`${hoja(N)}/range(address='Q4:Q5')`, { method: "PATCH", body: JSON.stringify({ numberFormat: [["#,##0"], ["#,##0"]] }) }).catch(() => {});
+  await g(`${hoja(N)}/range(address='Q${FILA0}:S${FILA1}')`, { method: "PATCH", body: JSON.stringify({ numberFormat: filas.map(() => ["#,##0", "#,##0", "#,##0"]) }) }).catch(() => {});
+  for (const [c, w] of [["P", 80], ["Q", 95], ["R", 100], ["S", 95], ["T", 140], ["U", 220], ["V", 220]] as [string, number][])
+    await g(`${hoja(N)}/range(address='${c}:${c}')/format`, { method: "PATCH", body: JSON.stringify({ columnWidth: w }) }).catch(() => {});
+  // Lista de estados en T (si Excel la acepta por este medio; si no, el portal igual escribe uno de los cuatro textos)
+  await g(`${hoja(N)}/range(address='T${FILA0}:T${FILA1}')/dataValidation`, { method: "PATCH", body: JSON.stringify({
+    rule: { list: { inCellDropDown: true, source: EJ_ESTADOS.map(([, t]) => t).join(",") } }, ignoreBlanks: true }) }).catch(() => {});
+  return true;
+}
+const ejDeFila = (r: unknown[]) => {
+  // r = columnas P..V de una fila
+  const vacio = [0, 1, 4, 5, 6].every((i) => txt(r[i]) === "");
+  if (vacio) return null;
+  return { cant_ejec: numONulo(r[0]), valor_unit_ejec: numONulo(r[1]), valor_ejec: numONulo(r[2]), estado: estadoDeTexto(txt(r[4])), observacion: txt(r[5]), soporte: txt(r[6]) };
+};
+const firmaEj = (x: any) => !x ? "" : [x.cant_ejec ?? "", x.valor_unit_ejec ?? "", x.estado && x.estado !== "sin_registrar" ? x.estado : "", txt(x.observacion), txt(x.soporte)]
+  .map((v) => typeof v === "number" ? String(Math.round(v * 1000) / 1000) : String(v)).join("|");
 
 // ---- APU: cada bloque empieza en la fila con el código (A) y trae insumos de materia prima y mano de obra ----
 function bloquesApu(nh: string, filas: unknown[][], formulas?: unknown[][]) {
@@ -123,28 +180,65 @@ const UNIDADES_BASE = [["Un", "Unidad", "Cantidad"], ["Gl", "Global", "Cantidad"
   ["OF", "Oficial", "Mano de obra"], ["AY", "Ayudante", "Mano de obra"]].map(([codigo, nombre, clase]) => ({ codigo, nombre, clase }));
 
 // ---- Lectura completa ----
+let plantillaLista = false;
 export async function leerPresupuesto(h: H, encargoId: string) {
   const x = await excelPresupuesto(h, encargoId, false);
   if (!x) return { archivo: null };
-  return await sesion(h, x.item.id, false, (g) => leerTodo(g, x.item));
+  let P = await sesion(h, x.item.id, false, (g) => leerTodo(g, x.item));
+  if (!P.ejecutado_columnas) {
+    // Excel de antes: se le agregan las columnas de ejecutado y se pasa allí lo que estaba guardado en la base del portal
+    const { data: viejos } = await h.admin.from("presupuesto_ejecutado").select("*").eq("encargo_id", encargoId);
+    P = await sesion(h, x.item.id, true, async (g) => {
+      await asegurarEjecutado(g);
+      if (viejos?.length) {
+        const ad = await leerRango(g, "PRESUPUESTO", `A${FILA0}:D${FILA1}`);
+        const PQ: unknown[][] = ad.map(() => ["", ""]), TV: unknown[][] = ad.map(() => ["", "", ""]);
+        const usados = new Set<number>();
+        for (const v of viejos) {
+          let i = ad.findIndex((r: unknown[], k: number) => !usados.has(k) && txt(r[0]) === txt(v.item) && txt(r[3]) === txt(v.espacio));
+          if (i < 0) i = ad.findIndex((r: unknown[], k: number) => !usados.has(k) && txt(r[0]) === txt(v.item) && !txt(v.espacio));
+          if (i < 0) continue;
+          usados.add(i);
+          PQ[i] = [v.cant_ejec ?? (v.estado === "no_ejecutado" ? 0 : ""), v.valor_unit_ejec ?? ""];
+          TV[i] = [textoDeEstado(v.estado), v.observacion || "", v.soporte || ""];
+        }
+        await ponerRango(g, "PRESUPUESTO", `P${FILA0}:Q${FILA1}`, PQ);
+        await ponerRango(g, "PRESUPUESTO", `T${FILA0}:V${FILA1}`, TV);
+      }
+      return await leerTodo(g, x.item);
+    });
+    if (viejos?.length && P.ejecutado_columnas) await h.admin.from("presupuesto_ejecutado").delete().eq("encargo_id", encargoId);
+  }
+  // La plantilla de REG  I  GESTION DOCUMENTAL también lleva las columnas, para los presupuestos nuevos
+  if (!plantillaLista) {
+    try {
+      const pl = await h.graph(h.at, `/me/drive/root:/${h.enc(`${h.GESTION}/${PLANTILLA_PPTO}`)}?$select=id`);
+      if (pl?.id) await sesion(h, pl.id, true, (g) => asegurarEjecutado(g));
+      plantillaLista = true;
+    } catch (_) { /* se intenta en la próxima lectura */ }
+  }
+  return P;
 }
 async function leerTodo(g: any, item: any) {
-  const [datos, filas, caps, esps, cierre, unids, ...apus] = await Promise.all([
+  const [datos, filas, caps, esps, cierre, unids, cabEj, ...apus] = await Promise.all([
     leerRango(g, "DATOS", "A4:B21"),
-    leerRango(g, "PRESUPUESTO", `A${FILA0}:K${FILA1}`),
+    leerRango(g, "PRESUPUESTO", `A${FILA0}:V${FILA1}`),
     leerRango(g, "LISTAS", "A5:J54"),
     leerRango(g, "LISTAS", "L5:R34"),
     leerRango(g, "LISTAS", "T5:V12"),
     leerRango(g, "LISTAS", "AC5:AE34").catch(() => []),
+    leerRango(g, "PRESUPUESTO", "P10:P10").catch(() => []),
     ...HOJAS_APU.map((n) => g(`${hoja(n)}/usedRange(valuesOnly=true)?$select=values`).then((r: any) => r?.values || []).catch(() => [])),
   ]);
+  const ejecutado_columnas = txt(cabEj[0]?.[0]).toUpperCase() === EJ_CAB[0];
   const d: Record<string, unknown> = {};
   datos.forEach((r: unknown[], i: number) => { const k = DATOS_EDITABLES[`B${4 + i}`]; if (k) d[k] = r[1]; });
   const items = filas.map((r: unknown[], i: number) => ({
     fila: FILA0 + i, item: txt(r[0]), grupo: txt(r[1]), capitulo: txt(r[2]), espacio: txt(r[3]), descripcion: txt(r[4]), unidad: txt(r[5]),
     cant: r[6] === "" || r[6] == null ? null : numero(r[6]), unitario: numero(r[7]), total: numero(r[8]), contratista: txt(r[9]), obs: txt(r[10]),
+    ej: ejecutado_columnas ? ejDeFila(r.slice(15, 22)) : null,
   })).filter((r: any) => r.item || r.cant != null);
-  const capitulos = caps.filter((r: unknown[]) => txt(r[0])).map((r: unknown[], i: number) => ({ fila: 5 + caps.indexOf(r), codigo: txt(r[0]), nombre: txt(r[1]), titulo: txt(r[2]), grupo: txt(r[3]), items: numero(r[4]), subtotal: numero(r[9]) }));
+  const capitulos = caps.filter((r: unknown[]) => txt(r[0])).map((r: unknown[]) => ({ fila: 5 + caps.indexOf(r), codigo: txt(r[0]), nombre: txt(r[1]), titulo: txt(r[2]), grupo: txt(r[3]), items: numero(r[4]), subtotal: numero(r[9]) }));
   const filasLibresCap = caps.map((r: unknown[], i: number) => (txt(r[0]) ? 0 : 5 + i)).filter(Boolean);
   const espacios = esps.filter((r: unknown[]) => txt(r[0])).map((r: unknown[]) => ({ nombre: txt(r[0]), items: numero(r[1]), subtotal: numero(r[6]) }));
   const totales = cierre.filter((r: unknown[]) => txt(r[1])).map((r: unknown[]) => ({ tipo: txt(r[0]), texto: txt(r[1]), valor: numero(r[2]) }));
@@ -155,38 +249,42 @@ async function leerTodo(g: any, item: any) {
   const val = (t: RegExp) => totales.find((x: any) => t.test(x.texto))?.valor || 0;
   return {
     archivo: { id: item.id, nombre: item.name, web: item.webUrl, fecha: item.lastModifiedDateTime },
-    datos: d, items, capitulos, espacios, totales, apu, unidades, filas_libres_capitulo: filasLibresCap,
+    datos: d, items, capitulos, espacios, totales, apu, unidades, filas_libres_capitulo: filasLibresCap, ejecutado_columnas,
     resumen: { directos: val(/directos/i), indirectos: val(/indirectos/i), capitulos: val(/^total cap/i), total: val(/total del encargo/i),
       con_cantidad: items.filter((r: any) => (r.cant || 0) > 0).length, libres: NFILAS - filas.filter((r: unknown[]) => txt(r[0])).length },
   };
 }
 
-// ---- Guardar: ítems (en su misma fila), datos, APU editados, APU y capítulos nuevos ----
+// ---- Guardar: ítems (en su misma fila), datos, APU editados, APU y capítulos nuevos, ejecutado de un ítem ----
 export async function guardarPresupuesto(h: H, encargoId: string, b: any) {
   const x = await excelPresupuesto(h, encargoId, false);
   if (!x) throw new Error("Este encargo todavía no tiene presupuesto.");
   return await sesion(h, x.item.id, true, async (g) => {
+    const conEj = txt((await leerRango(g, "PRESUPUESTO", "P10:P10"))[0]?.[0]).toUpperCase() === EJ_CAB[0];
     // 1. Ítems: el portal manda la fila de cada ítem (las nuevas sin fila van a las primeras filas libres)
     if (Array.isArray(b.items)) {
       const actual = await leerRango(g, "PRESUPUESTO", `A${FILA0}:G${FILA1}`);
       const A = actual.map((r: unknown[]) => [r[0] ?? ""]), D = actual.map((r: unknown[]) => [r[3] ?? ""]), G = actual.map((r: unknown[]) => [r[6] ?? ""]);
-      const nuevos: any[] = [];
+      const nuevos: any[] = [], limpiar: number[] = [];
       for (const it of b.items) {
         const f = Number(it.fila);
         if (f >= FILA0 && f <= FILA1) {
           const i = f - FILA0;
-          if (it.borrar) { A[i] = [""]; D[i] = [""]; G[i] = [""]; continue; }
+          if (it.antes != null && txt(A[i][0]) !== txt(it.antes)) throw new Error(`El ítem ${it.antes} ya no está en la fila ${f} del Excel (lo movieron a mano). Vuelve a cargar el presupuesto.`);
+          if (it.borrar) { A[i] = [""]; D[i] = [""]; G[i] = [""]; limpiar.push(i); continue; }
           A[i] = [txt(it.item)]; D[i] = [txt(it.espacio)]; G[i] = [it.cant === "" || it.cant == null ? "" : numero(it.cant)];
         } else if (!it.borrar && txt(it.item)) nuevos.push(it);
       }
       for (const it of nuevos) {
         const i = A.findIndex((r: unknown[]) => !txt(r[0]));
         if (i < 0) throw new Error(`La hoja PRESUPUESTO tiene ${NFILAS} filas y ya están todas ocupadas.`);
-        A[i] = [txt(it.item)]; D[i] = [txt(it.espacio)]; G[i] = [it.cant === "" || it.cant == null ? "" : numero(it.cant)];
+        A[i] = [txt(it.item)]; D[i] = [txt(it.espacio)]; G[i] = [it.cant === "" || it.cant == null ? "" : numero(it.cant)]; limpiar.push(i);
       }
       await ponerRango(g, "PRESUPUESTO", `A${FILA0}:A${FILA1}`, A);
       await ponerRango(g, "PRESUPUESTO", `D${FILA0}:D${FILA1}`, D);
       await ponerRango(g, "PRESUPUESTO", `G${FILA0}:G${FILA1}`, G);
+      // Una fila que se vacía o se reusa para un ítem nuevo no se queda con el ejecutado del ítem anterior
+      if (conEj) for (const i of limpiar) { const r = FILA0 + i; await ponerRango(g, "PRESUPUESTO", `P${r}:Q${r}`, [["", ""]]); await ponerRango(g, "PRESUPUESTO", `T${r}:V${r}`, [["", "", ""]]); }
     }
     // 2. Datos y condiciones
     if (b.datos && typeof b.datos === "object") {
@@ -224,7 +322,32 @@ export async function guardarPresupuesto(h: H, encargoId: string, b: any) {
     }
     // 5. APU nuevo: bloque completo al final de su hoja, con las mismas fórmulas de la plantilla
     if (b.apu_nuevo) await apuNuevo(g, b.apu_nuevo);
-    return await leerTodo(g, x.item);
+    // 6. Ejecutado de un ítem: solo sus celdas P, Q, T, U y V. Si en el Excel alguien cambió ese ítem desde que el portal lo leyó,
+    //    no se escribe encima: se devuelve lo que hay en el Excel para que la persona decida.
+    let conflicto: any = null;
+    if (b.ejecutado) {
+      const e = b.ejecutado;
+      if (!conEj) await asegurarEjecutado(g);
+      let f = Number(e.fila);
+      const fila0 = f >= FILA0 && f <= FILA1 ? (await leerRango(g, "PRESUPUESTO", `A${f}:D${f}`))[0] || [] : [];
+      if (!(txt(fila0[0]) === txt(e.item) && txt(fila0[3]) === txt(e.espacio))) {
+        const ad = await leerRango(g, "PRESUPUESTO", `A${FILA0}:D${FILA1}`);
+        const i = ad.findIndex((r: unknown[]) => txt(r[0]) === txt(e.item) && txt(r[3]) === txt(e.espacio));
+        if (i < 0) throw new Error(`No encontré el ítem ${e.item} (${e.espacio || "sin espacio"}) en el Excel; vuelve a cargar el presupuesto.`);
+        f = FILA0 + i;
+      }
+      const ahora = ejDeFila((await leerRango(g, "PRESUPUESTO", `P${f}:V${f}`))[0] || []);
+      if (firmaEj(ahora) !== firmaEj(e.antes)) conflicto = { item: e.item, espacio: e.espacio, excel: ahora, fila: f };
+      else {
+        const n = e.nuevo || {};
+        const est = n.estado && n.estado !== "sin_registrar" ? textoDeEstado(n.estado) : "";
+        await ponerRango(g, "PRESUPUESTO", `P${f}:Q${f}`, [[n.cant_ejec == null || n.cant_ejec === "" ? "" : numero(n.cant_ejec), n.valor_unit_ejec == null || n.valor_unit_ejec === "" ? "" : numero(n.valor_unit_ejec)]]);
+        await ponerRango(g, "PRESUPUESTO", `T${f}:V${f}`, [[est, txt(n.observacion), txt(n.soporte)]]);
+      }
+    }
+    const L: any = await leerTodo(g, x.item);
+    if (conflicto) L.conflicto = conflicto;
+    return L;
   });
 }
 
