@@ -1,9 +1,9 @@
 // Finanzas personales de Andrés: lo mismo que tenía en MONAI (categorías y etiquetas en inglés, como él las escribe),
 // con Movimientos y Rendimiento como las finanzas de regenerativo. Tres tipos: ingreso, gasto y ahorro (el ahorro no cuenta como gasto).
-import * as D from './datos.js?v=315';
-import { cop, fecha, iso, esc } from './formato.js?v=315';
-import { btnIco, ico } from './iconos.js?v=315';
-import { barras } from './finanzas.js?v=315';
+import * as D from './datos.js?v=316';
+import { cop, fecha, iso, esc } from './formato.js?v=316';
+import { btnIco, ico } from './iconos.js?v=316';
+import { barras } from './finanzas.js?v=316';
 
 const $ = (s, r = document) => r.querySelector(s);
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -108,7 +108,7 @@ export async function vistaPersonal(mesSel) {
       <section class="mon">
         <div class="mon-total">
           <div class="mon-et">Disponible ${modoAnio ? 'del año' : 'del mes'}</div>
-          <div class="mon-cifra">${disp < 0 ? '−' : '+'}${cop(Math.abs(disp)).replace(' COP', '')}<span>COP</span></div>
+          <div class="mon-cifra" data-contado="1">${disp < 0 ? '−' : '+'}${cop(Math.abs(disp)).replace(' COP', '')}<span>COP</span></div>
           <div class="mon-pills"><span class="pill-ing">+ ${cop(ing)}</span><span class="pill-gas">− ${cop(gas)}</span><span class="pill-aho">${cop(aho)} ahorro</span></div>
           ${ESTADO.eti ? `<div class="mon-sal"><span>Filtrado por <b>#${esc(ESTADO.eti)}</b></span></div>` : ''}
           ${filtros}
