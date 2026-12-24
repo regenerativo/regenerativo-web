@@ -11177,3 +11177,7 @@ html body .modal-fondo .modal.ej-modal { overflow-x: hidden; }
 html body .modal-fondo .modal.ej-modal input, html body .modal-fondo .modal.ej-modal textarea { max-width: 100%; min-width: 0; }
 /* Programación: «Por resolver» en rojo solo cuando hay actividades por resolver */
 html body .lv .kpi .va.cr-res.cero, html body .lv .kpi .va.cr-res.cero b { color: var(--tinta, #1E221D) !important; }
+
+/* v315 · Al refrescar la misma página (guardar, borrar, cambios en vivo) no se repite la animación de entrada: antes la página quedaba en blanco un instante */
+html.mov .titulo-pag.sin-entrada, html.mov .cont.sin-entrada > *, html.mov .cont.sin-entrada .kpis > *, html.mov .cont.sin-entrada .tiles > *, html.mov .cont.sin-entrada .recordatorios > *, html.mov .cont.sin-entrada .cifras-emp > *, html.mov .cont.sin-entrada .tarjetas-cli > *, html.mov .cont.sin-entrada .lista-filas > *, html.mov .cont.sin-entrada .od-lista > *, html.mov .cont.sin-entrada .mon-cols > *, html.mov .cont.sin-entrada tbody > tr, html.mov .cont.sin-entrada .lv-enc-grid > * { animation: none; }
+html.mov .cont.sin-entrada .barra i, html.mov .cont.sin-entrada .barra-apilada i, html.mov .cont.sin-entrada .mon-gasto, html.mov .cont.sin-entrada .mon-pres, html.mov .cont.sin-entrada .g-par span, html.mov .cont.sin-entrada .anillos .an, html.mov .cont.sin-entrada .lv-pill i, html.mov .cont.sin-entrada .lv-col-b i { animation: none; }
