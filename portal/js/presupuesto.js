@@ -1,11 +1,11 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=309';
-import { cop, esc, fecha } from './formato.js?v=309';
-import { ico } from './iconos.js?v=309';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=309';
-import { datosGantt, conDetalle } from './modulos.js?v=309';
+import * as D from './datos.js?v=310';
+import { cop, esc, fecha } from './formato.js?v=310';
+import { ico } from './iconos.js?v=310';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=310';
+import { datosGantt, conDetalle } from './modulos.js?v=310';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -393,7 +393,10 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       <div class="ppto-datos-g"><h4>Condiciones</h4>${campo('validez', 'Validez de la oferta (días)', 'num')}${campo('tiempo', 'Tiempo de ejecución (días)', 'num')}
         <label>Plan de pagos<textarea name="plan_pagos" rows="2">${esc(d.plan_pagos || '')}</textarea></label>
         <h4>Cierre</h4>${pct('administracion', 'Administración e imprevistos')}${pct('utilidad', 'Utilidad')}${pct('iva', 'IVA sobre la utilidad')}</div>
-      <div class="pie-ppto"><button class="btn" type="submit">Guardar en el Excel</button></div></form>`;
+      <div class="pie-ppto"><button class="btn" type="submit">Guardar en el Excel</button></div></form>
+      <p class="sub ppto-plantillas" id="ppto-plantillas">Buscando las plantillas…</p>`;
+    // De qué plantillas (v00) salen los presupuestos y cronogramas nuevos
+    D.presupuesto('plantillas', { encargo_id: e.id }).then(r => { const el = $('#ppto-plantillas'); if (el) el.textContent = r?.presupuesto || r?.programacion ? `Los presupuestos y cronogramas nuevos salen de ${[r.presupuesto, r.programacion].filter(Boolean).map(x => x.replace(/\.xlsx$/i, '')).join(' y ')}.` : 'No encontré las plantillas en REG  I  GESTION DOCUMENTAL.'; }).catch(() => { const el = $('#ppto-plantillas'); if (el) el.textContent = ''; });
     const f = c.querySelector('form');
     f.onsubmit = ev => {
       ev.preventDefault();

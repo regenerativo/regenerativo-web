@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=309';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=310';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -631,8 +631,9 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=309')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=310')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
+    if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
       version: { nombre: '261224_REGPE_99999_ENCARGO DE EJEMPLO_PRESUPUESTO POR CAPITULOS_v01', fecha: new Date().toISOString(), v: 'v01' }, programacion: { nombre: 'REGCRO_99999_ENCARGO DE EJEMPLO_CRONOGRAMA DE OBRA', fecha: new Date().toISOString(), v: 'v01' },
       capitulos: P.capitulos.filter(c => c.subtotal > 0).map(c => ({ titulo: c.titulo, grupo: c.grupo, subtotal: c.subtotal })),
@@ -651,7 +652,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=309')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=310')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

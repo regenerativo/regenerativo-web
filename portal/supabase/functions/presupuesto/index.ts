@@ -8,7 +8,7 @@
 //   'crono_detalle_guardar' → {actividad, antes, capitulo?, observacion?, archivo?:{nombre,base64}}: lo escribe en el Excel y sube el soporte a PROGRAMACIÓN/SOPORTES DE OBRA
 //   'crono_excel'  → {crear?}: pasa el cronograma del portal al Excel de PROGRAMACIÓN (REGCRO_…_CRONOGRAMA DE OBRA.xlsx) sin pisar lo editado a mano
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { excelPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto } from "./presupuesto.ts";
+import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto } from "./presupuesto.ts";
 import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma } from "./cronograma.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
@@ -66,6 +66,16 @@ Deno.serve(async (req) => {
     if (b.accion === "crono_excel") return json(await cronogramaExcel(h, b.encargo_id, !!b.crear && (!!esAdmin || conClave)));
     if (b.accion === "crono_detalle") return json(await detalleCronograma(h, b.encargo_id));
     if (b.accion === "crono_detalle_guardar") return json(await guardarDetalleCronograma(h, b.encargo_id, b));
+    if (b.accion === "plantillas") {
+      // Solo lectura: de qué plantillas (y en qué versión) salen los presupuestos y cronogramas nuevos
+      const pp = await plantillaPresupuesto(h).catch(() => null);
+      let pc: any = null;
+      for (const raiz of [`${GESTION}/REG_TEM DOCUMENTAL`, "REG/REG  I  GESTION INTEGRAL/REG  I  LIBRERIAS/REG_TEM DOCUMENTAL"]) {
+        try { const xs = ((await graph(h.at, `/me/drive/root:/${enc(`${raiz}/PROGRAMACIÓN`)}:/children?$select=id,name,file`))?.value || []).filter((x: any) => x.file && /\.xlsx$/i.test(x.name)); pc = xs.find((x: any) => /^REGCRO_.*PLANTILLA/i.test(x.name)) || xs[0] || null; } catch (_) { /* siguiente */ }
+        if (pc) break;
+      }
+      return json({ presupuesto: pp?.name || null, programacion: pc?.name || null });
+    }
     if (b.accion === "pres_leer") return json(await leerPresupuesto(h, b.encargo_id));
     if (b.accion === "pres_crear") {
       const x = await excelPresupuesto(h, b.encargo_id, true);

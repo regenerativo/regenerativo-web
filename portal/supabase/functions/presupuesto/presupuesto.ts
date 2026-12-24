@@ -4,7 +4,14 @@
 // El portal solo escribe celdas de entrada; las fórmulas del Excel calculan todo lo demás.
 // El Excel es interno (lleva "PRESUPUESTO INTERNO" en el nombre) y no se muestra al cliente; el cliente recibe los PDF de las hojas CLIENTE.
 
-export const PLANTILLA_PPTO = "REGPE_2XXXX_PLANTILLA PRESUPUESTO.xlsx";
+export const PLANTILLA_PPTO = "REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx";
+// La plantilla lleva versión v00 en el nombre (REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx); se busca por patrón para que
+// un cambio de versión o de nombre no rompa la creación de presupuestos nuevos.
+export async function plantillaPresupuesto(h: H) {
+  const l = ((await h.graph(h.at, `/me/drive/root:/${h.enc(h.GESTION)}:/children?$top=200&$select=id,name,file`))?.value || [])
+    .filter((x: any) => x.file && /^REGPE_.*PLANTILLA PRESUPUESTO.*\.xlsx$/i.test(x.name));
+  return l.find((x: any) => /_v00\.xlsx$/i.test(x.name)) || l[0] || null;
+}
 export const esInterno = (n: string) => /PRESUPUESTO INTERNO/i.test(n || "");
 const FILA0 = 11, FILA1 = 208, NFILAS = FILA1 - FILA0 + 1;
 const HOJAS_APU = ["APU REDES ELECTRICAS", "APU OBRA CIVIL", "APU INDIRECTOS"];
@@ -61,8 +68,10 @@ export async function excelPresupuesto(h: H, encargoId: string, crear: boolean) 
   if (!crear) return null;
   await h.asegurarCarpeta(h.at, base);   // encargo sin carpeta todavía: se crea la base y su PRESUPUESTO
   await h.asegurarCarpeta(h.at, carpeta);
-  const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${h.GESTION}/${PLANTILLA_PPTO}`)}:/content`, { headers: { Authorization: `Bearer ${h.at}` } });
-  if (!bin.ok) throw new Error(`No encontré la plantilla ${PLANTILLA_PPTO} en REG  I  GESTION DOCUMENTAL.`);
+  const pl = await plantillaPresupuesto(h);
+  if (!pl) throw new Error(`No encontré la plantilla ${PLANTILLA_PPTO} en REG  I  GESTION DOCUMENTAL.`);
+  const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${h.at}` } });
+  if (!bin.ok) throw new Error(`No se pudo leer la plantilla ${pl.name}.`);
   const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
   const nombre = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_PRESUPUESTO INTERNO.xlsx`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=fail`, {
@@ -212,7 +221,7 @@ export async function leerPresupuesto(h: H, encargoId: string) {
   // La plantilla de REG  I  GESTION DOCUMENTAL también lleva las columnas, para los presupuestos nuevos
   if (!plantillaLista) {
     try {
-      const pl = await h.graph(h.at, `/me/drive/root:/${h.enc(`${h.GESTION}/${PLANTILLA_PPTO}`)}?$select=id`);
+      const pl = await plantillaPresupuesto(h);
       if (pl?.id) await sesion(h, pl.id, true, (g) => asegurarEjecutado(g));
       plantillaLista = true;
     } catch (_) { /* se intenta en la próxima lectura */ }
