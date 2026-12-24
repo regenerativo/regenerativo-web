@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=303';
-import { descargarPDF } from './pdf.js?v=303';
-import { btnIco } from './iconos.js?v=303';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=303';
+import * as D from './datos.js?v=304';
+import { descargarPDF } from './pdf.js?v=304';
+import { btnIco } from './iconos.js?v=304';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=304';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -391,7 +391,7 @@ async function gantt(ctx) {
   const dias = Math.round((max - min) / 86400000) + 1;
   // El cronograma ocupa todo el ancho de su tarjeta (días en %), como el referente TOTTO: se ve la obra completa de un vistazo.
   // Solo si son muchos días (o en teléfono) aparece el desplazamiento horizontal (mínimo 9 px por día).
-  const NW = interno ? 200 : 230, DMIN = 7, pd = 100 / dias, x = d => Math.round((aFecha(d) - min) / 86400000) * pd;
+  const NW = telefono ? 132 : interno ? 200 : 230, DMIN = telefono ? 6 : 7, pd = 100 / dias, x = d => Math.round((aFecha(d) - min) / 86400000) * pd;
   const lineas = Array.from({ length: dias }, (_, i) => { const d = new Date(min); d.setDate(d.getDate() + i); return d; });
   const cadaLunes = dias > 120 ? 2 : 1; let nl = 0;
   const grafico = `<div class="gantt-cont"><div class="gantt g-pct" style="min-width:${dias * DMIN + NW}px;--gn:${NW}px">

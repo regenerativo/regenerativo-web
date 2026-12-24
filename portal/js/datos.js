@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=303';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=304';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -631,7 +631,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=303')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=304')).default));
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS.pdf', vista: 'capitulos' }],
       capitulos: P.capitulos.filter(c => c.subtotal > 0).map(c => ({ titulo: c.titulo, grupo: c.grupo, subtotal: c.subtotal })),
       espacios: P.espacios.filter(x => x.subtotal > 0).map(x => ({ nombre: x.nombre, subtotal: x.subtotal })),
@@ -649,7 +649,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=303')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=304')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

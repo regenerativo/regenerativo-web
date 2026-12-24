@@ -11175,3 +11175,4 @@ html body.v-enc .lv .cont .lv-enc .lv-od { width: 30px; height: 30px; border-rad
   .ppto .pg-items .ppto-fila.pg-fila { grid-template-columns: 62px minmax(0, 1fr) 40px 64px 108px 116px 128px !important; }
   .ppto .pg-items .ppto-fila.pg-fila .pg-vu { display: block !important; }
 }
+@media (max-width: 700px) { .pp-cli .kpis .kpi:nth-child(3) { grid-column: span 2; } }
