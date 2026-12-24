@@ -11176,3 +11176,16 @@ html body.v-enc .lv .cont .lv-enc .lv-od { width: 30px; height: 30px; border-rad
   .ppto .pg-items .ppto-fila.pg-fila .pg-vu { display: block !important; }
 }
 @media (max-width: 700px) { .pp-cli .kpis .kpi:nth-child(3) { grid-column: span 2; } }
+
+/* v305 · versión publicada (v01, v02…) del presupuesto y la programación, para cliente y equipo */
+.pp-vers{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}
+.pp-ver{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;background:#fff;border:1px dotted #CDD0CC;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.4}
+.pp-ver.sin-borde{border:0;background:none;padding:0}
+.pp-ver .pp-v{flex:none;font-weight:600;font-size:13px;letter-spacing:.02em;color:#fff;background:#00758F;border-radius:999px;padding:3px 11px}
+.pp-ver .pp-v.gris{background:#D9D9D9;color:#1E221D}
+.pp-ver .pp-vn{flex:1 1 260px;min-width:0;overflow-wrap:anywhere;color:#5b605a}
+.pp-ver .pp-vn b{color:#1E221D;font-weight:600;margin-right:4px}
+.pp-ver .pp-vw{flex:1 1 100%;color:#A66A12;background:#FBF1DE;border-radius:8px;padding:6px 10px}
+#ppto-ver:empty{display:none}
+#ppto-ver{margin:0 0 14px}
+@media print{.pp-ver{border:1px dotted #999}}

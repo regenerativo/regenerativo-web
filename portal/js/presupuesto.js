@@ -1,11 +1,11 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=304';
-import { cop, esc, fecha } from './formato.js?v=304';
-import { ico } from './iconos.js?v=304';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=304';
-import { datosGantt, conDetalle } from './modulos.js?v=304';
+import * as D from './datos.js?v=305';
+import { cop, esc, fecha } from './formato.js?v=305';
+import { ico } from './iconos.js?v=305';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=305';
+import { datosGantt, conDetalle } from './modulos.js?v=305';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -78,6 +78,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
         <div class="kpi"><div class="et">Total del encargo</div><div class="va">${cop(R.total)}</div><div class="su">${R.con_cantidad || 0} ítem${R.con_cantidad === 1 ? '' : 's'} con cantidad</div></div>
         <div class="kpi"><div class="et">Valor por m²</div><div class="va">${area ? cop(R.total / area) : '—'}</div><div class="su">${area ? `${num(area)} m² intervenidos` : 'Falta el área en Datos y cierre'}</div></div>
       </div>` : ''}
+      <div class="pp-ver" id="ppto-ver"></div>
       <p class="aviso ppto-aviso" role="status" aria-live="polite"></p>
       <div class="ppto-cuerpo"></div>`;
     const ir = k => {
@@ -87,7 +88,20 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       pestana = k; pintar();
     };
     [...tabs.querySelectorAll('[data-tab]'), ...el.querySelectorAll('[data-tab]')].forEach(b => b.onclick = () => ir(b.dataset.tab));
+    pintarVersion();
     ({ general: vItems, capitulos: () => vGrupos('capitulos'), espacios: () => vGrupos('espacios'), apu: vApu, datos: vDatos, ejecutado: () => vistaEjecutado($('.ppto-cuerpo'), P, ctx) })[pestana]();
+  }
+
+  // Versión que ve el cliente (v01, v02… del último PDF publicado en PRESUPUESTO). No lee el Excel: solo nombres y fechas.
+  let verCache = null;
+  async function pintarVersion(fresco = false) {
+    const caja = $('#ppto-ver'); if (!caja) return;
+    if (fresco || !verCache) { try { verCache = await D.presupuesto('pres_cliente', { encargo_id: e.id, solo_version: true }); } catch (_) { verCache = { error: true }; } }
+    const c = $('#ppto-ver'); if (!c) return;
+    const V = verCache;
+    c.innerHTML = V?.error ? '' : V?.publicado
+      ? `<span class="pp-v">${esc(V.version.v)}</span><span class="pp-vn"><b>Versión que ve el cliente</b> ${esc(V.version.nombre)} · ${fecha(String(V.version.fecha).slice(0, 10))}</span>${V.excel_cambio ? '<span class="pp-vw">El Excel cambió después de publicar: el cliente sigue viendo esta versión hasta que publiques otra.</span>' : ''}`
+      : '<span class="pp-v gris">—</span><span class="pp-vn"><b>El cliente todavía no ve el presupuesto.</b> Se muestra cuando publicas el PDF por capítulos o por espacios (pestañas Por capítulos y Por espacios).</span>';
   }
 
   async function pdf(b) {
@@ -96,7 +110,13 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     try {
       const r = await D.presupuesto('pres_pdf', { encargo_id: e.id, vista: b.dataset.pdf, publicar });
       bajarBase64(r.base64, r.nombre);
-      avisar(r.publicado ? `Listo: ${r.nombre} quedó también en PRESUPUESTO y el cliente lo ve en Documentos.` : `Listo: ${r.nombre}.`);
+      let v = '';
+      if (r.publicado) {
+        try { const x = await D.presupuesto('pres_versionar', { encargo_id: e.id, vista: b.dataset.pdf }); v = x?.v || ''; } catch (_) { v = ''; }
+        D.presupuesto('pres_cliente', { encargo_id: e.id }).catch(() => {});   // guarda las cifras de esta versión para el cliente
+        pintarVersion(true);
+      }
+      avisar(r.publicado ? `Listo: ${r.nombre}${v ? ` quedó publicado como ${v}` : ' quedó también en PRESUPUESTO'}; el cliente ve esta versión.` : `Listo: ${r.nombre}.`);
     } catch (err) { alert('No se pudo armar el PDF: ' + msg(err)); }
     b.disabled = false; b.innerHTML = t;
   }

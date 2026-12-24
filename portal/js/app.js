@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=304';
-import * as M from './modulos.js?v=304';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=304';
-import { vistaPersonal } from './personal.js?v=304';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=304';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=304';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=304';
-import { leerPropuestaXml } from './leer-propuesta.js?v=304';
-import { montarPresupuesto } from './presupuesto.js?v=304';
+import * as D from './datos.js?v=305';
+import * as M from './modulos.js?v=305';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=305';
+import { vistaPersonal } from './personal.js?v=305';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=305';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=305';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=305';
+import { leerPropuestaXml } from './leer-propuesta.js?v=305';
+import { montarPresupuesto } from './presupuesto.js?v=305';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1250,6 +1250,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   pintar(`<div class="pp-zona"><section class="panel pp-cli" id="pp-cli">
       <div class="pp-cab"><div><span class="ojo">${titulo}</span><h2>${esc(e.nombre)}</h2><p class="sub">Solo lectura · ${pOn ? 'valores presupuestados del encargo' : 'avance de la obra'}</p></div>
         <div class="pp-acc"><button type="button" class="btn sec mini" id="pp-imp">Imprimir</button></div></div>
+      <div class="pp-vers" id="pp-vers"></div>
       ${pOn ? '<div id="pp-ppto">' + cargandoCli('Cargando el presupuesto…') + '</div>' : ''}
       ${gOn ? `<div class="pp-sec"><b>Programación de obra</b><span class="sub">avance de cada actividad al corte</span></div>${vg ? vg.html : '<p class="pp-vacio">La programación de obra aparece aquí cuando regenerativo la cargue.</p>'}` : ''}
     </section>
@@ -1262,10 +1263,12 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
     const fin = () => { document.documentElement.classList.remove('imp-pp'); ds.forEach(d => d.open = false); removeEventListener('afterprint', fin); };
     addEventListener('afterprint', fin); setTimeout(() => window.print(), 60);
   };
-  if (!pOn) return;
+  const verLinea = (t, x) => x ? `<div class="pp-ver"><span class="pp-v">${esc(x.v || 'v01')}</span><span class="pp-vn"><b>${t}</b> ${esc(x.nombre)} · ${fecha(String(x.fecha).slice(0, 10))}</span></div>` : '';
+  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea('Presupuesto', P0.version) : '') + (gOn ? verLinea('Programación', P0?.programacion) : ''); };
+  if (!pOn) { D.presupuesto('pres_cliente', { encargo_id: e.id, solo_version: true }).then(pintarVers).catch(() => {}); return; }
   const caja = $('#pp-ppto');
   let P;
-  try { P = await D.presupuesto('pres_cliente', { encargo_id: e.id }); }
+  try { P = await D.presupuesto('pres_cliente', { encargo_id: e.id }); pintarVers(P); }
   catch (err) { if (caja.isConnected) caja.innerHTML = '<p class="pp-vacio">No se pudo cargar el presupuesto en este momento. Intenta de nuevo en un rato.</p>'; return; }
   if (!caja.isConnected) return;
   if (!P?.publicado) { caja.innerHTML = '<p class="pp-vacio">El presupuesto aparece aquí cuando regenerativo lo publique.</p>'; return; }
@@ -1475,7 +1478,8 @@ async function programacionExcel(ctx, pintar) {
     if ($('#g-crear')) $('#g-crear').onclick = async ev => { ev.target.disabled = true; ev.target.textContent = 'Creando…'; try { await alGuardar(); ctx.recargar(); } catch (err) { alert('No se pudo crear el Excel: ' + msg(err)); ev.target.disabled = false; ev.target.textContent = 'Crear Excel'; } };
     return;
   }
-  const cab = `<div class="visor-cab"><div><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b><span class="sub">Actualizado ${a.fecha ? fecha(a.fecha.slice(0, 10)) : ''} · lo que cambies aquí o en el Excel queda en los dos</span></div>${a.web ? `<a class="btn sec mini" href="${esc(a.web)}" target="_blank" rel="noopener">Abrir en Excel</a>` : ''}</div>`;
+  const vProg = (String(a.nombre).replace(/\.[^.]+$/, '').match(/(?:^|[_\s-])v(\d{1,3})$/i) || [, '1'])[1];
+  const cab = `<div class="visor-cab"><div class="pp-ver sin-borde"><span class="pp-v">v${String(vProg).padStart(2, '0')}</span><span class="pp-vn"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b> Actualizado ${a.fecha ? fecha(a.fecha.slice(0, 10)) : ''} · el cliente ve esta versión · lo que cambies aquí o en el Excel queda en los dos</span></div>${a.web ? `<a class="btn sec mini" href="${esc(a.web)}" target="_blank" rel="noopener">Abrir en Excel</a>` : ''}</div>`;
   let x = { tareas: [] };
   try { const f = await D.onedrive('archivo_encargo', { encargo_id: ctx.e.id, carpeta: r.carpeta, ruta: a.ruta }); x = await leerCronograma(f.base64); } catch (_) { x = null; }
   if (!x) return pintarGantt(cab, '<p class="sub">No se pudo leer el Excel; se muestra lo que hay en el portal.</p>');
@@ -2904,7 +2908,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=304'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=305'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3119,7 +3123,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=304'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=305'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

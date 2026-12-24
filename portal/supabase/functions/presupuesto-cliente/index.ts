@@ -2,6 +2,7 @@
 // Devuelve solo lo presupuestado por capítulo y por espacio (sin APU, sin precios unitarios, sin ejecutado ni observaciones),
 // leído del Excel interno de PRESUPUESTO. Solo responde cuando regenerativo ya publicó un PDF del presupuesto en esa carpeta
 // (…PRESUPUESTO POR CAPITULOS.pdf o …POR ESPACIOS.pdf): así el cliente nunca ve un borrador. Acceso: quien tenga rol en el encargo.
+// Devuelve también la versión (nombre y fecha) del presupuesto publicado y del Excel REGCRO de la programación. {solo_version} no lee el Excel.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
@@ -16,6 +17,9 @@ const admin = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const enc = (p: string) => p.split("/").map(encodeURIComponent).join("/");
 const txt = (v: unknown) => (v == null ? "" : String(v)).trim();
 const numero = (v: unknown) => { const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/\./g, "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
+// Versiones como las maneja Andrés: v01, v02, v03… tomadas del nombre del archivo
+const verDe = (n: string) => { const m = String(n || "").replace(/\.[a-z0-9]+$/i, "").match(/(?:^|[_\s-])v(\d{1,3})$/i) || String(n || "").match(/(?:^|[_\s-])v(\d{1,3})(?=[_\s.-])/i); return m ? Number(m[1]) : 0; };
+const vTxt = (k: number) => `v${String(k).padStart(2, "0")}`;
 const hoja = (n: string) => `worksheets('${encodeURIComponent(n.replace(/'/g, "''"))}')`;
 
 async function accesoGraph() {
@@ -47,15 +51,48 @@ Deno.serve(async (req) => {
     if (!esAdmin && !rol) return json({ error: "Sin acceso." }, 403);
     const { data: e } = await admin.from("encargos").select("nombre,onedrive_carpeta,modulo_presupuesto").eq("id", b.encargo_id).single();
     if (!e) return json({ error: "Encargo no encontrado." }, 404);
-    if (e.modulo_presupuesto === false) return json({ publicado: false });
     const at = await accesoGraph();
-    const carpeta = `${e.onedrive_carpeta || `${RAIZ}/${String(e.nombre).toUpperCase()}`}/PRESUPUESTO`;
-    let hijos: any[] = [];
-    try { hijos = (await graph(at, `/me/drive/root:/${enc(carpeta)}:/children?$top=200&$select=id,name,file,lastModifiedDateTime`))?.value || []; } catch (_) { hijos = []; }
-    const pdfs = hijos.filter((f) => f.file && /PRESUPUESTO POR (CAPITULOS|ESPACIOS)\.pdf$/i.test(f.name) && !/^ZL_/i.test(f.name));
-    const xls = hijos.filter((f) => f.file && /\.xlsx$/i.test(f.name) && /PRESUPUESTO INTERNO/i.test(f.name))
-      .sort((a, b2) => (b2.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1))[0];
-    if (!pdfs.length || !xls) return json({ publicado: false });
+    const base = e.onedrive_carpeta || `${RAIZ}/${String(e.nombre).toUpperCase()}`;
+    const hijosDe = async (ruta: string) => { try { return (await graph(at, `/me/drive/root:/${enc(ruta)}:/children?$top=200&$select=id,name,file,lastModifiedDateTime`))?.value || []; } catch (_) { return []; } };
+    // Versión de la programación: el Excel REGCRO de PROGRAMACIÓN (solo su nombre y fecha; el cliente no recibe el archivo)
+    let programacion: any = null;
+    for (const c of ["PROGRAMACIÓN", "PROGRAMACION"]) {
+      const x = (await hijosDe(`${base}/${c}`)).filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && (/^REGCRO_/i.test(f.name) || /CRONOGRAMA DE OBRA/i.test(f.name)))
+        .sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1))[0];
+      if (x) { programacion = { nombre: x.name.replace(/\.xlsx$/i, ""), fecha: x.lastModifiedDateTime, v: vTxt(verDe(x.name) || 1) }; break; }
+    }
+    if (e.modulo_presupuesto === false) return json({ publicado: false, programacion });
+    if (b.accion === "pres_versionar") {
+      // Recién publicado desde el portal: al PDF sin versión en el nombre se le pone la siguiente (…_v02.pdf)
+      if (!esAdmin && rol !== "equipo") return json({ error: "Sin acceso." }, 403);
+      const vista = b.vista === "espacios" ? /POR ESPACIOS/i : /POR CAPITULOS/i;
+      const l = (await hijosDe(`${base}/PRESUPUESTO`)).filter((f: any) => f.file && /\.pdf$/i.test(f.name) && vista.test(f.name) && !/^ZL_/i.test(f.name));
+      const sinV = l.filter((f: any) => !verDe(f.name)).sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1))[0];
+      if (!sinV) return json({ ok: true });
+      const sig = Math.max(0, ...l.map((f: any) => verDe(f.name))) + 1;
+      const nuevo = sinV.name.replace(/\.pdf$/i, `_${vTxt(sig)}.pdf`);
+      await graph(at, `/me/drive/items/${sinV.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ name: nuevo }) });
+      return json({ ok: true, nombre: nuevo, v: vTxt(sig) });
+    }
+    const hijos = await hijosDe(`${base}/PRESUPUESTO`);
+    const pdfs = hijos.filter((f: any) => f.file && /PRESUPUESTO POR (CAPITULOS|ESPACIOS)([_\s-]v\d{1,3})?\.pdf$/i.test(f.name) && !/^ZL_/i.test(f.name))
+      .sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1));
+    const xls = hijos.filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && /PRESUPUESTO INTERNO/i.test(f.name))
+      .sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1))[0];
+    if (!pdfs.length || !xls) return json({ publicado: false, programacion });
+    // La versión que ve el cliente es el último PDF publicado. Sus cifras se guardan (ZL_PRESUPUESTO INTERNO_VERSION CLIENTE.json, oculto al cliente)
+    // la primera vez que se leen sin que el Excel haya cambiado después de publicar; si el Excel cambia después, el cliente sigue
+    // viendo las cifras de la versión publicada hasta que se publique otra.
+    const ultimo = pdfs[0];
+    const mismaVista = pdfs.filter((f: any) => /ESPACIOS/i.test(f.name) === /ESPACIOS/i.test(ultimo.name)).reverse();   // de la más vieja a la más nueva
+    const version = { nombre: ultimo.name.replace(/\.pdf$/i, ""), fecha: ultimo.lastModifiedDateTime, v: vTxt(verDe(ultimo.name) || (mismaVista.findIndex((f: any) => f.id === ultimo.id) + 1)) };
+    const documentos = pdfs.map((f: any) => ({ nombre: f.name, fecha: f.lastModifiedDateTime, vista: /ESPACIOS/i.test(f.name) ? "espacios" : "capitulos" }));
+    const excelCambio = new Date(xls.lastModifiedDateTime).getTime() > new Date(ultimo.lastModifiedDateTime).getTime() + 120000;
+    const SNAP = `${base}/PRESUPUESTO/ZL_PRESUPUESTO INTERNO_VERSION CLIENTE.json`;
+    let snap: any = null;
+    try { const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(SNAP)}:/content`, { headers: { Authorization: `Bearer ${at}` } }); if (r.ok) snap = await r.json(); } catch (_) { snap = null; }
+    if (b.solo_version) return json({ publicado: true, version, programacion, documentos, excel_cambio: excelCambio, excel_fecha: xls.lastModifiedDateTime });
+    if (excelCambio && snap?.version?.nombre === version.nombre && snap?.datos) return json({ publicado: true, version, programacion, documentos, excel_cambio: true, ...snap.datos });
     // Lectura sin guardar cambios (sesión que no persiste)
     const ses = await graph(at, `/me/drive/items/${xls.id}/workbook/createSession`, { method: "POST", body: JSON.stringify({ persistChanges: false }) });
     const hd = { "workbook-session-id": ses.id };
@@ -68,16 +105,21 @@ Deno.serve(async (req) => {
     }
     const totales = cierre.filter((r) => txt(r[1])).map((r) => ({ texto: txt(r[1]), valor: numero(r[2]) }));
     const val = (t: RegExp) => totales.find((x) => t.test(x.texto))?.valor || 0;
-    return json({
-      publicado: true,
-      documentos: pdfs.map((f) => ({ nombre: f.name, fecha: f.lastModifiedDateTime, vista: /ESPACIOS/i.test(f.name) ? "espacios" : "capitulos" })),
+    const cuerpo = {
       capitulos: caps.filter((r) => txt(r[0]) && numero(r[9]) > 0).map((r) => ({ titulo: txt(r[2]), grupo: txt(r[3]), subtotal: numero(r[9]) })),
       espacios: esps.filter((r) => txt(r[0]) && numero(r[6]) > 0).map((r) => ({ nombre: txt(r[0]), subtotal: numero(r[6]) })),
       items: filas.filter((r) => txt(r[0]) && numero(r[6]) > 0 && numero(r[8]) > 0)
         .map((r) => ({ capitulo: txt(r[2]), espacio: txt(r[3]) || "General", descripcion: txt(r[4]), unidad: txt(r[5]), cant: numero(r[6]), total: numero(r[8]) })),
       resumen: { capitulos: val(/^total cap/i), total: val(/total del encargo/i) },
       area: numero(datos[0]?.[1]),
-    });
+    };
+    // Guarda las cifras de esta versión cuando el Excel no ha cambiado después de publicar
+    if (!excelCambio && snap?.version?.nombre !== version.nombre) {
+      await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(SNAP)}:/content?@microsoft.graph.conflictBehavior=replace`, {
+        method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/json" }, body: JSON.stringify({ version, guardado: new Date().toISOString(), datos: cuerpo }),
+      }).catch(() => {});
+    }
+    return json({ publicado: true, version, programacion, documentos, excel_cambio: excelCambio, ...cuerpo });
   } catch (err) {
     return json({ error: (err as Error).message }, 500);
   }
