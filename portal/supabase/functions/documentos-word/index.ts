@@ -167,7 +167,10 @@ async function pdfDeWord(at: string, ruta: string, soloTerminado = false) {
   if (!tmp.ok) throw new Error("No se pudo preparar el PDF.");
   const t = await tmp.json();
   try {
-    const p = await G(at, `/me/drive/items/${t.id}/content?format=pdf`); if (!p.ok) throw new Error("Microsoft no pudo convertir el Word a PDF.");
+    // Microsoft a veces no convierte un Word recién subido: se reintenta hasta 4 veces con espera creciente
+    let p = await G(at, `/me/drive/items/${t.id}/content?format=pdf`);
+    for (let i = 1; !p.ok && i < 4; i++) { console.log(`PDF intento ${i}: ${p.status} ${(await p.text().catch(() => "")).slice(0, 200)}`); await new Promise((ok) => setTimeout(ok, 2500 * i)); p = await G(at, `/me/drive/items/${t.id}/content?format=pdf`); }
+    if (!p.ok) { console.log(`PDF falló: ${p.status} ${(await p.text().catch(() => "")).slice(0, 300)}`); throw new Error(`Microsoft no pudo convertir el Word a PDF (código ${p.status}).`); }
     const bytes = new Uint8Array(await p.arrayBuffer());
     const pdf = await subir(at, ruta.replace(/\.docx$/i, ".pdf"), bytes);
     const word = await GJ(at, `/me/drive/root:/${enc(ruta)}?$select=webUrl`);

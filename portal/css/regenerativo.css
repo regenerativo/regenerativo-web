@@ -11182,3 +11182,6 @@ html body .lv .kpi .va.cr-res.cero, html body .lv .kpi .va.cr-res.cero b { color
 html.mov .titulo-pag.sin-entrada, html.mov .cont.sin-entrada > *, html.mov .cont.sin-entrada .kpis > *, html.mov .cont.sin-entrada .tiles > *, html.mov .cont.sin-entrada .recordatorios > *, html.mov .cont.sin-entrada .cifras-emp > *, html.mov .cont.sin-entrada .tarjetas-cli > *, html.mov .cont.sin-entrada .lista-filas > *, html.mov .cont.sin-entrada .od-lista > *, html.mov .cont.sin-entrada .mon-cols > *, html.mov .cont.sin-entrada tbody > tr, html.mov .cont.sin-entrada .lv-enc-grid > * { animation: none; }
 html.mov .cont.sin-entrada .barra i, html.mov .cont.sin-entrada .barra-apilada i, html.mov .cont.sin-entrada .mon-gasto, html.mov .cont.sin-entrada .mon-pres, html.mov .cont.sin-entrada .g-par span, html.mov .cont.sin-entrada .anillos .an, html.mov .cont.sin-entrada .lv-pill i, html.mov .cont.sin-entrada .lv-col-b i { animation: none; }
 html body .lv .titulo-pag.sin-entrada h1, html body .lv .titulo-pag.sin-entrada .lv-ceja { animation: none; }
+/* v317 · En todas las pantallas los botones del pie de una ventana bajan de línea antes que cortarse («Generar Wor…» en la cuenta de cobro) */
+html body .modal-fondo .pie-modal { flex-wrap: wrap; }
+html body .modal-fondo .pie-modal > .btn, html body .modal-fondo .pie-modal > button { flex-shrink: 0; max-width: 100%; }
