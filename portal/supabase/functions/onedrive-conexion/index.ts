@@ -109,18 +109,32 @@ async function token(form: Record<string, string>) {
   return d;
 }
 
+// El permiso de Microsoft dura una hora: se guarda en memoria y se reusa (antes se pedía uno nuevo en cada consulta).
+// Si llegan varias consultas a la vez mientras se pide, todas esperan el mismo.
+let _acceso: { at: string; vence: number } | null = null;
+let _pidiendo: Promise<string> | null = null;
+const MEDIDA = { token: "" };
 async function accesoGraph() {
-  const { data } = await admin.from("integraciones").select("refresh_token").eq("id", "onedrive").maybeSingle();
-  if (!data?.refresh_token) throw new Error("OneDrive no está conectado. Conéctalo en Ajustes generales.");
-  const t = await token({ grant_type: "refresh_token", refresh_token: data.refresh_token });
-  if (t.refresh_token) await admin.from("integraciones").update({ refresh_token: t.refresh_token, actualizado: new Date().toISOString() }).eq("id", "onedrive");
-  return t.access_token as string;
+  if (_acceso && _acceso.vence - Date.now() > 5 * 60 * 1000) { MEDIDA.token = "reusado"; return _acceso.at; }
+  if (_pidiendo) return _pidiendo;
+  const t0 = performance.now();
+  _pidiendo = (async () => {
+    const { data } = await admin.from("integraciones").select("refresh_token").eq("id", "onedrive").maybeSingle();
+    if (!data?.refresh_token) throw new Error("OneDrive no está conectado. Conéctalo en Ajustes generales.");
+    const t = await token({ grant_type: "refresh_token", refresh_token: data.refresh_token });
+    if (t.refresh_token) await admin.from("integraciones").update({ refresh_token: t.refresh_token, actualizado: new Date().toISOString() }).eq("id", "onedrive");
+    _acceso = { at: t.access_token as string, vence: Date.now() + (Number(t.expires_in) || 3600) * 1000 };
+    MEDIDA.token = `nuevo ${Math.round(performance.now() - t0)}ms`;
+    return _acceso.at;
+  })();
+  try { return await _pidiendo; } finally { _pidiendo = null; }
 }
 
 async function graph(at: string, ruta: string, init: RequestInit = {}) {
   const r = await fetch(`https://graph.microsoft.com/v1.0${ruta}`, { ...init, headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/json", ...(init.headers || {}) } });
   if (r.status === 204) return null;
   const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && _acceso?.at === at) _acceso = null;   // permiso vencido o revocado: el siguiente pide uno nuevo
   if (!r.ok) { const e = new Error(d?.error?.message || `Graph ${r.status}`); (e as any).status = r.status; throw e; }
   return d;
 }
@@ -324,10 +338,13 @@ async function eliminarPropuesta(at: string, propuestaId: string) {
 }
 
 // Documentos de una carpeta del encargo (incluye un nivel de subcarpetas), para verlos desde el portal
+const _bases = new Map<string, { b: string; t: number }>();   // la carpeta de cada encargo, recordada 1 minuto
 async function baseEncargo(encargoId: string) {
+  const c = _bases.get(encargoId); if (c && Date.now() - c.t < 60000) return c.b;
   const { data: e } = await admin.from("encargos").select("nombre,onedrive_carpeta").eq("id", encargoId).single();
   if (!e) throw new Error("Encargo no encontrado");
-  return e.onedrive_carpeta || `${RAIZ}/${e.nombre.toUpperCase()}`;
+  const b = e.onedrive_carpeta || `${RAIZ}/${e.nombre.toUpperCase()}`;
+  _bases.set(encargoId, { b, t: Date.now() }); return b;
 }
 const rutaSegura = (r: string) => { if (!r || r.split("/").some((x) => x === ".." || x === "")) throw new Error("Ruta no válida."); return r; };
 
@@ -338,26 +355,32 @@ async function hijos(at: string, ruta: string) {
   const sel = "$top=200&$select=id,name,file,folder,webUrl,size,lastModifiedDateTime";
   return (await graph(at, `/me/drive/root:/${enc(ruta)}:/children?${sel}`))?.value || [];
 }
-async function recorrer(at: string, base: string, rel: string, prof: number, out: any[]) {
-  for (const h of await hijos(at, `${base}/${rel}`)) {
+// Las subcarpetas se leen todas a la vez (antes una detrás de otra)
+async function recorrer(at: string, base: string, rel: string, prof: number, out: any[], lista?: any[]) {
+  const subs: Promise<void>[] = [];
+  for (const h of lista ?? await hijos(at, `${base}/${rel}`)) {
     const r = `${rel}/${h.name}`;
     if (h.file) out.push({ nombre: h.name, carpeta: rel, ruta: r, web: h.webUrl, fecha: h.lastModifiedDateTime });
-    else if (h.folder && prof > 0) await recorrer(at, base, r, prof - 1, out);
+    else if (h.folder && prof > 0 && h.folder.childCount !== 0) subs.push(recorrer(at, base, r, prof - 1, out));
   }
+  await Promise.all(subs);
 }
 async function archivosEncargo(at: string, encargoId: string, fuentes: Fuente[] | string) {
   const base = await baseEncargo(encargoId);
   const grupos: Fuente[] = typeof fuentes === "string" ? [[fuentes]] : fuentes;
-  const archivos: any[] = []; let web: string | null = null;
-  for (const g of grupos) {
+  // cada grupo a la vez; dentro del grupo, la primera carpeta que exista (la carpeta y su contenido se piden juntos)
+  const leerGrupo = async (g: Fuente) => {
     for (const cand of g) {
       const [ruta, p] = cand.split("#"); rutaSegura(ruta);
-      let it; try { it = await graph(at, `/me/drive/root:/${enc(`${base}/${ruta}`)}?$select=webUrl,folder`); } catch (_) { continue; }
-      web = web || it.webUrl;
-      await recorrer(at, base, ruta, p === "0" ? 0 : 3, archivos);
-      break;
+      let it, l; try { [it, l] = await Promise.all([graph(at, `/me/drive/root:/${enc(`${base}/${ruta}`)}?$select=webUrl,folder`), hijos(at, `${base}/${ruta}`)]); } catch (_) { continue; }
+      const out: any[] = []; await recorrer(at, base, ruta, p === "0" ? 0 : 3, out, l);
+      return { web: it.webUrl as string, out };
     }
-  }
+    return null;
+  };
+  const res = await Promise.all(grupos.map(leerGrupo));
+  const archivos = res.flatMap((r) => r?.out || []);
+  const web = res.find((r) => r)?.web || null;
   archivos.sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
   return { web, archivos };
 }
@@ -380,9 +403,11 @@ async function conteosEncargo(at: string, encargoId: string, modulos: Record<str
 // Explorador de carpetas (del encargo o de toda la carpeta REG)
 async function explorarEn(at: string, base: string, ruta = "") {
   if (ruta) rutaSegura(ruta);
-  const raiz = await graph(at, `/me/drive/root:/${enc(ruta ? `${base}/${ruta}` : base)}?$select=webUrl`);
   const sel = "$top=200&$select=name,file,folder,webUrl,size,lastModifiedDateTime";
-  const l = (await graph(at, `/me/drive/root:/${enc(ruta ? `${base}/${ruta}` : base)}:/children?${sel}`))?.value || [];
+  const camino = enc(ruta ? `${base}/${ruta}` : base);
+  // la carpeta y su contenido se piden a la vez (antes uno detrás del otro)
+  const [raiz, lista] = await Promise.all([graph(at, `/me/drive/root:/${camino}?$select=webUrl`), graph(at, `/me/drive/root:/${camino}:/children?${sel}`)]);
+  const l = lista?.value || [];
   const items = l.map((x: any) => ({ nombre: x.name, carpeta: !!x.folder, n: x.folder?.childCount ?? null, web: x.webUrl, fecha: x.lastModifiedDateTime, tamano: x.size }))
     .sort((a: any, b: any) => (Number(b.carpeta) - Number(a.carpeta)) || a.nombre.localeCompare(b.nombre));
   return { web: raiz.webUrl, base, items };
@@ -641,6 +666,13 @@ async function subirRecibido(at: string, encargoId: string, nombre: string, base
 }
 
 Deno.serve(async (req) => {
+  if (req.method !== "POST") return servir(req);
+  const t0 = performance.now(); MEDIDA.token = "";
+  const r = await servir(req);
+  console.log(`MEDIDA ${Math.round(performance.now() - t0)}ms · permiso ${MEDIDA.token || "-"}`);
+  return r;
+});
+async function servir(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const u = new URL(req.url);
 
@@ -655,6 +687,7 @@ Deno.serve(async (req) => {
       const t = await token({ grant_type: "authorization_code", code, redirect_uri: REDIRECCION });
       const yo = await graph(t.access_token, "/me?$select=userPrincipalName");
       await admin.from("integraciones").upsert({ id: "onedrive", refresh_token: t.refresh_token, cuenta: yo.userPrincipalName, actualizado: new Date().toISOString() });
+      _acceso = null;   // cuenta reconectada: no se reusa el permiso anterior
       return volver("ok");
     } catch (_) { return volver("error"); }
   }
@@ -779,4 +812,4 @@ Deno.serve(async (req) => {
   } catch (err) {
     return json({ error: (err as Error).message }, 500);
   }
-});
+}

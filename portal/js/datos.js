@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=312';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=313';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -177,6 +177,7 @@ export async function salir() {
   _admin = null; _festivos = null;
   // Copias para ver sin señal: se borran al salir, para que no queden datos en el dispositivo
   try { navigator.serviceWorker?.controller?.postMessage('borrar-datos'); await caches.delete('reg-datos-v1'); } catch (_) {}
+  try { Object.keys(localStorage).filter(k => k.startsWith('reg-od-')).forEach(k => localStorage.removeItem(k)); } catch (_) {}   // listas de OneDrive recordadas
   // Solo cierra la sesión de ESTE dispositivo. Antes cerraba todas (iPhone, iPad, Mac) y obligaba a entrar de nuevo en cada uno.
   await (await cliente()).auth.signOut({ scope: 'local' });
 }
@@ -631,7 +632,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=312')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=313')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
@@ -652,7 +653,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=312')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=313')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

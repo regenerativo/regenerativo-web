@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=312';
-import * as M from './modulos.js?v=312';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=312';
-import { vistaPersonal } from './personal.js?v=312';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=312';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=312';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=312';
-import { leerPropuestaXml } from './leer-propuesta.js?v=312';
-import { montarPresupuesto } from './presupuesto.js?v=312';
+import * as D from './datos.js?v=313';
+import * as M from './modulos.js?v=313';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=313';
+import { vistaPersonal } from './personal.js?v=313';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=313';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=313';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=313';
+import { leerPropuestaXml } from './leer-propuesta.js?v=313';
+import { montarPresupuesto } from './presupuesto.js?v=313';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2613,9 +2613,16 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   const NO_EXISTE = /not.?found|could not be found|itemNotFound|no existe/i;
   let errOd = null;
   const leer = async g => { for (const cand of g) { const [ruta, p] = cand.split('#'); try { return { ruta, soloArchivos: p === '0', ...(await explorarOd(ruta)) }; } catch (err) { if (!NO_EXISTE.test(msg(err))) errOd = err; } } return null; };
+  // Lo último leído de cada carpeta se recuerda en este equipo: se muestra al instante y se actualiza apenas responde OneDrive
+  const clave = `reg-od-${e ? e.id : 'reg'}-${grupos.map(g => g.join('|')).join('||')}`;
+  const recordado = (() => { try { const c = JSON.parse(localStorage.getItem(clave) || 'null'); return c && Date.now() - c.t < 14 * 864e5 ? c.b : null; } catch (_) { return null; } })();
+  const nuevoLeido = Promise.all(grupos.map(leer)).then(l => l.filter(Boolean));
   let bloques;
-  try { bloques = (await Promise.all(grupos.map(leer))).filter(Boolean); }
-  catch (err) { el.innerHTML = cab() + `<p class="sub">No se pudo leer OneDrive: ${esc(msg(err))}</p>`; return; }
+  if (recordado) bloques = recordado;
+  else {
+    try { bloques = await nuevoLeido; }
+    catch (err) { el.innerHTML = cab() + `<p class="sub">No se pudo leer OneDrive: ${esc(msg(err))}</p>`; return; }
+  }
   // Folders (REG): primero las carpetas ZL, luego los proyectos del año más reciente al más viejo; obsoletos y archivos al final
   const grupoReg = x => { const n = (x.nombre || '').toUpperCase();
     if (!x.carpeta) return 6; if (n.startsWith('ZL')) return 0; if (/GESTION INTEGRAL/.test(n)) return 1;
@@ -2650,6 +2657,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
     const usados = new Set(); const out = items.map(x => { if (x.carpeta || !/\.docx?$/i.test(x.nombre)) return x; const p = pdfs.get(x.nombre.replace(/\.docx?$/i, '').toLowerCase()); if (!p) return x; usados.add(p); return { ...x, pdf: p }; });
     return out.filter(x => !usados.has(x)); };
   const filas = (items, ruta, nivel) => ordenar(juntar(items)).map(x => fila(x, ruta, nivel, items)).join('');
+  const pintar = bloques => {
   if (!bloques.length) { el.innerHTML = cab() + `<p class="sub">${errOd ? (/desconocida/i.test(msg(errOd)) ? 'La conexión con OneDrive se está actualizando: en unos minutos aparecen aquí los documentos.' : 'No se pudo leer OneDrive: ' + esc(msg(errOd))) : 'Esta carpeta todavía no existe en OneDrive.'}</p>`; conNuevo(); return; }
   const items = b => { const l = Array.isArray(b.items) ? b.items : []; return b.soloArchivos ? l.filter(x => !x.carpeta) : l; };
   const totalN = bloques.reduce((a, b) => a + juntar(items(b)).length, 0);
@@ -2658,6 +2666,12 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
     bloques.map(b => (uno ? '' : `<div class="od-grupo">${esc(b.ruta.split('/').pop())}${enlaceIco('abrir', 'Abrir folder en OneDrive', esc(b.web))}</div>`) +
       (items(b).length ? `<div class="od-lista">${filas(items(b), b.ruta, 0)}</div>` : '<p class="sub od-vacia">Carpeta vacía.</p>')).join('');
   conNuevo();
+  };
+  pintar(bloques);
+  const guardarLeido = b => { try { localStorage.setItem(clave, JSON.stringify({ t: Date.now(), b })); } catch (_) { /* sin espacio: se lee siempre de OneDrive */ } };
+  if (recordado) {
+    nuevoLeido.then(b => { if (!el.isConnected) return; if (JSON.stringify(b) !== JSON.stringify(recordado) && !el.querySelector('.od-fila.abierta')) pintar(b); guardarLeido(b); }).catch(() => {});
+  } else if (bloques.length) guardarLeido(bloques);
   el.onclick = async ev => {
     if (ev.target.closest('a')) return;
     const bp = ev.target.closest('[data-pdf]');
@@ -2680,9 +2694,14 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
     if (!h.hidden) { h.hidden = true; return; }
     h.hidden = false;
     if (h.dataset.cargado) return;
-    h.innerHTML = '<p class="sub od-cargando">Cargando…</p>';
-    try { const r = await explorarOd(f.dataset.abre); h.dataset.cargado = '1'; h.innerHTML = r.items.length ? filas(r.items, f.dataset.abre, Number(f.dataset.nivel) + 1) : `<p class="sub od-vacia" style="--n:${Number(f.dataset.nivel) + 1}">Carpeta vacía.</p>`; }
-    catch (err) { h.innerHTML = `<p class="sub">${esc(msg(err))}</p>`; }
+    const nv = Number(f.dataset.nivel) + 1, kc = `${clave}::${f.dataset.abre}`;
+    const pintarHijos = l => { h.innerHTML = l.length ? filas(l, f.dataset.abre, nv) : `<p class="sub od-vacia" style="--n:${nv}">Carpeta vacía.</p>`; };
+    let antes = null; try { const c = JSON.parse(localStorage.getItem(kc) || 'null'); if (c && Date.now() - c.t < 14 * 864e5) antes = c.l; } catch (_) {}
+    if (antes) pintarHijos(antes); else h.innerHTML = '<p class="sub od-cargando">Cargando…</p>';
+    try { const r = await explorarOd(f.dataset.abre); h.dataset.cargado = '1';
+      if (!antes || JSON.stringify(r.items) !== JSON.stringify(antes)) pintarHijos(r.items);
+      try { localStorage.setItem(kc, JSON.stringify({ t: Date.now(), l: r.items })); } catch (_) {} }
+    catch (err) { if (!antes) h.innerHTML = `<p class="sub">${esc(msg(err))}</p>`; }
   };
 }
 
@@ -2939,7 +2958,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=312'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=313'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3154,7 +3173,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=312'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=313'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
