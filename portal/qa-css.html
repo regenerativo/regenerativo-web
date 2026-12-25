@@ -64,7 +64,7 @@ function comparar(a, b) {
       const ca = wa.getComputedStyle(ea[i], pe), cb = wb.getComputedStyle(eb[i], pe);
       if (pe && ca.content === 'none' && cb.content === 'none') continue;
       for (let k = 0; k < ca.length; k++) { const p = ca[k]; const va = ca.getPropertyValue(p), vb = cb.getPropertyValue(p);
-        if (va !== vb) { dif.push(`${camino(ea[i])}${pe || ''} · ${p}: ${va} → ${vb}`); break; } }
+        if (va !== vb) { dif.push(`${camino(ea[i])}${pe || ''} · ${p}: ${va} → ${vb}`); if (!q.get('todo')) break; } }
     }
   }
   return { n: dif.length, txt: dif.slice(0, 8).join('\n    ') };
