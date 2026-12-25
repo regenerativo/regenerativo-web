@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=325';
-import * as M from './modulos.js?v=325';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=325';
-import { vistaPersonal } from './personal.js?v=325';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=325';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=325';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=325';
-import { leerPropuestaXml } from './leer-propuesta.js?v=325';
-import { montarPresupuesto } from './presupuesto.js?v=325';
+import * as D from './datos.js?v=326';
+import * as M from './modulos.js?v=326';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=326';
+import { vistaPersonal } from './personal.js?v=326';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=326';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=326';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=326';
+import { leerPropuestaXml } from './leer-propuesta.js?v=326';
+import { montarPresupuesto } from './presupuesto.js?v=326';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -687,8 +687,6 @@ function armarTabs() {
   const navL = lado?.querySelector('.lv-nav');
   if (navL) { const marca = () => navL.classList.toggle('con-mas', navL.scrollHeight > navL.clientHeight + 4 && navL.scrollTop + navL.clientHeight < navL.scrollHeight - 4); marca(); setTimeout(marca, 400); setTimeout(marca, 1500); navL.onscroll = marca; window.onresize = marca; }
   let enl = [...document.querySelectorAll('.lv-nav a:not(.volver):not(.enc-nom):not([data-buscar]):not([data-avisos])')];
-  // Dentro de un encargo (uso en obra): Folder pasa a «Más»; abajo quedan Inicio, Coordinación, Documentos y lo siguiente
-  if (document.body.classList.contains('v-enc')) { const f = enl.find(a => /\/carpetas$/.test(a.getAttribute('href') || '')); if (f) enl = [...enl.filter(a => a !== f), f]; }
   const com = enl.find(a => /\/comentarios$/.test(a.getAttribute('href')));
   const prim = com ? [...enl.filter(a => a !== com).slice(0, 3), com] : enl.slice(0, 4);
   const resto = enl.filter(a => !prim.includes(a));
@@ -1204,7 +1202,7 @@ async function enviadosCliente(ctx, pintar) {
   pintar(`${htmlLegalesCli()}
     <section class="panel cli-docs" id="cli-env"><div class="cli-docs-cab"><h3>Enviados</h3><p class="sub">Documentos que regenerativo te ha enviado a ti o al personal requerido para el desarrollo del proyecto.</p></div><div class="cli-docs-l">${cargandoCli('Cargando documentos…')}</div></section>
     <section class="panel cli-docs" id="cli-rec"><div class="cli-docs-cab"><h3>Recibidos</h3><p class="sub">Documentos que tú o el personal requerido han compartido con nuestro equipo regenerativo.</p></div>
-      <button type="button" class="btn mini ico cli-subir" id="cli-subir" title="Compartir un documento" aria-label="Compartir un documento">${ico('subir')}</button><input type="file" id="cli-arch" multiple hidden aria-hidden="true" tabindex="-1"><p class="sub cli-subir-ayuda">PDF, imágenes, Word, Excel o planos, hasta 25 MB cada uno.</p><div class="aviso" id="cli-aviso" role="status" aria-live="polite"></div><div class="cli-docs-l">${cargandoCli('Cargando documentos…')}</div></section>
+      <button type="button" class="btn mini cli-subir" id="cli-subir">${ico('subir')}<span>Compartir un documento</span></button><input type="file" id="cli-arch" multiple hidden aria-hidden="true" tabindex="-1"><p class="sub cli-subir-ayuda">PDF, imágenes, Word, Excel o planos, hasta 25 MB cada uno.</p><div class="aviso" id="cli-aviso" role="status" aria-live="polite"></div><div class="cli-docs-l">${cargandoCli('Cargando documentos…')}</div></section>
     ${acceso('presupuesto', 'Presupuesto', 'Cotizaciones, proveedores y documentos del presupuesto de obra.')}
     ${acceso('gantt', 'Programación', 'Cronograma de obra y documentos de la programación.')}`);
   const bajar = (l, pref, caja) => caja.querySelectorAll(`[data-${pref}]`).forEach(b => b.onclick = async () => {
@@ -1262,14 +1260,15 @@ async function enviadosCliente(ctx, pintar) {
 async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   const { e } = ctx;
   const pOn = seccion === 'presupuesto' && e.modulo_presupuesto !== false, gOn = e.modulo_programacion !== false;
-  const vg = gOn && (web.gantt > 0 || D.MODO_DEMO) ? await M.VISTAS.gantt(ctx).catch(() => null) : null;
+  const pubG = gOn ? await D.ganttPublicado(e.id).catch(() => null) : null;
+  const vg = gOn && (pubG?.tareas?.length || D.MODO_DEMO) ? await M.VISTAS.gantt(ctx).catch(() => null) : null;
   const titulo = pOn && gOn ? 'Presupuesto y programación' : pOn ? 'Presupuesto' : 'Programación de obra';
   pintar(`<div class="pp-zona"><section class="panel pp-cli" id="pp-cli">
       <div class="pp-cab"><div><span class="ojo">${titulo}</span><h2>${esc(e.nombre)}</h2><p class="sub">Solo lectura · ${pOn ? 'valores presupuestados del encargo' : 'avance de la obra'}</p></div>
-        <div class="pp-acc"><button type="button" class="btn sec mini" id="pp-imp">Imprimir</button></div></div>
+        <div class="pp-acc"><button type="button" class="btn sec mini" id="pp-imp">Imprimir</button><button type="button" class="btn mini" id="pp-pdf">Descargar PDF</button></div></div>
       <div class="pp-vers" id="pp-vers"></div>
       ${pOn ? '<div id="pp-ppto">' + cargandoCli('Cargando el presupuesto…') + '</div>' : ''}
-      ${gOn ? `<div class="pp-sec"><b>Programación de obra</b><span class="sub">avance de cada actividad al corte</span></div>${vg ? vg.html : '<p class="pp-vacio">La programación de obra aparece aquí cuando regenerativo la cargue.</p>'}` : ''}
+      ${gOn ? `<div class="pp-sec"><b>Programación de obra</b><span class="sub">avance de cada actividad al corte</span></div>${vg ? vg.html : '<p class="pp-vacio">La programación de obra aparece aquí cuando regenerativo la publique.</p>'}` : ''}
     </section>
     ${D.MODO_DEMO ? '' : `${pOn ? listaCarpeta('presupuesto') : ''}${gOn ? listaCarpeta('gantt') : ''}`}</div>`);
   if (vg?.montar) vg.montar();
@@ -1280,12 +1279,34 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
     const fin = () => { document.documentElement.classList.remove('imp-pp'); ds.forEach(d => d.open = false); removeEventListener('afterprint', fin); };
     addEventListener('afterprint', fin); setTimeout(() => window.print(), 60);
   };
+  // Un solo PDF para el cliente: presupuesto por capítulos y programación de obra, con el membrete de regenerativo
+  let Pdoc = null;
+  $('#pp-pdf').onclick = async ev => {
+    const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
+    try {
+      const { descargarPDF } = await import('./pdf.js?v=326');
+      const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
+      const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
+      const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
+      const vP = Pdoc?.publicado && Pdoc.version ? ` · ${esc(Pdoc.version.v || 'v01')}` : '', vG = pubG ? ` · v${String(pubG.version).padStart(2, '0')}` : '';
+      let cuerpo = `<h1>${esc(titulo)}</h1><p>${esc(e.nombre)}</p>`;
+      if (caps.length) cuerpo += `<h2>Presupuesto${vP}</h2><table><thead><tr><th>CAPÍTULO</th><th>VALOR</th></tr></thead><tbody>${caps.map(c => `<tr><td>${esc(c.titulo)}</td><td>${cop(c.subtotal)}</td></tr>`).join('')}
+        <tr><td>Total capítulos</td><td>${cop(totCap)}</td></tr><tr><td>Administración, utilidad e IVA</td><td>${cop(tot - totCap)}</td></tr><tr><td><b>Total del presupuesto de obra</b></td><td><b>${cop(tot)}</b></td></tr></tbody></table>`;
+      if (g?.filas?.length) cuerpo += `<h2>Programación de obra${vG}</h2><p>Corte ${fecha(g.corte)} · esperado ${pct(g.esperadoTotal)} · real ${pct(g.realTotal)}</p>
+        <table><thead><tr><th>N°</th><th>ACTIVIDAD</th><th>INICIO</th><th>FIN</th><th>AVANCE</th><th>ESTADO</th></tr></thead><tbody>${g.filas.map((f, i) => `<tr><td>${i + 1}</td><td>${esc(f.nombre)}</td><td>${fecha(f.inicio_esperado)}</td><td>${fecha(f.finEsp)}</td><td>${pct(f.avance)}</td><td>${esc(ESTADOS_TAREA_TXT[f.estado] || '')}</td></tr>`).join('')}</tbody></table>`;
+      if (!caps.length && !g?.filas?.length) { alert('Todavía no hay presupuesto ni programación publicados para descargar.'); return; }
+      const aammdd = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }).slice(2).replaceAll('-', '');
+      const nom = `${aammdd}_${e.codigo || 'REG'}_${String(e.nombre).replace(/^\d+\s+I\s+/, '')}_PRESUPUESTO Y PROGRAMACION`.toUpperCase();
+      await descargarPDF({ servicio: e.servicio?.nombre, documento: titulo, codigo: e.codigo || '', nombre: `${nom}.pdf`, cuerpoHTML: cuerpo });
+    } catch (err) { alert('No se pudo preparar el PDF: ' + msg(err)); }
+    finally { b.disabled = false; b.textContent = 'Descargar PDF'; }
+  };
   const verLinea = (t, x) => x ? `<div class="pp-ver"><span class="pp-v">${esc(x.v || 'v01')}</span><span class="pp-vn"><b>${t}</b> ${esc(x.nombre)} · ${fecha(String(x.fecha).slice(0, 10))}</span></div>` : '';
-  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea('Presupuesto', P0.version) : '') + (gOn ? verLinea('Programación', P0?.programacion) : ''); };
+  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea('Presupuesto', P0.version) : '') + (gOn && pubG ? verLinea('Programación', { v: `v${String(pubG.version).padStart(2, '0')}`, nombre: `Cronograma de obra · corte ${fecha(pubG.corte)}`, fecha: pubG.publicado_en }) : ''); };
   if (!pOn) { D.presupuesto('pres_cliente', { encargo_id: e.id, solo_version: true }).then(pintarVers).catch(() => {}); return; }
   const caja = $('#pp-ppto');
   let P;
-  try { P = await D.presupuesto('pres_cliente', { encargo_id: e.id }); pintarVers(P); }
+  try { P = await D.presupuesto('pres_cliente', { encargo_id: e.id }); Pdoc = P; pintarVers(P); }
   catch (err) { if (caja.isConnected) caja.innerHTML = '<p class="pp-vacio">No se pudo cargar el presupuesto en este momento. Intenta de nuevo en un rato.</p>'; return; }
   if (!caja.isConnected) return;
   if (!P?.publicado) { caja.innerHTML = '<p class="pp-vacio">El presupuesto aparece aquí cuando regenerativo lo publique.</p>'; return; }
@@ -1298,7 +1319,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   const pinta = () => {
     const gs = grupos(), max = Math.max(1, ...gs.map(g => g.sub)), base = totCap || gs.reduce((t, g) => t + g.sub, 0) || 1;
     caja.innerHTML = `<div class="kpis">
-        <div class="kpi"><div class="et">Total del encargo</div><div class="va">${cop(total)}</div><div class="su">con administración, utilidad e IVA</div></div>
+        <div class="kpi"><div class="et">Total del presupuesto de obra</div><div class="va">${cop(total)}</div><div class="su">con administración, utilidad e IVA</div></div>
         <div class="kpi"><div class="et">${por === 'capitulos' ? 'Capítulos' : 'Espacios'}</div><div class="va">${gs.length}</div><div class="su">${P.items.length} ítem${P.items.length === 1 ? '' : 's'} presupuestado${P.items.length === 1 ? '' : 's'}</div></div>
         <div class="kpi"><div class="et">Valor por m²</div><div class="va">${area ? cop(total / area) : '—'}</div><div class="su">${area ? numC(area) + ' m² intervenidos' : 'sin área registrada'}</div></div></div>
       <div class="pp-seg" role="tablist"><button type="button" data-por="capitulos" class="${por === 'capitulos' ? 'activo' : ''}">Por capítulos</button><button type="button" data-por="espacios" class="${por === 'espacios' ? 'activo' : ''}">Por espacios</button></div>
@@ -1308,7 +1329,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
         <div class="pp-resumen"><h4>Resumen</h4>
           <div class="pg-rt"><span>Total ${por === 'capitulos' ? 'capítulos' : 'espacios'}</span><span class="num">${cop(totCap)}</span></div>
           <div class="pg-rt"><span>Administración, utilidad e IVA</span><span class="num">${cop(total - totCap)}</span></div>
-          <div class="pg-rt tot"><span>Total del encargo</span><span class="num">${cop(total)}</span></div>
+          <div class="pg-rt tot"><span>Total del presupuesto de obra</span><span class="num">${cop(total)}</span></div>
           ${area ? `<div class="pg-rt"><span>Valor por m²</span><span class="num">${cop(total / area)}</span></div>` : ''}</div></div>`;
     caja.querySelectorAll('[data-por]').forEach(b => b.onclick = () => { por = b.dataset.por; pinta(); });
   };
@@ -1332,9 +1353,9 @@ async function cargarCarpetaCli(ctx, mod) {
   const n = $(`#cli-${mod} .cli-n`); if (n) n.textContent = secs.reduce((a, x) => a + x.archivos.length, 0) || '';
   secs.forEach((x, j) => caja.querySelectorAll(`[data-${pref}${j}]`).forEach(b => b.onclick = async () => {
     const a = x.archivos[+b.dataset[pref + j]]; const t = b.innerHTML; b.disabled = true; b.textContent = '…';
-    const w = ventanaEspera('tu descarga', 'Estamos preparando tu descarga…');
-    try { const u = await conLimite(D.carpetaDescarga(ctx.e.id, a.ruta), 30000); if (w && !w.closed) w.location.href = u; else location.href = u; }
-    catch (err) { if (w && !w.closed) w.close(); alert('No se pudo descargar: ' + msg(err)); }
+    // El enlace de OneDrive baja el archivo en la misma página: sin pestaña en blanco
+    try { const u = await conLimite(D.carpetaDescarga(ctx.e.id, a.ruta), 30000); const l = document.createElement('a'); l.href = u; l.rel = 'noopener'; l.download = a.nombre || ''; document.body.appendChild(l); l.click(); l.remove(); }
+    catch (err) { alert('No se pudo descargar: ' + msg(err)); }
     b.disabled = false; b.innerHTML = t;
   }));
 }
@@ -1875,7 +1896,7 @@ const FUENTES = {
   recibidos: [['DOC _ REC', 'DOC _ RECIBIDOS']],
 };
 const COORD = [['informes', 'Administrativa'], ['obra', 'Obra'], ['tecnica', 'Técnica']];   // orden de OneDrive: COOR _ ADMIN, COOR _ OBRA, COOR _ TÉCNICA
-const SIN_CONTEO = ['resumen', 'carpetas', 'ajustes', 'resena', 'historial'];
+const SIN_CONTEO = ['resumen', 'ajustes', 'resena', 'historial'];
 const CONTEO_TTL = 10 * 60 * 1000;
 const conteoGuardado = id => { try { const c = JSON.parse(sessionStorage.getItem('reg-conteo-' + id)); if (c && Date.now() - c.t < CONTEO_TTL) return c.c; } catch (_) {} return null; };
 const guardarConteo = (id, c) => { try { sessionStorage.setItem('reg-conteo-' + id, JSON.stringify({ t: Date.now(), c })); } catch (_) {} };
@@ -2039,7 +2060,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const interno = admin || esEquipo;
   const fest = new Set((await D.festivos()).map(f => f.fecha));
   const [docs, tareas, pres, movs, prop, coms] = await Promise.all([
-    D.docsEncargo(e.id).catch(() => []), D.ganttTareas(e.id).catch(() => []), D.hayPresupuesto(e.id).catch(() => 0),
+    D.docsEncargo(e.id).catch(() => []), (esCliente ? D.ganttPublicado(e.id).then(r => r?.tareas || []) : D.ganttTareas(e.id)).catch(() => []), D.hayPresupuesto(e.id).catch(() => 0),
     s.facturacion || esEquipo ? D.finMovimientosEncargo(e.id).catch(() => []) : [], D.propuestaDeEncargo(e.id), D.comentarios(e.id).catch(() => [])]);
   const pend = await D.pendientes(e.id).catch(() => []);
   const correos = await D.correosEncargo(e.id).catch(() => []);
@@ -2051,7 +2072,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   let od = interno ? (conteoGuardado(e.id) || {}) : {};
   const n1 = k => (web[k] || 0) + (od[k] || 0);
   // Coordinación: administrativa, técnica y de obra en un solo módulo, con pestañas
-  const n = k => k === 'coordinacion' ? COORD.filter(([c]) => visible(c)).reduce((a, [c]) => a + n1(c), 0) : k === 'enviados' ? n1('enviados') + n1('recibidos') + n1('legales') : n1(k);
+  const n = k => k === 'coordinacion' ? COORD.filter(([c]) => visible(c)).reduce((a, [c]) => a + n1(c), 0) : k === 'enviados' || k === 'carpetas' ? n1('enviados') + n1('recibidos') + n1('legales') : n1(k);
   const visible = k => {
     if (k === 'coordinacion') return COORD.some(([c]) => visible(c));
     if (k === 'resumen') return true;
@@ -2070,6 +2091,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (k === 'resena') return false;   // el cliente la ve al final de Comentarios
     if (k === 'correos') return false;   // los correos van dentro de Inicio (equipo y cliente)
     if (k === 'enviados' && esCliente) return true;
+    if (k === 'enviados') return false;   // equipo: Documentos va dentro de Folder (pedido de Andrés, 25 dic 2026)
     if (k === 'recibidos') return false;   // va dentro de Documentos
     if (k === 'legales') return false;   // Legales va dentro de Documentos (equipo y cliente, igual)
     if (k === 'ajustes') return admin;
@@ -2091,7 +2113,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     coordSub = vis.includes(sub) ? sub : (vis.find(c => n1(c) > 0) || vis[0] || null);
     if (!coordSub) { location.hash = base; return; }
   }
-  const menuSec = seccion === 'recibidos' || seccion === 'legales' ? 'enviados' : seccion;
+  const menuSec = interno && ['enviados', 'recibidos', 'legales'].includes(seccion) ? 'carpetas' : seccion === 'recibidos' || seccion === 'legales' ? 'enviados' : seccion;
   const pintaMenu = () => MODULOS.filter(([k]) => visible(k)).map(([k, nom]) => {
     if (esCliente && k === 'enviados') nom = 'Documentos';
     if (esCliente && k === 'presupuesto' && e.modulo_programacion !== false) nom = 'Presupuesto y programación';
@@ -2161,7 +2183,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
             return v ? `<dt>${tt.replace(' del encargo', '')}</dt><dd>${esc(v)}</dd>` : ''; }).join('')}
           ${prop?.ubicacion ? '' : `<dt>Ubicación</dt><dd>${e.direccion && e.direccion !== 'XXX' ? esc(e.direccion) + (e.ciudad ? ', ' + esc(e.ciudad) : '') : (e.ciudad ? esc(e.ciudad) : '—') + (admin ? ' <span class="xxx">falta la dirección</span>' : '')}</dd>`}
           ${prop?.codigo ? `<dt>Código</dt><dd>${esc(prop.codigo)}</dd>` : ''}
-          <dt class="dt-fechas">Fechas</dt><dd class="dd-fechas"><span><small>Propuesta preliminar</small>${admin && prop?.id ? fechaProp(prop) : prop?.fecha_envio || prop?.fecha ? fecha(prop.fecha_envio || prop.fecha) : 'Sin fecha'}</span><span><small>Inicio</small>${fechaEnc(e, 'inicio', 'Sin fecha', admin)}</span><span><small>Entrega</small>${fechaEnc(e, 'fin', 'Sin fecha', admin)}</span></dd>
+          <dt class="dt-fechas">Fechas</dt><dd class="dd-fechas">${esCliente && !(prop?.fecha_envio || prop?.fecha) ? '' : `<span><small>Propuesta preliminar</small>${admin && prop?.id ? fechaProp(prop) : prop?.fecha_envio || prop?.fecha ? fecha(prop.fecha_envio || prop.fecha) : 'Sin fecha'}</span>`}<span><small>Inicio</small>${fechaEnc(e, 'inicio', 'Sin fecha', admin)}</span><span><small>Entrega</small>${fechaEnc(e, 'fin', 'Sin fecha', admin)}</span></dd>
           ${e.responsables.length ? `<dt>Responsables</dt><dd>${e.responsables.map(r => esc(r.nombre)).join(', ')}</dd>` : esCliente ? '<dt>Responsables</dt><dd>regenerativo</dd>' : ''}
         </dl>
       </section>`;
@@ -2284,27 +2306,25 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     return;
   }
 
-  if (seccion === 'carpetas' && interno) {
-    pintar('<section class="panel od" id="od"></section>');
-    return panelOneDrive($('#od'), e, [['']], { titulo: 'Folders del encargo' });
+  // Folder del equipo: primero los documentos (Legales · Enviados · Recibidos) y debajo el folder general con todo
+  if (interno && ['carpetas', 'enviados', 'recibidos', 'legales'].includes(seccion)) {
+    const DOCS_T = [['legales', 'Legales'], ['enviados', 'Enviados'], ['recibidos', 'Recibidos']];
+    const dsub = seccion === 'carpetas' || seccion === 'enviados' ? (DOCS_T.some(([k]) => k === sub) ? sub : (seccion === 'enviados' ? 'enviados' : 'legales')) : seccion;
+    if (seccion !== 'carpetas') history.replaceState(null, '', `${base}/carpetas/${dsub}`);
+    pintar(`<div class="lv-seg coord-tabs" role="tablist" aria-label="Documentos">${DOCS_T.map(([k, n]) => `<button type="button" role="tab" data-dtab="${k}" class="${k === dsub ? 'activo' : ''}" aria-selected="${k === dsub}">${n}</button>`).join('')}</div>`
+      + (dsub === 'legales' ? panelTrazabilidad(e) : '') + '<section class="panel od" id="od-doc"></section><section class="panel od" id="od"></section>');
+    document.querySelectorAll('[data-dtab]').forEach(b => b.onclick = () => { location.hash = `${base}/carpetas/${b.dataset.dtab}`; });
+    const general = panelOneDrive($('#od'), e, [['']], { titulo: 'Folder general del encargo' });
+    if (dsub === 'legales') { armarTrazabilidad(e); await panelOneDrive($('#od-doc'), e, FUENTES.legales, { titulo: 'Legales', legales: admin, nuevo: admin }); }
+    else if (dsub === 'recibidos') await panelOneDrive($('#od-doc'), e, FUENTES.recibidos, { titulo: 'Recibidos del cliente', envios: true });
+    else await panelOneDrive($('#od-doc'), e, FUENTES.enviados, { titulo: 'Enviados al cliente', envios: true, subir: true });
+    return general;
   }
   if (seccion === 'comentarios') return vistaComentarios(ctx, coms, pintar, pend);
   if (seccion === 'correos') return pintar(vistaCorreos(correos, interno, e));
   if (seccion === 'historial' && interno) return pintar(vistaHistorial(await D.historialEncargo(e.id).catch(() => []), await D.finCategorias().catch(() => [])));
   if (seccion === 'enviados' && !interno) return enviadosCliente(ctx, pintar);
   if (seccion === 'recibidos' && !interno) { location.hash = base + '/enviados'; return; }   // el cliente ve lo recibido dentro de Documentos
-  if (interno && (seccion === 'enviados' || seccion === 'recibidos' || seccion === 'legales')) {
-    // Una sola pestaña, en el mismo orden que la ve el cliente: Legales, Enviados y Recibidos
-    // Pestañas como en Coordinación: Legales · Enviados · Recibidos (una a la vez, menos scroll en obra)
-    const DOCS_T = [['legales', 'Legales'], ['enviados', 'Enviados'], ['recibidos', 'Recibidos']];
-    const dsub = seccion === 'enviados' ? (DOCS_T.some(([k]) => k === sub) ? sub : 'legales') : seccion;
-    pintar(`<div class="lv-seg coord-tabs" role="tablist">${DOCS_T.map(([k, n]) => `<button type="button" role="tab" data-dtab="${k}" class="${k === dsub ? 'activo' : ''}" aria-selected="${k === dsub}">${n}</button>`).join('')}</div>`
-      + (dsub === 'legales' ? panelTrazabilidad(e) : '') + '<section class="panel od" id="od-doc"></section>');
-    document.querySelectorAll('[data-dtab]').forEach(b => b.onclick = () => { location.hash = `${base}/enviados/${b.dataset.dtab}`; });
-    if (dsub === 'legales') { armarTrazabilidad(e); return panelOneDrive($('#od-doc'), e, FUENTES.legales, { titulo: 'Legales', legales: admin, nuevo: admin }); }
-    if (dsub === 'recibidos') return panelOneDrive($('#od-doc'), e, FUENTES.recibidos, { titulo: 'Recibidos del cliente', envios: true });
-    return panelOneDrive($('#od-doc'), e, FUENTES.enviados, { titulo: 'Enviados al cliente', envios: true, subir: true });
-  }
   if (seccion === 'finanzas' && (s.facturacion || esEquipo)) return finanzasEncargo(ctx, movsOk, valor, pintar);
   if ((seccion === 'obra' || seccion === 'tecnica') && interno) {
     pintar('<section class="panel od" id="od"></section>');
@@ -2962,7 +2982,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=325'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=326'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3177,7 +3197,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=325'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=326'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

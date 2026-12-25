@@ -1,11 +1,11 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=325';
-import { cop, esc, fecha } from './formato.js?v=325';
-import { ico } from './iconos.js?v=325';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=325';
-import { datosGantt, conDetalle } from './modulos.js?v=325';
+import * as D from './datos.js?v=326';
+import { cop, esc, fecha } from './formato.js?v=326';
+import { ico } from './iconos.js?v=326';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=326';
+import { datosGantt, conDetalle } from './modulos.js?v=326';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -196,7 +196,11 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       <div class="pie-ppto"${sucio() ? ' data-sin-guardar' : ''}><button type="button" class="btn" id="pi-guardar" ${sucio() ? '' : 'disabled'}>Guardar en el Excel</button>${sucio() ? `<span class="sub">${pend.size + nuevos.length} cambio${pend.size + nuevos.length === 1 ? '' : 's'} sin guardar</span>` : ''}</div>
       ${resumenEc}`;
     const caja = $('#pg-act');
-    const marca = (f, cambio) => { const it = P.items.find(x => x.fila === f); pend.set(f, { ...(pend.get(f) || { item: it.item, espacio: it.espacio, cant: it.cant }), ...cambio }); vItems(); };
+    // Al cambiar una cantidad la lista se vuelve a pintar; el foco y lo que ya se escribió en la siguiente casilla se conservan
+    const marca = (f, cambio) => { const it = P.items.find(x => x.fila === f); pend.set(f, { ...(pend.get(f) || { item: it.item, espacio: it.espacio, cant: it.cant }), ...cambio });
+      setTimeout(() => { const a = document.activeElement, fila = a?.closest?.('[data-fila]')?.dataset.fila, enCant = !!a?.matches?.('[data-cant]'), val = a?.value, ps = a?.selectionStart;
+        vItems();
+        if (fila && enCant) { const n = document.querySelector(`[data-fila="${fila}"] [data-cant]`); if (n) { n.value = val; n.focus(); try { n.setSelectionRange(ps, ps); } catch (_) {} } } }, 0); };
     const aplicar = () => {
       const q = fP.q.trim().toLowerCase(); let k = 0;
       caja.querySelectorAll('.pg-fila[data-fila]').forEach(r => { const v = (!fP.cap || r.dataset.cap === fP.cap) && (!fP.esp || r.dataset.esp === fP.esp) && (!fP.uni || r.dataset.u === fP.uni) && (!q || r.dataset.t.includes(q)); r.hidden = !v; if (v) k++; });

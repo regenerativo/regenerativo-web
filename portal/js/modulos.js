@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=325';
-import { descargarPDF } from './pdf.js?v=325';
-import { btnIco } from './iconos.js?v=325';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=325';
+import * as D from './datos.js?v=326';
+import { descargarPDF } from './pdf.js?v=326';
+import { btnIco } from './iconos.js?v=326';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=326';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -321,11 +321,13 @@ export async function modalApu(apuId) {
 
 // ---------------- Gantt ----------------
 export async function datosGantt(ctx) {
-  const [tareas, p] = await Promise.all([D.ganttTareas(ctx.e.id), (ctx.esCliente ? D.presupuestoResumen(ctx.e.id) : D.presupuestoCompleto(ctx.e.id)).catch(() => null)]);
+  // El cliente ve la versión que el equipo publicó (con su fecha de corte); el equipo ve las tareas vivas
+  const pub = ctx.esCliente ? await D.ganttPublicado(ctx.e.id).catch(() => null) : null;
+  const [tareas, p] = ctx.esCliente ? [pub?.tareas || [], null] : await Promise.all([D.ganttTareas(ctx.e.id), D.presupuestoCompleto(ctx.e.id).catch(() => null)]);
   const totalesAct = new Map();
   if (p?.capitulos) p.capitulos.forEach(c => c.actividades.forEach(a => totalesAct.set(a.id, a.items.reduce((s, i) => s + i.cantidad * i.valor_unitario, 0))));
   if (p?.totalesActividad) p.totalesActividad.forEach(r => totalesAct.set(r.actividad_id, Number(r.total)));
-  const corte = fechaCorte(ctx.e.fecha_corte), modo = ctx.e.dias_trabajo, fest = ctx.fest;
+  const corte = fechaCorte(pub ? pub.corte : ctx.e.fecha_corte), modo = pub?.dias_trabajo || ctx.e.dias_trabajo, fest = ctx.fest;
   const sumaVal = tareas.reduce((s, t) => s + (totalesAct.get(t.presupuesto_actividad_id) || 0), 0);
   const filas = tareas.map(t => {
     const finEsp = finDeTrabajo(t.inicio_esperado, t.dias_esperados, modo, fest);
@@ -341,13 +343,21 @@ export async function datosGantt(ctx) {
     else if (ir) estado = (Number(t.avance) >= esperado - 1e-9 && corte <= finEsp) ? 'en_curso' : 'en_curso_retraso';
     else estado = corte <= ini ? 'sin_iniciar' : 'retrasada';
     const valor = totalesAct.get(t.presupuesto_actividad_id) || 0;
-    const peso = sumaVal ? valor / sumaVal : (Number(t.peso_manual) || 1 / tareas.length);
+    const peso = pub ? (Number(t.peso) || 1 / tareas.length) : sumaVal ? valor / sumaVal : (Number(t.peso_manual) || 1 / tareas.length);
     const resp = ctx.e.responsables.find(r => r.id === t.responsable_id);
     return { ...t, finEsp, esperado, estado, peso, resp, antes };
   });
   const esperadoTotal = filas.reduce((s, f) => s + f.peso * f.esperado, 0);
   const realTotal = filas.reduce((s, f) => s + f.peso * Number(f.avance), 0);
-  return { filas, corte, esperadoTotal, realTotal };
+  return { filas, corte, esperadoTotal, realTotal, pub };
+}
+/** Publica al cliente la foto del cronograma de hoy (sin notas ni observaciones). Devuelve la fila guardada. */
+export async function publicarGanttCliente(ctx) {
+  const g = await datosGantt({ ...ctx, esCliente: false });
+  const prev = await D.ganttPublicado(ctx.e.id).catch(() => null);
+  const tareas = g.filas.map(f => ({ id: f.id, orden: f.orden, nombre: f.nombre, inicio_esperado: f.inicio_esperado, dias_esperados: f.dias_esperados,
+    inicio_real: f.inicio_real, fin_real: f.fin_real, avance: Number(f.avance) || 0, peso: f.peso, responsable_id: f.responsable_id || null }));
+  return D.publicarGantt({ encargo_id: ctx.e.id, version: (prev?.version || 0) + 1, corte: iso(g.corte), dias_trabajo: ctx.e.dias_trabajo, tareas, publicado_en: new Date().toISOString() });
 }
 
 // Detalle de las actividades (capítulo, observación, soportes) desde el Excel REGCRO del Drive; se une por el nombre de la actividad
@@ -413,7 +423,7 @@ async function gantt(ctx) {
   const cuentaT = Object.fromEntries(Object.keys(ESTADOS_TAREA).map(k => [k, filas.filter(f => f.estado === k).length]));
   const porResolver = cuentaT.retrasada + cuentaT.en_curso_retraso;
   const kp = `<div class="kpis cr-kpis${ctx.esCliente ? ' cr-k4' : ''}">
-    <div class="kpi"><div class="et">Fecha de corte</div><div class="va" data-no-cuenta>${fecha(corte)}</div><div class="su">${ctx.e.fecha_corte ? 'Fijada en ajustes' : 'Hoy'} · ${DIAS_TRABAJO[ctx.e.dias_trabajo]}</div></div>
+    <div class="kpi"><div class="et">Fecha de corte</div><div class="va" data-no-cuenta>${fecha(corte)}</div><div class="su">${g.pub ? `Versión v${String(g.pub.version).padStart(2, '0')} publicada` : ctx.e.fecha_corte ? 'Fijada en ajustes' : 'Hoy'} · ${DIAS_TRABAJO[g.pub?.dias_trabajo || ctx.e.dias_trabajo]}</div></div>
     <div class="kpi"><div class="et">Esperado al corte</div><div class="va">${pct(g.esperadoTotal)}</div><div class="barra"><i style="width:${g.esperadoTotal * 100}%;background:var(--esperado)"></i></div></div>
     <div class="kpi"><div class="et">Avance real</div><div class="va">${pct(g.realTotal)}</div><div class="barra"><i style="width:${g.realTotal * 100}%;background:var(--t-cur)"></i></div></div>
     <div class="kpi"><div class="et">Estado de la obra</div><div class="va cr-est ${g.realTotal + 0.005 >= g.esperadoTotal ? 'ok' : 'mal'}">${g.realTotal + 0.005 >= g.esperadoTotal ? 'A tiempo' : 'Con retraso'}</div><div class="su">${pct(g.realTotal - g.esperadoTotal)} frente a lo esperado</div></div>
@@ -471,7 +481,7 @@ async function gantt(ctx) {
     </tbody></table></div>`;
   const cuerpoXls = () => `<h1>Cronograma ${esc(ctx.e.nombre)}</h1>${tabla.replace(/<select[\s\S]*?<\/select>/g, '').replace(/<button[^>]*>×<\/button>/g, '').replace(/<input[^>]*value="([^"]*)"[^>]*>%?/g, '$1')}`;
   const ayuda = telefono && (ctx.admin || ctx.rol === 'equipo') ? '<span class="solo-ver">Solo visualización</span> Para editar, abre el portal en iPad o computador.' : todo ? 'Edita aquí cualquier dato; se guarda también en el Excel del encargo.' : editable ? 'Escribe aquí las fechas reales y el avance; el estado, el peso y los totales se calculan solos.' : '';
-  const edicion = interno ? `<section class="cr-edicion"><div class="barra-doc"><div><b class="cr-sec">Datos del cronograma</b><div class="sub">${ayuda} ${estadoGuardar}</div></div><div class="barra-acc">${nueva}${ctx.esCliente || ctx.alGuardar ? '' : btnIco('excel', 'Descargar Excel', 'id="xls-g"')}</div></div>${tabla}</section>` : '';
+  const edicion = interno ? `<section class="cr-edicion"><div class="barra-doc"><div><b class="cr-sec">Datos del cronograma</b><div class="sub">${ayuda} ${estadoGuardar}</div></div><div class="barra-acc">${editable ? '<button class="btn mini" id="g-publicar">Publicar al cliente</button>' : ''}${nueva}${ctx.esCliente || ctx.alGuardar ? '' : btnIco('excel', 'Descargar Excel', 'id="xls-g"')}</div></div>${tabla}</section>` : '';
   // Como el referente TOTTO: el cronograma a todo el ancho (se ve la obra completa), debajo la lista de actividades junto al estado
   // de las actividades, y al final el avance planeado y real de cada una
   const crono = `<section class="cr-card cr-crono cr-ancho"><div class="cr-cab"><b>Cronograma</b><span class="sub">${interno ? 'toca una barra para abrir su actividad' : 'planeado y real de cada actividad'}</span></div>${grafico}</section>`;
@@ -597,18 +607,31 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
   };
 }
 // Guardar un cambio del Gantt: portal primero, luego el Excel (si hay), y se vuelve a pintar
-let ganttOcupado = false;
-async function guardarGantt(ctx, accion) {
-  if (ganttOcupado) return; ganttOcupado = true;
-  try { await guardarGantt0(ctx, accion); } finally { ganttOcupado = false; }
+// Cada cambio entra en una cola: mientras se guarda se puede seguir escribiendo en la tabla. El Excel se escribe una sola vez al
+// final de la tanda y la página se vuelve a pintar cuando el cursor sale de la tabla (así no se borra lo que se está escribiendo).
+let colaGantt = Promise.resolve(), pendGantt = 0;
+function guardarGantt(ctx, accion) {
+  pendGantt++;
+  colaGantt = colaGantt.then(() => guardarGantt0(ctx, accion), () => guardarGantt0(ctx, accion));
+  return colaGantt;
+}
+function recargarCuandoLibre(ctx) {
+  const t = document.querySelector('.tabla-gantt'), enTabla = () => !!t && t.contains(document.activeElement);
+  if (!enTabla()) return ctx.recargar();
+  const f = ev => { if (t.contains(ev.relatedTarget)) return; t.removeEventListener('focusout', f); setTimeout(() => { if (!enTabla() && !pendGantt) ctx.recargar(); }, 60); };
+  t.addEventListener('focusout', f);
 }
 async function guardarGantt0(ctx, accion) {
   const aviso = $('#g-guarda');
-  document.querySelectorAll('.tabla-gantt input, .tabla-gantt select, .tabla-gantt button, #g-nueva').forEach(x => { x.disabled = true; });
+  document.querySelectorAll('.tabla-gantt button, #g-nueva, #g-publicar').forEach(x => { x.disabled = true; });
   if (aviso) aviso.textContent = ctx.alGuardar ? 'Guardando en el portal y en el Excel…' : 'Guardando…';
-  try { await accion(); } catch (err) { alert('No se pudo guardar: ' + (err.message || err)); ctx.recargar(); return; }
+  try { await accion(); } catch (err) { pendGantt = Math.max(0, pendGantt - 1); alert('No se pudo guardar: ' + (err.message || err)); ctx.recargar(); return; }
+  pendGantt = Math.max(0, pendGantt - 1);
+  if (pendGantt) return;
   if (ctx.alGuardar) { try { await ctx.alGuardar(); } catch (err) { alert('Se guardó en el portal, pero no se pudo pasar al Excel: ' + (err.message || err)); } }
-  ctx.recargar();
+  if (aviso && aviso.isConnected) aviso.textContent = 'Guardado';
+  document.querySelectorAll('.tabla-gantt button, #g-nueva, #g-publicar').forEach(x => { x.disabled = false; });
+  recargarCuandoLibre(ctx);
 }
 function montarGantt(ctx, g, telefono = false) {
   document.querySelectorAll('.tabla-gantt [data-t]').forEach(inp => inp.onchange = () => {
@@ -629,11 +652,36 @@ function montarGantt(ctx, g, telefono = false) {
     if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Quitar'; b.classList.add('seguro'); setTimeout(() => { if (b.isConnected) { b.dataset.seguro = ''; b.textContent = '×'; b.classList.remove('seguro'); } }, 3500); return; }
     guardarGantt(ctx, () => D.borrarTarea(f.id));
   });
+  const pb = $('#g-publicar');
+  if (pb) D.ganttPublicado(ctx.e.id).then(r => { if (r && pb.isConnected) pb.title = `El cliente ve la v${String(r.version).padStart(2, '0')} del ${fecha(r.corte)}`; }).catch(() => {});
+  if (pb) pb.onclick = async () => {
+    pb.disabled = true; pb.textContent = 'Publicando…';
+    try { const r = await publicarGanttCliente(ctx); pb.textContent = `Publicado v${String(r.version).padStart(2, '0')}`; const a = $('#g-guarda'); if (a) a.textContent = `El cliente ya ve esta versión del cronograma (corte ${fecha(r.corte)}).`; }
+    catch (err) { alert('No se pudo publicar: ' + (err.message || err)); pb.textContent = 'Publicar al cliente'; pb.disabled = false; }
+  };
   const n = $('#g-nueva');
   if (n) n.onclick = () => {
     const ult = g.filas.at(-1);
     const ini = ult?.finEsp ? iso(new Date(ult.finEsp.getTime() + 86400000)) : (ctx.e.inicio || iso(new Date()));
     const crear = (nombre, inicio, dias) => guardarGantt(ctx, () => D.crearTarea({ encargo_id: ctx.e.id, orden: (ult?.orden || 0) + 1, nombre, inicio_esperado: inicio, dias_esperados: dias, avance: 0 }));
+    // Cronograma nuevo: arranca con los capítulos del presupuesto (uno tras otro, 5 días de trabajo cada uno, peso según su valor)
+    // y desde hoy si el inicio del encargo ya pasó, para que ninguna actividad nazca atrasada
+    if (!g.filas.length && !telefono && ctx.e.modulo_presupuesto !== false) {
+      n.disabled = true; n.textContent = 'Leyendo el presupuesto…';
+      return D.presupuesto('pres_leer', { encargo_id: ctx.e.id }).catch(() => null).then(P => {
+        const caps = [...(P?.items || []).filter(i => i.capitulo && Number(i.total) > 0).reduce((m, i) => m.set(i.capitulo, (m.get(i.capitulo) || 0) + Number(i.total)), new Map())].slice(0, 15);
+        const hoy = iso(new Date()), ini0 = ctx.e.inicio && ctx.e.inicio > hoy ? ctx.e.inicio : hoy;
+        if (!caps.length) return crear('Nueva actividad', ini0, 1);
+        const tot = caps.reduce((a, [, v]) => a + v, 0) || 1;
+        return guardarGantt(ctx, async () => {
+          let d = ini0;
+          for (const [k, [nombre, v]] of caps.entries()) {
+            await D.crearTarea({ encargo_id: ctx.e.id, orden: k + 1, nombre, inicio_esperado: d, dias_esperados: 5, avance: 0, peso_manual: Math.round(v / tot * 1e4) / 1e4 });
+            const fin = finDeTrabajo(d, 5, ctx.e.dias_trabajo, ctx.fest); d = iso(new Date(fin.getTime() + 86400000));
+          }
+        });
+      });
+    }
     if (!telefono) return crear('Nueva actividad', ini, 1);
     // Teléfono: formulario corto con nombre, inicio y días de trabajo
     const f0 = document.createElement('div'); f0.className = 'modal-fondo';

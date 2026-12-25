@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=325';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=326';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -479,6 +479,10 @@ export const apuDetalle = id => q(c => c.from('apu_insumos').select('coeficiente
 export const insumos = () => q(c => c.from('insumos').select('*').order('nombre')).then(ok);
 export const actualizarInsumo = (id, cambios) => q(c => c.from('insumos').update(cambios).eq('id', id)).then(ok);
 
+/** Versión del cronograma publicada al cliente: el cliente ve solo esta foto (sin notas), no las tareas vivas. */
+export const ganttPublicado = encargoId => MODO_DEMO ? Promise.resolve({ version: 1, corte: new Date().toISOString().slice(0, 10), tareas: ganttDemo(), publicado_en: new Date().toISOString() })
+  : q(c => c.from('gantt_publicado').select('*').eq('encargo_id', encargoId).maybeSingle()).then(ok);
+export const publicarGantt = fila => q(c => c.from('gantt_publicado').upsert(fila, { onConflict: 'encargo_id' }).select().single()).then(ok);
 export const ganttTareas = encargoId => MODO_DEMO ? Promise.resolve(ganttDemo()) : q(c => c.from('gantt_tareas').select('*').eq('encargo_id', encargoId).order('orden')).then(ok);
 /** Capítulo, observación de obra y soportes de cada actividad: viven en el Drive (hoja DETALLE del Excel REGCRO y carpeta
  *  PROGRAMACIÓN/SOPORTES DE OBRA). Devuelve { detalle: { 'nombre en minúsculas': {capitulo, observacion, soportes:[{nombre, web}]} } }. */
@@ -622,7 +626,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=325')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=326')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
@@ -643,7 +647,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=325')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=326')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
