@@ -1,11 +1,11 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=336';
-import { cop, esc, fecha } from './formato.js?v=336';
-import { ico } from './iconos.js?v=336';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=336';
-import { datosGantt, conDetalle } from './modulos.js?v=336';
+import * as D from './datos.js?v=337';
+import { cop, esc, fecha } from './formato.js?v=337';
+import { ico } from './iconos.js?v=337';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=337';
+import { datosGantt, conDetalle } from './modulos.js?v=337';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -111,6 +111,9 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     const t = b.innerHTML; b.disabled = true; b.textContent = 'Armando PDF…';
     const publicar = !!$('#ppto-pub')?.checked;
     try {
+      // Datos que siguen como en la plantilla ([CORREO · TELÉFONO], …) no salen en el PDF del cliente: se dejan vacíos
+      const marcas = Object.entries(P?.datos || {}).filter(([, v]) => /^\s*\[[^\]]*\]\s*$/.test(String(v ?? '')));
+      if (marcas.length) P = await D.presupuesto('pres_guardar', { encargo_id: e.id, datos: Object.fromEntries(marcas.map(([k]) => [k, ''])) });
       const r = await D.presupuesto('pres_pdf', { encargo_id: e.id, vista: b.dataset.pdf, publicar });
       bajarBase64(r.base64, r.nombre);
       let v = '';

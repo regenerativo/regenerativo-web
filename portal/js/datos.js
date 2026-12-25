@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=336';
-import { clienteDemo } from './demo-finanzas.js?v=336';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=337';
+import { clienteDemo } from './demo-finanzas.js?v=337';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -190,7 +190,11 @@ export async function salir() {
   try { navigator.serviceWorker?.controller?.postMessage('borrar-datos'); await caches.delete('reg-datos-v1'); } catch (_) {}
   try { Object.keys(localStorage).filter(k => k.startsWith('reg-od-')).forEach(k => localStorage.removeItem(k)); } catch (_) {}   // listas de OneDrive recordadas
   // Solo cierra la sesión de ESTE dispositivo. Antes cerraba todas (iPhone, iPad, Mac) y obligaba a entrar de nuevo en cada uno.
-  await (await cliente()).auth.signOut({ scope: 'local' });
+  // signOut primero avisa al servidor y solo después borra la sesión guardada; si la red tarda, no se espera:
+  // a los 2 s se borra la sesión de este navegador igual y se sigue al ingreso.
+  const fin = (await cliente()).auth.signOut({ scope: 'local' }).catch(() => {});
+  await Promise.race([fin, new Promise(r => setTimeout(r, 2000))]);
+  try { Object.keys(localStorage).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (_) {}
 }
 
 export async function recuperarClave(email) {
@@ -637,7 +641,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=336')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=337')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
@@ -658,7 +662,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=336')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=337')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
@@ -789,7 +793,9 @@ export async function comentar(encargoId, texto, tipo = 'comentario', autorNombr
   const { data: u } = await c.auth.getUser();
   const { data, error } = await c.from('comentarios').insert({ encargo_id: encargoId, texto, tipo, autor: u.user.id, autor_nombre: autorNombre || u.user.email, estado: avisar ? 'abierto' : 'resuelto', ...(calificacion ? { calificacion } : {}) }).select().single();
   if (error) throw enEspanol(error);
-  const aviso = avisar ? await onedrive('aviso_comentario', { comentario_id: data.id }).catch(e => ({ enviado: false, motivo: e.message })) : null;
+  // Aviso al equipo (proyectos@) con el asunto «REG  I  NOMBRE  I  Duda del cliente» (función aviso-comentario)
+  const aviso = avisar ? await (await funciones()).invoke('aviso-comentario', { body: { comentario_id: data.id } })
+    .then(({ data: r, error: er }) => er ? { enviado: false, motivo: er.message } : r).catch(e => ({ enviado: false, motivo: e.message })) : null;
   return { comentario: data, aviso };
 }
 /** Acciones de correo al cliente que dispara administración (bienvenida, …). */

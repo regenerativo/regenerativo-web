@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=336';
-import * as M from './modulos.js?v=336';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=336';
-import { vistaPersonal } from './personal.js?v=336';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=336';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=336';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=336';
-import { leerPropuestaXml } from './leer-propuesta.js?v=336';
-import { montarPresupuesto } from './presupuesto.js?v=336';
+import * as D from './datos.js?v=337';
+import * as M from './modulos.js?v=337';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=337';
+import { vistaPersonal } from './personal.js?v=337';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=337';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=337';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=337';
+import { leerPropuestaXml } from './leer-propuesta.js?v=337';
+import { montarPresupuesto } from './presupuesto.js?v=337';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -505,6 +505,20 @@ async function irSeguro() {
 // Finanzas personales: solo la cuenta de Andrés
 const esDueno = s => (s?.email || '').toLowerCase() === 'apardo@regenerativo.co' || (D.MODO_DEMO && s?.email === 'equipo@demo');   // la demostración muestra finanzas personales con datos de ejemplo
 
+// Cerrar sesión: responde al instante. El aviso de tiempo real al servidor no se espera (podía tardar
+// hasta 30 s) y, fuera de la demostración, se recarga en el ingreso para que no quede nada de la sesión en memoria.
+async function cerrarSesion(ev) {
+  const b = ev?.currentTarget; if (b) { b.disabled = true; b.classList.add('ocupado'); }
+  D.dejarDeEscuchar().catch(() => {});
+  await D.salir();
+  // Se recarga la página en el ingreso, sin nada de la sesión anterior en memoria.
+  // En la demostración se quita «?demo=equipo|cliente», que si no vuelve a entrar sola.
+  const busca = D.MODO_DEMO ? '?demo' : location.search;
+  const mismo = busca === location.search;
+  location.replace(location.pathname + busca + '#/acceso');
+  if (mismo) location.reload();
+}
+
 // ---------------- Marco general ----------------
 let firmaMarco = '', hashMarco = '';
 function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo = '', enc = null, h1 = '', bajada = '', eyebrow = '' }) {
@@ -612,11 +626,11 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
   // Flecha de volver (celular y iPad): va siempre al inicio del portal, aunque el navegador no siga el enlace
   raiz.querySelectorAll('.lv-volver-top').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); if (location.hash === '#/' || location.hash === '') ir(); else location.hash = '#/'; }));
   if (otraPagina) scrollTo(0, 0);
-  $('#salir').onclick = async () => { await D.dejarDeEscuchar(); await D.salir(); location.hash = '#/acceso'; };
+  $('#salir').onclick = cerrarSesion;
   armarTabs();
   armarIsla();
   const navL = $('.lv-lado > .lv-nav'); if (navL) { const mira = () => navL.classList.toggle('desborda', navL.scrollHeight - navL.scrollTop > navL.clientHeight + 4); mira(); navL.onscroll = mira; addEventListener('resize', mira, { passive: true }); }
-  $('#salir2').onclick = async () => { await D.dejarDeEscuchar(); await D.salir(); location.hash = '#/acceso'; };
+  $('#salir2').onclick = cerrarSesion;
   moverIndicador();
 }
 
@@ -1284,7 +1298,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=336');
+      const { descargarPDF } = await import('./pdf.js?v=337');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2118,7 +2132,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (esCliente && k === 'enviados') nom = 'Documentos';
     if (esCliente && k === 'presupuesto' && e.modulo_programacion !== false) nom = 'Presupuesto y programación';
     const c = SIN_CONTEO.includes(k) || (esCliente && (k === 'enviados' || k === 'legales')) ? null : n(k);
-    return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === menuSec ? 'activo' : ''} ${c === 0 && !(esCliente && (k === 'presupuesto' || k === 'gantt')) ? 'mod-vacio' : ''}">${icoMenu(k)}<span>${nom}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</a>`;
+    return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === menuSec ? 'activo' : ''} ${c === 0 && k !== 'finanzas' && !(esCliente && (k === 'presupuesto' || k === 'gantt')) ? 'mod-vacio' : ''}">${icoMenu(k)}<span>${nom}</span>${c ? `<span class="cuenta">${c}</span>` : ''}</a>`;
   }).join('');
   const coordTabs = () => {
     const vis = COORD.filter(([c]) => visible(c));
@@ -2982,7 +2996,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=336'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=337'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3197,7 +3211,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=336'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=337'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
