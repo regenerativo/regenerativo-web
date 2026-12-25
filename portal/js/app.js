@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=320';
-import * as M from './modulos.js?v=320';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=320';
-import { vistaPersonal } from './personal.js?v=320';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=320';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=320';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=320';
-import { leerPropuestaXml } from './leer-propuesta.js?v=320';
-import { montarPresupuesto } from './presupuesto.js?v=320';
+import * as D from './datos.js?v=321';
+import * as M from './modulos.js?v=321';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=321';
+import { vistaPersonal } from './personal.js?v=321';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=321';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=321';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=321';
+import { leerPropuestaXml } from './leer-propuesta.js?v=321';
+import { montarPresupuesto } from './presupuesto.js?v=321';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -995,8 +995,8 @@ function itemComentario(c, admin) {
   const ini = (c.autor_nombre || 'C').split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   return `<li class="lv-com ${c.estado}">
     <div class="lv-com-cab"><span class="lv-ava">${esc(ini)}</span><b>${esc(c.autor_nombre || 'Cliente')}</b>
-      <span class="lv-chip ${c.estado === 'abierto' ? 'por-iniciar' : 'en-curso'}"><i></i>${c.estado === 'abierto' ? 'Sin resolver' : 'Resuelto'}</span>
-      <span class="lv-tipo">${c.tipo === 'duda' ? 'Duda' : 'Comentario'}</span><time>${fechaHora(c.creado)}</time></div>
+      ${c.autor_nombre === 'regenerativo' ? `<span class="lv-tipo">${admin ? 'Mensaje al cliente' : 'Mensaje de regenerativo'}</span>` : `<span class="lv-chip ${c.estado === 'abierto' ? 'por-iniciar' : 'en-curso'}"><i></i>${c.estado === 'abierto' ? 'Sin resolver' : 'Resuelto'}</span>
+      <span class="lv-tipo">${c.tipo === 'duda' ? 'Duda' : 'Comentario'}</span>`}<time>${fechaHora(c.creado)}</time></div>
     <p class="lv-com-t">${esc(c.texto).replace(/\n/g, '<br>')}${c.editado ? ' <span class="sub">(editado)</span>' : ''}</p>
     ${!admin && !c.respuesta && c.estado === 'abierto' && c.autor_nombre !== 'regenerativo' ? `<div class="lv-com-acc"><button type="button" class="btn sec mini" data-com-editar="${c.id}">Editar</button><button type="button" class="btn sec mini" data-com-borrar="${c.id}">Eliminar</button></div>` : ''}
     ${c.respuesta ? `<div class="lv-resp"><b>regenerativo</b>${c.respondido ? ` <time>${fechaHora(c.respondido)}</time>` : ''}<p>${esc(c.respuesta).replace(/\n/g, '<br>')}</p></div>` : ''}
@@ -2960,7 +2960,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=320'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=321'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3175,7 +3175,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=320'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=321'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
