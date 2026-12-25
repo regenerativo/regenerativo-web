@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>regenerativo · comparación de estilos</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; color: #1E221D; }
+  #marcos { position: absolute; left: -99999px; top: 0; }
+  iframe { border: 0; height: 900px; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Comparación de estilos del portal</h1>
+<p>Abre cada pantalla del modo demostración dos veces, una con la hoja de estilos actual y otra con la candidata, y compara el estilo calculado de cada elemento. Solo usa datos de ejemplo.</p>
+<pre id="res">Comparando…</pre>
+<div id="marcos"></div>
+<script>
+// Uso: qa-css.html?nuevo=css/regenerativo-qa.css&anchos=1440,820,500
+const q = new URLSearchParams(location.search);
+const NUEVO = q.get('nuevo') || 'css/regenerativo-qa.css';
+const ANCHOS = (q.get('anchos') || '1440,820,500').split(',').map(Number);
+const RUTAS = [
+  ['equipo', '#/'], ['equipo', '#/avisos'], ['equipo', '#/propuestas'], ['equipo', '#/encargos'], ['equipo', '#/recursos'], ['equipo', '#/marketing'],
+  ['equipo', '#/folders'], ['equipo', '#/ajustes'], ['equipo', '#/proyecto'], ['equipo', '#/proyecto/carpetas'], ['equipo', '#/proyecto/coordinacion'],
+  ['equipo', '#/proyecto/gantt'], ['equipo', '#/proyecto/presupuesto'], ['equipo', '#/proyecto/finanzas'], ['equipo', '#/proyecto-dos'],
+  ['cliente', '#/proyecto'], ['cliente', '#/proyecto/enviados'], ['cliente', '#/proyecto/presupuesto'], ['cliente', '#/proyecto/comentarios'],
+].filter(([m, r]) => !q.get('solo') || (m + r).includes(q.get('solo')));
+const res = document.getElementById('res'), marcos = document.getElementById('marcos');
+const linea = t => { res.textContent += '\n' + t; };
+const espera = ms => new Promise(ok => setTimeout(ok, ms));
+const SIN_MOV = '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}';
+
+function abrir(modo, ruta, ancho, nuevo) {
+  return new Promise(ok => {
+    const f = document.createElement('iframe'); f.style.width = ancho + 'px';
+    f.src = `index.html?demo=${modo}&qa=${nuevo ? 1 : 0}&t=${Date.now()}${ruta}`;
+    f.onload = async () => {
+      const d = f.contentDocument;
+      const st = d.createElement('style'); st.textContent = SIN_MOV; d.head.appendChild(st);
+      if (nuevo) {
+        const viejo = d.querySelector('link[href*="regenerativo.css"]');
+        if (viejo) await new Promise(fin => { const l = d.createElement('link'); l.rel = 'stylesheet'; l.href = NUEVO + '?t=' + Date.now(); l.onload = l.onerror = () => { viejo.remove(); fin(); }; viejo.after(l); });
+      }
+      ok(f);
+    };
+    marcos.appendChild(f);
+  });
+}
+async function estable(f) {   // espera a que la pantalla deje de cambiar
+  let ant = -1, quieto = 0;
+  for (let i = 0; i < 40; i++) { await espera(250); const n = f.contentDocument.body ? f.contentDocument.body.querySelectorAll('*').length : 0; if (n === ant && n > 20) { if (++quieto >= 6) return n; } else quieto = 0; ant = n; }
+  return ant;
+}
+const camino = el => { const p = []; while (el && el.nodeType === 1 && p.length < 4) { p.unshift(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.classList.length ? '.' + [...el.classList].slice(0, 2).join('.') : '')); el = el.parentElement; } return p.join(' > '); };
+function comparar(a, b) {
+  const ea = [...a.contentDocument.body.querySelectorAll('*')], eb = [...b.contentDocument.body.querySelectorAll('*')];
+  if (ea.length !== eb.length) return { n: -1, txt: `la pantalla tiene ${ea.length} y ${eb.length} elementos` };
+  const wa = a.contentWindow, wb = b.contentWindow; const dif = [];
+  for (let i = 0; i < ea.length; i++) {
+    if (ea[i].tagName !== eb[i].tagName) return { n: -1, txt: 'estructura distinta en ' + camino(ea[i]) };
+    for (const pe of [null, '::before', '::after']) {
+      const ca = wa.getComputedStyle(ea[i], pe), cb = wb.getComputedStyle(eb[i], pe);
+      if (pe && ca.content === 'none' && cb.content === 'none') continue;
+      for (let k = 0; k < ca.length; k++) { const p = ca[k]; const va = ca.getPropertyValue(p), vb = cb.getPropertyValue(p);
+        if (va !== vb) { dif.push(`${camino(ea[i])}${pe || ''} · ${p}: ${va} → ${vb}`); break; } }
+    }
+  }
+  return { n: dif.length, txt: dif.slice(0, 8).join('\n    ') };
+}
+(async () => {
+  let total = 0, malas = 0;
+  for (const ancho of ANCHOS) for (const [modo, ruta] of RUTAS) {
+    const [a, b] = await Promise.all([abrir(modo, ruta, ancho, false), abrir(modo, ruta, ancho, true)]);
+    await Promise.all([estable(a), estable(b)]);
+    let r; try { r = comparar(a, b); } catch (e) { r = { n: -1, txt: 'error: ' + e.message }; }
+    total++; if (r.n !== 0) malas++;
+    linea(`${r.n === 0 ? 'IGUAL' : 'DIFERENTE'} · ${modo} ${ruta} · ${ancho}px${r.n ? ` · ${r.n > 0 ? r.n + ' elementos' : ''}\n    ${r.txt}` : ''}`);
+    a.remove(); b.remove();
+  }
+  linea(`\nLISTO · ${total} pantallas · ${malas} con diferencias`);
+})();
+</script>
+</body>
+</html>
