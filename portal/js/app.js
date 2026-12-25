@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=343';
-import * as M from './modulos.js?v=343';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=343';
-import { vistaPersonal } from './personal.js?v=343';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=343';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=343';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=343';
-import { leerPropuestaXml } from './leer-propuesta.js?v=343';
-import { montarPresupuesto } from './presupuesto.js?v=343';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=343';
+import * as D from './datos.js?v=344';
+import * as M from './modulos.js?v=344';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=344';
+import { vistaPersonal } from './personal.js?v=344';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=344';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=344';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=344';
+import { leerPropuestaXml } from './leer-propuesta.js?v=344';
+import { montarPresupuesto } from './presupuesto.js?v=344';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=344';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1144,13 +1144,13 @@ function vistaCorreos(lista, admin, e) {
 }
 
 // Pendientes: lista sencilla que el cliente y el equipo agregan y chulean (solo la fecha en que se finalizó)
-function panelPendientes(pend) {
+function panelPendientes(pend, caja = 'panel') {
   const fin = pend.filter(p => p.hecho).length;
   const fecha = f => new Date(f).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' });
   const item = p => `<li class="lpd ${p.hecho ? 'hecho' : ''}">
       <label class="lpd-ck"><input type="checkbox" data-pend="${p.id}" ${p.hecho ? 'checked' : ''}><span class="lpd-c"><span class="lpd-t">${esc(p.texto)}</span>${p.hecho && p.hecho_en ? `<time class="sub">Finalizado ${fecha(p.hecho_en)}</time>` : ''}</span></label>
       ${p.puedeBorrar ? `<button type="button" class="lpd-x" data-pend-borrar="${p.id}" aria-label="Eliminar pendiente">×</button>` : ''}</li>`;
-  return `<section class="panel" id="pendientes"><div class="lv-card-cab"><h3>Pendientes</h3><span class="lv-cuenta">${fin} de ${pend.length} hechos</span></div>
+  return `<section class="${caja}" id="pendientes"><div class="lv-card-cab"><h3>Pendientes</h3><span class="lv-cuenta">${fin} de ${pend.length} hechos</span></div>
     <form class="lpd-f" id="f-pend"><input name="t" type="text" maxlength="200" placeholder="Ej. Llamar a XX" autocomplete="off" required><button class="btn" type="submit">Agregar</button></form>
     ${pend.length ? `<ul class="lpd-lista">${pend.map(item).join('')}</ul>` : '<p class="sub">Todavía no hay pendientes.</p>'}</section>`;
 }
@@ -1174,19 +1174,27 @@ function montarPendientes(ctx) {
   });
 }
 
-function vistaComentarios(ctx, coms, pintar, pend = []) {
+// En el Inicio del equipo (plegado): Pendientes, Mensaje al cliente y Conversación van en un solo desplegable,
+// cerrado con el resumen de los tres; queda abierto entre recargas mientras se trabaja en él.
+const _seguimientoAbierto = new Set();
+function vistaComentarios(ctx, coms, pintar, pend = [], plegado = false) {
   const { admin } = ctx;
   const ab = coms.filter(c => c.estado === 'abierto').length;
   const uid = ctx.s?.id;
   pend.forEach(p => p.puedeBorrar = admin || (uid && p.autor === uid && !p.hecho));
-  pintar(`
-    ${panelPendientes(pend)}
-    <section class="panel lv-duda"><h3>${admin || ctx.esEquipo ? 'Mensaje al cliente' : '¿Tienes una duda o un comentario?'}</h3>
+  const caja = plegado ? 'seg-sec' : 'panel';
+  const tres = `
+    ${panelPendientes(pend, caja)}
+    <section class="${caja} lv-duda"><h3>${admin || ctx.esEquipo ? 'Mensaje al cliente' : '¿Tienes una duda o un comentario?'}</h3>
       <p class="sub">${admin ? 'Queda en el historial del encargo y el cliente la ve.' : ctx.esEquipo ? 'El cliente lo ve y al equipo de regenerativo le llega el aviso.' : 'Le llega al equipo de regenerativo y te respondemos aquí mismo.'}</p>
       ${formComentario(admin || ctx.esEquipo)}</section>
-    <section class="panel"><div class="lv-card-cab"><h3>Conversación</h3><span class="lv-cuenta">${ab} sin resolver</span></div>
-      ${coms.length ? `<ul class="lv-hilo">${coms.map(c => itemComentario(c, admin)).join('')}</ul>` : '<p class="sub">Todavía no hay comentarios en este encargo.</p>'}</section>
-    ${ctx.esCliente ? htmlResena(coms) : ''}`);
+    <section class="${caja}"><div class="lv-card-cab"><h3>Conversación</h3><span class="lv-cuenta">${ab} sin resolver</span></div>
+      ${coms.length ? `<ul class="lv-hilo">${coms.map(c => itemComentario(c, admin)).join('')}</ul>` : '<p class="sub">Todavía no hay comentarios en este encargo.</p>'}</section>`;
+  const pendAb = pend.filter(p => !p.hecho).length;
+  pintar(plegado ? `<details class="enc-pliegue enc-seguimiento" id="seguimiento"${_seguimientoAbierto.has(ctx.e.id) ? ' open' : ''}>
+      <summary>Pendientes · Mensaje · Conversación<span class="sub">${pendAb} pendiente${pendAb === 1 ? '' : 's'} · ${ab} sin resolver</span></summary>
+      <div class="seg-tres">${tres}</div></details>` : tres + (ctx.esCliente ? htmlResena(coms) : ''));
+  const seg = $('#seguimiento'); if (seg) seg.ontoggle = () => seg.open ? _seguimientoAbierto.add(ctx.e.id) : _seguimientoAbierto.delete(ctx.e.id);
   montarComentario(ctx);
   if (ctx.esCliente) montarResena(ctx, ctx.recargar);
   montarPendientes(ctx);
@@ -1375,7 +1383,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=343');
+      const { descargarPDF } = await import('./pdf.js?v=344');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2277,19 +2285,18 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       pintar(htmlCli);
       return montarComentario(ctx);
     }
-    const pendAb = (pend || []).filter(x => !x.hecho).length, comAb = coms.filter(c => c.estado === 'abierto').length;
-    // Accesos rápidos para obra: crear informe, anotar un pendiente, ir a coordinación y abrir el folder, en un toque
-    const rapido = `<div class="enc-rapido">${admin ? `<button type="button" class="btn" data-rapido="informe">${ico('mas')}${e.tiene_obra ? 'Informe de obra' : 'Informe técnico'}</button>` : ''}
-      <button type="button" class="btn sec" data-rapido="pendiente">${ico('mas')}Pendiente</button>
-      <a class="btn sec" href="${base}/coordinacion">Coordinación</a>
-      ${webCarpeta(e) ? `<a class="btn sec" href="${esc(webCarpeta(e))}" target="_blank" rel="noopener">Abrir folder ↗</a>` : ''}</div>`;
-    // Presupuesto y Programación: no todos los encargos los tienen; se activan aquí y al activarlos se crea solo la carpeta (el Excel se crea dentro del componente)
-    // Módulos del encargo: una fila compacta por módulo con su interruptor (pedido de Andrés, 25 dic 2026: «el de activar debería ser más pequeño»)
-    const tarjMod = (m, k, nom, desc) => { const on = modOn(e, m); return `<div class="enc-mod ${on ? 'on' : ''}"><div><b>${nom}</b><span class="sub">${on ? 'Activo · ' + desc : 'No activado'}</span></div>
-      ${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="${on}" aria-label="${on ? 'Desactivar' : 'Activar'} ${nom.toLowerCase()}" title="${on ? 'Desactivar' : 'Activar'} ${nom.toLowerCase()}" data-modulo="${k}" data-on="${on ? 1 : 0}"><i></i></button>` : ''}</div>`; };
-    const modulos = interno ? `<section class="enc-modulos" aria-label="Módulos del encargo">${tarjMod('presupuesto', 'modulo_presupuesto', 'Presupuesto', 'carpeta')}${tarjMod('gantt', 'modulo_programacion', 'Programación', 'carpeta')}</section>` : '';
+    // Una sola línea debajo de los indicadores (pedido de Andrés, 25 dic 2026): informe, pendiente, interruptores de Presupuesto
+    // y Programación (activar solo crea la carpeta; el Excel se crea dentro del componente) y, a la derecha, el folder del proyecto.
+    // En pantallas angostas los botones quedan solo con ícono y los nombres se acortan, sin partir la línea.
+    const togMod = (m, k, nom, corto) => { const on = modOn(e, m), acc = `${on ? 'Desactivar' : 'Activar'} ${nom.toLowerCase()}`;
+      return `<span class="enc-tog"><b><span class="largo">${nom}</span><span class="corto" aria-hidden="true">${corto}</span></b><button type="button" class="enc-switch" role="switch" aria-checked="${on}" aria-label="${acc}" title="${acc}" data-modulo="${k}" data-on="${on ? 1 : 0}"><i></i></button></span>`; };
+    const filaAcc = interno ? `<section class="enc-acciones" aria-label="Acciones del encargo"><div class="enc-acciones-fila">
+      ${admin ? `<button type="button" class="btn" data-rapido="informe" aria-label="Nuevo informe" title="Nuevo informe: obra, técnico o administrativo">${ico('mas')}<span class="txt">Informe</span></button>` : ''}
+      <button type="button" class="btn sec" data-rapido="pendiente" aria-label="Agregar pendiente" title="Agregar pendiente">${ico('check')}<span class="txt">Pendiente</span></button>
+      ${admin ? togMod('presupuesto', 'modulo_presupuesto', 'Presupuesto', 'Ppto') + togMod('gantt', 'modulo_programacion', 'Programación', 'Prog') : ''}
+      ${webCarpeta(e) ? enlaceFolder(esc(webCarpeta(e)), 'Abrir el folder del proyecto en OneDrive') : ''}</div></section>` : '';
     // KPI del inicio en filas parejas: 6 → 3 y 3, 5 → 3 y 2, 4 o menos en una fila (nunca uno solo abajo)
-    const nKpi = 1 + (s.facturacion ? 2 : 0) + 1 + (interno ? 2 : 0);
+    const nKpi = 1 + (s.facturacion ? 2 : 0) + 1;
     const html = `
       <div class="kpis kpis-enc" style="--kpi-col:${nKpi <= 4 ? nKpi : 3}">
         ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : V ? (valor.adic.length ? `${prop ? 'Propuesta' : 'Valor acordado'} + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : prop ? 'Propuesta aprobada' : 'Valor acordado') : 'Falta el valor del encargo', undefined, admin && !V && !sinCosto ? kpiBoton('valor', 'Agregar valor') : '')}
@@ -2297,12 +2304,9 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         ${s.facturacion ? kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? (sinCosto ? 'Sin costo' : 'Se calcula cuando tenga valor') : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido') : ''}
         ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), total ? `${Math.max(0, total - hechos)} días de trabajo restantes${e.tiene_obra && g?.filas.length ? ' · avance real ' + pct(g.realTotal) : ''}` : (e.inicio ? `Desde el ${fecha(e.inicio)} · falta la fecha de entrega` : 'Faltan las fechas de inicio y entrega'), t || 0,
           admin && e.estado === 'activo' && !total ? (!e.inicio ? kpiBoton('inicio', 'Inicio') : '') + (!e.fin ? kpiBoton('fin', 'Entrega') : '') : '')}
-        ${interno ? kpi('Pendientes', String(pendAb), pendAb ? `${pend.length - pendAb} hecho${pend.length - pendAb === 1 ? '' : 's'} de ${pend.length}` : (pend.length ? 'Todo al día' : 'Sin pendientes')) : ''}
-        ${interno ? kpi('Conversación', String(comAb), comAb ? 'Sin resolver' : (coms.length ? 'Todo resuelto' : 'Sin mensajes')) : ''}
       </div>
-      ${interno ? rapido : ''}
-      ${modulos}
-      ${V || sinCosto || valor.adic.length || !interno ? `<div class="dos">
+      ${filaAcc}
+      ${V || sinCosto || valor.adic.length || !interno ? `<div${interno ? '' : ' class="dos"'}>
         <section class="panel">
           <div class="panel-cab"><h3>Valor del encargo</h3>${admin ? '<button type="button" class="btn mini sec" id="editar-valor">Editar valor, adicionales e ingresos</button>' : ''}</div>
           ${V ? `<div class="barra-apilada">${seg(valor.base, '#00758F', (prop ? 'Propuesta ' : 'Valor acordado ') + cop(valor.base))}${valor.adic.map((a, i) => seg(a.valor, COL_AD[i % 4], `Adicional ${a.numero} ${cop(a.valor)}`)).join('')}</div>
@@ -2311,14 +2315,10 @@ async function vistaExpediente(s, codigo, seccion, sub) {
               ${valor.adic.map((a, i) => `<li><i style="background:${COL_AD[i % 4]}"></i>Adicional ${a.numero}${a.nombre ? ' · ' + esc(a.nombre) : ''}<b>+ ${cop(a.valor)}</b></li>`).join('')}
               <li class="total">Total<b>${cop(V)}</b></li>
             </ul>
-            ${valor.adic.length ? `<p class="nota-valor">El encargo tiene ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''} por ${cop(valor.sumaAdic)} sobre la propuesta.</p>` : ''}
-            ${s.facturacion ? `<h4 class="sub-h">Pagos</h4><div class="barra-apilada">${seg(Math.min(rec, V), '#0090B0', 'Recibido ' + cop(rec))}</div>
-              <ul class="leyenda-valor"><li><i style="background:#0090B0"></i>Recibido<b>${cop(rec)}</b></li><li><i style="background:#E6E6E6"></i>Por cobrar<b>${cop(Math.max(0, V - rec))}</b></li></ul>` : ''}`
+`
           : sinCosto ? '<p class="sub">Proyecto propio, sin costo (valor 0 COP).</p>' : `<p class="sub">No hay valor registrado.${admin ? ' Usa «Editar valor, adicionales e ingresos» para escribirlo.' : ''}</p>`}
         </section>
-        ${interno ? `<section class="panel folder-proy"><h3>Folder del proyecto</h3>
-          ${webCarpeta(e) ? `<a class="folder-link" href="${esc(webCarpeta(e))}" target="_blank" rel="noopener"><span class="folder-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span><b>${esc(e.nombre)}</b><small>Abrir en OneDrive</small></span><span class="folder-flecha">↗</span></a>` : '<p class="sub">El encargo aún no tiene carpeta conectada.</p>'}
-        </section>` : `<section class="panel"><h3>Documentos</h3><div class="tiles" id="tiles">${tiles()}</div></section>`}
+        ${interno ? '' : `<section class="panel"><h3>Documentos</h3><div class="tiles" id="tiles">${tiles()}</div></section>`}
       </div>` : ''}`;
     if (interno) {
       // Comentarios e historial quedan dentro del Resumen (pedido de Andrés): abajo, después de los datos del encargo
@@ -2328,13 +2328,14 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       const corHtml = vistaCorreos(correos.slice(0, 10), interno, e) + (correos.length > 10 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/correos">Ver todos los correos (${correos.length})</a></p>` : '');
       const pliegue = (tit, n, cont, id = '') => `<details class="enc-pliegue"${id ? ` id="${id}"` : ''}><summary>${tit}<span class="sub">${n}</span></summary>${cont}</details>`;
       vistaComentarios(ctx, coms, h => pintar(`${html}<div class="res-coment" id="comentarios">${h}</div>${detallesEnc}`
-        + pliegue('Correos con el cliente', `${correos.length} correo${correos.length === 1 ? '' : 's'}`, corHtml, 'correos') + pliegue('Historial de cambios', `${hist.length} cambio${hist.length === 1 ? '' : 's'} · no lo ve el cliente`, histHtml)), pend);
+        + pliegue('Correos con el cliente', `${correos.length} correo${correos.length === 1 ? '' : 's'}`, corHtml, 'correos') + pliegue('Historial de cambios', `${hist.length} cambio${hist.length === 1 ? '' : 's'} · no lo ve el cliente`, histHtml)), pend, true);
     } else pintar(html + detallesEnc);
     if (abrirAjustes) modalAjustesEncargo(e, prop);
     const bv = $('#editar-valor'); if (bv) bv.onclick = () => modalValores(e, prop, ir);
     document.querySelectorAll('[data-rapido]').forEach(b => b.onclick = () => {
-      if (b.dataset.rapido === 'informe') return modalInforme(e, e.tiene_obra ? 'obra' : 'tecnica', () => { olvidarConteos(); });
-      const i = document.querySelector('#f-pend input'); if (i) { i.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => i.focus(), 350); }
+      if (b.dataset.rapido === 'informe') return modalInforme(e, null, () => { olvidarConteos(); });
+      const sg = $('#seguimiento'); if (sg) sg.open = true;   // «Pendiente» abre el desplegable y lleva al campo
+      const i = $('#f-pend input'); if (i) { i.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => i.focus(), 350); }
     });
     // Botones de las tarjetas: completar lo que falta sin buscarlo
     document.querySelectorAll('[data-kpi]').forEach(b => b.onclick = () => {
@@ -2353,7 +2354,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     document.querySelectorAll('[data-modulo]').forEach(b => b.onclick = async () => {
       const k = b.dataset.modulo, nom = k === 'modulo_presupuesto' ? 'Presupuesto' : 'Programación', activar = b.dataset.on !== '1';
       if (!activar && !confirm(`${nom} deja de verse en este encargo. Su carpeta en el Drive se queda como está. ¿Desactivarlo?`)) return;
-      b.disabled = true; b.setAttribute('aria-checked', String(activar)); const st = b.closest('.enc-mod')?.querySelector('.sub'); if (st) st.textContent = activar ? 'Creando la carpeta…' : 'Desactivando…';
+      b.disabled = true; b.setAttribute('aria-checked', String(activar)); 
       try {
         await D.actualizarEncargo(e.id, { [k]: activar });
         // Activar solo crea la carpeta del componente; el Excel (presupuesto de obra o cronograma) se crea desde adentro del componente
@@ -2589,22 +2590,27 @@ async function modalCuentaCobro(e) {
 
 // ---------------- Informe desde Coordinación: un toque, en la carpeta de esa coordinación ----------------
 const INFORME_DE = { informes: ['admin', 'Informe administrativo', 'COOR _ ADMIN / 00 INFORMES ADMIN'], obra: ['obra', 'Informe de obra', 'COOR _ OBRA / 00 INFORMES OBRA'], tecnica: ['tecnica', 'Informe técnico', 'COOR _ TÉCNICA / 00 INFORMES TÉCNICOS'] };
+// Sin «sub» (botón «Informe» del Inicio) lo primero es elegir el tipo: Obra, Técnico o Administrativo; cada uno va a su carpeta de Coordinación
 function modalInforme(e, sub, alCrear) {
-  const [area, titulo, carpeta] = INFORME_DE[sub] || INFORME_DE.informes;
+  const elegir = !sub; let k = sub || (e.tiene_obra ? 'obra' : 'tecnica');
+  const TIPOS_INF = [['obra', 'Obra'], ['tecnica', 'Técnico'], ['informes', 'Administrativo']];
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
-  fondo.innerHTML = `<form class="modal" style="max-width:520px"><h2>${titulo}</h2>
-    <p class="sub">Se crea el Word REGIN con los datos del encargo y el número siguiente, en ${esc(carpeta)}. Lo terminas en Word y el PDF se arma solo.</p>
+  fondo.innerHTML = `<form class="modal" style="max-width:520px"><h2>${elegir ? 'Nuevo informe' : INFORME_DE[k][1]}</h2>
+    ${elegir ? `<label>Tipo de informe<select name="tipo">${TIPOS_INF.map(([v, t]) => `<option value="${v}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+    <p class="sub">Se crea el Word REGIN con los datos del encargo y el número siguiente, en <span data-carpeta-inf>${esc(INFORME_DE[k][2])}</span>. Lo terminas en Word y el PDF se arma solo.</p>
     <label>Tema (opcional)<input name="asunto" maxlength="80" placeholder="Ej.: Avance semana 3" autocomplete="off"></label>
     <div class="aviso" data-av></div>
     <div class="pie-modal"><button class="btn" type="submit">Crear informe</button><button type="button" class="btn sec" data-cerrar>Cancelar</button></div></form>`;
   document.body.appendChild(fondo);
   const f = fondo.querySelector('form'), av = t => { fondo.querySelector('[data-av]').textContent = t; };
+  if (f.tipo) f.tipo.onchange = () => { k = f.tipo.value; fondo.querySelector('[data-carpeta-inf]').textContent = INFORME_DE[k][2]; };
   fondo.querySelector('[data-cerrar]').onclick = () => fondo.remove();
   setTimeout(() => f.asunto.focus(), 50);
   f.onsubmit = async ev => {
     ev.preventDefault();
     const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Creando…'; av('');
     try {
+      const area = INFORME_DE[k][0];
       const r = await D.docsWord('crear', { encargo_id: e.id, tipo: 'informe', area, asunto: f.asunto.value.trim() });
       const falta = (r.faltan || []).length ? ` Quedan ${r.faltan.length} campos entre corchetes por llenar.` : '';
       f.innerHTML = `<h2>Informe listo</h2><p class="sub">«${esc(r.nombre)}» quedó en ${esc(r.carpeta.replace(/\//g, ' / '))}.${esc(falta)}</p>
@@ -3070,7 +3076,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=343'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=344'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3285,7 +3291,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=343'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=344'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

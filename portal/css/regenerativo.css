@@ -4765,17 +4765,32 @@ input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-fami
 .lv .coord-acc { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -6px 0 18px; }
 .lv .coord-acc .sub { font-size: 12px; }
 @media (max-width: 640px) { .lv .coord-acc .btn { width: 100%; justify-content: center; } .lv .coord-acc .sub { display: none; } }
-.lv .enc-rapido { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
-.lv .enc-rapido .btn svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+/* Inicio del encargo: una sola línea con Informe, Pendiente, los interruptores de Presupuesto y Programación y el folder a la derecha.
+   Si no cabe, los botones quedan solo con ícono y los nombres se acortan; la línea no se parte. */
+.lv .enc-acciones { container-type: inline-size; }
+.lv .enc-acciones-fila { display: flex; align-items: center; gap: 8px; }
+.lv .enc-acciones .btn { flex: none; }
+.lv .enc-acciones .btn svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+.lv .enc-acciones .acc-folder { margin-left: auto; }
+.enc-tog { flex: none; display: inline-flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; border: 1px solid #E8E8E8; border-radius: 99px; background: #fff; }
+.enc-tog b { font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.enc-tog .corto { display: none; }
+@container (max-width: 660px) {
+  .lv .enc-acciones .btn .txt { display: none; }
+  .lv .enc-acciones .btn svg { margin-right: 0; }
+  .enc-tog { gap: 8px; padding-left: 11px; }
+  .enc-tog .largo { display: none; }
+  .enc-tog .corto { display: inline; }
+}
 body.v-enc .lv .cont details.enc-pliegue { border: 1px solid #E8E8E8; border-radius: 14px; margin-bottom: 14px; background: #fff; }
 body.v-enc .lv .cont details.enc-pliegue > summary::-webkit-details-marker { display: none; }
 body.v-enc .lv .cont details.enc-pliegue > summary::after { content: "+"; font-size: 16px; font-weight: 300; color: #7A7A7A; }
 body.v-enc .lv .cont details.enc-pliegue[open] > summary::after { content: "–"; }
 body.v-enc .lv .cont details.enc-pliegue > summary .sub { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: auto; }
 body.v-enc .lv .cont details.enc-pliegue > .panel .od-cab h3 + .sub { margin-left: 0; }
-@media (max-width: 640px) {
-  .lv .enc-rapido { display: grid; grid-template-columns: 1fr 1fr; }
-  .lv .enc-rapido .btn { justify-content: center; width: 100%; }
+@media (max-width: 600px) {   /* el resumen del desplegable de seguimiento pasa debajo del título en vez de partirse */
+  body.v-enc .lv .cont details.enc-seguimiento > summary { flex-wrap: wrap; }
+  body.v-enc .lv .cont details.enc-seguimiento > summary .sub { order: 3; flex-basis: 100%; margin-left: 0; }
 }
 .ppto .ppto-barras { border: 1px solid #E8E8E8; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
 .ppto .ppto-barras-cab { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
@@ -4923,12 +4938,11 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
   .pr-act { grid-template-columns: 1fr 64px; grid-template-areas: "nm vl" "br br"; gap: 4px 8px; }
   .pr-act .nm { grid-area: nm; } .pr-act .vl { grid-area: vl; } .pr-act .br { grid-area: br; }
 }
-.enc-modulos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
-.enc-mod { display: flex; align-items: center; gap: 12px; min-height: 0; border: 1px dashed #CFCFCF; border-radius: 12px; padding: 8px 12px; background: #fff; }
+.enc-mod { display: flex; align-items: center; gap: 12px; min-height: 48px; border: 1px dashed #CFCFCF; border-radius: 12px; padding: 8px 12px; background: #fff; }
 .enc-mod.on { border-style: solid; border-color: #E8E8E8; }
-.enc-mod > div { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.enc-mod b { font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
-.enc-mod .sub { font-size: 12px; }
+.enc-mod > div { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.enc-mod b { font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.enc-mod .sub { font-size: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Todo lo que abre el drive (OneDrive): solo el ícono de folder */
 .acc-folder { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 10px; background: #F3F3F3; color: #1E221D; cursor: pointer; text-decoration: none; }
 .acc-folder svg { width: 15px; height: 15px; }
@@ -4952,7 +4966,10 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .fin-pleg[open] .fin-pleg-ico { transform: rotate(-135deg) translateY(-2px); }
 .fin-pleg[open] > summary { margin-bottom: 14px; }
 /* Folder Presupuesto / Programación del equipo: título y texto a la izquierda, acciones (crear Excel, abrir en OneDrive) a la derecha */
-@media (max-width: 640px) { .enc-modulos { grid-template-columns: 1fr; } }
+/* Inicio del equipo: Pendientes, Mensaje al cliente y Conversación dentro de un solo desplegable */
+.seg-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; padding: 0 18px 16px; }
+.seg-sec { min-width: 0; padding-top: 12px; border-top: 1px dotted #D9D9D9; }
+@media (max-width: 1100px) { .seg-tres { grid-template-columns: 1fr; } .seg-sec + .seg-sec { margin-top: 14px; } }
 .ppto .ej-kpis .kpi .va { overflow-wrap: anywhere; line-height: 1.15; }
 :root { --esperado: #D9D9D9; --t-sin: #E7DCE3; --t-ret: #800000; --t-cur: #00758F; --t-cret: #DFDF3F; --t-fant: #1E221D; --t-ftie: #00A3CB; --t-fret: #B36666; }
 .t-sin_iniciar { box-shadow: inset 0 0 0 1px var(--t-sin); }
@@ -6037,19 +6054,6 @@ label.lv-check {
 .lv .dd-fechas small {
   font-size: 11.5px;
 }
-.lv .folder-link b {
-  display: block;
-  font-weight: 400;
-  font-size: 14.25px;
-}
-.lv .folder-link small {
-  display: block;
-  font-size: 12.5px;
-}
-.lv .folder-link .folder-ico svg {
-  width: 26px;
-  height: 26px;
-}
 .lv .visor-cab b {
   display: block;
   font-weight: 400;
@@ -6617,9 +6621,6 @@ body.v-enc .lv .cont .lv-enc-fin.falta { color: #800000; }
   .lv .btn:hover .mas {
     transform: rotate(90deg);
   }
-  .lv .folder-link:hover .folder-flecha {
-    transform: translate(3px, -3px);
-  }
 }
 @media (max-width: 600px) {
   .lv .od-cab.cor-top .sub { flex-basis: 100%; margin-left: 0; }
@@ -6775,11 +6776,6 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
-
-
-.nota-valor {
-  background: #f4f4f2;
-}
 .barra {
   height: 6px;
 }
@@ -6871,15 +6867,6 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
   list-style: none;
   margin: 0;
   padding: 0;
-}
-.nota-valor {
-  margin: 10px 0 0;
-  padding: 8px 10px;
-  color: #1e221d;
-}
-.sub-h {
-  display: block;
-  margin: 18px 0 6px;
 }
 .tiles {
   display: grid;
@@ -7492,19 +7479,6 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
   will-change: transform;
   -webkit-transform: translateZ(0);
 }
-.lv .folder-link {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: rgba(243, 239, 230, 0.6);
-  color: #1e221d;
-  text-decoration: none;
-  transition:
-    background 0.35s ease,
-    color 0.35s ease;
-}
 .modal.modal-cat {
   max-width: 760px;
   width: min(760px, calc(100vw - 32px));
@@ -7868,17 +7842,6 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
   flex-wrap: wrap;
   gap: 8px 28px;
 }
-.lv .folder-link .folder-flecha {
-  margin-left: auto;
-  color: #7A7A7A;
-  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@media (hover: hover) {
-  .lv .folder-link:hover {
-    background: rgba(243, 239, 230, 0.95);
-    color: #7A7A7A;
-  }
-}
 @media (max-width: 600px) {
   .lv .datos-2c .dt-fechas,
   .lv .datos-2c .dd-fechas {
@@ -8147,9 +8110,6 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
 .lv .fin-fecha,
 .lv .od-meta,
 .lv th {
-  color: var(--lv-gris-texto);
-}
-.lv .folder-link small {
   color: var(--lv-gris-texto);
 }
 .lv .datos-2c .dd-ancho {
@@ -9830,7 +9790,7 @@ body.cargando .lv-acc-card {
 .lv .dos { gap: var(--lv-esp); }
 body.v-enc .lv .titulo-pag h1 { font-size: 40px; line-height: 1.05; letter-spacing: -0.02em; }
 body.v-enc .lv .cont { font-size: 14px; }
-body.v-enc .lv .cont .panel h3, body.v-enc .lv .cont .od-cab h3, body.v-enc .lv .cont .ppto-cab h3 {
+body.v-enc .lv .cont .panel h3, body.v-enc .lv .cont .seg-sec h3, body.v-enc .lv .cont .od-cab h3, body.v-enc .lv .cont .ppto-cab h3 {
   font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;
   color: #1E221D; line-height: 1.3; margin: 0 0 10px; }
 body.v-enc .lv .cont .panel-cab, body.v-enc .lv .cont .lv-card-cab, body.v-enc .lv .cont .od-cab { gap: 8px 12px; margin-bottom: 8px; align-items: center; }
@@ -10107,7 +10067,6 @@ body.v-enc .lv .cont .lv-enc-cab { position: static; margin: 0; }
   border-radius: var(--radio);
 }
 .tile,
-.nota-valor,
 .aviso-ej {
   border-radius: var(--radio-s);
 }
@@ -10694,8 +10653,7 @@ th,
 .lado .grupo,
 .pend-cab h3,
 .soportes h3,
-.od-cab h3,
-.sub-h {
+.od-cab h3 {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.08em;

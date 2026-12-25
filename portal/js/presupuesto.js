@@ -1,12 +1,12 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=343';
-import { cop, esc, fecha } from './formato.js?v=343';
-import { ico } from './iconos.js?v=343';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=343';
-import { datosGantt, conDetalle } from './modulos.js?v=343';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=343';
+import * as D from './datos.js?v=344';
+import { cop, esc, fecha } from './formato.js?v=344';
+import { ico } from './iconos.js?v=344';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=344';
+import { datosGantt, conDetalle } from './modulos.js?v=344';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=344';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
