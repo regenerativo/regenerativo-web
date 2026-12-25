@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=323';
-import { descargarPDF } from './pdf.js?v=323';
-import { btnIco } from './iconos.js?v=323';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=323';
+import * as D from './datos.js?v=324';
+import { descargarPDF } from './pdf.js?v=324';
+import { btnIco } from './iconos.js?v=324';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=324';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -568,10 +568,10 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
     const el = $('#cr-pres'); if (!el || !P || !f.capitulo) return;
     const items = (P.items || []).filter(i => i.capitulo === f.capitulo || (capCodigo(f.capitulo) && capCodigo(i.capitulo) === capCodigo(f.capitulo)));
     if (!items.length) { el.innerHTML = '<p class="sub">Ese capítulo no tiene ítems en el presupuesto.</p>'; return; }
-    const est = items.reduce((s, i) => s + (Number(i.total) || 0), 0), ejs = items.filter(i => i.ej && i.ej.valor_ejec != null), ej = ejs.reduce((s, i) => s + Number(i.ej.valor_ejec), 0);
-    const ESTA = { ok: 'OK', validar_aclaracion: 'Validar · aclaración', validar_soporte: 'Validar · sin soporte', no_ejecutado: 'No ejecutado' };
+    const est = items.reduce((s, i) => s + (Number(i.total) || 0), 0), regEj = i => i.ej && i.ej.estado && i.ej.estado !== 'sin_registrar', ejs = items.filter(i => regEj(i) && i.ej.valor_ejec != null), ej = ejs.reduce((s, i) => s + Number(i.ej.valor_ejec), 0);
+    const ESTA = { ok: 'OK', validar_aclaracion: 'Validar · aclaración', validar_soporte: 'Validar · sin soporte', no_ejecutado: 'No ejecutado', sin_registrar: 'Sin registrar' };
     el.innerHTML = `<div class="cr-ptab"><div class="cr-pth"><span>Ítem</span><span>Estimado</span><span>Ejecutado</span><span>Estado</span></div>
-      ${items.map(i => `<div class="cr-ptr"><span><b>${esc(i.item)}</b> ${esc(i.descripcion || '')}<small>${esc(i.espacio || 'General')} · ${esc(String(i.cant ?? ''))} ${esc(i.unidad || '')}</small></span><span>${cop(i.total)}</span><span>${i.ej?.valor_ejec != null ? cop(i.ej.valor_ejec) : '—'}</span><span class="sub">${i.ej?.estado ? ESTA[i.ej.estado] || i.ej.estado : 'Sin registrar'}</span></div>`).join('')}
+      ${items.map(i => `<div class="cr-ptr"><span><b>${esc(i.item)}</b> ${esc(i.descripcion || '')}<small>${esc(i.espacio || 'General')} · ${esc(String(i.cant ?? ''))} ${esc(i.unidad || '')}</small></span><span>${cop(i.total)}</span><span>${regEj(i) && i.ej.valor_ejec != null ? cop(i.ej.valor_ejec) : '—'}</span><span class="sub">${i.ej?.estado ? ESTA[i.ej.estado] || i.ej.estado : 'Sin registrar'}</span></div>`).join('')}
       <div class="cr-ptr cr-ptot"><span>${items.length} ítem${items.length === 1 ? '' : 's'} · ${ejs.length} registrados</span><span>${cop(est)}</span><span>${ejs.length ? cop(ej) : '—'}</span><span></span></div></div>`;
   };
   if (presOn && (editable || f.capitulo)) {

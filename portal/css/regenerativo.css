@@ -11128,6 +11128,8 @@ html body.v-enc .lv .cont .lv-enc .lv-od { width: 30px; height: 30px; border-rad
 .cr-kpis .kpi .va { font-size: clamp(18px, 2.7cqi, 30px) !important; }
 @container (max-width: 520px) { .pp-cli .kpis .kpi .va, .ppto .ppto-kpis .kpi .va { font-size: clamp(18px, 5.4cqi, 26px) !important; } .cr-kpis .kpi .va { font-size: clamp(18px, 5.4cqi, 26px) !important; } }
 #ppto-ver ~ .ppto-aviso:empty { display: none; }
+/* El aviso de «Listo» del presupuesto es una confirmación, no un error: va en el azul de SOMOS, no en vino. */
+:root body .ppto p.ppto-aviso { color: #00758F; }
 /* v306 · Finanzas (solo visual): «Por confirmar» en tarjeta limpia y cada movimiento en dos renglones, sin cortar las listas */
 :root body section.pend { background: #fff !important; border: 1px dotted #CDD0CC !important; border-radius: 16px !important; padding: 18px 20px !important; }
 :root body section.pend .pend-n { background: #800000; color: #fff; border-radius: 999px; padding: 1px 9px; }

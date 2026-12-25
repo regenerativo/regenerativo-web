@@ -1,11 +1,11 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=323';
-import { cop, esc, fecha } from './formato.js?v=323';
-import { ico } from './iconos.js?v=323';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=323';
-import { datosGantt, conDetalle } from './modulos.js?v=323';
+import * as D from './datos.js?v=324';
+import { cop, esc, fecha } from './formato.js?v=324';
+import { ico } from './iconos.js?v=324';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=324';
+import { datosGantt, conDetalle } from './modulos.js?v=324';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -116,8 +116,8 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       let v = '';
       if (r.publicado) {
         try { const x = await D.presupuesto('pres_versionar', { encargo_id: e.id, vista: b.dataset.pdf }); v = x?.v || ''; } catch (_) { v = ''; }
-        D.presupuesto('pres_cliente', { encargo_id: e.id }).catch(() => {});   // guarda las cifras de esta versión para el cliente
-        pintarVersion(true);
+        await D.presupuesto('pres_cliente', { encargo_id: e.id }).catch(() => {});   // guarda las cifras de esta versión para el cliente
+        await pintarVersion(true);   // el aviso «el cliente todavía no lo ve» cambia a la versión nueva antes de decir «Listo»
       }
       avisar(r.publicado ? `Listo: ${r.nombre}${v ? ` quedó publicado como ${v}` : ' quedó también en PRESUPUESTO'}; el cliente ve esta versión.` : `Listo: ${r.nombre}.`);
     } catch (err) { alert('No se pudo armar el PDF: ' + msg(err)); }

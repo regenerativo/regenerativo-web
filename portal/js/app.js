@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=323';
-import * as M from './modulos.js?v=323';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=323';
-import { vistaPersonal } from './personal.js?v=323';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=323';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=323';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=323';
-import { leerPropuestaXml } from './leer-propuesta.js?v=323';
-import { montarPresupuesto } from './presupuesto.js?v=323';
+import * as D from './datos.js?v=324';
+import * as M from './modulos.js?v=324';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=324';
+import { vistaPersonal } from './personal.js?v=324';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=324';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=324';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=324';
+import { leerPropuestaXml } from './leer-propuesta.js?v=324';
+import { montarPresupuesto } from './presupuesto.js?v=324';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2222,9 +2222,9 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       ${V || sinCosto || valor.adic.length || !interno ? `<div class="dos">
         <section class="panel">
           <div class="panel-cab"><h3>Valor del encargo</h3>${admin ? '<button type="button" class="btn mini sec" id="editar-valor">Editar valor, adicionales e ingresos</button>' : ''}</div>
-          ${V ? `<div class="barra-apilada">${seg(valor.base, '#00758F', 'Propuesta ' + cop(valor.base))}${valor.adic.map((a, i) => seg(a.valor, COL_AD[i % 4], `Adicional ${a.numero} ${cop(a.valor)}`)).join('')}</div>
+          ${V ? `<div class="barra-apilada">${seg(valor.base, '#00758F', (prop ? 'Propuesta ' : 'Valor acordado ') + cop(valor.base))}${valor.adic.map((a, i) => seg(a.valor, COL_AD[i % 4], `Adicional ${a.numero} ${cop(a.valor)}`)).join('')}</div>
             <ul class="leyenda-valor">
-              <li><i style="background:#00758F"></i>Propuesta inicial<b>${cop(valor.base)}</b></li>
+              <li><i style="background:#00758F"></i>${prop ? 'Propuesta inicial' : 'Valor acordado'}<b>${cop(valor.base)}</b></li>
               ${valor.adic.map((a, i) => `<li><i style="background:${COL_AD[i % 4]}"></i>Adicional ${a.numero}${a.nombre ? ' · ' + esc(a.nombre) : ''}<b>+ ${cop(a.valor)}</b></li>`).join('')}
               <li class="total">Total<b>${cop(V)}</b></li>
             </ul>
@@ -2962,7 +2962,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=323'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=324'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3177,7 +3177,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=323'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=324'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
