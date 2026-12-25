@@ -127,7 +127,10 @@ export function clienteDemo(extra = {}) {
   }
   return {
     from,
-    rpc: async () => err(NO_DISPONIBLE),
+    // Pagos que ve el cliente: los mismos ingresos confirmados del encargo que ve el equipo (igual que la función del servidor)
+    rpc: async (nombre, args = {}) => nombre !== 'pagos_de_mi_encargo' ? err(NO_DISPONIBLE)
+      : { data: (await from('fin_movimientos').select('fecha,valor,tipo,estado,encargo_id').eq('encargo_id', args.p_encargo)).data
+          .filter(m => m.tipo === 'ingreso' && (m.estado || 'confirmado') === 'confirmado').map(({ fecha, valor }) => ({ fecha, valor })), error: null },
     storage: { from: () => ({ upload: async () => err('En la demostración no se suben archivos.'), createSignedUrl: async () => err('En la demostración no hay archivos.'), remove: async () => ({ data: null, error: null }) }) },
     functions: { invoke: async () => err('En la demostración no se conecta con el servidor.') },
     auth: { getUser: async () => ({ data: { user: { id: 'demo', email: 'equipo@demo' } }, error: null }), getSession: async () => ({ data: { session: null }, error: null }) },
