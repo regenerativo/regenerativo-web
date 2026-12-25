@@ -1713,9 +1713,6 @@ body:has(.acceso) .pie-ingreso {
   }
 }
 
-table.t-prop td:nth-child(2) b {
-  white-space: nowrap;
-}
 @media (max-width: 1100px) {
   table.t-prop th.col-opc:nth-child(1),
   table.t-prop td.col-opc:nth-child(1) {
@@ -2093,6 +2090,10 @@ body:not(.ingreso) .bgfix::after {
 .hero-about {
   overflow: hidden;
 }
+/* Inicio: la bienvenida y los indicadores van juntos a la izquierda; los recordatorios a la derecha, a la misma altura */
+.ini-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ini-col > .hero-about { flex: 1; }
+.ini-col > .bento-kpis { margin-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Bienvenida del equipo: frase de marca y versículo del día, y lo logrado juntos */
 .ini-in {
   position: relative;
@@ -2517,12 +2518,6 @@ html.mov .lv-col-b i.gas {
 .lv-seg::-webkit-scrollbar {
   display: none;
 }
-.lv-seg button i {
-  font-style: normal;
-  margin-left: 6px;
-  color: var(--lv-gris);
-  font-variant-numeric: tabular-nums;
-}
 .lv-enc-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2755,7 +2750,8 @@ html.mov body .lv .lv-lado {
 @media (max-width: 560px) {
 
   .bento-hero,
-  .bento-kpis {
+  .bento-kpis,
+  .ini-col {
     gap: 14px;
   }
   .bento-kpis {
@@ -4818,7 +4814,6 @@ body.v-enc .lv .cont details.enc-pliegue > .panel .od-cab h3 + .sub { margin-lef
 .ppto .ej-filtros { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .ppto .ej-filtros button { border: 1px solid #DADADA; background: #fff; border-radius: 99px; padding: 5px 11px; font: inherit; font-size: 11.5px; cursor: pointer; }
 .ppto .ej-filtros button.activo { background: #1E221D; color: #fff; border-color: #1E221D; }
-.ppto .ej-filtros button i { font-style: normal; opacity: .6; margin-left: 2px; }
 .ppto .ej-filtros .sub { margin-left: auto; }
 .ppto .ej-tabla { font-size: 12.5px; }
 .ppto .ej-fila { display: grid; grid-template-columns: minmax(0, 1fr) 44px 74px 74px 118px 118px 128px 150px; gap: 10px; align-items: center; padding: 8px 6px; border-bottom: 1px dotted #DADADA; cursor: pointer; }
@@ -6480,7 +6475,6 @@ table.t-prop td:nth-child(2) {
 .lv .titulo-pag .lv-ceja { animation: lv-tit-entra 0.9s var(--lv-ease) both; }
 @media (prefers-reduced-motion: reduce) { .lv .titulo-pag h1, .lv .titulo-pag .lv-ceja { animation: none; } }
 body.v-enc .lv .cont .dd-fechas small { letter-spacing: 0.06em; }
-body.v-enc .lv .lv-seg button i { font-style: normal; font-size: 11px; opacity: .6; margin-left: 2px; }
 body.v-enc .lv .cont .num { font-variant-numeric: tabular-nums; }
 body.v-enc .lv .cont details.enc-pliegue > summary { list-style: none; cursor: pointer; padding: 13px 18px; font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 body.v-enc .lv .cont .lv-enc-pie small { letter-spacing: .08em; text-transform: uppercase; }
@@ -7065,7 +7059,7 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
     vertical-align: top;
   }
 }
-@media (max-width: 1023px) {
+@media (max-width: 1200px) {
   .lv table.t-prop div.solo-movil { margin-top: 3px; }
 }
 @media (max-width: 600px) {
@@ -10202,8 +10196,11 @@ body.v-enc .lv .cont .lv-enc-cab { position: static; margin: 0; }
     margin: 3px;
   }
 }
-@media (max-width: 1023px) {
+/* Hasta 1200 px la tabla de propuestas no cabe con todas sus columnas: cliente y honorarios pasan debajo del nombre */
+@media (max-width: 1200px) {
   .lv table.t-prop div.solo-movil { display: block; }
+  .lv table.t-prop th:nth-child(3), .lv table.t-prop td:nth-child(3),
+  .lv table.t-prop th:nth-child(4), .lv table.t-prop td:nth-child(4) { display: none; }
 }
 .ppto .pg-items .ppto-fila.cab > span, .ppto .pg-items .ppto-fila.cab .num { font-size: 10px; font-family: inherit; }
 .pg-cap .br i.e.solo { background: linear-gradient(90deg, #00A3CB, #00758F); }

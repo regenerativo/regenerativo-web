@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=361';
-import * as M from './modulos.js?v=361';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=361';
-import { vistaPersonal } from './personal.js?v=361';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=361';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=361';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=361';
-import { leerPropuestaXml } from './leer-propuesta.js?v=361';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=361';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=361';
+import * as D from './datos.js?v=362';
+import * as M from './modulos.js?v=362';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=362';
+import { vistaPersonal } from './personal.js?v=362';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=362';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=362';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=362';
+import { leerPropuestaXml } from './leer-propuesta.js?v=362';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=362';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=362';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1017,6 +1017,7 @@ async function vistaInicio(s) {
     terminados ? `<li><b>${terminados}</b> ${terminados === 1 ? 'encargo entregado' : 'encargos entregados'} en ${anio}</li>` : ''].join('');
   const html = `
     <div class="bento-hero">
+      <div class="ini-col">
       <section class="lv-card hero-about">
         ${anillos()}
         <div class="ini-in">
@@ -1027,6 +1028,13 @@ async function vistaInicio(s) {
           ${logros ? `<ul class="ini-logros">${logros}</ul>` : ''}
         </div>
       </section>
+      <div class="bento-kpis">
+        <a class="lv-card lv-kpi" href="#/encargos"><span class="lv-ceja">Encargos vigentes</span><b class="lv-num">${activos.length}</b><span class="lv-kpi-su">${enCurso} en curso · ${activos.length - enCurso} por iniciar</span></a>
+        ${s.admin ? `<a class="lv-card lv-kpi" href="#/propuestas"><span class="lv-ceja">Propuestas por decidir</span><b class="lv-num">${espera.length}</b><span class="lv-kpi-su">en espera${enEspera ? ' · ' + cop(enEspera) : ''}</span></a>` : ''}
+        ${s.facturacion ? `<a class="lv-card lv-kpi" href="#/finanzas"><span class="lv-ceja"><i class="lv-punto ing"></i>Ingresos del mes</span><b class="lv-num med ing">${cop(ingM)}</b><span class="lv-pill"><i style="width:${Math.round(ingM / totM * 100)}%"></i></span></a>
+        <a class="lv-card lv-kpi" href="#/finanzas"><span class="lv-ceja"><i class="lv-punto gas"></i>Gastos del mes</span><b class="lv-num med gas">${cop(gasM)}</b><span class="lv-pill vino"><i style="width:${Math.round(gasM / totM * 100)}%"></i></span></a>` : ''}
+      </div>
+      </div>
       <section class="lv-card lv-recs">
         <div class="lv-card-cab"><h3>Recordatorios</h3><span class="lv-cuenta">${R.length + misRec.length} pendiente${R.length + misRec.length === 1 ? '' : 's'}</span><button type="button" class="rec-mas" id="rec-nuevo" aria-label="Nuevo recordatorio" title="Nuevo recordatorio">+</button></div>
         <ul>
@@ -1036,12 +1044,6 @@ async function vistaInicio(s) {
           ${prox ? `<li><span class="lv-rec festivo"><span class="lv-punto lima"></span><span class="lv-rec-t">${prox.fecha === hoy ? `Hoy es festivo: ${esc(prox.nombre)}` : `Próximo festivo: ${fecha(prox.fecha)} — ${esc(prox.nombre)}`}</span></span></li>` : ''}
           </ul>
       </section>
-    </div>
-    <div class="bento-kpis">
-      <a class="lv-card lv-kpi" href="#/encargos"><span class="lv-ceja">Encargos vigentes</span><b class="lv-num">${activos.length}</b><span class="lv-kpi-su">${enCurso} en curso · ${activos.length - enCurso} por iniciar</span></a>
-      ${s.admin ? `<a class="lv-card lv-kpi" href="#/propuestas"><span class="lv-ceja">Propuestas por decidir</span><b class="lv-num">${espera.length}</b><span class="lv-kpi-su">en espera${enEspera ? ' · ' + cop(enEspera) : ''}</span></a>` : ''}
-      ${s.facturacion ? `<a class="lv-card lv-kpi" href="#/finanzas"><span class="lv-ceja"><i class="lv-punto ing"></i>Ingresos del mes</span><b class="lv-num med ing">${cop(ingM)}</b><span class="lv-pill"><i style="width:${Math.round(ingM / totM * 100)}%"></i></span></a>
-      <a class="lv-card lv-kpi" href="#/finanzas"><span class="lv-ceja"><i class="lv-punto gas"></i>Gastos del mes</span><b class="lv-num med gas">${cop(gasM)}</b><span class="lv-pill vino"><i style="width:${Math.round(gasM / totM * 100)}%"></i></span></a>` : ''}
     </div>
     ${s.facturacion ? `<section class="lv-card lv-pulso">
       <div><span class="lv-ceja">Pulso del estudio · seis meses</span>
@@ -1419,7 +1421,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=361');
+      const { descargarPDF } = await import('./pdf.js?v=362');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1791,7 +1793,7 @@ async function vistaEncargos(s) {
     .map(([k, l]) => [k, l, k === 'todos' ? lista.length : conTiempo.filter(e => fase(e) === k).length]).filter(([k, , n]) => k === 'todos' || n);
   let filtro = 'todos';
   const html = `
-    <div class="lv-filtros"><div class="lv-seg" id="seg">${F.map(([k, l, n]) => `<button type="button" data-f="${k}" class="${k === filtro ? 'activo' : ''}">${l}<i>${n}</i></button>`).join('')}</div></div>
+    <div class="lv-filtros"><div class="lv-seg" id="seg">${F.map(([k, l, n]) => `<button type="button" data-f="${k}" class="${k === filtro ? 'activo' : ''}">${l}</button>`).join('')}</div></div>
     <div id="tabla"></div>`;
   marco(s, { titulo: 'Encargos', ruta: 'Portal', activo: 'encargos', html, eyebrow: `${lista.length} encargo${lista.length === 1 ? '' : 's'}`,
     acciones: admin ? '<button class="btn" id="nuevo"><span class="mas">+</span> Nuevo encargo</button>' : '' });
@@ -3186,7 +3188,7 @@ async function vistaAjustes(s, qs) {
   const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const estado = !pa ? '<p class="sub">No se pudo leer el estado del sistema.</p>' : `<div class="aj-estados">
     <div class="aj-est aj-est-od ${od?.conectado ? 'ok' : 'mal'}"><b><span class="punto"></span>OneDrive</b><span class="sub" title="${esc(od?.cuenta || '')}">${od?.conectado ? `Conectado · ${esc(od.cuenta || '')}` : 'Sin conectar'}</span><button type="button" class="btn sec mini" id="od-conectar">${od?.conectado ? 'Volver a conectar' : 'Conectar'}</button></div>
-    ${tile('ok', 'Encargos', pl(est.encargos, 'encargo activo', 'encargos activos'), '#/encargos')}
+    ${tile('ok', 'Encargos', pl(encs.filter(x => x.estado === 'activo' || x.estado === 'por_iniciar').length, 'encargo vigente', 'encargos vigentes'), '#/encargos')}
     ${tile(est.accesos ? 'ok' : 'gris', 'Acceso de clientes', est.accesos ? pl(est.accesos, 'acceso activo', 'accesos activos') : 'Ningún acceso activo', '#/ajustes')}
     ${tile(est.por_confirmar ? 'ojo' : 'ok', 'Finanzas', est.por_confirmar ? pl(est.por_confirmar, 'movimiento por confirmar', 'movimientos por confirmar') : 'Todo confirmado', '#/finanzas')}
     ${tile(est.enviados_30 || est.recibidos_30 ? 'ok' : 'gris', 'Correos', `${pl(est.enviados_30, 'enviado', 'enviados')} y ${pl(est.recibidos_30, 'recibido', 'recibidos')} en 30 días`, '#/encargos')}
@@ -3286,7 +3288,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=361'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=362'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3381,7 +3383,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=361'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=362'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3515,7 +3517,7 @@ async function vistaIdeas(s) {
   const n = k => lista.filter(x => x.estado === k).length;
   const html = `${mkTabs('ideas')}
     <p class="sub mk-intro">Ideas para mejorar cada parte de la web. Apruébalas o descártalas; las aprobadas se montan en regenerativo.co.</p>
-    <div class="lv-filtros"><div class="lv-seg" id="mk-seg">${['pendiente', 'aprobada', 'hecha', 'descartada', ''].map(k => `<button type="button" data-f="${k}" class="${mkFiltro === k ? 'activo' : ''}">${k ? { pendiente: 'Por decidir', aprobada: 'Aprobadas', hecha: 'Hechas', descartada: 'Descartadas' }[k] : 'Todas'}<i>${k ? n(k) : lista.length}</i></button>`).join('')}</div></div>
+    <div class="lv-filtros"><div class="lv-seg" id="mk-seg">${['pendiente', 'aprobada', 'hecha', 'descartada', ''].map(k => `<button type="button" data-f="${k}" class="${mkFiltro === k ? 'activo' : ''}">${k ? { pendiente: 'Por decidir', aprobada: 'Aprobadas', hecha: 'Hechas', descartada: 'Descartadas' }[k] : 'Todas'}</button>`).join('')}</div></div>
     <div id="mk-lista"></div>`;
   marco(s, { titulo: 'Marketing', ruta: 'Portal', activo: 'marketing', html, eyebrow: 'Ideas para la web',
     acciones: '<button class="btn" id="mk-nueva"><span class="mas">+</span> Nueva idea</button>' });
@@ -3608,7 +3610,7 @@ async function vistaPropuestas(s) {
       D.docsWord('sincronizar_propuestas').then(r => { if ((r.propuestas || []).some(x => x.campos?.length) && location.hash.startsWith('#/propuestas')) ir(); }).catch(() => {}); } }
   const n = k => lista.filter(p => p.estado === k).length;
   const html = `
-    <div class="lv-filtros"><div class="lv-seg" id="seg"><button type="button" data-f="" class="activo">Todas<i>${lista.length}</i></button>${Object.entries(D.ESTADOS_PROPUESTA).filter(([k]) => n(k)).map(([k, v]) => `<button type="button" data-f="${k}">${v}<i>${n(k)}</i></button>`).join('')}</div></div>
+    <div class="lv-filtros"><div class="lv-seg" id="seg"><button type="button" data-f="" class="activo">Todas</button>${Object.entries(D.ESTADOS_PROPUESTA).filter(([k]) => n(k)).map(([k, v]) => `<button type="button" data-f="${k}">${v}</button>`).join('')}</div></div>
     <div id="tabla"></div>`;
   let est = '';
   marco(s, { titulo: 'Propuestas', ruta: 'Portal', activo: 'propuestas', html, eyebrow: 'Propuestas preliminares',

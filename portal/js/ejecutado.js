@@ -2,9 +2,9 @@
 // El estimado y lo ejecutado viven en el mismo Excel interno de PRESUPUESTO (columnas P a V de la hoja PRESUPUESTO, en la fila de
 // cada ítem). Se registra aquí o a mano en el Excel; al guardar, el portal escribe solo las celdas de ese ítem y, si alguien las
 // cambió en el Excel mientras tanto, no las pisa: muestra lo que hay en el Excel.
-import * as D from './datos.js?v=361';
-import { cop, esc } from './formato.js?v=361';
-import { buscarEnPantalla } from './buscador-local.js?v=361';
+import * as D from './datos.js?v=362';
+import { cop, esc } from './formato.js?v=362';
+import { buscarEnPantalla } from './buscador-local.js?v=362';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 const dec = v => { if (typeof v === 'number') return v; const t = String(v ?? '').trim(); if (!t) return null; const x = Number(t.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
@@ -132,7 +132,7 @@ export async function vistaEjecutado(c, P, { e }) {
         <div class="ej-barra">
           <div class="lv-seg ej-por" role="tablist"><button type="button" data-por="capitulo" class="${st.por === 'capitulo' ? 'activo' : ''}">Por capítulo</button><button type="button" data-por="espacio" class="${st.por === 'espacio' ? 'activo' : ''}">Por espacio</button></div>
         </div>
-        <div class="ej-filtros"><button type="button" data-est="" class="${!st.estado ? 'activo' : ''}">Todos <i>${F.length}</i></button>${ESTADOS.map(([k, t]) => `<button type="button" data-est="${k}" class="${st.estado === k ? 'activo' : ''}">${t} <i>${cuenta[k]}</i></button>`).join('')}<span class="sub">${vis.length} de ${F.length}</span></div>
+        <div class="ej-filtros"><button type="button" data-est="" class="${!st.estado ? 'activo' : ''}">Todos</button>${ESTADOS.map(([k, t]) => `<button type="button" data-est="${k}" class="${st.estado === k ? 'activo' : ''}">${t}</button>`).join('')}<span class="sub">${vis.length} de ${F.length}</span></div>
         <div class="ej-tabla">
           <div class="ej-fila ej-cab">${th('item', 'Ítem · descripción', 'ej-it')}<span class="ej-un">Un</span><span class="num ej-c">Cant. est.</span><span class="num ej-c">Cant. ejec.</span>${th('est', 'Estimado', 'num ej-v')}${th('ej', 'Ejecutado', 'num ej-v')}${th('dif', 'Diferencia', 'num ej-v')}${th('estado', 'Estado', 'ej-est')}</div>
           ${vis.length ? grupos.map(g => `<div class="ej-grupo">${esc(g)}</div>${vis.filter(f => f[st.por] === g).map(fila).join('')}`).join('') : '<p class="sub ej-vacio">Ninguna actividad cumple este filtro. Quita el filtro.</p>'}
