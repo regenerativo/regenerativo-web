@@ -1,12 +1,12 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=344';
-import { cop, esc, fecha } from './formato.js?v=344';
-import { ico } from './iconos.js?v=344';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=344';
-import { datosGantt, conDetalle } from './modulos.js?v=344';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=344';
+import * as D from './datos.js?v=345';
+import { cop, esc, fecha } from './formato.js?v=345';
+import { ico } from './iconos.js?v=345';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=345';
+import { datosGantt, conDetalle } from './modulos.js?v=345';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=345';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -64,18 +64,17 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
     // Pestañas con la misma matriz que Coordinación: Presupuesto general · Por espacios · Por capítulos
     tabs.innerHTML = [['general', 'Presupuesto general', 'General'], ['espacios', 'Por espacios', 'Espacios'], ['capitulos', 'Por capítulos', 'Capítulos'], ['ejecutado', 'Estimado vs ejecutado', 'Ejecutado']]
       .map(([k, t, c]) => `<button type="button" role="tab" data-tab="${k}" class="${k === pestana ? 'activo' : ''}" aria-selected="${k === pestana}"><span class="t-largo">${t}</span><span class="t-corto">${c}</span></button>`).join('');
-    const titulo = { general: 'Presupuesto general', espacios: 'Presupuesto por espacios', capitulos: 'Presupuesto por capítulos', ejecutado: 'Estimado vs ejecutado en obra', apu: 'Análisis de precios unitarios (APU)', datos: 'Datos y cierre' }[pestana];
+    const titulo = { general: 'Presupuesto general', espacios: 'Presupuesto por espacios', capitulos: 'Presupuesto por capítulos', ejecutado: 'Estimado vs ejecutado en obra', apu: 'Análisis de precios unitarios (APU)', datos: 'Datos y porcentajes' }[pestana];
     el.innerHTML = `<div class="ppto-cab"><div><h3>${titulo}</h3><span class="sub">${pestana === 'ejecutado' ? `Interno, el cliente no lo ve. Estimado y ejecutado viven en ${esc(P.archivo.nombre.replace(/\.xlsx$/i, ''))} (columnas P a V de la hoja PRESUPUESTO): se llena aquí o en el Excel.` : `${esc(P.archivo.nombre.replace(/\.xlsx$/i, ''))} · Excel interno, el cliente no lo ve`}</span></div>
-        <div class="ppto-acc"><a class="btn mini sec" href="${esc(P.archivo.web)}" target="_blank" rel="noopener">Abrir en Excel ↗</a>
+        <div class="ppto-acc"><a class="acc-folder" href="${esc(P.archivo.web)}" target="_blank" rel="noopener" title="Abrir en Excel" aria-label="Abrir en Excel">${ico('excel')}</a>
           <button type="button" class="btn mini sec ${pestana === 'apu' ? 'activo' : ''}" data-tab="apu">APU</button>
-          <button type="button" class="btn mini sec ${pestana === 'datos' ? 'activo' : ''}" data-tab="datos">Datos y cierre</button></div></div>
+          <button type="button" class="btn mini sec ${pestana === 'datos' ? 'activo' : ''}" data-tab="datos">Datos y porcentajes</button></div></div>
       ${!['apu', 'datos', 'ejecutado'].includes(pestana) ? `<div class="kpis ppto-kpis">
         <div class="kpi"><div class="et">Total capítulos</div><div class="va">${cop(R.capitulos)}</div><div class="su">Directos ${cop(R.directos)} · indirectos ${cop(R.indirectos)}</div></div>
         <div class="kpi"><div class="et">Administración, utilidad e IVA</div><div class="va">${cop(aiu)}</div><div class="su">${pctTxt(d.administracion)} · ${pctTxt(d.utilidad)} · IVA ${pctTxt(d.iva)} de la utilidad</div></div>
         <div class="kpi"><div class="et">Total del encargo</div><div class="va">${cop(R.total)}</div><div class="su">${R.con_cantidad || 0} ítem${R.con_cantidad === 1 ? '' : 's'} con cantidad</div></div>
-        <div class="kpi"><div class="et">Valor por m²</div><div class="va">${area ? cop(R.total / area) : '—'}</div><div class="su">${area ? `${num(area)} m² intervenidos` : 'Falta el área en Datos y cierre'}</div></div>
+        <div class="kpi"><div class="et">Valor por m²</div><div class="va">${area ? cop(R.total / area) : '—'}</div><div class="su">${area ? `${num(area)} m² intervenidos` : 'Falta el área en Datos y porcentajes'}</div></div>
       </div>` : ''}
-      <div class="pp-ver" id="ppto-ver"></div>
       <p class="aviso ppto-aviso" role="status" aria-live="polite"></p>
       <div class="ppto-cuerpo"></div>`;
     const ir = k => {
@@ -85,40 +84,15 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
       pestana = k; PESTANA.set(e.id, k); pintar();
     };
     [...tabs.querySelectorAll('[data-tab]'), ...el.querySelectorAll('[data-tab]')].forEach(b => b.onclick = () => ir(b.dataset.tab));
-    pintarVersion();
     olvidarPantalla();
     ({ general: vItems, capitulos: () => vGrupos('capitulos'), espacios: () => vGrupos('espacios'), apu: vApu, datos: vDatos, ejecutado: () => vistaEjecutado($('.ppto-cuerpo'), P, ctx) })[pestana]();
   }
 
-  // Versión que ve el cliente (v01, v02… del último PDF publicado en PRESUPUESTO). No lee el Excel: solo nombres y fechas.
-  let verCache = null;
-  async function pintarVersion(fresco = false) {
-    const caja = $('#ppto-ver'); if (!caja) return;
-    if (fresco || !verCache) { try { verCache = await D.presupuesto('pres_cliente', { encargo_id: e.id, solo_version: true }); } catch (_) { verCache = { error: true }; } }
-    const c = $('#ppto-ver'); if (!c) return;
-    const V = verCache;
-    c.innerHTML = V?.error ? '' : V?.publicado
-      ? `<span class="pp-v">${esc(V.version.v)}</span><span class="pp-vn"><b>Versión que ve el cliente</b> ${esc(V.version.nombre)} · ${fecha(String(V.version.fecha).slice(0, 10))}</span>${V.excel_cambio ? '<span class="pp-vw">El Excel cambió después de publicar: el cliente sigue viendo esta versión hasta que publiques otra.</span>' : ''}`
-      : '<span class="pp-v gris">—</span><span class="pp-vn"><b>El cliente todavía no ve el presupuesto.</b> Se muestra cuando publicas el PDF por capítulos o por espacios (pestañas Por capítulos y Por espacios).</span>';
-  }
-
+  // PDF para descargar (la publicación al cliente va en el botón «Publicar al cliente» de la barra del componente)
   async function pdf(b) {
     const t = b.innerHTML; b.disabled = true; b.textContent = 'Armando PDF…';
-    const publicar = !!$('#ppto-pub')?.checked;
-    try {
-      // Datos que siguen como en la plantilla ([CORREO · TELÉFONO], …) no salen en el PDF del cliente: se dejan vacíos
-      const marcas = Object.entries(P?.datos || {}).filter(([, v]) => /^\s*\[[^\]]*\]\s*$/.test(String(v ?? '')));
-      if (marcas.length) P = await D.presupuesto('pres_guardar', { encargo_id: e.id, datos: Object.fromEntries(marcas.map(([k]) => [k, ''])) });
-      const r = await D.presupuesto('pres_pdf', { encargo_id: e.id, vista: b.dataset.pdf, publicar });
-      bajarBase64(r.base64, r.nombre);
-      let v = '';
-      if (r.publicado) {
-        try { const x = await D.presupuesto('pres_versionar', { encargo_id: e.id, vista: b.dataset.pdf }); v = x?.v || ''; } catch (_) { v = ''; }
-        await D.presupuesto('pres_cliente', { encargo_id: e.id }).catch(() => {});   // guarda las cifras de esta versión para el cliente
-        await pintarVersion(true);   // el aviso «el cliente todavía no lo ve» cambia a la versión nueva antes de decir «Listo»
-      }
-      avisar(r.publicado ? `Listo: ${r.nombre}${v ? ` quedó publicado como ${v}` : ' quedó también en PRESUPUESTO'}; el cliente ve esta versión.` : `Listo: ${r.nombre}.`);
-    } catch (err) { alert('No se pudo armar el PDF: ' + msg(err)); }
+    try { const r = await D.presupuesto('pres_pdf', { encargo_id: e.id, vista: b.dataset.pdf, publicar: false }); bajarBase64(r.base64, r.nombre); avisar(`Listo: ${r.nombre}.`); }
+    catch (err) { alert('No se pudo armar el PDF: ' + msg(err)); }
     b.disabled = false; b.innerHTML = t;
   }
 
@@ -185,11 +159,11 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
       ${area0 ? `<div class="pg-rt"><span>Valor por m² (${num(area0)} m²)</span><span class="num">${cop(R.total / area0)}</span><span class="num"></span></div>` : ''}</section>`;
     c.innerHTML = `<datalist id="ppto-cat">${opciones}</datalist>
       <div class="cr-obra pg-obra"><section class="cr-card cr-act" id="pg-act"></section><div class="pg-lado"><section class="cr-card">${lado}</section><section class="cr-card pg-estado">${estadoEj}</section></div></div>
-      <div class="ppto-agregar"><label>Código del ítem<input list="ppto-cat" id="pn-item" placeholder="Ej.: 2.1-1 o busca por nombre" autocomplete="off"></label>
+      <div class="ppto-agregar"><label>Ítem de la base de precios<input list="ppto-cat" id="pn-item" placeholder="Busca por nombre o código (ej.: 2.1-1)" autocomplete="off"></label>
         <label>Tipo de espacio${selEsp('', 'id="pn-esp"')}</label>
         <label>Cantidad<input id="pn-cant" inputmode="decimal" placeholder="0"></label>
         <button type="button" class="btn sec" id="pn-mas">+ Agregar</button></div>
-      <p class="sub ppto-ayuda">Un ítem que va en varios espacios se agrega una vez por espacio. Descripción, unidad y precio salen del APU del código; los cambias en la pestaña APU.</p>
+      <p class="sub ppto-ayuda">Un ítem que va en varios espacios se agrega una vez por espacio. Descripción, unidad y precio salen de la base de precios (APU); los cambias en la pestaña APU.</p>
       <div class="pie-ppto"${sucio() ? ' data-sin-guardar' : ''}><button type="button" class="btn" id="pi-guardar" ${sucio() ? '' : 'disabled'}>Guardar en el Excel</button>${sucio() ? `<span class="sub">${pend.size + nuevos.length} cambio${pend.size + nuevos.length === 1 ? '' : 's'} sin guardar</span>` : ''}</div>
       ${resumenEc}`;
     const caja = $('#pg-act');
@@ -286,7 +260,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
     const unis = [...new Set(conCant.map(it => it.unidad).filter(Boolean))];
     const filtros = conCant.length ? `<div class="ppto-filtros">${unis.length > 1 ? `<select data-fu aria-label="Unidad"><option value="">Todas las unidades</option>${unis.map(u => `<option>${esc(u)}</option>`).join('')}</select>` : ''}<span class="sub" data-fn>${conCant.length} ítem${conCant.length === 1 ? '' : 's'}</span></div>` : '';
     c.innerHTML = barras + filtros + `<div class="ppto-hoja-acc"><button type="button" class="btn sec" data-pdf="${tipo}">${ico('descargar')} PDF ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</button>
-        ${admin ? '<label class="ppto-publicar"><input type="checkbox" id="ppto-pub"> Dejar el PDF también en la carpeta PRESUPUESTO (el cliente lo ve en Documentos)</label>' : ''}</div>
+</div>
       <article class="ppto-hoja">
         <header class="hj-cab"><span>Presupuesto</span><span>${esc(d.codigo || '')}</span><span>${esc(d.fecha || '')}</span></header>
         <h4 class="hj-titulo">${esc(d.encargo || e.nombre || '')}</h4>
@@ -411,9 +385,25 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
       for (const k of ['area', 'validez', 'tiempo', 'administracion', 'utilidad', 'iva']) if (k in datos && String(datos[k]).trim() !== '' && /^[\d\s.,]+$/.test(String(datos[k]))) datos[k] = dec(datos[k]);
       for (const k of ['administracion', 'utilidad', 'iva']) if (typeof datos[k] === 'number') datos[k] = datos[k] / 100;   // el Excel guarda la fracción (10 % → 0,1)
       if (!Object.keys(datos).length) { avisar('No hay cambios.'); return; }
-      guardar({ datos }, f.querySelector('[type=submit]'), 'Datos y cierre guardados en el Excel.');
+      guardar({ datos }, f.querySelector('[type=submit]'), 'Datos y porcentajes guardados en el Excel.');
     };
   }
 
   await cargar();
+}
+
+// ---- Publicar al cliente (barra del componente): estado y publicación ----
+// Estado: versión publicada (v01, v02… del último PDF en PRESUPUESTO), su fecha y si el Excel cambió después.
+export const estadoPublicacion = e => D.presupuesto('pres_cliente', { encargo_id: e.id, solo_version: true });
+// Publica: deja en PRESUPUESTO el PDF de la vista elegida (por capítulos o por espacios) con la versión siguiente y guarda las cifras
+// de esa versión para la vista del cliente. Los datos que siguen como en la plantilla ([CORREO · TELÉFONO]…) se dejan vacíos antes.
+export async function publicarPresupuesto(e, vista) {
+  const P = await D.presupuesto('pres_leer', { encargo_id: e.id });
+  const marcas = Object.entries(P?.datos || {}).filter(([, v]) => /^\s*\[[^\]]*\]\s*$/.test(String(v ?? '')));
+  if (marcas.length) await D.presupuesto('pres_guardar', { encargo_id: e.id, datos: Object.fromEntries(marcas.map(([k]) => [k, ''])) });
+  const r = await D.presupuesto('pres_pdf', { encargo_id: e.id, vista, publicar: true });
+  if (!r.publicado) throw new Error('El PDF no quedó en la carpeta PRESUPUESTO.');
+  let v = ''; try { v = (await D.presupuesto('pres_versionar', { encargo_id: e.id, vista }))?.v || ''; } catch (_) { v = ''; }
+  await D.presupuesto('pres_cliente', { encargo_id: e.id }).catch(() => {});
+  return { nombre: r.nombre, v };
 }

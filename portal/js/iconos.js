@@ -13,7 +13,8 @@ const P = {
   enviar: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
   firmar: '<path d="M4 20h6M14.5 4.5l5 5L9 20H4v-5z"/>',
   reabrir: '<path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"/>',
-  excel: '<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>',
+  tabla: '<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>',
+  excel: '<path d="M9 4h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H9"/><path d="M15 8h2.5M15 12h2.5M15 16h2.5"/><rect x="3" y="7" width="9.5" height="10" rx="1.6"/><path d="M5.9 9.8l3.7 4.4M9.6 9.8l-3.7 4.4"/>',   // hoja con la «X» de Excel
   subir: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
   archivo: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
   atras: '<path d="M15 18l-6-6 6-6"/>',

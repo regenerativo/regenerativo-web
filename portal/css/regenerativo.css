@@ -4663,10 +4663,9 @@ input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-fami
 .ppto .ppto-cab .sub { display: block; }
 .ppto .ppto-acc { display: flex; gap: 8px; flex-wrap: wrap; }
 .ppto .ppto-acc .btn svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
-.ppto .ppto-publicar { display: flex; gap: 8px; align-items: center; font-size: 13px; color: rgba(30, 34, 29, .7); margin: 0 0 14px; }
-.ppto .ppto-publicar input { width: auto; margin: 0; }
 .ppto .ppto-kpis { margin-bottom: 18px; }
-.ppto .ppto-aviso { min-height: 18px; margin: 0 0 8px; font-size: 13px; }
+.ppto .ppto-aviso { margin: 0 0 8px; font-size: 13px; }
+.ppto .ppto-aviso:empty { display: none; }
 .ppto .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ppto .ppto-items { border-top: 1px dotted #CFCFCF; }
 .ppto .ppto-fila { display: grid; grid-template-columns: minmax(220px, 1fr) 170px 90px 130px 140px 40px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dotted #CFCFCF; font-size: 14px; }
@@ -4948,6 +4947,14 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .acc-folder svg { width: 15px; height: 15px; }
 .acc-folder:hover, .acc-folder[aria-expanded="true"] { background: #E6E6E6; }
 .acc-folder[hidden] { display: none; }
+/* Publicar al cliente (barra de Presupuesto y Programación): estado de la versión que ve el cliente y el botón */
+.comp-pub { flex: none; display: inline-flex; align-items: center; gap: 10px; }
+.comp-pub[hidden] { display: none; }
+.comp-pub-est { font-size: 12px; color: #7A7A7A; white-space: nowrap; }
+@media (max-width: 600px) {
+  .comp-barra { flex-wrap: wrap; }
+  .comp-pub { order: 3; flex-basis: 100%; justify-content: space-between; }
+}
 /* Interruptor pequeño para activar o desactivar un módulo */
 .enc-switch { flex: none; position: relative; width: 34px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 99px; background: #D6D6D6; cursor: pointer; transition: background .2s; }
 .enc-switch i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .2s; }
@@ -5231,12 +5238,9 @@ body.v-enc .lv .cont .lv-enc .lv-ava { width: 28px; height: 28px; font-size: 10.
 .pp-ver .pp-vn{flex:1 1 260px;min-width:0;overflow-wrap:anywhere;color:#5b605a}
 .pp-ver .pp-vn b{color:#1E221D;font-weight:600;margin-right:4px}
 .pp-ver .pp-vw{flex:1 1 100%;color:#A66A12;background:#FBF1DE;border-radius:8px;padding:6px 10px}
-#ppto-ver:empty{display:none}
-#ppto-ver{margin:0 0 14px}
 @media print{.pp-ver{border:1px dotted #999}}
 .pp-cli .kpis, .ppto .ppto-kpis, .cr-kpis { container-type: inline-size; }
 .pp-cli .kpis .kpi .va, .ppto .ppto-kpis .kpi .va { white-space: nowrap; }
-#ppto-ver ~ .ppto-aviso:empty { display: none; }
 .ppto .ppto-barras { background: #fff; }
 #fnd .nd-pl { display: flex; flex-direction: column; gap: 4px; margin: 14px 0 4px; }
 #fnd .nd-pl-k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #7A7A7A; }
@@ -7469,15 +7473,6 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
   .lv td > .solo-movil {
     margin-top: 6px;
   }
-}
-.lv .lv-card,
-.lv .kpi,
-.lv .panel,
-.lv .tile {
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-  will-change: transform;
-  -webkit-transform: translateZ(0);
 }
 .modal.modal-cat {
   max-width: 760px;
@@ -10153,7 +10148,6 @@ body.v-enc .lv .cont .lv-enc-cab { position: static; margin: 0; }
 .cr-crono .g-leyenda { gap: 16px; }
 .cr-crono .g-leyenda span { font-size: 12px; }
 .lv .mk-check label, .lv label.mk-check, .lv .mk-check span { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 300; color: var(--lv-tinta); font-family: var(--t-texto); line-height: 1.45; }
-.ppto label.ppto-publicar { text-transform: none; letter-spacing: 0; font-weight: 400; font-family: var(--t-texto); font-size: 13px; }
 .cr-crono .g-fila .g-nombre { font-size: 12.5px; }
 @media (max-width: 1100px) { .cr-obra.cr-obra2 { grid-template-columns: 1fr; } }
 .lv .kpis {
@@ -10900,11 +10894,9 @@ body.ingreso .lv-acc-card label {
     transition: none !important;
   }
 }
-.ppto .ppto-hoja-acc .ppto-publicar { margin: 0 !important; }
 .lv .mon-barra i, .lv .barra > i, .lv .progreso > i {
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 55%) !important;
 }
-.ppto label.ppto-publicar { margin: 0 0 14px !important; }
 @media (max-width: 1023px) {
   .lv .lado {
     transition: transform 0.5s var(--lv-resorte) !important;

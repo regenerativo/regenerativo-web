@@ -1,9 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=344';
-import { descargarPDF } from './pdf.js?v=344';
-import { btnIco } from './iconos.js?v=344';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=344';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=344';
+import * as D from './datos.js?v=345';
+import { descargarPDF } from './pdf.js?v=345';
+import { btnIco } from './iconos.js?v=345';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=345';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=345';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -481,7 +481,7 @@ async function gantt(ctx) {
     </tbody></table></div>`;
   const cuerpoXls = () => `<h1>Cronograma ${esc(ctx.e.nombre)}</h1>${tabla.replace(/<select[\s\S]*?<\/select>/g, '').replace(/<a class="btn mini sec"[^>]*>Agregar<\/a>/g, '—').replace(/<button[^>]*>×<\/button>/g, '').replace(/<input[^>]*value="([^"]*)"[^>]*>%?/g, '$1')}`;
   const ayuda = telefono && (ctx.admin || ctx.rol === 'equipo') ? '<span class="solo-ver">Solo visualización</span> Para editar, abre el portal en iPad o computador.' : todo ? 'Edita aquí cualquier dato; se guarda también en el Excel del encargo.' : editable ? 'Escribe aquí las fechas reales y el avance; el estado, el peso y los totales se calculan solos.' : '';
-  const edicion = interno ? `<section class="cr-edicion"><div class="barra-doc"><div><b class="cr-sec">Datos del cronograma</b><div class="sub">${ayuda} ${estadoGuardar}</div></div><div class="barra-acc">${editable ? '<button class="btn mini" id="g-publicar">Publicar al cliente</button>' : ''}${nueva}${ctx.esCliente || ctx.alGuardar ? '' : btnIco('excel', 'Descargar Excel', 'id="xls-g"')}</div></div>${tabla}</section>` : '';
+  const edicion = interno ? `<section class="cr-edicion"><div class="barra-doc"><div><b class="cr-sec">Datos del cronograma</b><div class="sub">${ayuda} ${estadoGuardar}</div></div><div class="barra-acc">${nueva}${ctx.esCliente || ctx.alGuardar ? '' : btnIco('excel', 'Descargar Excel', 'id="xls-g"')}</div></div>${tabla}</section>` : '';
   // Como el referente TOTTO: el cronograma a todo el ancho (se ve la obra completa), debajo la lista de actividades junto al estado
   // de las actividades, y al final el avance planeado y real de cada una
   const crono = `<section class="cr-card cr-crono cr-ancho"><div class="cr-cab"><b>Cronograma</b><span class="sub">${interno ? 'toca una barra para abrir su actividad' : 'planeado y real de cada actividad'}</span></div>${grafico}</section>`;
@@ -630,14 +630,14 @@ function recargarCuandoLibre0(ctx) {
 }
 async function guardarGantt0(ctx, accion) {
   const aviso = $('#g-guarda');
-  document.querySelectorAll('.tabla-gantt button, #g-nueva, #g-publicar').forEach(x => { x.disabled = true; });
+  document.querySelectorAll('.tabla-gantt button, #g-nueva').forEach(x => { x.disabled = true; });
   if (aviso) aviso.textContent = ctx.alGuardar ? 'Guardando en el portal y en el Excel…' : 'Guardando…';
   try { await accion(); } catch (err) { pendGantt = Math.max(0, pendGantt - 1); alert('No se pudo guardar: ' + (err.message || err)); ctx.recargar(); return; }
   pendGantt = Math.max(0, pendGantt - 1);
   if (pendGantt) return;
   if (ctx.alGuardar) { try { await ctx.alGuardar(); } catch (err) { alert('Se guardó en el portal, pero no se pudo pasar al Excel: ' + (err.message || err)); } }
   if (aviso && aviso.isConnected) aviso.textContent = 'Guardado';
-  document.querySelectorAll('.tabla-gantt button, #g-nueva, #g-publicar').forEach(x => { x.disabled = false; });
+  document.querySelectorAll('.tabla-gantt button, #g-nueva').forEach(x => { x.disabled = false; });
   recargarCuandoLibre(ctx);
 }
 function montarGantt(ctx, g, telefono = false) {
@@ -659,13 +659,6 @@ function montarGantt(ctx, g, telefono = false) {
     if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Quitar'; b.classList.add('seguro'); setTimeout(() => { if (b.isConnected) { b.dataset.seguro = ''; b.textContent = '×'; b.classList.remove('seguro'); } }, 3500); return; }
     guardarGantt(ctx, () => D.borrarTarea(f.id));
   });
-  const pb = $('#g-publicar');
-  if (pb) D.ganttPublicado(ctx.e.id).then(r => { if (r && pb.isConnected) pb.title = `El cliente ve la v${String(r.version).padStart(2, '0')} del ${fecha(r.corte)}`; }).catch(() => {});
-  if (pb) pb.onclick = async () => {
-    pb.disabled = true; pb.textContent = 'Publicando…';
-    try { const r = await publicarGanttCliente(ctx); pb.textContent = `Publicado v${String(r.version).padStart(2, '0')}`; const a = $('#g-guarda'); if (a) a.textContent = `El cliente ya ve esta versión del cronograma (corte ${fecha(r.corte)}).`; }
-    catch (err) { alert('No se pudo publicar: ' + (err.message || err)); pb.textContent = 'Publicar al cliente'; pb.disabled = false; }
-  };
   const n = $('#g-nueva');
   if (n) n.onclick = () => {
     const ult = g.filas.at(-1);

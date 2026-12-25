@@ -1,9 +1,9 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=344';
-import { cop, fecha, iso, esc } from './formato.js?v=344';
-import { btnIco, ico } from './iconos.js?v=344';
-import { leerMonai } from './monai.js?v=344';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=344';
+import * as D from './datos.js?v=345';
+import { cop, fecha, iso, esc } from './formato.js?v=345';
+import { btnIco, ico } from './iconos.js?v=345';
+import { leerMonai } from './monai.js?v=345';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=345';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -106,7 +106,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=344');
+  const { descargarPDF } = await import('./pdf.js?v=345');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -344,7 +344,7 @@ export async function vistaFinanzas(mesSel, listaSel) {
       const f = document.createElement('div'); f.className = 'modal-fondo';
       f.innerHTML = `<div class="modal modal-opciones" role="dialog" aria-label="Ajustes de finanzas"><div class="aj-cab"><div><h2>Ajustes de finanzas</h2><p class="sub">${esc(mesTxt)}</p></div>${btnIco('x', 'Cerrar', 'data-cerrar')}</div>
         <div class="aj-rapidos">
-          <button type="button" class="aj-rap" data-op="pres"><span>${ico('excel')}</span><b>Presupuesto del mes</b><small>Cuánto se planea gastar en cada categoría</small></button>
+          <button type="button" class="aj-rap" data-op="pres"><span>${ico('tabla')}</span><b>Presupuesto del mes</b><small>Cuánto se planea gastar en cada categoría</small></button>
           <button type="button" class="aj-rap" data-op="cats"><span>${ico('editar')}</span><b>Categorías</b><small>Nombres y subcategorías de ingresos y gastos</small></button>
         </div></div>`;
       const cerrar = () => { f.remove(); removeEventListener('hashchange', cerrar); };

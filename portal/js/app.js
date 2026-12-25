@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=344';
-import * as M from './modulos.js?v=344';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=344';
-import { vistaPersonal } from './personal.js?v=344';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=344';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=344';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=344';
-import { leerPropuestaXml } from './leer-propuesta.js?v=344';
-import { montarPresupuesto } from './presupuesto.js?v=344';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=344';
+import * as D from './datos.js?v=345';
+import * as M from './modulos.js?v=345';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=345';
+import { vistaPersonal } from './personal.js?v=345';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=345';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=345';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=345';
+import { leerPropuestaXml } from './leer-propuesta.js?v=345';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=345';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=345';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1383,7 +1383,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=344');
+      const { descargarPDF } = await import('./pdf.js?v=345');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2407,12 +2407,38 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   // Folder del componente: las filas de su carpeta (cada subcarpeta se abre con su flecha). El cliente ve además el título.
   const listaCarpeta = mod => `<section class="panel cli-docs" id="cli-${mod}">${interno ? '' : `<div class="cli-docs-cab"><h3>${mod === 'gantt' ? 'Programación' : 'Presupuesto'}</h3><p class="sub">Documentos para ver y descargar.</p></div>`}<div class="cli-docs-l">${cargandoCli('Cargando documentos…')}</div></section>`;
   // Barra del componente (equipo): un interruptor que crea el Excel (o lo pasa a obsoletos) y, cuando existe, «Carpeta →» arriba a la derecha
-  const barraComp = mod => `<section class="enc-mod comp-barra" id="comp-${mod}"><div><b>${mod === 'gantt' ? 'Cronograma de obra' : 'Presupuesto de obra'}</b><span class="sub">Leyendo…</span></div>${btnFolder('data-comp-carpeta hidden aria-expanded="false"', 'Ver el folder del componente')}${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="false" aria-label="Crear o quitar el Excel" data-comp="${mod}" disabled><i></i></button>` : ''}</section>`;
+  const barraComp = mod => `<section class="enc-mod comp-barra" id="comp-${mod}"><div><b>${mod === 'gantt' ? 'Cronograma de obra' : 'Presupuesto de obra'}</b><span class="sub">Leyendo…</span></div>${interno ? `<span class="comp-pub" hidden><span class="comp-pub-est" data-pub-est></span><button type="button" class="btn mini" data-publicar>Publicar al cliente</button></span>` : ''}${btnFolder('data-comp-carpeta hidden aria-expanded="false"', 'Ver el folder del componente')}${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="false" aria-label="Crear o quitar el Excel" data-comp="${mod}" disabled><i></i></button>` : ''}</section>`;
   const estadoComp = (mod, a) => {   // a: el Excel del componente ({ nombre, ruta }) o null si no existe
     const bar = $(`#comp-${mod}`), fol = $(`#cli-${mod}`); if (!bar) return;
     bar.classList.toggle('on', !!a);
     bar.querySelector('.sub').textContent = a ? (a.nombre ? a.nombre.replace(/\.[^.]+$/, '') : 'Activo') : 'Sin crear · actívalo para crear el Excel';
     const bc = bar.querySelector('[data-comp-carpeta]'); bc.hidden = !a; if (fol) fol.hidden = !!a;
+    // Publicar al cliente: a la vista, con la versión que el cliente ve hoy («Publicado v02 · 12 dic 2026» o «No publicado»)
+    const pub = bar.querySelector('.comp-pub');
+    if (pub) {
+      pub.hidden = !a;
+      const est = pub.querySelector('[data-pub-est]'), pb = pub.querySelector('[data-publicar]');
+      const pintarEst = async () => {
+        est.textContent = 'Leyendo…';
+        try {
+          if (mod === 'gantt') { const r = await D.ganttPublicado(e.id); est.textContent = r ? `Publicado v${String(r.version).padStart(2, '0')} · ${fecha(String(r.publicado_en || r.corte).slice(0, 10))}` : 'No publicado'; }
+          else { const V = await estadoPublicacion(e); est.textContent = V?.publicado ? `Publicado ${V.version.v} · ${fecha(String(V.version.fecha).slice(0, 10))}${V.excel_cambio ? ' · el Excel cambió después' : ''}` : 'No publicado'; }
+        } catch (_) { est.textContent = ''; }
+      };
+      if (a && !D.MODO_DEMO) pintarEst(); else est.textContent = a ? 'No publicado' : '';
+      pb.onclick = async () => {
+        let vista = null;
+        if (mod === 'presupuesto') { vista = await dialogo('Publicar el presupuesto al cliente\n\nSe deja el PDF en la carpeta PRESUPUESTO con la versión siguiente y el cliente lo ve en su portal. Elige cómo se organiza el PDF.', { ok: 'Publicar', opciones: [['capitulos', 'Por capítulos'], ['espacios', 'Por espacios']], valor: 'capitulos' }); if (!vista) return; }
+        else if (!await dialogo('Publicar el cronograma al cliente\n\nEl cliente ve el cronograma de hoy, sin observaciones ni actividades internas.', { ok: 'Publicar' })) return;
+        pb.disabled = true; pb.textContent = 'Publicando…';
+        try {
+          const r = mod === 'gantt' ? await M.publicarGanttCliente(ctx) : await publicarPresupuesto(e, vista);
+          alert(mod === 'gantt' ? `Cronograma publicado como v${String(r.version).padStart(2, '0')}.` : `Presupuesto publicado${r.v ? ' como ' + r.v : ''}: ${r.nombre}.`);
+          await pintarEst();
+        } catch (err) { alert('No se pudo publicar: ' + msg(err)); }
+        pb.disabled = false; pb.textContent = 'Publicar al cliente';
+      };
+    }
     bc.onclick = () => { if (fol) { fol.hidden = !fol.hidden; bc.setAttribute('aria-expanded', String(!fol.hidden)); if (!fol.hidden) fol.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } };
     const sw = bar.querySelector('[data-comp]'); if (!sw) return;
     sw.disabled = false; sw.setAttribute('aria-checked', String(!!a));
@@ -2834,7 +2860,7 @@ function modalAjustesEncargo(e, prop) {
       <div class="aj-cab"><div><h2>Ajustes del encargo</h2><p class="sub">${esc(e.nombre)}</p></div>${btnIco('x', 'Cerrar', 'id="aj-cerrar"')}</div>
       <div class="aj-rapidos">
         <button type="button" class="aj-rap" id="editar"><span>${ico('editar')}</span><b>Datos generales</b><small>Nombre, cliente, servicios, etapa, alcance, fechas y días de trabajo</small></button>
-        <button type="button" class="aj-rap" id="aj-valor"><span>${ico('excel')}</span><b>Valor del encargo</b><small>Valor, adicionales e ingresos</small></button>
+        <button type="button" class="aj-rap" id="aj-valor"><span>${ico('tabla')}</span><b>Valor del encargo</b><small>Valor, adicionales e ingresos</small></button>
       </div>
       <div class="dos">
         <section class="panel" style="grid-column:1 / -1">
@@ -3076,7 +3102,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=344'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=345'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3291,7 +3317,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=344'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=345'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
