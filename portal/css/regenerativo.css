@@ -2295,14 +2295,14 @@ html.mov .anillos {
   display: block;
   font-family: var(--t-titulo);
   font-weight: 300;
-  font-size: clamp(46px, 4.6vw, 60px);
+  font-size: clamp(32px, 3vw, 40px);   /* misma escala que el título de página (referente Encargos) */
   line-height: 1;
   margin-top: 18px;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .lv-num.med {
-  font-size: clamp(22px, 2.2vw, 30px);
+  font-size: clamp(20px, 1.9vw, 26px);   /* como las cifras de las tarjetas del encargo */
   margin-top: 22px;
   white-space: nowrap;
 }
@@ -2364,7 +2364,7 @@ html.mov .lv-pill i {
   display: block;
   font-family: var(--t-titulo);
   font-weight: 300;
-  font-size: 24px;
+  font-size: 22px;
   color: var(--lv-tinta);
   margin-top: 2px;
 }
@@ -2760,7 +2760,7 @@ html.mov body .lv .lv-lado {
     min-height: 0;
   }
   .ha-tit {
-    font-size: 44px;
+    font-size: 34px;
   }
   .anillos {
     width: 300px;
@@ -2769,7 +2769,7 @@ html.mov body .lv .lv-lado {
     bottom: -110px;
   }
   .lv-num {
-    font-size: 44px;
+    font-size: 34px;
     margin-top: 14px;
   }
   .lv-num.med {
@@ -8380,7 +8380,7 @@ th {
 .lv section.panel, .lv .kpi, .lv .lv-card, .lv .lv-lado, .lv .lv-tabs-in, .lv .modal {
   -webkit-backdrop-filter: blur(26px) saturate(1.8); backdrop-filter: blur(26px) saturate(1.8);
 }
-.lv .rend-sel { display: inline-flex; gap: 6px; margin: 0 0 18px; }
+.lv .vista-sel { margin: 0 0 16px; }   /* Movimientos · Rendimiento: mismas pestañas que el resto del portal */
 .lv .rend-obs { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
 .lv .rend-cat, .lv .rend-enc, .lv .rend-hist { list-style: none; margin: 10px 0 0; padding: 0; }
 .lv .rend-cn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -8612,7 +8612,7 @@ label.fecha-envio .xxx {
 .lv .rh-nueva .btn { flex: none; }
 .modal h2, .modal p, .modal label, .modal .sub, .modal .lv-check { overflow-wrap: anywhere; min-width: 0; }
 .lv .rh-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-.lv .rh-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.lv .rh-botones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .kpis.kpis-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -9805,7 +9805,7 @@ body.cargando .lv-acc-card {
 .lv .dos { gap: var(--lv-esp); }
 body.v-enc .lv .titulo-pag h1 { font-size: 40px; line-height: 1.05; letter-spacing: -0.02em; }
 body.v-enc .lv .cont { font-size: 14px; }
-body.v-enc .lv .cont .panel h3, body.v-enc .lv .cont .od-cab h3, body.v-enc .lv .cont .ppto-cab h3 {
+body.v-enc .lv .cont .panel h3, body.v-enc .lv .cont .lv-card-cab h3, body.v-enc .lv .cont .od-cab h3, body.v-enc .lv .cont .ppto-cab h3 {
   font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;
   color: #1E221D; line-height: 1.3; margin: 0 0 10px; }
 body.v-enc .lv .cont .panel-cab, body.v-enc .lv .cont .lv-card-cab, body.v-enc .lv .cont .od-cab { gap: 8px 12px; margin-bottom: 8px; align-items: center; }
@@ -10369,7 +10369,7 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
 }
 .lv .titulo-pag h1,
 .lv .ha-tit {
-  font-size: clamp(34px, 4.25vw, 54px);
+  font-size: clamp(30px, 3vw, 40px);   /* una sola escala: 40 px como el título de página de Encargos */
   font-weight: 300;
   line-height: 1;
   letter-spacing: -0.025em;
@@ -10377,7 +10377,7 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
 @media (max-width: 560px) {
   .lv .titulo-pag h1,
   .lv .ha-tit {
-    font-size: 34px;
+    font-size: 30px;
   }
 }
 .lv .titulo-pag h1,
@@ -10605,7 +10605,7 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
   .lv .bento-kpis .lv-card { padding: 16px 14px; }
 }
 @media (max-width: 400px) {
-  .lv .bento-kpis .lv-num { font-size: 34px; }
+  .lv .bento-kpis .lv-num { font-size: 30px; }
 }
 @media (max-width: 400px) {
   .lv .kpi { padding: 16px 14px; }
@@ -10660,7 +10660,7 @@ table {
 .lado .pie button {
   font-size: 13px;
 }
-label,
+label:not(.btn),
 th,
 .kpi .et,
 .panel h3,
@@ -10887,7 +10887,7 @@ section.pend .pend-fila { grid-template-columns: minmax(0, 1fr) 136px; grid-temp
 @media (max-width: 760px) { section.pend .pend-fila { grid-template-areas: "txt val" "sel sel" "acc acc"; } }
 .mon-pills .pill-ing, .mon-pills .pill-gas, .mon-pills .pill-aho { border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; line-height: 1.2; border: 0; }
 }
-label {
+label:not(.btn) {
   margin: 14px 0 2px !important;
 }
 @media (max-width: 820px) {

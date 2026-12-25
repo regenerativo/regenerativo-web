@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=349';
-import * as M from './modulos.js?v=349';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=349';
-import { vistaPersonal } from './personal.js?v=349';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=349';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=349';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=349';
-import { leerPropuestaXml } from './leer-propuesta.js?v=349';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=349';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=349';
+import * as D from './datos.js?v=350';
+import * as M from './modulos.js?v=350';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=350';
+import { vistaPersonal } from './personal.js?v=350';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=350';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=350';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=350';
+import { leerPropuestaXml } from './leer-propuesta.js?v=350';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=350';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=350';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -567,7 +567,8 @@ let firmaMarco = '', hashMarco = '';
 function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo = '', enc = null, h1 = '', bajada = '', eyebrow = '' }) {
   D.escucharCambios(programarRefresco).catch(() => {});
   if (!s.email.endsWith('@clientes.portal.regenerativo.co')) refrescarAvisos();
-  document.body.classList.toggle('v-enc', !!enc || activo === 'encargos');   // capa operativa de Encargos (más densa)
+  // Una sola escala en todo el portal (Andrés, 25 dic 2026): la capa de Encargos, la más proporcionada, rige todas las páginas
+  document.body.classList.add('v-enc');
   document.body.classList.remove('ingreso');  // el pie del ingreso (Por regenerativo fijo abajo) no debe quedar encima del menú
   const esCli = s.email.endsWith('@clientes.portal.regenerativo.co');
   const enlacesGen = esCli || enc ? '' : `
@@ -1393,7 +1394,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=349');
+      const { descargarPDF } = await import('./pdf.js?v=350');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3118,7 +3119,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=349'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=350'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3333,7 +3334,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=349'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=350'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

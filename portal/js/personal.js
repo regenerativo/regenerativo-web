@@ -1,10 +1,10 @@
 // Finanzas personales de Andrés: lo mismo que tenía en MONAI (categorías y etiquetas en inglés, como él las escribe),
 // con Movimientos y Rendimiento como las finanzas de regenerativo. Tres tipos: ingreso, gasto y ahorro (el ahorro no cuenta como gasto).
-import * as D from './datos.js?v=349';
-import { cop, fecha, iso, esc } from './formato.js?v=349';
-import { btnIco, ico } from './iconos.js?v=349';
-import { barras } from './finanzas.js?v=349';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=349';
+import * as D from './datos.js?v=350';
+import { cop, fecha, iso, esc } from './formato.js?v=350';
+import { btnIco, ico } from './iconos.js?v=350';
+import { barras } from './finanzas.js?v=350';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=350';
 
 const $ = (s, r = document) => r.querySelector(s);
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -87,7 +87,7 @@ export async function vistaPersonal(mesSel) {
       <span class="mov-der"><span class="mov-val ${x.tipo}">${SIGNO[x.tipo]} ${cop(x.valor)}</span></span></button>`; };
 
   const VISTAS = [['mov', 'Movimientos'], ['pres', 'Presupuesto'], ['proy', 'Proyecciones'], ['rend', 'Rendimiento']];
-  const selector = `<div class="rend-sel per-vistas" role="group" aria-label="Vista de finanzas personales">${VISTAS.map(([k, t]) => `<button type="button" class="chip-f${ESTADO.vista === k ? ' on' : ''}" data-vista="${k}">${t}</button>`).join('')}</div>`;
+  const selector = `<nav class="lv-seg vista-sel per-vistas" role="tablist" aria-label="Vista de finanzas personales">${VISTAS.map(([k, t]) => `<button type="button" role="tab" class="${ESTADO.vista === k ? 'activo' : ''}" aria-selected="${ESTADO.vista === k}" data-vista="${k}">${t}</button>`).join('')}</nav>`;
   // Por aclarar: movimientos sin etiqueta y posibles repetidos (misma fecha, valor y categoría) que no has revisado
   const clave = x => `${x.fecha}|${x.valor}|${x.categoria_id}`;
   const cuenta = {}; movs.forEach(x => { cuenta[clave(x)] = (cuenta[clave(x)] || 0) + 1; });
