@@ -9763,8 +9763,8 @@ html body .modal-cats .per-cat { grid-template-columns: 54px minmax(0, 1fr) 110p
 @media (max-width: 640px) { .pp-mesnav b { min-width: 0; font-size: 18px; } }
 .pp-periodo + .panel .od-cab h3, .per-vistas ~ .panel .od-cab h3 { white-space: normal; }
 /* Pestañas y vistas de finanzas personales: la elegida va rellena (se lee mejor que solo el borde) */
-.per-vistas .chip-f.on, .pp-periodo .chip-f.on { background: #1e221d; border-color: #1e221d; color: #fff; }
-.per-vistas .chip-f.on:hover, .pp-periodo .chip-f.on:hover { color: #fff; }
+.pp-periodo .chip-f.on { background: #1e221d; border-color: #1e221d; color: #fff; }
+.pp-periodo .chip-f.on:hover { color: #fff; }
 .pp-mesnav .btn.ico { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; }
 .pp-sig svg { transform: scaleX(-1); }
 .pp-nota-nueva { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 8px; }

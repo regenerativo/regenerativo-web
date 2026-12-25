@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=317';
-import * as M from './modulos.js?v=317';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=317';
-import { vistaPersonal } from './personal.js?v=317';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=317';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=317';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=317';
-import { leerPropuestaXml } from './leer-propuesta.js?v=317';
-import { montarPresupuesto } from './presupuesto.js?v=317';
+import * as D from './datos.js?v=318';
+import * as M from './modulos.js?v=318';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=318';
+import { vistaPersonal } from './personal.js?v=318';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=318';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=318';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=318';
+import { leerPropuestaXml } from './leer-propuesta.js?v=318';
+import { montarPresupuesto } from './presupuesto.js?v=318';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1787,7 +1787,7 @@ async function modalEncargo(e = null) {
     <div class="grilla-form">
       <div><label>Código</label><input name="codigo" value="${esc(codigo)}" required ${e ? 'readonly' : ''}></div>
       <div><label>${e ? 'Nombre del encargo' : 'Nombre del proyecto'}</label><input name="nombre" value="${esc(e?.nombre || '')}" placeholder="${e ? '20  I  PROYECTO' : 'Ej.: Casa Montaña'}" required></div>
-      ${e ? '' : '<div><label>Valor acordado (COP)</label><input name="valor_base" inputmode="numeric" placeholder="Opcional, se puede poner después"></div>'}
+      ${e ? '' : '<div><label>Valor acordado (COP)</label><input name="valor_base" inputmode="numeric" placeholder="Opcional, p. ej. 8.200.000"></div>'}
       <div><label>Cliente</label><select name="cliente_id"><option value="">— Elegir —</option>${op(cli, e?.cliente_id)}<option value="__nuevo">+ Nuevo cliente…</option></select><p class="sub ficha-cli" style="margin:6px 0 0"></p></div>
       ${checksServicios(svc, e)}
       <input type="hidden" name="tipo" value="${e?.tipo || 'ambos'}">
@@ -1808,6 +1808,7 @@ async function modalEncargo(e = null) {
   const f = $('#fe', fondo);
   $('#cancelar', fondo).onclick = () => fondo.remove();
   selectorCliente(f, cli, fondo);
+  if (f.valor_base) f.valor_base.addEventListener('input', () => { const d = f.valor_base.value.replace(/\D/g, ''); f.valor_base.value = d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; });
   f.onsubmit = async ev => {
     ev.preventDefault();
     const v = Object.fromEntries(new FormData(f)); leerServicios(f, v);
@@ -2155,7 +2156,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
           ${DETALLES_PROPUESTA.map(([k, tt]) => { let v = String(prop?.[k] ?? '').trim(); if (/^x+$/i.test(v)) v = '';
             if (!v && k === 'documento_cliente' && e.cliente?.documento) v = (e.cliente.tipo_documento ? e.cliente.tipo_documento + ' ' : '') + e.cliente.documento;   // dato pendiente: se toma del cliente
             return v ? `<dt>${tt.replace(' del encargo', '')}</dt><dd>${esc(v)}</dd>` : ''; }).join('')}
-          ${prop?.ubicacion ? '' : `<dt>Ubicación</dt><dd>${admin || e.direccion ? xx(e.direccion) + (e.ciudad ? ', ' + esc(e.ciudad) : '') : (e.ciudad ? esc(e.ciudad) : '—')}</dd>`}
+          ${prop?.ubicacion ? '' : `<dt>Ubicación</dt><dd>${e.direccion && e.direccion !== 'XXX' ? esc(e.direccion) + (e.ciudad ? ', ' + esc(e.ciudad) : '') : (e.ciudad ? esc(e.ciudad) : '—') + (admin ? ' <span class="xxx">falta la dirección</span>' : '')}</dd>`}
           ${prop?.codigo ? `<dt>Código</dt><dd>${esc(prop.codigo)}</dd>` : ''}
           <dt class="dt-fechas">Fechas</dt><dd class="dd-fechas"><span><small>Propuesta preliminar</small>${admin && prop?.id ? fechaProp(prop) : prop?.fecha_envio || prop?.fecha ? fecha(prop.fecha_envio || prop.fecha) : 'Sin fecha'}</span><span><small>Inicio</small>${fechaEnc(e, 'inicio', 'Sin fecha', admin)}</span><span><small>Entrega</small>${fechaEnc(e, 'fin', 'Sin fecha', admin)}</span></dd>
           ${e.responsables.length ? `<dt>Responsables</dt><dd>${e.responsables.map(r => esc(r.nombre)).join(', ')}</dd>` : esCliente ? '<dt>Responsables</dt><dd>regenerativo</dd>' : ''}
@@ -2205,7 +2206,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     const nKpi = 1 + (s.facturacion ? 2 : 0) + 1 + (interno ? 2 : 0);
     const html = `
       <div class="kpis kpis-enc" style="--kpi-col:${nKpi <= 4 ? nKpi : 3}">
-        ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : V ? (valor.adic.length ? `Propuesta + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : 'Propuesta aprobada') : 'Falta el valor del encargo', undefined, admin && !V && !sinCosto ? kpiBoton('valor', 'Agregar valor') : '')}
+        ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : V ? (valor.adic.length ? `${prop ? 'Propuesta' : 'Valor acordado'} + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : prop ? 'Propuesta aprobada' : 'Valor acordado') : 'Falta el valor del encargo', undefined, admin && !V && !sinCosto ? kpiBoton('valor', 'Agregar valor') : '')}
         ${s.facturacion ? kpi('Recibido', cop(rec), V ? `${pct(rec / V)} del valor` : 'Ingresos registrados', V ? Math.min(1, rec / V) : undefined) : ''}
         ${s.facturacion ? kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? (sinCosto ? 'Sin costo' : 'Se calcula cuando tenga valor') : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido') : ''}
         ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), total ? `${Math.max(0, total - hechos)} días de trabajo restantes${e.tiene_obra && g?.filas.length ? ' · avance real ' + pct(g.realTotal) : ''}` : (e.inicio ? `Desde el ${fecha(e.inicio)} · falta la fecha de entrega` : 'Faltan las fechas de inicio y entrega'), t || 0,
@@ -2956,7 +2957,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=317'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=318'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3171,7 +3172,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=317'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=318'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

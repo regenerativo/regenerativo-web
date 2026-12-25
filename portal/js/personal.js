@@ -1,9 +1,9 @@
 // Finanzas personales de Andrés: lo mismo que tenía en MONAI (categorías y etiquetas en inglés, como él las escribe),
 // con Movimientos y Rendimiento como las finanzas de regenerativo. Tres tipos: ingreso, gasto y ahorro (el ahorro no cuenta como gasto).
-import * as D from './datos.js?v=317';
-import { cop, fecha, iso, esc } from './formato.js?v=317';
-import { btnIco, ico } from './iconos.js?v=317';
-import { barras } from './finanzas.js?v=317';
+import * as D from './datos.js?v=318';
+import { cop, fecha, iso, esc } from './formato.js?v=318';
+import { btnIco, ico } from './iconos.js?v=318';
+import { barras } from './finanzas.js?v=318';
 
 const $ = (s, r = document) => r.querySelector(s);
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -283,7 +283,7 @@ export function modalMov(m, cats, etis, recargar, proys = []) {
   f.categoria_id.onchange = pintarEtis;
   f.valor.oninput = () => { const neg = f.valor.value.trim().startsWith('-'); const n = f.valor.value.replace(/\D/g, ''); f.valor.value = n ? (neg ? '-' : '') + Number(n).toLocaleString('es-CO').replace(/,/g, '.') : (neg ? '-' : ''); };
   $('#pm-cancelar', f0).onclick = () => f0.remove();
-  const b = $('#pm-borrar', f0); if (b) b.onclick = async () => { if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = '¿Borrar? Toca otra vez'; return; } await D.perBorrar(m.id); f0.remove(); recargar(); };
+  const b = $('#pm-borrar', f0); if (b) b.onclick = async () => { if (!await confirmar('¿Borrar este movimiento?', { ok: 'Borrar', peligro: true })) return; await D.perBorrar(m.id); f0.remove(); recargar(); };
   f.onsubmit = async ev => {
     ev.preventDefault();
     const v = Object.fromEntries(new FormData(f));
@@ -506,7 +506,7 @@ async function modalFijo(fj, cats, recargar) {
   const f = $('#pf', f0);
   f.valor.oninput = () => { const n = f.valor.value.replace(/\D/g, ''); f.valor.value = n ? Number(n).toLocaleString('es-CO').replace(/,/g, '.') : ''; };
   $('#pf-c', f0).onclick = () => f0.remove();
-  const b = $('#pf-borrar', f0); if (b) b.onclick = async () => { if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = '¿Borrar? Toca otra vez'; return; } await D.perBorrarFijo(fj.id); f0.remove(); recargar(); };
+  const b = $('#pf-borrar', f0); if (b) b.onclick = async () => { if (!await confirmar('¿Borrar este gasto fijo?', { ok: 'Borrar', peligro: true })) return; await D.perBorrarFijo(fj.id); f0.remove(); recargar(); };
   f.onsubmit = async ev => { ev.preventDefault();
     const r = { nombre: f.nombre.value.trim(), valor: num(f.valor.value), dia: Math.min(31, Math.max(1, Number(f.dia.value) || 1)), categoria_id: f.categoria_id.value || null, etiqueta: f.etiqueta.value || null, activo: f.activo.checked };
     if (fj.id) r.id = fj.id;
@@ -564,7 +564,7 @@ function montarProy({ items }, recargar) {
     tr.querySelector('[data-agregar-item]').onclick = () => { const c = tr.querySelector('[name=concepto]').value.trim(); if (!c) { tr.querySelector('[name=concepto]').focus(); return; }
       quieto(() => D.perGuardarItem({ proyecto_id: tr.dataset.nuevoItem, categoria_id: tr.querySelector('[name=categoria_id]').value, concepto: c, valor: num(v.value), orden: items.filter(i => i.proyecto_id === tr.dataset.nuevoItem).length + 1 })); }; });
   document.querySelectorAll('[data-borrar-item]').forEach(b => b.onclick = () => quieto(() => D.perBorrarItem(b.dataset.borrarItem)));
-  document.querySelectorAll('[data-borrar-p]').forEach(b => b.onclick = () => { if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = '¿Borrar el proyecto? Toca otra vez'; return; } quieto(() => D.perBorrarProyecto(b.dataset.borrarP)); });
+  document.querySelectorAll('[data-borrar-p]').forEach(b => b.onclick = async () => { if (!await confirmar('¿Borrar este proyecto?', { ok: 'Borrar', peligro: true })) return; quieto(() => D.perBorrarProyecto(b.dataset.borrarP)); });
 }
 
 // ── Alertas al correo personal ──

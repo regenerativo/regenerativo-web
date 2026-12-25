@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=317';
-import { descargarPDF } from './pdf.js?v=317';
-import { btnIco } from './iconos.js?v=317';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=317';
+import * as D from './datos.js?v=318';
+import { descargarPDF } from './pdf.js?v=318';
+import { btnIco } from './iconos.js?v=318';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=318';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -665,7 +665,7 @@ async function informes(ctx) {
     <h3>Detalles técnicos del encargo</h3>
     <dl class="datos det">
       <dt>Encargo</dt><dd>${esc(ctx.e.nombre)}</dd><dt>Cliente</dt><dd>${xxx(ctx.e.cliente?.nombre)}</dd>
-      <dt>Ubicación</dt><dd>${xxx(ctx.e.direccion)}</dd><dt>Inicio · Fin</dt><dd>${fecha(ctx.e.inicio)} · ${fecha(ctx.e.fin)}</dd><dt>Días de trabajo</dt><dd>${DIAS_TRABAJO[ctx.e.dias_trabajo]}</dd></dl>
+      <dt>Ubicación</dt><dd>${ctx.e.direccion && ctx.e.direccion !== 'XXX' ? esc(ctx.e.direccion) + (ctx.e.ciudad ? ', ' + esc(ctx.e.ciudad) : '') : (ctx.e.ciudad ? esc(ctx.e.ciudad) : '—')}</dd><dt>Inicio · Fin</dt><dd>${fecha(ctx.e.inicio)} · ${fecha(ctx.e.fin)}</dd><dt>Días de trabajo</dt><dd>${DIAS_TRABAJO[ctx.e.dias_trabajo]}</dd></dl>
     <h3>Resumen del avance</h3>
     <table><tbody><tr><td>Esperado al corte</td><td class="num">${pct(g.esperadoTotal)}</td></tr><tr><td>Avance real</td><td class="num">${pct(g.realTotal)}</td></tr>
       <tr><td>Estado de la obra</td><td class="num">${g.realTotal + 0.005 >= g.esperadoTotal ? 'A tiempo' : 'Con retraso'}</td></tr></tbody></table>
