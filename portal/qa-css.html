@@ -19,7 +19,7 @@
 <script>
 // Uso: qa-css.html?nuevo=css/regenerativo-qa.css&anchos=1440,820,500
 const q = new URLSearchParams(location.search);
-const NUEVO = q.get('nuevo') || 'css/regenerativo-qa.css';
+const NUEVO = q.get('nuevo') || 'css/regenerativo.css';
 const ANCHOS = (q.get('anchos') || '1440,820,500').split(',').map(Number);
 const RUTAS = [
   ['equipo', '#/'], ['equipo', '#/avisos'], ['equipo', '#/propuestas'], ['equipo', '#/encargos'], ['equipo', '#/recursos'], ['equipo', '#/marketing'],
