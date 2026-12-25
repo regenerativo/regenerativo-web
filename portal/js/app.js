@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=321';
-import * as M from './modulos.js?v=321';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=321';
-import { vistaPersonal } from './personal.js?v=321';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=321';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=321';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=321';
-import { leerPropuestaXml } from './leer-propuesta.js?v=321';
-import { montarPresupuesto } from './presupuesto.js?v=321';
+import * as D from './datos.js?v=322';
+import * as M from './modulos.js?v=322';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=322';
+import { vistaPersonal } from './personal.js?v=322';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=322';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=322';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=322';
+import { leerPropuestaXml } from './leer-propuesta.js?v=322';
+import { montarPresupuesto } from './presupuesto.js?v=322';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -2153,7 +2153,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         <h3>Detalles del encargo</h3>
         <dl class="datos datos-2c">
           <dt>Cliente</dt><dd>${xx(e.cliente?.nombre)}</dd>
-          <dt>Servicios</dt><dd>${servs(e).length ? servs(e).map(esc).join(' · ') : xx('')}</dd>
+          <dt>Servicios</dt><dd>${servs(e).length ? servs(e).map(esc).join(' · ') : admin ? '<span class="xxx">falta el servicio</span>' : '—'}</dd>
           <dt class="dt-fechas">Etapa</dt><dd class="dd-ancho">${admin ? `<span class="etapas" role="radiogroup" aria-label="Etapa del encargo">${Object.entries(ESTADOS_ENCARGO).map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === e.estado}" class="etapa ${faseEncargo({ estado: k })}${k === e.estado ? ' activa' : ''}" data-etapa="${k}" title="${AYUDA_ESTADOS[k]}">${l}</button>`).join('')}</span>` : `<span class="lv-chip ${faseEncargo(e)}"><i></i>${ESTADOS_ENCARGO[e.estado] || 'Por iniciar'}</span>`}</dd>
           <dt>Alcance</dt><dd>${admin ? `<span class="alcance"><label class="lv-check"><input type="checkbox" data-alcance="tiene_diseno" ${e.tiene_diseno !== false ? 'checked' : ''}> Diseño</label><label class="lv-check"><input type="checkbox" data-alcance="tiene_obra" ${e.tiene_obra ? 'checked' : ''}> Obra</label></span>` : [e.tiene_diseno !== false ? 'Diseño' : '', e.tiene_obra ? 'Obra' : ''].filter(Boolean).join(' · ') || '—'}</dd>
           ${DETALLES_PROPUESTA.map(([k, tt]) => { let v = String(prop?.[k] ?? '').trim(); if (/^x+$/i.test(v)) v = '';
@@ -2630,9 +2630,11 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   const anioReg = x => Number((x.nombre || '').match(/^(\d{2})[\s_]/)?.[1] || 0);
   const porReg = (a, b) => grupoReg(a) - grupoReg(b) || anioReg(b) - anioReg(a) || a.nombre.localeCompare(b.nombre, 'es', { numeric: true });
   const ordenar = l => envios ? [...l].sort(porLlegada) : e ? l : [...l].sort(porReg);  // Enviados y Recibidos: lo más reciente arriba, por fecha de llegada
-  // Legales: cada Word dice si su PDF está al día (el PDF se rehace solo cada hora, o ya con «Actualizar PDF»)
+  // Legales y los REG de Coordinación: cada Word dice si su PDF está al día (el PDF se rehace solo cada hora, o ya con «Actualizar PDF»)
   const estadoPdf = (x, r, items) => {
-    if (!legales || x.carpeta || !/\.docx$/i.test(x.nombre) || !/^LEGALES\//.test(r) || /XXXX/.test(x.nombre)) return '';
+    if (x.carpeta || !/\.docx$/i.test(x.nombre) || /XXXX/.test(x.nombre)) return '';
+    const enCoor = /^COOR _ (ADMIN|OBRA|TÉCNICA)\//.test(r) && /^REG[A-Z]{2}_/i.test(x.nombre);   // cartas e informes REG de Coordinación también
+    if (!(legales && /^LEGALES\//.test(r)) && !enCoor) return '';
     const pdf = items.find(y => !y.carpeta && y.nombre.toLowerCase() === x.nombre.replace(/\.docx$/i, '.pdf').toLowerCase());
     const alDia = pdf && new Date(pdf.fecha) - new Date(x.fecha) > -120000;
     return `<span class="pdf-estado ${alDia ? 'si' : 'no'}" title="${alDia ? 'El PDF tiene lo último del Word' : pdf ? 'El Word cambió después del PDF: se actualiza solo en la próxima hora' : 'Este Word todavía no tiene PDF: sale solo cuando el Word esté completo, o ya con «Actualizar PDF»'}">${alDia ? 'PDF al día' : pdf ? 'PDF por actualizar' : 'Sin PDF'}</span>${alDia ? '' : `<button class="btn sec mini" data-pdf="${esc(r)}">Actualizar PDF</button>`}`;
@@ -2960,7 +2962,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=321'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=322'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3175,7 +3177,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=321'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=322'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
