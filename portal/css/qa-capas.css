@@ -6059,11 +6059,15 @@ body {
 :root .kpi .va.ing {
   color: var(--ing);
 }
-:root .lado a {
+.lado a {
   font-size: 15px !important;
 }
 :root label {
   margin: 14px 0 2px !important;
+}
+.lado a {
+  border-radius: 6px !important;
+  color: #1e221d;
 }
 
 
@@ -6222,7 +6226,7 @@ body {
   color: #7A7A7A;
   margin: 10px 0 0;
 }
-:root .lado a {
+.lado a {
   font-weight: 300;
   padding: 7px 10px;
 }
@@ -6316,6 +6320,12 @@ body {
   :root .pend-sel select[data-f="encargo_id"] {
     grid-column: 1/-1;
   }
+}
+.lado a {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start !important;
 }
 :root .lado a .cuenta {
   margin-left: auto;
@@ -6540,6 +6550,9 @@ body:not(.ingreso) {
 .lv .lv-nav .ico-menu {
   display: none !important;
 }
+.lv .lv-nav a {
+  gap: 0;
+}
 .lv .lv-tabs-in > .activo .ico-menu {
   color: var(--lv-azul) !important;
 }
@@ -6647,15 +6660,6 @@ body.ingreso .lv-acc-card input#c2 {
     display: none !important;
   }
 }
-:root .lado a {
-  display: flex !important;
-  align-items: center;
-  gap: 10px;
-  justify-content: flex-start !important;
-}
-.lv .lv-nav a {
-  gap: 0;
-}
 .lv .tarjeta-cli:hover .tc-flecha {
   transform: translateX(3px);
   color: var(--lv-tinta);
@@ -6674,6 +6678,13 @@ body.ingreso .lv-acc-card input#c2 {
   .lv-tabs-in > button {
     background: transparent !important;
   }
+}
+.lado a,
+:root .lado a:hover,
+:root .lado a.activo {
+  background: transparent !important;
+}
+@media (max-width: 1023px) {
   .lv-tabs-in > .activo {
     background: transparent !important;
   }
@@ -6763,15 +6774,6 @@ body.ingreso #raiz.gl {
 body.ingreso .lv-acc-card {
   background: rgba(255, 255, 255, 0.62) !important;
   border: 1px solid rgba(255, 255, 255, 0.75) !important;
-}
-:root .lado a {
-  border-radius: 6px !important;
-  color: #1e221d;
-}
-:root .lado a,
-:root .lado a:hover,
-:root .lado a.activo {
-  background: transparent !important;
 }
 :root .g-par span {
   border-radius: 5px 5px 2px 2px !important;
