@@ -1,8 +1,8 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=327';
-import { descargarPDF } from './pdf.js?v=327';
-import { btnIco } from './iconos.js?v=327';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=327';
+import * as D from './datos.js?v=328';
+import { descargarPDF } from './pdf.js?v=328';
+import { btnIco } from './iconos.js?v=328';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=328';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -615,8 +615,10 @@ function guardarGantt(ctx, accion) {
   colaGantt = colaGantt.then(() => guardarGantt0(ctx, accion), () => guardarGantt0(ctx, accion));
   return colaGantt;
 }
-function recargarCuandoLibre(ctx) {
+function recargarCuandoLibre(ctx) { setTimeout(() => recargarCuandoLibre0(ctx), 150); }   // espera a que el foco llegue a la casilla siguiente
+function recargarCuandoLibre0(ctx) {
   const t = document.querySelector('.tabla-gantt'), enTabla = () => !!t && t.contains(document.activeElement);
+  if (!t || !t.isConnected) return;
   if (!enTabla()) return ctx.recargar();
   const f = ev => { if (t.contains(ev.relatedTarget)) return; t.removeEventListener('focusout', f); setTimeout(() => { if (!enTabla() && !pendGantt) ctx.recargar(); }, 60); };
   t.addEventListener('focusout', f);
