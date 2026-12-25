@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=353';
-import * as M from './modulos.js?v=353';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=353';
-import { vistaPersonal } from './personal.js?v=353';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=353';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=353';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=353';
-import { leerPropuestaXml } from './leer-propuesta.js?v=353';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=353';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=353';
+import * as D from './datos.js?v=354';
+import * as M from './modulos.js?v=354';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=354';
+import { vistaPersonal } from './personal.js?v=354';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=354';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=354';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=354';
+import { leerPropuestaXml } from './leer-propuesta.js?v=354';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=354';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=354';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1393,7 +1393,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=353');
+      const { descargarPDF } = await import('./pdf.js?v=354');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1410,8 +1410,8 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
     } catch (err) { alert('No se pudo preparar el PDF: ' + msg(err)); }
     finally { b.disabled = false; b.textContent = 'Descargar PDF'; }
   };
-  const verLinea = (t, x) => x ? `<div class="pp-ver"><span class="pp-v">${esc(x.v || 'v01')}</span><span class="pp-vn"><b>${t}</b> ${esc(x.nombre)}${x.sep ?? ' · '}${fecha(String(x.fecha).slice(0, 10))}</span></div>` : '';
-  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea('Presupuesto', P0.version) : '') + (gOn && pubG ? verLinea('Programación', { v: `v${String(pubG.version).padStart(2, '0')}`, nombre: 'Cronograma de obra con corte al', sep: ' ', fecha: pubG.corte }) : ''); };
+  const verLinea = (t, x) => x ? `<div class="pp-ver"><span class="pp-v">${esc(x.v || 'v01')}</span><span class="pp-vn"><b>${t}</b> ${esc(x.nombre)}${x.sep ?? ' · publicado '}${fecha(String(x.fecha).slice(0, 10))}${x.extra || ''}</span></div>` : '';
+  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea('Presupuesto', P0.version) : '') + (gOn && pubG ? verLinea('Programación', { v: `v${String(pubG.version).padStart(2, '0')}`, nombre: `Cronograma de obra · publicado`, sep: ' ', fecha: pubG.publicado_en || pubG.corte, extra: pubG.corte ? ` · corte ${fecha(String(pubG.corte).slice(0, 10))}` : '' }) : ''); };
   if (!pOn) { D.presupuesto('pres_cliente', { encargo_id: e.id, solo_version: true }).then(pintarVers).catch(() => {}); return; }
   const caja = $('#pp-ppto');
   let P;
@@ -2431,8 +2431,10 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       const pintarEst = async () => {
         est.textContent = 'Leyendo…';
         try {
-          if (mod === 'gantt') { const r = await D.ganttPublicado(e.id); est.textContent = r ? `Publicado v${String(r.version).padStart(2, '0')} · ${fecha(String(r.publicado_en || r.corte).slice(0, 10))}` : 'No publicado'; }
-          else { const V = await estadoPublicacion(e); est.textContent = V?.publicado ? `Publicado ${V.version.v} · ${fecha(String(V.version.fecha).slice(0, 10))}${V.excel_cambio ? ' · el Excel cambió después' : ''}` : 'No publicado'; }
+          // Nombre del documento que ve el cliente + versión + fecha de publicación (Andrés, 25 dic 2026: «que yo también lo vea»)
+          const linea = (doc, v, f, extra = '') => `<b class="comp-pub-doc" title="${esc(doc)}">${esc(doc)}</b><span class="comp-pub-v">${esc(v)}</span><span>Publicado ${fecha(String(f).slice(0, 10))}${extra}</span>`;
+          if (mod === 'gantt') { const r = await D.ganttPublicado(e.id); est.innerHTML = r ? linea('Cronograma de obra', `v${String(r.version).padStart(2, '0')}`, r.publicado_en || r.corte, r.corte ? ` · corte ${fecha(String(r.corte).slice(0, 10))}` : '') : 'No publicado'; }
+          else { const V = await estadoPublicacion(e); est.innerHTML = V?.publicado ? linea(V.version.nombre, V.version.v, V.version.fecha, V.excel_cambio ? ' · el Excel cambió después' : '') : 'No publicado'; }
         } catch (_) { est.textContent = ''; }
       };
       if (a && !D.MODO_DEMO) pintarEst(); else est.textContent = a ? 'No publicado' : '';
@@ -3158,7 +3160,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=353'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=354'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3253,7 +3255,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=353'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=354'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

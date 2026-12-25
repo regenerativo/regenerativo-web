@@ -4953,9 +4953,11 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .acc-folder:hover, .acc-folder[aria-expanded="true"] { background: #E6E6E6; }
 .acc-folder[hidden] { display: none; }
 /* Publicar al cliente (barra de Presupuesto y Programación): estado de la versión que ve el cliente y el botón */
-.comp-pub { flex: none; display: inline-flex; align-items: center; gap: 10px; }
+.comp-pub { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 10px; }
 .comp-pub[hidden] { display: none; }
-.comp-pub-est { font-size: 12px; color: #7A7A7A; white-space: nowrap; }
+.comp-pub-est { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: #7A7A7A; white-space: nowrap; }
+.comp-pub-doc { min-width: 0; max-width: 300px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--lv-tinta); }
+.comp-pub-v { flex: none; padding: 2px 9px; border-radius: 99px; background: #00758F; color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .02em; }
 @media (max-width: 600px) {
   .comp-barra { flex-wrap: wrap; }
   .comp-pub { order: 3; flex-basis: 100%; justify-content: space-between; }
@@ -5878,7 +5880,7 @@ body:not(.ingreso) {
 label.lv-check {
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
+  padding: 6px 14px;
   border-radius: 99px;
   border: 1px solid var(--lv-borde);
   background: #fff;
@@ -7222,7 +7224,8 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
 .lv .etiqueta {
   font-weight: 500;
 }
-.lv .btn {
+.lv .btn,
+.modal .btn {
   padding: 10px 18px;
   font-size: 14px;
   background: var(--lv-tinta);
@@ -7790,7 +7793,8 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
 .lv .kpi .su {
   margin-top: 8px;
 }
-.lv .btn.sec {
+.lv .btn.sec,
+.modal .btn.sec {
   box-shadow: none;
 }
 .lv .kpi .va {
@@ -8951,8 +8955,6 @@ section.pend .pend-fila { border-bottom: 1px dotted #D9D9D9; }
 .pend-oculta {
   display: none;
 }
-.btn,
-.btn.sec,
 input,
 select,
 textarea,
@@ -9107,7 +9109,7 @@ select {
   }
 }
 .btn {
-  border-radius: 3px;
+  border-radius: 99px;   /* botones con texto: píldora en todo el portal, también en ventanas (Andrés, 25 dic 2026) */
 }
 .btn.sec {
   background: transparent;
@@ -9372,7 +9374,7 @@ label.lv-check {
   display: inline-flex;
   text-transform: none;
   letter-spacing: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--lv-tinta);
   font-family: var(--t-texto);
 }
@@ -9855,10 +9857,10 @@ body.v-enc .lv .cont .kpis { gap: 12px; grid-template-columns: repeat(auto-fit, 
 body.v-enc .lv .cont .kpi .et { font-size: 10px; letter-spacing: 0.14em; color: #7A7A7A; margin-bottom: 6px; }
 body.v-enc .lv .cont .kpi .su { font-size: 11.5px; margin-top: 4px; }
 body.v-enc .lv .cont .kpi .barra { height: 4px; margin-top: 8px; }
-body.v-enc .lv .cont .btn.mini { font-size: 12.5px; min-height: 30px; padding: 4px 12px; }
+body.v-enc .lv .cont .btn.mini, .modal .btn.mini { font-size: 12.5px; min-height: 30px; padding: 4px 12px; }
 body.v-enc .lv .cont .od-cab .btn:not(.sec), body.v-enc .lv .cont .panel-cab .btn:not(.sec), body.v-enc .lv .cont .lv-card-cab .btn:not(.sec) {
   background: #fff; color: #1E221D; border: 1px solid #CFCFCF; box-shadow: none; }
-body.v-enc .lv .titulo-pag .acciones .btn { font-size: 13px; min-height: 34px; }
+body.v-enc .lv .titulo-pag .acciones .btn { font-size: 13px; min-height: 34px; letter-spacing: 0; }
 body.v-enc .lv .cont dl.datos dt { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #7A7A7A; padding-top: 3px; }
 body.v-enc .lv .cont dl.datos dd { font-size: 14px; }
 body.v-enc .lv .cont .dd-fechas small { font-size: 10.5px; }
@@ -10224,7 +10226,7 @@ body.v-enc .lv .cont .lv-enc-cab { position: static; margin: 0; }
 body.v-enc .lv .titulo-pag .lv-ceja { font-size: 10.5px; letter-spacing: 0.14em; }
 body.v-enc .lv .cont .sub, body.v-enc .lv .cont p.sub { font-size: 12px; line-height: 1.5; }
 body.v-enc .lv .cont .lv-cuenta { font-size: 11.5px; }
-body.v-enc .lv .cont .btn { font-size: 13px; font-weight: 500; min-height: 34px; padding: 6px 14px; letter-spacing: 0; }
+body.v-enc .lv .cont .btn, .modal .btn { font-size: 13px; font-weight: 500; min-height: 34px; padding: 6px 14px; letter-spacing: 0; }
 body.v-enc .lv .cont .etapa { font-size: 12px; padding: 3px 10px; min-height: 0; }
 body.v-enc .lv .cont .lv-check { font-size: 13px; }
 @media (max-width: 640px) {
@@ -10305,9 +10307,6 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
   border-radius: 99px;
   padding: 4px 11px;
   font-size: 12px;
-}
-.lv .btn {
-  border-radius: 99px;
 }
 @media (max-width: 1023px) {
   .lv .lado {
@@ -10529,7 +10528,8 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
   font-size: 13px;
   color: var(--lv-gris);
 }
-.lv .btn.sec {
+.lv .btn.sec,
+.modal .btn.sec {
   background: rgba(255, 255, 255, 0.86);
   color: var(--lv-tinta);
   border: 1px solid var(--lv-borde);
@@ -10912,7 +10912,7 @@ section.pend .pend-fila .pend-acc { grid-area: acc; }
 }
 .btn:not(.mini) {
   padding: 6px 14px;
-  font-size: 14px;
+  font-size: 13px;   /* misma letra que la fila de acciones del encargo, en páginas y ventanas */
 }
 @media (max-width: 600px) {
   .kpi .va {
