@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=328';
-import * as M from './modulos.js?v=328';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=328';
-import { vistaPersonal } from './personal.js?v=328';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=328';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=328';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=328';
-import { leerPropuestaXml } from './leer-propuesta.js?v=328';
-import { montarPresupuesto } from './presupuesto.js?v=328';
+import * as D from './datos.js?v=329';
+import * as M from './modulos.js?v=329';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=329';
+import { vistaPersonal } from './personal.js?v=329';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=329';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=329';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=329';
+import { leerPropuestaXml } from './leer-propuesta.js?v=329';
+import { montarPresupuesto } from './presupuesto.js?v=329';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -959,7 +959,7 @@ async function vistaInicio(s) {
           ${misRec.map(r => `<li class="lv-rec-propio"><button type="button" class="lv-rec ${new Date(r.cuando) < new Date() ? 'alto' : 'medio'}" data-rec="${r.id}"><span class="lv-circ"></span><span class="lv-rec-t">${esc(r.texto)}<small>${esc(new Date(r.cuando).toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' }))}${r.enviado ? ' · avisado' : ''}</small></span></button><button type="button" class="lv-rec-hecho" data-rec-hecho="${r.id}" aria-label="Marcar como hecho" title="Marcar como hecho">✓</button></li>`).join('')}
           <li><span class="lv-rec festivo"><span class="lv-punto comite${comite.hoy ? ' hoy' : ''}"></span><span class="lv-rec-t">Comité regenerativo${comite.festivo ? ' (es festivo)' : ''}<small>Todos los lunes, 8:00 a. m.</small></span></span></li>
           ${R.map(r => `<li><a class="lv-rec ${r.nivel}" href="${r.href}"><span class="lv-circ"></span><span class="lv-rec-t">${esc(r.txt)}</span><span class="lv-flecha">${ico('ver')}</span></a></li>`).join('')}
-          ${prox ? `<li><span class="lv-rec festivo"><span class="lv-punto lima"></span><span class="lv-rec-t">Próximo festivo: ${fecha(prox.fecha)} — ${esc(prox.nombre)}</span></span></li>` : ''}
+          ${prox ? `<li><span class="lv-rec festivo"><span class="lv-punto lima"></span><span class="lv-rec-t">${prox.fecha === hoy ? `Hoy es festivo: ${esc(prox.nombre)}` : `Próximo festivo: ${fecha(prox.fecha)} — ${esc(prox.nombre)}`}</span></span></li>` : ''}
           </ul>
       </section>
     </div>
@@ -1284,7 +1284,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=328');
+      const { descargarPDF } = await import('./pdf.js?v=329');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1302,7 +1302,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
     finally { b.disabled = false; b.textContent = 'Descargar PDF'; }
   };
   const verLinea = (t, x) => x ? `<div class="pp-ver"><span class="pp-v">${esc(x.v || 'v01')}</span><span class="pp-vn"><b>${t}</b> ${esc(x.nombre)} · ${fecha(String(x.fecha).slice(0, 10))}</span></div>` : '';
-  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea('Presupuesto', P0.version) : '') + (gOn && pubG ? verLinea('Programación', { v: `v${String(pubG.version).padStart(2, '0')}`, nombre: `Cronograma de obra · corte ${fecha(pubG.corte)}`, fecha: pubG.publicado_en }) : ''); };
+  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea('Presupuesto', P0.version) : '') + (gOn && pubG ? verLinea('Programación', { v: `v${String(pubG.version).padStart(2, '0')}`, nombre: 'Cronograma de obra con corte al', fecha: pubG.corte }) : ''); };
   if (!pOn) { D.presupuesto('pres_cliente', { encargo_id: e.id, solo_version: true }).then(pintarVers).catch(() => {}); return; }
   const caja = $('#pp-ppto');
   let P;
@@ -2982,7 +2982,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=328'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=329'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3197,7 +3197,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=328'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=329'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
