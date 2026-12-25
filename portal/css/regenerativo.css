@@ -11185,3 +11185,7 @@ html body .lv .titulo-pag.sin-entrada h1, html body .lv .titulo-pag.sin-entrada 
 /* v317 · En todas las pantallas los botones del pie de una ventana bajan de línea antes que cortarse («Generar Wor…» en la cuenta de cobro) */
 html body .modal-fondo .pie-modal { flex-wrap: wrap; }
 html body .modal-fondo .pie-modal > .btn, html body .modal-fondo .pie-modal > button { flex-shrink: 0; max-width: 100%; }
+/* v319 · iPad y celular: el pie «Por — regenerativo © 2020» queda encima de la barra inferior, no debajo */
+@media (max-width: 1023px) {
+  html body .lv .remate { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
