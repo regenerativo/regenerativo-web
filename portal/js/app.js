@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=347';
-import * as M from './modulos.js?v=347';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=347';
-import { vistaPersonal } from './personal.js?v=347';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=347';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=347';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=347';
-import { leerPropuestaXml } from './leer-propuesta.js?v=347';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=347';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=347';
+import * as D from './datos.js?v=348';
+import * as M from './modulos.js?v=348';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=348';
+import { vistaPersonal } from './personal.js?v=348';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=348';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=348';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=348';
+import { leerPropuestaXml } from './leer-propuesta.js?v=348';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=348';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=348';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1259,28 +1259,30 @@ const listaDocsCli = (l, pref) => {
 // Un Word y su PDF (mismo nombre, misma carpeta) se muestran como un solo documento con los dos formatos
 // Acciones del folder del encargo (solo equipo): Mover, Renombrar y Eliminar (va a la carpeta de obsoletos, nunca se borra).
 // «r» es la ruta dentro de la carpeta del encargo. Las carpetas principales del encargo no llevan acciones (el servidor tampoco las deja).
-const esObsoletosOd = r => /OBSOLETO/i.test(String(r).split('/')[0]);
+const esObsoletosOd = r => String(r).split('/').some(x => /OBSOLETO/i.test(x));
 // «par» es el PDF del mismo Word (una sola fila): se mueve, renombra o elimina junto con él.
 const accionesOd = (r, carpeta = false, par = '') => { if (!r || (carpeta && !r.includes('/'))) return ''; const p = par ? ` data-od-par="${esc(par)}"` : '';
   return btnIco('mover', 'Mover a otra carpeta', `data-od-mover="${esc(r)}"${p}`) + btnIco('editar', 'Renombrar', `data-od-renombrar="${esc(r)}"${p}`) +
     (esObsoletosOd(r) ? '' : btnIco('borrar', 'Eliminar (va a obsoletos)', `data-od-obsoleto="${esc(r)}"${p}`)); };
 // Devuelve true si el clic era una de estas acciones; «listo» vuelve a leer la carpeta cuando OneDrive ya cambió
+// Sin encargo (menú Folders): las mismas acciones sobre la carpeta REG; eliminar manda a REG  I  OBSOLETOS de REG  I  GESTION INTEGRAL.
 async function accionOd(ev, e, listo) {
   const b = ev.target.closest('[data-od-mover], [data-od-renombrar], [data-od-obsoleto]'); if (!b) return false;
   ev.preventDefault(); ev.stopPropagation();
   const r = b.dataset.odMover || b.dataset.odRenombrar || b.dataset.odObsoleto, par = b.dataset.odPar || '', nombre = r.split('/').pop(), padre = r.split('/').slice(0, -1).join('/');
-  const ambos = (accion, extra = {}, extraPar = extra) => async () => { const x = await D.odAccion(accion, { encargo_id: e.id, ruta: r, ...extra }); if (par) await D.odAccion(accion, { encargo_id: e.id, ruta: par, ...extraPar }); return x; };
-  const olvidar = () => { try { Object.keys(localStorage).filter(k => k.startsWith(`reg-od-${e.id}`)).forEach(k => localStorage.removeItem(k)); } catch (_) {} olvidarConteos(); };
+  const ac = a => e ? a : 'reg_' + a, base = e ? { encargo_id: e.id } : {};
+  const ambos = (accion, extra = {}, extraPar = extra) => async () => { const x = await D.odAccion(ac(accion), { ...base, ruta: r, ...extra }); if (par) await D.odAccion(ac(accion), { ...base, ruta: par, ...extraPar }); return x; };
+  const olvidar = () => { try { Object.keys(localStorage).filter(k => k.startsWith(`reg-od-${e ? e.id : 'reg'}`)).forEach(k => localStorage.removeItem(k)); } catch (_) {} olvidarConteos(); };
   const hacer = async (fn, txt) => { const t = b.innerHTML; b.disabled = true; b.textContent = '…';
     try { const x = await conLimite(fn(), 60000); olvidar(); await listo(); if (txt) alert(txt(x)); } catch (err) { alert(msg(err)); b.disabled = false; b.innerHTML = t; } };
   if (b.dataset.odMover) {
     let l; const t = b.innerHTML; b.disabled = true; b.textContent = '…';
-    try { l = (await conLimite(D.odAccion('carpetas', { encargo_id: e.id }), 60000)).carpetas; } catch (err) { alert(msg(err)); return true; } finally { b.disabled = false; b.innerHTML = t; }
+    try { l = (await conLimite(D.odAccion(ac('carpetas'), { ...base, ruta: r }), 60000)).carpetas; } catch (err) { alert(msg(err)); return true; } finally { b.disabled = false; b.innerHTML = t; }
     const ops = l.filter(c => c !== padre && c !== r && !c.startsWith(r + '/')).map(c => [c, c.replaceAll('/', '  ›  ')]);
-    if (!ops.length) { alert('No hay otra carpeta en el encargo.'); return true; }
+    if (!ops.length) { alert(e ? 'No hay otra carpeta en el encargo.' : 'No hay otra carpeta en esta carpeta de REG.'); return true; }
     const destino = await dialogo(`Mover «${nombre}»
 
-Elige la carpeta del encargo a la que va.`, { ok: 'Mover', opciones: ops });
+${e ? 'Elige la carpeta del encargo a la que va.' : 'Elige la carpeta a la que va, dentro de la misma carpeta principal de REG.'}`, { ok: 'Mover', opciones: ops });
     if (destino) await hacer(ambos('mover', { destino }));
   } else if (b.dataset.odRenombrar) {
     const ext = /\.[A-Za-z0-9]{1,6}$/.exec(nombre)?.[0] || '';
@@ -1290,7 +1292,7 @@ ${ext ? `La extensión ${ext} se conserva.` : 'Nombre nuevo de la carpeta.'}`, {
     if (nuevo) await hacer(ambos('renombrar', { nombre: nuevo }, { nombre: nuevo.replace(/\.[A-Za-z0-9]{1,6}$/, '') + '.pdf' }));
   } else if (await dialogo(`¿Eliminar «${nombre}»?
 
-No se borra: pasa a la carpeta de obsoletos del encargo en OneDrive, de donde se puede recuperar.`, { ok: 'Eliminar', peligro: true }))
+${e ? 'No se borra: pasa a la carpeta de obsoletos del encargo en OneDrive, de donde se puede recuperar.' : 'No se borra: pasa a REG  I  OBSOLETOS (en REG  I  GESTION INTEGRAL), de donde se puede recuperar.'}`, { ok: 'Eliminar', peligro: true }))
     await hacer(ambos('obsoleto'), x => x.creada ? `Listo. El encargo no tenía carpeta de obsoletos: se creó «${x.obsoletos}» y ahí quedó.` : '');
   return true;
 }
@@ -1391,7 +1393,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=347');
+      const { descargarPDF } = await import('./pdf.js?v=348');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2769,10 +2771,11 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
     try { bloques = await nuevoLeido; }
     catch (err) { el.innerHTML = cab() + `<p class="sub">No se pudo leer OneDrive: ${esc(msg(err))}</p>`; return; }
   }
-  // Folders (REG): primero las carpetas ZL, luego los proyectos del año más reciente al más viejo; obsoletos y archivos al final
+  // Folders (REG), en cualquier nivel: primero las carpetas que empiezan por REG, luego las ZL, luego los proyectos del año más
+  // reciente al más viejo; obsoletos y archivos al final
   const grupoReg = x => { const n = (x.nombre || '').toUpperCase();
-    if (!x.carpeta) return 6; if (n.startsWith('ZL')) return 0; if (/GESTION INTEGRAL/.test(n)) return 1;
-    if (/OBSOLETO/.test(n)) return 5; if (/^\d{2}[\s_]/.test(n)) return 2; return 3; };
+    if (!x.carpeta) return 6; if (/OBSOLETO/.test(n)) return 5; if (n.startsWith('REG')) return 0; if (n.startsWith('ZL')) return 1;
+    if (/^\d{2}[\s_]/.test(n)) return 2; return 3; };
   const anioReg = x => Number((x.nombre || '').match(/^(\d{2})[\s_]/)?.[1] || 0);
   const porReg = (a, b) => grupoReg(a) - grupoReg(b) || anioReg(b) - anioReg(a) || a.nombre.localeCompare(b.nombre, 'es', { numeric: true });
   // En el folder del encargo, las carpetas cuyo nombre empieza por REG van primero (los documentos importantes del proyecto)
@@ -2799,7 +2802,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
       <span class="od-ico">${ico(x.carpeta ? 'carpeta' : 'archivo')}</span>
       <span class="od-nom" title="${esc(x.nombre)}">${esc(nom)}</span>
       <span class="od-meta">${meta}${estadoPdf(x, r, items)}</span>
-      <span class="od-acc">${enlaceFolder(esc(x.web))}${x.pdf ? bajarF : !x.carpeta && (x.tamano || 0) < MAX_DESCARGA ? btnIco('descargar', 'Descargar', `data-bajar="${esc(r)}"`) : ''}${e ? accionesOd(r, x.carpeta, rPdf) : ''}</span>
+      <span class="od-acc">${enlaceFolder(esc(x.web))}${x.pdf ? bajarF : !x.carpeta && (x.tamano || 0) < MAX_DESCARGA ? btnIco('descargar', 'Descargar', `data-bajar="${esc(r)}"`) : ''}${accionesOd(r, x.carpeta, rPdf)}</span>
     </div>${x.carpeta ? '<div class="od-hijos" hidden></div>' : ''}`;
   };
   // Word y su PDF (mismo nombre) son el mismo documento: una sola fila con los dos formatos para descargar
@@ -2824,7 +2827,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   } else if (bloques.length) guardarLeido(bloques);
   el.onclick = async ev => {
     if (ev.target.closest('a')) return;
-    if (e && await accionOd(ev, e, () => panelOneDrive(el, e, grupos, op))) return;   // Mover, Renombrar, Eliminar (solo equipo: el cliente no ve este panel)
+    if (await accionOd(ev, e, () => panelOneDrive(el, e, grupos, op))) return;   // en Folders (sin encargo) las acciones van sobre REG   // Mover, Renombrar, Eliminar (solo equipo: el cliente no ve este panel)
     const bp = ev.target.closest('[data-pdf]');
     if (bp) {
       bp.disabled = true; bp.textContent = 'Armando PDF…';
@@ -3115,7 +3118,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=347'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=348'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3330,7 +3333,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=347'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=348'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

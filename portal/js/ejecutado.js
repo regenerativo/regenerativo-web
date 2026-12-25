@@ -2,9 +2,9 @@
 // El estimado y lo ejecutado viven en el mismo Excel interno de PRESUPUESTO (columnas P a V de la hoja PRESUPUESTO, en la fila de
 // cada ítem). Se registra aquí o a mano en el Excel; al guardar, el portal escribe solo las celdas de ese ítem y, si alguien las
 // cambió en el Excel mientras tanto, no las pisa: muestra lo que hay en el Excel.
-import * as D from './datos.js?v=347';
-import { cop, esc } from './formato.js?v=347';
-import { buscarEnPantalla } from './buscador-local.js?v=347';
+import * as D from './datos.js?v=348';
+import { cop, esc } from './formato.js?v=348';
+import { buscarEnPantalla } from './buscador-local.js?v=348';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 const dec = v => { if (typeof v === 'number') return v; const t = String(v ?? '').trim(); if (!t) return null; const x = Number(t.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(x) ? x : null; };

@@ -10,6 +10,8 @@
 // POST {accion:'renombrar', encargo_id, ruta, nombre} → le cambia el nombre (la extensión del archivo se conserva).
 // POST {accion:'obsoleto', encargo_id, ruta} → «Eliminar»: lo mueve a la carpeta de obsoletos del encargo (nunca se borra).
 //   Usa la carpeta de obsoletos que ya tenga el encargo (ZL_OBSOLETOS u otra con OBSOLETO en el nombre); si no hay, crea ZL_OBSOLETOS.
+// Menú Folders (administración; rutas relativas a REG): 'reg_carpetas' {ruta}, 'reg_mover' {ruta, destino}, 'reg_renombrar' {ruta, nombre},
+//   'reg_obsoleto' {ruta} → a REG  I  OBSOLETOS de REG  I  GESTION INTEGRAL (nunca se borra; las carpetas principales de REG no se tocan).
 // POST {accion:'eliminar_propuesta', propuesta_id} → (administración) quita la propuesta del portal y su carpeta pasa a obsoletos (no se borra).
 // POST {accion:'carpeta_modulo', encargo_id, modulo:'presupuesto'|'gantt'} → (administración) crea solo la carpeta del componente activado.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -215,6 +217,56 @@ async function aObsoletos(at: string, id: string, ruta: string) {
   const r = await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ parentReference: destinoDe(base, o.nombre) }) });
   return { ok: true, nombre: r.name, obsoletos: o.nombre, creada: o.creada };
 }
+// ---------- Menú Folders (toda la carpeta REG, solo administración) ----------
+// Las rutas son relativas a REG. Las carpetas principales de REG (los encargos y REG  I  GESTION INTEGRAL) no se mueven,
+// renombran ni eliminan desde aquí; mover solo dentro de la misma carpeta principal; eliminar = pasar a REG  I  OBSOLETOS
+// (la carpeta de obsoletos de REG  I  GESTION INTEGRAL, que ya existe: no se crea ninguna).
+const REG = "REG", GESTION = "REG  I  GESTION INTEGRAL";
+async function itemReg(at: string, ruta: string) {
+  rutaSegura(ruta);
+  if (!ruta.includes("/")) throw new Error("Las carpetas principales de REG no se mueven, renombran ni eliminan desde el portal.");
+  return await graph(at, `/me/drive/root:/${enc(`${REG}/${ruta}`)}?$select=id,name,folder,file`);
+}
+async function carpetasReg(at: string, ruta: string) {
+  rutaSegura(ruta);
+  const top = ruta.split("/")[0]; const out: string[] = [top];
+  const andar = async (rel: string, prof: number) => {
+    const h = (await hijos(at, `${REG}/${rel}`)).filter((x: any) => x.folder && !x.name.startsWith("."));
+    await Promise.all(h.map(async (x: any) => { const r = `${rel}/${x.name}`; out.push(r); if (prof > 0 && !esObsoletos(x.name) && x.folder.childCount) await andar(r, prof - 1); }));
+  };
+  await andar(top, 3);
+  return { carpetas: out.sort((a, b) => a.localeCompare(b, "es", { numeric: true })) };
+}
+async function moverReg(at: string, ruta: string, destino: string) {
+  const it = await itemReg(at, ruta);
+  rutaSegura(destino);
+  if (!destino || destino.split("/")[0] !== ruta.split("/")[0]) throw new Error("Solo se mueve dentro de la misma carpeta principal de REG.");
+  const padre = ruta.split("/").slice(0, -1).join("/");
+  if (destino === padre) throw new Error("Ya está en esa carpeta.");
+  if (it.folder && (destino === ruta || destino.startsWith(ruta + "/"))) throw new Error("Una carpeta no se puede mover dentro de sí misma.");
+  const d = await graph(at, `/me/drive/root:/${enc(`${REG}/${destino}`)}?$select=folder`); if (!d?.folder) throw new Error("El destino no es una carpeta.");
+  const r = await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ parentReference: { path: `/drive/root:/${REG}/${destino}` } }) });
+  return { ok: true, nombre: r.name, carpeta: destino };
+}
+async function renombrarReg(at: string, ruta: string, nombre: string) {
+  const it = await itemReg(at, ruta);
+  let nuevo = limpiar(nombre).slice(0, 200);
+  if (!nuevo) throw new Error("Escribe el nombre nuevo.");
+  const ext = it.file ? (/\.[A-Za-z0-9]{1,6}$/.exec(it.name)?.[0] || "") : "";
+  if (ext && !nuevo.toLowerCase().endsWith(ext.toLowerCase())) nuevo += ext;
+  if (nuevo === it.name) return { ok: true, nombre: it.name };
+  const r = await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=fail`, { method: "PATCH", body: JSON.stringify({ name: nuevo }) })
+    .catch((e) => { throw new Error(/exist|conflict/i.test(e.message) ? "Ya hay un elemento con ese nombre en esta carpeta." : e.message); });
+  return { ok: true, nombre: r.name };
+}
+async function aObsoletosReg(at: string, ruta: string) {
+  if (ruta.split("/").some((x) => esObsoletos(x))) throw new Error("Ya está en obsoletos.");
+  const it = await itemReg(at, ruta);
+  const o = (await hijos(at, `${REG}/${GESTION}`)).find((x: any) => x.folder && esObsoletos(x.name));
+  if (!o) throw new Error("No encontré REG  I  OBSOLETOS en REG  I  GESTION INTEGRAL: no se eliminó nada.");
+  const r = await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ parentReference: { path: `/drive/root:/${REG}/${GESTION}/${o.name}` } }) });
+  return { ok: true, nombre: r.name, obsoletos: o.name };
+}
 // Propuesta eliminada: su carpeta no se borra, pasa a obsoletos (Andrés, 25 dic 2026). Solo una carpeta propia de la propuesta
 // (dentro de REG  I  PROPUESTAS y con nombre que empieza por su código). Obsoletos: la que tenga REG  I  PROPUESTAS; si no, la de
 // REG  I  GESTION INTEGRAL (REG  I  OBSOLETOS). No se crea ninguna carpeta de obsoletos nueva.
@@ -268,6 +320,14 @@ Deno.serve(async (req) => {
     const { data: esAdmin } = servidor ? { data: !como } : await usuario.rpc("es_admin");
     if (b.accion === "eliminar_propuesta") { if (!esAdmin || servidor) return json({ error: "Solo administración." }, 403); return json(await eliminarPropuesta(await accesoGraph(), String(b.propuesta_id || ""))); }
     if (b.accion === "carpeta_modulo") { if (!esAdmin || servidor) return json({ error: "Solo administración." }, 403); return json(await carpetaModulo(await accesoGraph(), String(b.encargo_id || ""), String(b.modulo || ""))); }
+    if (["reg_carpetas", "reg_mover", "reg_renombrar", "reg_obsoleto"].includes(b.accion)) {
+      if (!esAdmin || servidor) return json({ error: "Solo administración." }, 403);   // cambios en OneDrive: nunca por la vía interna
+      const at = await accesoGraph(), ruta = String(b.ruta || "");
+      if (b.accion === "reg_carpetas") return json(await carpetasReg(at, ruta));
+      if (b.accion === "reg_mover") return json(await moverReg(at, ruta, String(b.destino || "")));
+      if (b.accion === "reg_renombrar") return json(await renombrarReg(at, ruta, String(b.nombre || "")));
+      return json(await aObsoletosReg(at, ruta));
+    }
     if (b.accion === "buscar_archivos") { if (!esAdmin) return json({ error: "Solo administración." }, 403); return json(await buscarArchivos(await accesoGraph(), String(b.q || ""))); }
     if (b.accion === "enlace") {
       const url = String(b.url || "");
