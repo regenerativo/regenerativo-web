@@ -3,7 +3,7 @@
 // para poder revisar esas pantallas sin conectarse al servidor. Cualquier otra tabla responde
 // como antes: «Este módulo funciona con la base de datos conectada.»
 
-const CLAVE = 'reg-portal-demo-fin-v1';
+const CLAVE = 'reg-portal-demo-fin-v2';
 const NO_DISPONIBLE = 'Este módulo funciona con la base de datos conectada.';
 const id = () => Math.random().toString(36).slice(2, 10);
 const hoy = new Date();
@@ -56,7 +56,7 @@ function semilla() {
   return {
     fin_categorias: fc, fin_movimientos: fm, rh_personas: rh, fin_soportes: [],
     fin_historial: [{ id: id(), creado: dia(0, 6) + 'T11:00:00Z', accion: 'editar', tabla: 'fin_movimientos', registro: fm[1].id, detalle: { descripcion: 'Licencia de ejemplo' }, usuario: 'equipo@demo' }],
-    encargo_adicionales: [{ id: id(), encargo_id: 'e1', descripcion: 'Adicional de ejemplo', valor: 800000, fecha: dia(1, 12), creado: dia(1, 12) }],
+    encargo_adicionales: [{ id: id(), encargo_id: 'e1', descripcion: 'Valor de ejemplo del encargo', valor: 12000000, fecha: dia(1, 12), creado: dia(1, 12) }],
     documentos: [],
     per_categorias: per, per_etiquetas: [{ id: 'pe1', dueno: 'demo', nombre: 'casa' }, { id: 'pe2', dueno: 'demo', nombre: 'viaje' }],
     per_movimientos: pm,
