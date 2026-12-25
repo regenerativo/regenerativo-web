@@ -7620,7 +7620,7 @@ body.v-enc .lv .btn.mini.ico svg { width: 17px !important; height: 17px !importa
 }
 .pr-act .vl small.mal { color: #800000 !important; } .pr-act .vl small.bien { color: #00758F !important; }
 .cr-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-.cr-pill select { border: 0 !important; background: transparent !important; padding: 2px 4px !important; min-height: 0 !important; height: auto !important; box-shadow: none !important; }
+.cr-pill select { border: 0 !important; background: transparent !important; min-height: 0 !important; height: auto !important; box-shadow: none !important; }
 .cr-buscar { border: 1px solid #E2E2E2 !important; border-radius: 999px !important; padding: 6px 14px !important; min-height: 0 !important; }
 @media (max-width: 600px) {
   .kpi {
