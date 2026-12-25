@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=345';
-import * as M from './modulos.js?v=345';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=345';
-import { vistaPersonal } from './personal.js?v=345';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=345';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=345';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=345';
-import { leerPropuestaXml } from './leer-propuesta.js?v=345';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=345';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=345';
+import * as D from './datos.js?v=346';
+import * as M from './modulos.js?v=346';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=346';
+import { vistaPersonal } from './personal.js?v=346';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=346';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=346';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=346';
+import { leerPropuestaXml } from './leer-propuesta.js?v=346';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=346';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=346';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1144,13 +1144,13 @@ function vistaCorreos(lista, admin, e) {
 }
 
 // Pendientes: lista sencilla que el cliente y el equipo agregan y chulean (solo la fecha en que se finalizó)
-function panelPendientes(pend, caja = 'panel') {
+function panelPendientes(pend, caja = 'panel', cab = true) {
   const fin = pend.filter(p => p.hecho).length;
   const fecha = f => new Date(f).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' });
   const item = p => `<li class="lpd ${p.hecho ? 'hecho' : ''}">
       <label class="lpd-ck"><input type="checkbox" data-pend="${p.id}" ${p.hecho ? 'checked' : ''}><span class="lpd-c"><span class="lpd-t">${esc(p.texto)}</span>${p.hecho && p.hecho_en ? `<time class="sub">Finalizado ${fecha(p.hecho_en)}</time>` : ''}</span></label>
       ${p.puedeBorrar ? `<button type="button" class="lpd-x" data-pend-borrar="${p.id}" aria-label="Eliminar pendiente">×</button>` : ''}</li>`;
-  return `<section class="${caja}" id="pendientes"><div class="lv-card-cab"><h3>Pendientes</h3><span class="lv-cuenta">${fin} de ${pend.length} hechos</span></div>
+  return `<section class="${caja}" id="pendientes"${cab ? '' : ' data-seg-p="pend"'}>${cab ? `<div class="lv-card-cab"><h3>Pendientes</h3><span class="lv-cuenta">${fin} de ${pend.length} hechos</span></div>` : ''}
     <form class="lpd-f" id="f-pend"><input name="t" type="text" maxlength="200" placeholder="Ej. Llamar a XX" autocomplete="off" required><button class="btn" type="submit">Agregar</button></form>
     ${pend.length ? `<ul class="lpd-lista">${pend.map(item).join('')}</ul>` : '<p class="sub">Todavía no hay pendientes.</p>'}</section>`;
 }
@@ -1174,27 +1174,35 @@ function montarPendientes(ctx) {
   });
 }
 
-// En el Inicio del equipo (plegado): Pendientes, Mensaje al cliente y Conversación van en un solo desplegable,
-// cerrado con el resumen de los tres; queda abierto entre recargas mientras se trabaja en él.
-const _seguimientoAbierto = new Set();
+// En el Inicio del equipo (pestañas): Pendientes, Mensaje al cliente y Conversación en un bloque con tres pestañas, como
+// Presupuesto «Por espacios / Por capítulos»; se ve una a la vez y la pestaña elegida se recuerda mientras se trabaja.
+const _segPestana = new Map();
 function vistaComentarios(ctx, coms, pintar, pend = [], plegado = false) {
   const { admin } = ctx;
   const ab = coms.filter(c => c.estado === 'abierto').length;
   const uid = ctx.s?.id;
   pend.forEach(p => p.puedeBorrar = admin || (uid && p.autor === uid && !p.hecho));
-  const caja = plegado ? 'seg-sec' : 'panel';
-  const tres = `
-    ${panelPendientes(pend, caja)}
-    <section class="${caja} lv-duda"><h3>${admin || ctx.esEquipo ? 'Mensaje al cliente' : '¿Tienes una duda o un comentario?'}</h3>
+  if (plegado) {
+    const t = _segPestana.get(ctx.e.id) || 'pend';
+    const TABS = [['pend', 'Pendientes'], ['msj', 'Mensaje'], ['conv', 'Conversación']];
+    pintar(`<section class="panel enc-seg" id="seguimiento">
+      <nav class="lv-seg seg-tabs" role="tablist" aria-label="Pendientes, mensaje y conversación">${TABS.map(([k, n]) => `<button type="button" role="tab" data-seg="${k}" class="${k === t ? 'activo' : ''}" aria-selected="${k === t}">${n}</button>`).join('')}</nav>
+      ${panelPendientes(pend, 'seg-sec', false)}
+      <section class="seg-sec lv-duda" data-seg-p="msj">${formComentario(true)}<p class="sub seg-ayuda">Queda en el historial del encargo y el cliente lo ve.</p></section>
+      <section class="seg-sec" data-seg-p="conv">${coms.length ? `<ul class="lv-hilo">${coms.map(c => itemComentario(c, admin)).join('')}</ul>` : '<p class="sub">Todavía no hay conversación con el cliente en este encargo.</p>'}</section>
+    </section>`);
+    const muestra = k => { document.querySelectorAll('#seguimiento [data-seg-p]').forEach(x => { x.hidden = x.dataset.segP !== k; });
+      document.querySelectorAll('#seguimiento [data-seg]').forEach(b => { const on = b.dataset.seg === k; b.classList.toggle('activo', on); b.setAttribute('aria-selected', String(on)); }); };
+    muestra(t);
+    document.querySelectorAll('#seguimiento [data-seg]').forEach(b => b.onclick = () => { _segPestana.set(ctx.e.id, b.dataset.seg); muestra(b.dataset.seg); });
+  } else pintar(`
+    ${panelPendientes(pend)}
+    <section class="panel lv-duda"><h3>${admin || ctx.esEquipo ? 'Mensaje al cliente' : '¿Tienes una duda o un comentario?'}</h3>
       <p class="sub">${admin ? 'Queda en el historial del encargo y el cliente la ve.' : ctx.esEquipo ? 'El cliente lo ve y al equipo de regenerativo le llega el aviso.' : 'Le llega al equipo de regenerativo y te respondemos aquí mismo.'}</p>
       ${formComentario(admin || ctx.esEquipo)}</section>
-    <section class="${caja}"><div class="lv-card-cab"><h3>Conversación</h3><span class="lv-cuenta">${ab} sin resolver</span></div>
-      ${coms.length ? `<ul class="lv-hilo">${coms.map(c => itemComentario(c, admin)).join('')}</ul>` : '<p class="sub">Todavía no hay comentarios en este encargo.</p>'}</section>`;
-  const pendAb = pend.filter(p => !p.hecho).length;
-  pintar(plegado ? `<details class="enc-pliegue enc-seguimiento" id="seguimiento"${_seguimientoAbierto.has(ctx.e.id) ? ' open' : ''}>
-      <summary>Pendientes · Mensaje · Conversación<span class="sub">${pendAb} pendiente${pendAb === 1 ? '' : 's'} · ${ab} sin resolver</span></summary>
-      <div class="seg-tres">${tres}</div></details>` : tres + (ctx.esCliente ? htmlResena(coms) : ''));
-  const seg = $('#seguimiento'); if (seg) seg.ontoggle = () => seg.open ? _seguimientoAbierto.add(ctx.e.id) : _seguimientoAbierto.delete(ctx.e.id);
+    <section class="panel"><div class="lv-card-cab"><h3>Conversación</h3><span class="lv-cuenta">${ab} sin resolver</span></div>
+      ${coms.length ? `<ul class="lv-hilo">${coms.map(c => itemComentario(c, admin)).join('')}</ul>` : '<p class="sub">Todavía no hay comentarios en este encargo.</p>'}</section>
+    ${ctx.esCliente ? htmlResena(coms) : ''}`);
   montarComentario(ctx);
   if (ctx.esCliente) montarResena(ctx, ctx.recargar);
   montarPendientes(ctx);
@@ -1383,7 +1391,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=345');
+      const { descargarPDF } = await import('./pdf.js?v=346');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2334,7 +2342,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     const bv = $('#editar-valor'); if (bv) bv.onclick = () => modalValores(e, prop, ir);
     document.querySelectorAll('[data-rapido]').forEach(b => b.onclick = () => {
       if (b.dataset.rapido === 'informe') return modalInforme(e, null, () => { olvidarConteos(); });
-      const sg = $('#seguimiento'); if (sg) sg.open = true;   // «Pendiente» abre el desplegable y lleva al campo
+      $('#seguimiento [data-seg="pend"]')?.click();   // «Pendiente» abre la pestaña Pendientes y lleva al campo
       const i = $('#f-pend input'); if (i) { i.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => i.focus(), 350); }
     });
     // Botones de las tarjetas: completar lo que falta sin buscarlo
@@ -3102,7 +3110,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=345'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=346'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3317,7 +3325,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=345'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=346'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
