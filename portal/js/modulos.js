@@ -1,9 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=359';
-import { descargarPDF } from './pdf.js?v=359';
-import { btnIco, enlaceFolder } from './iconos.js?v=359';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=359';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=359';
+import * as D from './datos.js?v=360';
+import { descargarPDF } from './pdf.js?v=360';
+import { btnIco, enlaceFolder } from './iconos.js?v=360';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=360';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=360';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -321,10 +321,12 @@ export async function modalApu(apuId) {
 }
 
 // ---------------- Gantt ----------------
+const tipoG = ctx => (ctx.ganttTipo === 'diseno' ? 'diseno' : 'obra');   // CRONOGRAMA DE DISEÑO o CRONOGRAMA DE OBRA
 export async function datosGantt(ctx) {
   // El cliente ve la versión que el equipo publicó (con su fecha de corte); el equipo ve las tareas vivas
-  const pub = ctx.esCliente ? await D.ganttPublicado(ctx.e.id).catch(() => null) : null;
-  const [tareas, p] = ctx.esCliente ? [pub?.tareas || [], null] : await Promise.all([D.ganttTareas(ctx.e.id), D.presupuestoCompleto(ctx.e.id).catch(() => null)]);
+  const T = ctx.ganttTipo === 'diseno' ? 'diseno' : 'obra';   // CRONOGRAMA DE DISEÑO o CRONOGRAMA DE OBRA
+  const pub = ctx.esCliente ? await D.ganttPublicado(ctx.e.id, T).catch(() => null) : null;
+  const [tareas, p] = ctx.esCliente ? [pub?.tareas || [], null] : await Promise.all([D.ganttTareas(ctx.e.id, T), T === 'obra' ? D.presupuestoCompleto(ctx.e.id).catch(() => null) : null]);
   const totalesAct = new Map();
   if (p?.capitulos) p.capitulos.forEach(c => c.actividades.forEach(a => totalesAct.set(a.id, a.items.reduce((s, i) => s + i.cantidad * i.valor_unitario, 0))));
   if (p?.totalesActividad) p.totalesActividad.forEach(r => totalesAct.set(r.actividad_id, Number(r.total)));
@@ -355,17 +357,18 @@ export async function datosGantt(ctx) {
 /** Publica al cliente la foto del cronograma de hoy (sin notas ni observaciones). Devuelve la fila guardada. */
 export async function publicarGanttCliente(ctx) {
   const g = await datosGantt({ ...ctx, esCliente: false });
-  const prev = await D.ganttPublicado(ctx.e.id).catch(() => null);
+  const T = ctx.ganttTipo === 'diseno' ? 'diseno' : 'obra';
+  const prev = await D.ganttPublicado(ctx.e.id, T).catch(() => null);
   const tareas = g.filas.map(f => ({ id: f.id, orden: f.orden, nombre: f.nombre, inicio_esperado: f.inicio_esperado, dias_esperados: f.dias_esperados,
     inicio_real: f.inicio_real, fin_real: f.fin_real, avance: Number(f.avance) || 0, peso: f.peso, responsable_id: f.responsable_id || null }));
-  return D.publicarGantt({ encargo_id: ctx.e.id, version: (prev?.version || 0) + 1, corte: iso(g.corte), dias_trabajo: ctx.e.dias_trabajo, tareas, publicado_en: new Date().toISOString() });
+  return D.publicarGantt({ encargo_id: ctx.e.id, tipo: T, version: (prev?.version || 0) + 1, corte: iso(g.corte), dias_trabajo: ctx.e.dias_trabajo, tareas, publicado_en: new Date().toISOString() });
 }
 
 // Detalle de las actividades (capítulo, observación, soportes) desde el Excel REGCRO del Drive; se une por el nombre de la actividad
 const detCache = new Map();
 export async function conDetalle(ctx, g, fresco = false) {
-  const k = ctx.e.id;
-  if (fresco || !detCache.has(k)) detCache.set(k, D.ganttDetalle(k));
+  const T = ctx.ganttTipo === 'diseno' ? 'diseno' : 'obra', k = `${ctx.e.id}:${T}`;
+  if (fresco || !detCache.has(k)) detCache.set(k, D.ganttDetalle(ctx.e.id, T));
   let r; try { r = await detCache.get(k); } catch (err) { detCache.delete(k); throw err; }
   const m = r?.detalle || {};
   (g?.filas || []).forEach(f => { const d = m[String(f.nombre || '').trim().toLowerCase()]; f.det = d || {}; if (d?.capitulo) f.capitulo = d.capitulo; else if (!r?.demo) f.capitulo = null; });
@@ -390,7 +393,7 @@ async function gantt(ctx) {
   const nuevaTel = !!ctx.editarTodo && telefono;
   const nueva = todo || nuevaTel ? `<button class="btn ${g.filas.length ? 'sec ' : ''}mini" id="g-nueva"${g.filas.length >= 15 ? ' disabled title="El Excel tiene 15 filas de actividades"' : ''}>+ Actividad</button>` : '';
   const estadoGuardar = '<span class="sub" id="g-guarda" aria-live="polite"></span>';
-  if (!g.filas.length) return { html: todo || nuevaTel ? `<div class="vacio">Todavía no hay actividades en el cronograma de obra.<div style="margin-top:12px">${nueva}</div>${estadoGuardar}</div>` : vacioDoc(ctx, 'cronograma'), montar: () => montarGantt(ctx, g, telefono) };
+  if (!g.filas.length) return { html: todo || nuevaTel ? `<div class="vacio">Todavía no hay actividades en el cronograma ${tipoG(ctx) === "diseno" ? "de diseño" : "de obra"}.<div style="margin-top:12px">${nueva}</div>${estadoGuardar}</div>` : vacioDoc(ctx, 'cronograma'), montar: () => montarGantt(ctx, g, telefono) };
   const { filas, corte } = g;
   let detOk = true;
   const det = interno ? await conDetalle(ctx, g).catch(() => { detOk = false; }) : null;
@@ -590,8 +593,8 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
       <div class="cr-ptr cr-ptot"><span>${items.length} ítem${items.length === 1 ? '' : 's'} · ${ejs.length} registrados</span><span>${cop(est)}</span><span>${ejs.length ? cop(ej) : '—'}</span><span></span></div></div>`;
   };
   if (ctx.e.modulo_presupuesto === true && (editable || f.capitulo)) {
-    const k = ctx.e.id;
-    if (!presCache.has(k)) presCache.set(k, D.presupuesto('pres_leer', { encargo_id: k }).catch(() => null));
+    const k = `${ctx.e.id}:${tipoG(ctx)}`;   // el cronograma de diseño se cruza con el PPTO DISEÑO, el de obra con el PPTO OBRA
+    if (!presCache.has(k)) presCache.set(k, D.presupuesto('pres_leer', { encargo_id: ctx.e.id, tipo: tipoG(ctx) }).catch(() => null));
     presCache.get(k).then(P => { if (!$('.cr-det') || crEstado.sel !== f.id) return; if (!P) { const el = $('#cr-pres'); if (el) el.innerHTML = '<p class="sub">No se pudo leer el presupuesto en este momento.</p>'; const s = $('#cr-cap'); if (s && !f.capitulo) s.innerHTML = '<option value="">Sin presupuesto</option>'; return; } pintarPres(P); });
   }
   const arch = $('#cr-arch');
@@ -605,9 +608,9 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
     bg.disabled = true; $('#cr-av').textContent = a ? 'Subiendo el soporte al Drive y guardando en el Excel…' : 'Guardando en el Excel…';
     try {
       const archivo = a ? { nombre: a.name, base64: await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = mal; r.readAsDataURL(a); }) } : undefined;
-      const r = await D.guardarDetalleCrono(ctx.e.id, { actividad: f.nombre, antes: { capitulo: capAntes, observacion: obs }, ...(o !== obs ? { observacion: o } : {}), ...(cambiaCap ? { capitulo: c } : {}), archivo });
+      const r = await D.guardarDetalleCrono(ctx.e.id, { tipo: tipoG(ctx), actividad: f.nombre, antes: { capitulo: capAntes, observacion: obs }, ...(o !== obs ? { observacion: o } : {}), ...(cambiaCap ? { capitulo: c } : {}), archivo });
       if (r?.conflicto) { bg.disabled = false; $('#cr-av').textContent = `En el Excel alguien cambió esta actividad mientras la tenías abierta (capítulo «${r.conflicto.excel.capitulo || '—'}», observación «${r.conflicto.excel.observacion || '—'}»). No guardé encima${r.soporte ? '; el soporte sí quedó en el Drive' : ''}. Vuelve a abrir Programación.`; return; }
-      detCache.delete(ctx.e.id); ctx.recargar();
+      detCache.delete(`${ctx.e.id}:${tipoG(ctx)}`); ctx.recargar();
     } catch (err) { bg.disabled = false; $('#cr-av').textContent = 'No se pudo guardar: ' + (err.message || err); }
   };
 }
@@ -663,12 +666,12 @@ function montarGantt(ctx, g, telefono = false) {
   if (n) n.onclick = () => {
     const ult = g.filas.at(-1);
     const ini = ult?.finEsp ? iso(new Date(ult.finEsp.getTime() + 86400000)) : (ctx.e.inicio || iso(new Date()));
-    const crear = (nombre, inicio, dias) => guardarGantt(ctx, () => D.crearTarea({ encargo_id: ctx.e.id, orden: (ult?.orden || 0) + 1, nombre, inicio_esperado: inicio, dias_esperados: dias, avance: 0 }));
+    const crear = (nombre, inicio, dias) => guardarGantt(ctx, () => D.crearTarea({ encargo_id: ctx.e.id, tipo: tipoG(ctx), orden: (ult?.orden || 0) + 1, nombre, inicio_esperado: inicio, dias_esperados: dias, avance: 0 }));
     // Cronograma nuevo: arranca con los capítulos del presupuesto (uno tras otro, 5 días de trabajo cada uno, peso según su valor)
     // y desde hoy si el inicio del encargo ya pasó, para que ninguna actividad nazca atrasada
     if (!g.filas.length && !telefono && ctx.e.modulo_presupuesto === true) {
       n.disabled = true; n.textContent = 'Leyendo el presupuesto…';
-      return D.presupuesto('pres_leer', { encargo_id: ctx.e.id }).catch(() => null).then(P => {
+      return D.presupuesto('pres_leer', { encargo_id: ctx.e.id, tipo: tipoG(ctx) }).catch(() => null).then(P => {
         const caps = [...(P?.items || []).filter(i => i.capitulo && Number(i.total) > 0).reduce((m, i) => m.set(i.capitulo, (m.get(i.capitulo) || 0) + Number(i.total)), new Map())].slice(0, 15);
         const hoy = iso(new Date()), ini0 = ctx.e.inicio && ctx.e.inicio > hoy ? ctx.e.inicio : hoy;
         if (!caps.length) return crear('Nueva actividad', ini0, 1);
@@ -676,7 +679,7 @@ function montarGantt(ctx, g, telefono = false) {
         return guardarGantt(ctx, async () => {
           let d = ini0;
           for (const [k, [nombre, v]] of caps.entries()) {
-            await D.crearTarea({ encargo_id: ctx.e.id, orden: k + 1, nombre, inicio_esperado: d, dias_esperados: 5, avance: 0, peso_manual: Math.round(v / tot * 1e4) / 1e4 });
+            await D.crearTarea({ encargo_id: ctx.e.id, tipo: tipoG(ctx), orden: k + 1, nombre, inicio_esperado: d, dias_esperados: 5, avance: 0, peso_manual: Math.round(v / tot * 1e4) / 1e4 });
             const fin = finDeTrabajo(d, 5, ctx.e.dias_trabajo, ctx.fest); d = iso(new Date(fin.getTime() + 86400000));
           }
         });
@@ -685,7 +688,7 @@ function montarGantt(ctx, g, telefono = false) {
     if (!telefono) return crear('Nueva actividad', ini, 1);
     // Teléfono: formulario corto con nombre, inicio y días de trabajo
     const f0 = document.createElement('div'); f0.className = 'modal-fondo';
-    f0.innerHTML = `<form class="modal" id="g-form"><h2>${g.filas.length ? 'Nueva actividad' : 'Iniciar cronograma de obra'}</h2>
+    f0.innerHTML = `<form class="modal" id="g-form"><h2>${g.filas.length ? 'Nueva actividad' : tipoG(ctx) === 'diseno' ? 'Iniciar cronograma de diseño' : 'Iniciar cronograma de obra'}</h2>
       <p class="sub">${g.filas.length ? 'Se agrega al final del cronograma.' : 'Escribe la primera actividad; el Excel del cronograma se crea solo en la carpeta PROGRAMACIÓN del encargo.'}</p>
       <div class="grilla-form"><div class="ancho"><label>Actividad</label><input name="nombre" required placeholder="Preliminares y demoliciones"></div>
       <div><label>Inicio</label><input name="inicio" type="date" required value="${ini}"></div>

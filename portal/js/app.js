@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=359';
-import * as M from './modulos.js?v=359';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=359';
-import { vistaPersonal } from './personal.js?v=359';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=359';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=359';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=359';
-import { leerPropuestaXml } from './leer-propuesta.js?v=359';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=359';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=359';
+import * as D from './datos.js?v=360';
+import * as M from './modulos.js?v=360';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=360';
+import { vistaPersonal } from './personal.js?v=360';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=360';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=360';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=360';
+import { leerPropuestaXml } from './leer-propuesta.js?v=360';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=360';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=360';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1331,7 +1331,7 @@ async function enviadosCliente(ctx, pintar) {
     <section class="panel cli-docs" id="cli-rec"><div class="cli-docs-cab"><h3>Recibidos</h3><p class="sub">Documentos que tú o el personal requerido han compartido con nuestro equipo regenerativo.</p></div>
       <button type="button" class="btn mini cli-subir" id="cli-subir">${ico('subir')}<span>Compartir un documento</span></button><input type="file" id="cli-arch" multiple hidden aria-hidden="true" tabindex="-1"><p class="sub cli-subir-ayuda">PDF, imágenes, Word, Excel o planos, hasta 25 MB cada uno.</p><div class="aviso" id="cli-aviso" role="status" aria-live="polite"></div><div class="cli-docs-l">${cargandoCli('Cargando documentos…')}</div></section>
     ${acceso('presupuesto', 'Presupuesto', 'Cotizaciones, proveedores y documentos del presupuesto de obra.')}
-    ${acceso('gantt', 'Programación', 'Cronograma de obra y documentos de la programación.')}`);
+    ${acceso('gantt', 'Programación', 'Cronogramas y documentos de la programación.')}`);
   const bajar = (l, pref, caja) => caja.querySelectorAll(`[data-${pref}]`).forEach(b => b.onclick = async () => {
     const a = l[+b.dataset[pref]]; const t = b.innerHTML; b.disabled = true; b.textContent = '…';
     try { const d = await conLimite(D.onedrive('cli_archivo', { encargo_id: ctx.e.id, ruta: a.ruta, pdf: !!b.dataset.pdf }), 60000); bajarBase64(d.base64, d.nombre); }
@@ -1386,18 +1386,27 @@ async function enviadosCliente(ctx, pintar) {
 async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   const { e } = ctx;
   const pOn = seccion === 'presupuesto' && modOn(e, 'presupuesto'), gOn = modOn(e, 'gantt');
-  const pubG = gOn ? await D.ganttPublicado(e.id).catch(() => null) : null;
-  const vg = gOn && (pubG?.tareas?.length || D.MODO_DEMO) ? await M.VISTAS.gantt(ctx).catch(() => null) : null;
-  const titulo = pOn && gOn ? 'Presupuesto y programación' : pOn ? 'Presupuesto' : 'Programación de obra';
+  // Diseño y obra (Andrés, 25 dic 2026): si regenerativo publicó algo de diseño (PPTO o cronograma), el cliente elige cuál ver
+  const [vDis, pubGD] = await Promise.all([pOn ? D.presupuesto('pres_cliente', { encargo_id: e.id, tipo: 'diseno', solo_version: true }).catch(() => null) : null,
+    gOn ? D.ganttPublicado(e.id, 'diseno').catch(() => null) : null]);
+  const hayDis = !!(vDis?.publicado || pubGD?.tareas?.length);
+  let tipoC = hayDis ? PPC_TIPO.get(e.id) || 'obra' : 'obra';
+  let pubG = gOn ? (tipoC === 'diseno' ? pubGD : await D.ganttPublicado(e.id, 'obra').catch(() => null)) : null;
+  const ctxG = { ...ctx, ganttTipo: tipoC };
+  const vg = gOn && (pubG?.tareas?.length || D.MODO_DEMO) ? await M.VISTAS.gantt(ctxG).catch(() => null) : null;
+  const deTipo = tipoC === 'diseno' ? 'de diseño' : 'de obra';
+  const titulo = pOn && gOn ? 'Presupuesto y programación' : pOn ? 'Presupuesto' : `Programación ${deTipo}`;
   pintar(`<div class="pp-zona"><section class="panel pp-cli" id="pp-cli">
       <div class="pp-cab"><div><span class="ojo">${titulo}</span><h2>${esc(e.nombre)}</h2><p class="sub">Solo lectura · ${pOn ? 'valores presupuestados del encargo' : 'avance de la obra'}</p></div>
         <div class="pp-acc"><button type="button" class="btn sec mini" id="pp-imp">Imprimir</button><button type="button" class="btn mini" id="pp-pdf">Descargar PDF</button></div></div>
+      ${hayDis ? `<nav class="lv-seg pp-tipos" role="tablist" aria-label="Diseño u obra">${[['diseno', 'Diseño'], ['obra', 'Obra']].map(([k, t]) => `<button type="button" role="tab" class="${k === tipoC ? 'activo' : ''}" aria-selected="${k === tipoC}" data-ppc="${k}">${t}</button>`).join('')}</nav>` : ''}
       <div class="pp-vers" id="pp-vers"></div>
       ${pOn ? '<div id="pp-ppto">' + cargandoCli('Cargando el presupuesto…') + '</div>' : ''}
-      ${gOn ? `<div class="pp-sec"><b>Programación de obra</b><span class="sub">avance de cada actividad al corte</span></div>${vg ? vg.html : '<p class="pp-vacio">La programación de obra aparece aquí cuando regenerativo la publique.</p>'}` : ''}
+      ${gOn ? `<div class="pp-sec"><b>Programación ${deTipo}</b><span class="sub">avance de cada actividad al corte</span></div>${vg ? vg.html : `<p class="pp-vacio">La programación ${deTipo} aparece aquí cuando regenerativo la publique.</p>`}` : ''}
     </section>
     ${D.MODO_DEMO ? '' : `${pOn ? listaCarpeta('presupuesto') : ''}${gOn ? listaCarpeta('gantt') : ''}`}</div>`);
   if (vg?.montar) vg.montar();
+  document.querySelectorAll('[data-ppc]').forEach(b => b.onclick = () => { PPC_TIPO.set(e.id, b.dataset.ppc); ir(); });
   if (!D.MODO_DEMO) { if (pOn) cargarCarpetaCli(ctx, 'presupuesto'); if (gOn) cargarCarpetaCli(ctx, 'gantt'); }
   $('#pp-imp').onclick = () => {
     const ds = [...document.querySelectorAll('.pp-zona details:not([open])')]; ds.forEach(d => d.open = true);
@@ -1410,15 +1419,15 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=359');
-      const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
+      const { descargarPDF } = await import('./pdf.js?v=360');
+      const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
       const vP = Pdoc?.publicado && Pdoc.version ? ` · ${esc(Pdoc.version.v || 'v01')}` : '', vG = pubG ? ` · v${String(pubG.version).padStart(2, '0')}` : '';
       let cuerpo = `<h1>${esc(titulo)}</h1><p>${esc(e.nombre)}</p>`;
-      if (caps.length) cuerpo += `<h2>Presupuesto${vP}</h2><table><thead><tr><th>CAPÍTULO</th><th>VALOR</th></tr></thead><tbody>${caps.map(c => `<tr><td>${esc(c.titulo)}</td><td>${cop(c.subtotal)}</td></tr>`).join('')}
-        <tr><td>Total capítulos</td><td>${cop(totCap)}</td></tr><tr><td>Administración, utilidad e IVA</td><td>${cop(tot - totCap)}</td></tr><tr><td><b>Total del presupuesto de obra</b></td><td><b>${cop(tot)}</b></td></tr></tbody></table>`;
-      if (g?.filas?.length) cuerpo += `<h2>Programación de obra${vG}</h2><p>Corte ${fecha(g.corte)} · esperado ${pct(g.esperadoTotal)} · real ${pct(g.realTotal)}</p>
+      if (caps.length) cuerpo += `<h2>Presupuesto ${deTipo}${vP}</h2><table><thead><tr><th>CAPÍTULO</th><th>VALOR</th></tr></thead><tbody>${caps.map(c => `<tr><td>${esc(c.titulo)}</td><td>${cop(c.subtotal)}</td></tr>`).join('')}
+        <tr><td>Total capítulos</td><td>${cop(totCap)}</td></tr><tr><td>Administración, utilidad e IVA</td><td>${cop(tot - totCap)}</td></tr><tr><td><b>Total del presupuesto ${deTipo}</b></td><td><b>${cop(tot)}</b></td></tr></tbody></table>`;
+      if (g?.filas?.length) cuerpo += `<h2>Programación ${deTipo}${vG}</h2><p>Corte ${fecha(g.corte)} · esperado ${pct(g.esperadoTotal)} · real ${pct(g.realTotal)}</p>
         <table><thead><tr><th>N°</th><th>ACTIVIDAD</th><th>INICIO</th><th>FIN</th><th>AVANCE</th><th>ESTADO</th></tr></thead><tbody>${g.filas.map((f, i) => `<tr><td>${i + 1}</td><td>${esc(f.nombre)}</td><td>${fecha(f.inicio_esperado)}</td><td>${fecha(f.finEsp)}</td><td>${pct(f.avance)}</td><td>${esc(ESTADOS_TAREA_TXT[f.estado] || '')}</td></tr>`).join('')}</tbody></table>`;
       if (!caps.length && !g?.filas?.length) { alert('Todavía no hay presupuesto ni programación publicados para descargar.'); return; }
       const aammdd = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }).slice(2).replaceAll('-', '');
@@ -1428,24 +1437,16 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
     finally { b.disabled = false; b.textContent = 'Descargar PDF'; }
   };
   const verLinea = (t, x) => x ? `<div class="pp-ver"><span class="pp-v">${esc(x.v || 'v01')}</span><span class="pp-vn"><b>${t}</b> ${esc(x.nombre)}${x.sep ?? ' · publicado '}${fecha(String(x.fecha).slice(0, 10))}${x.extra || ''}</span></div>` : '';
-  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea(tipoC === 'diseno' ? 'PPTO diseño' : 'PPTO obra', P0.version) : '') + (gOn && pubG ? verLinea('Programación', { v: `v${String(pubG.version).padStart(2, '0')}`, nombre: `Cronograma de obra · publicado`, sep: ' ', fecha: pubG.publicado_en || pubG.corte, extra: pubG.corte ? ` · corte ${fecha(String(pubG.corte).slice(0, 10))}` : '' }) : ''); };
-  if (!pOn) { D.presupuesto('pres_cliente', { encargo_id: e.id, solo_version: true }).then(pintarVers).catch(() => {}); return; }
+  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea(tipoC === 'diseno' ? 'PPTO diseño' : 'PPTO obra', P0.version) : '') + (gOn && pubG ? verLinea('Programación', { v: `v${String(pubG.version).padStart(2, '0')}`, nombre: `Cronograma ${deTipo} · publicado`, sep: ' ', fecha: pubG.publicado_en || pubG.corte, extra: pubG.corte ? ` · corte ${fecha(String(pubG.corte).slice(0, 10))}` : '' }) : ''); };
+  if (!pOn) { D.presupuesto('pres_cliente', { encargo_id: e.id, tipo: tipoC, solo_version: true }).then(pintarVers).catch(() => {}); return; }
   const caja = $('#pp-ppto');
   let P;
-  // PPTO DISEÑO y PPTO OBRA: si regenerativo publicó los dos, el cliente elige cuál ver (primero diseño, luego obra)
-  const vDis = await D.presupuesto('pres_cliente', { encargo_id: e.id, tipo: 'diseno', solo_version: true }).catch(() => null);
-  let tipoC = PPC_TIPO.get(e.id) || 'obra';
   try {
     P = await D.presupuesto('pres_cliente', { encargo_id: e.id, tipo: tipoC });
-    if (!P?.publicado && tipoC === 'obra' && vDis?.publicado) { tipoC = 'diseno'; P = await D.presupuesto('pres_cliente', { encargo_id: e.id, tipo: 'diseno' }); }
     Pdoc = P; pintarVers(P);
   }
   catch (err) { if (caja.isConnected) caja.innerHTML = '<p class="pp-vacio">No se pudo cargar el presupuesto en este momento. Intenta de nuevo en un rato.</p>'; return; }
   if (!caja.isConnected) return;
-  if (vDis?.publicado && caja.isConnected) {
-    caja.insertAdjacentHTML('beforebegin', `<nav class="lv-seg pp-tipos" role="tablist" aria-label="Presupuesto">${[['diseno', 'PPTO DISEÑO'], ['obra', 'PPTO OBRA']].map(([k, t]) => `<button type="button" role="tab" class="${k === tipoC ? 'activo' : ''}" aria-selected="${k === tipoC}" data-ppc="${k}">${t}</button>`).join('')}</nav>`);
-    document.querySelectorAll('[data-ppc]').forEach(b => b.onclick = () => { PPC_TIPO.set(e.id, b.dataset.ppc); ir(); });
-  }
   if (!P?.publicado) { caja.innerHTML = '<p class="pp-vacio">El presupuesto aparece aquí cuando regenerativo lo publique.</p>'; return; }
   const totTxt = tipoC === 'diseno' ? 'Total del presupuesto de diseño' : 'Total del presupuesto de obra';
   const total = Number(P.resumen?.total) || 0, totCap = Number(P.resumen?.capitulos) || 0, area = Number(P.area) || 0;
@@ -1631,6 +1632,7 @@ async function leerCronograma(base64) {
 // La carpeta Presupuesto (cotizaciones y documentos) está siempre en todos los encargos, activo o no el Excel.
 const PPC_TIPO = new Map();   // cliente: qué presupuesto publicado está viendo
 const PPTO_SEL = new Map();   // por encargo: qué presupuesto se ve debajo de las barras (diseño u obra)
+const CRONO_SEL = new Map();  // por encargo: qué cronograma se ve debajo de las barras (diseño u obra)
 const modOn = (e, m) => (m === 'presupuesto' ? e.modulo_presupuesto : e.modulo_programacion) === true;
 // Al guardar el cronograma, lo cambiado a mano en el Excel no se pisa: si el mismo dato cambió en los dos lados, queda el del Excel y se avisa
 function avisoCrono(r) {
@@ -1639,18 +1641,19 @@ function avisoCrono(r) {
   return r;
 }
 async function programacionExcel(ctx, pintar, alArchivo = () => {}) {
+  const tipo = ctx.ganttTipo === 'diseno' ? 'diseno' : 'obra';   // CRONOGRAMA DE DISEÑO o CRONOGRAMA DE OBRA
   // Equipo: ve y edita el Gantt del portal (cada cambio se pasa al Excel). La lectura del Excel la hace administración.
-  if (!ctx.admin) { const v = await M.VISTAS.gantt({ ...ctx, alGuardar: () => D.onedrive('gantt_excel', { encargo_id: ctx.e.id }).then(avisoCrono) }); pintar(v.html); if (v.montar) v.montar(); alArchivo({ nombre: '', ruta: '' }); return; }
+  if (!ctx.admin) { const v = await M.VISTAS.gantt({ ...ctx, alGuardar: () => D.onedrive('gantt_excel', { encargo_id: ctx.e.id, tipo }).then(avisoCrono) }); pintar(v.html); if (v.montar) v.montar(); alArchivo({ nombre: '', ruta: '' }); return; }
   pintar('<section class="panel visor" id="visor"><p class="sub">Leyendo el cronograma de la carpeta PROGRAMACIÓN…</p></section><div id="g-web"></div>');
   const el = $('#visor');
   // Cada cambio en el portal se escribe en el Excel antes de volver a pintar (así el Excel y el portal quedan iguales)
-  const alGuardar = async () => { const r = await D.onedrive('gantt_excel', { encargo_id: ctx.e.id, crear: true }); if (!r?.archivo) throw new Error('No se pudo escribir en el Excel.'); avisoCrono(r); };
+  const alGuardar = async () => { const r = await D.onedrive('gantt_excel', { encargo_id: ctx.e.id, crear: true, tipo }); if (!r?.archivo) throw new Error('No se pudo escribir en el Excel.'); avisoCrono(r); };
   const pintarGantt = async (cab, nota = '') => {
     const v = await M.VISTAS.gantt({ ...ctx, editarTodo: true, alGuardar });
     const g = $('#g-web'); if (!el.isConnected || !g) return;   // ya se pasó a otra página mientras cargaba
     el.innerHTML = cab + nota; g.innerHTML = v.html; if (v.montar) v.montar();
   };
-  let r; try { r = await D.onedrive('visor', { encargo_id: ctx.e.id, modulo: 'gantt' }); } catch (err) { if (el.isConnected) el.innerHTML = `<p class="sub">No se pudo abrir la carpeta: ${esc(msg(err))}</p>`; return; }
+  let r; try { r = await D.onedrive('visor', { encargo_id: ctx.e.id, modulo: 'gantt', tipo }); } catch (err) { if (el.isConnected) el.innerHTML = `<p class="sub">No se pudo abrir la carpeta: ${esc(msg(err))}</p>`; return; }
   if (!el.isConnected) return;
   const a = r.archivo && /\.xlsx$/i.test(r.archivo.nombre) ? r.archivo : null;
   // Sin Excel todavía: solo la barra (su interruptor lo crea) y el folder; el cronograma aparece cuando el Excel existe
@@ -1670,6 +1673,7 @@ async function programacionExcel(ctx, pintar, alArchivo = () => {}) {
   for (const k of ['inicio', 'fin']) { const v = g[k] == null ? null : fechaExcel(g[k]); if (g[k] !== undefined && v && v !== ctx.e[k]) cambiosE[k] = v; }
   if (dias && dias !== ctx.e.dias_trabajo) cambiosE.dias_trabajo = dias;
   let cambio = false;
+  if (tipo !== 'obra') Object.keys(cambiosE).forEach(k => delete cambiosE[k]);   // las fechas del encargo las da el cronograma de obra
   if (Object.keys(cambiosE).length) { try { await D.actualizarEncargo(ctx.e.id, cambiosE); Object.assign(ctx.e, cambiosE); cambio = true; } catch (_) { /* sigue */ } }
   // Responsables del Excel → encargo
   let resp = ctx.e.responsables || [];
@@ -1680,15 +1684,15 @@ async function programacionExcel(ctx, pintar, alArchivo = () => {}) {
     }
   }
   // Actividades del Excel → portal (si cambiaron). Lo que el Excel no trae (fechas reales, avance) se conserva del portal.
-  const antes = await D.ganttTareas(ctx.e.id).catch(() => []);
+  const antes = await D.ganttTareas(ctx.e.id, tipo).catch(() => []);
   const idResp = n => n == null ? null : (resp.find(q => q.numero === n)?.id || null);
-  const filas = tareas.map((t, i) => { const v = antes.find(q => q.nombre === t.nombre) || {}; return { encargo_id: ctx.e.id, orden: i + 1, nombre: t.nombre, inicio_esperado: t.inicio_esperado, dias_esperados: t.dias_esperados,
+  const filas = tareas.map((t, i) => { const v = antes.find(q => q.nombre === t.nombre) || {}; return { encargo_id: ctx.e.id, tipo, orden: i + 1, nombre: t.nombre, inicio_esperado: t.inicio_esperado, dias_esperados: t.dias_esperados,
     inicio_real: t.inicio_real !== undefined ? t.inicio_real : (v.inicio_real || null), fin_real: t.fin_real !== undefined ? t.fin_real : (v.fin_real || null), avance: t.avance !== undefined ? t.avance : (v.avance || 0),
     peso_manual: t.peso_manual !== undefined ? t.peso_manual : (v.peso_manual ?? null), responsable_id: t.resp_num !== undefined ? idResp(t.resp_num) : (v.responsable_id || null),
     presupuesto_actividad_id: v.presupuesto_actividad_id || null, notas: v.notas || null }; });
   const firma = l => l.map(t => [t.nombre, t.inicio_esperado, t.dias_esperados, t.inicio_real || '', t.fin_real || '', Math.round(Number(t.avance || 0) * 1000), t.peso_manual == null ? '' : Math.round(Number(t.peso_manual) * 1000), t.responsable_id || ''].join('|')).join('¦');
   if (firma(antes) !== firma(filas)) {
-    try { await D.reemplazarTareas(ctx.e.id, filas); cambio = true; } catch (err) { el.innerHTML = cab + `<p class="sub">No se pudo actualizar el Gantt: ${esc(msg(err))}</p>`; return; }
+    try { await D.reemplazarTareas(ctx.e.id, filas, tipo); cambio = true; } catch (err) { el.innerHTML = cab + `<p class="sub">No se pudo actualizar el Gantt: ${esc(msg(err))}</p>`; return; }
   }
   await pintarGantt(cab, cambio ? '<p class="sub">Se trajeron al portal los cambios hechos en el Excel.</p>' : '');
 }
@@ -2452,10 +2456,11 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const folderComp = mod => `<details class="panel comp-folder" id="cli-${mod}"><summary>${ico('carpeta')}<b>Folder</b><span class="sub">${mod === 'gantt' ? 'PROGRAMACIÓN' : 'PRESUPUESTO'}</span><span class="fin-pleg-ico" aria-hidden="true"></span></summary><section class="od" id="od-${mod}"></section></details>`;
   const montarFolderComp = mod => { const d = $(`#cli-${mod}`); if (!d) return; let listo = false;
     d.addEventListener('toggle', () => { if (!d.open) $(`#od-${mod}`)?.limpiarSel?.(); if (d.open && !listo) { listo = true; panelOneDrive($(`#od-${mod}`), e, FUENTES[mod], { titulo: '' }); } }); };
-  const NOM_COMP = { gantt: 'Cronograma de obra', obra: 'PPTO OBRA', diseno: 'PPTO DISEÑO' };
-  const barraComp = (mod, tipo = 'obra') => `<section class="enc-mod comp-barra" id="comp-${mod}${mod === 'presupuesto' ? '-' + tipo : ''}" data-tipo="${tipo}"><div class="comp-tit"><b>${mod === 'gantt' ? NOM_COMP.gantt : NOM_COMP[tipo]}</b><span class="sub">Leyendo…</span></div>${interno ? `<span class="comp-pub" hidden><span class="comp-pub-est" data-pub-est></span><button type="button" class="btn mini" data-publicar>Publicar al cliente</button></span>` : ''}${btnFolder('data-comp-carpeta hidden aria-expanded="false"', 'Ver el folder del componente')}${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="false" aria-label="Crear o quitar el Excel" data-comp="${mod}" disabled><i></i></button>` : ''}</section>`;
+  // Nombre de cada componente: PPTO DISEÑO / PPTO OBRA y CRONOGRAMA DE DISEÑO / CRONOGRAMA DE OBRA
+  const nomComp = (mod, tipo) => mod === 'gantt' ? (tipo === 'diseno' ? 'CRONOGRAMA DE DISEÑO' : 'CRONOGRAMA DE OBRA') : (tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA');
+  const barraComp = (mod, tipo = 'obra') => `<section class="enc-mod comp-barra" id="comp-${mod}-${tipo}" data-tipo="${tipo}"><div class="comp-tit"><b>${nomComp(mod, tipo)}</b><span class="sub">Leyendo…</span></div>${interno ? `<span class="comp-pub" hidden><span class="comp-pub-est" data-pub-est></span><button type="button" class="btn mini" data-publicar>Publicar al cliente</button></span>` : ''}${btnFolder('data-comp-carpeta hidden aria-expanded="false"', 'Ver el folder del componente')}${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="false" aria-label="Crear o quitar el Excel" data-comp="${mod}" disabled><i></i></button>` : ''}</section>`;
   const estadoComp = (mod, a, tipo = 'obra') => {   // a: el Excel del componente ({ nombre, ruta }) o null si no existe
-    const bar = $(`#comp-${mod}${mod === 'presupuesto' ? '-' + tipo : ''}`), fol = $(`#cli-${mod}`); if (!bar) return;
+    const bar = $(`#comp-${mod}-${tipo}`), fol = $(`#cli-${mod}`); if (!bar) return;
     bar.classList.toggle('on', !!a);
     bar.querySelector('.sub').textContent = a ? (a.nombre ? a.nombre.replace(/\.[^.]+$/, '') : 'Activo') : 'Sin crear · actívalo para crear el Excel';
     // El folder del componente se ve siempre debajo (como en Programación); el ícono de la barra lleva a él
@@ -2470,19 +2475,19 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         try {
           // Nombre del documento que ve el cliente + versión + fecha de publicación (Andrés, 25 dic 2026: «que yo también lo vea»)
           const linea = (doc, v, f, extra = '') => `<b class="comp-pub-doc" title="${esc(doc)}">${esc(doc)}</b><span class="comp-pub-v">${esc(v)}</span><span>Publicado ${fecha(String(f).slice(0, 10))}${extra}</span>`;
-          if (mod === 'gantt') { const r = await D.ganttPublicado(e.id); est.innerHTML = r ? linea('Cronograma de obra', `v${String(r.version).padStart(2, '0')}`, r.publicado_en || r.corte, r.corte ? ` · corte ${fecha(String(r.corte).slice(0, 10))}` : '') : 'No publicado'; }
+          if (mod === 'gantt') { const r = await D.ganttPublicado(e.id, tipo); est.innerHTML = r ? linea(tipo === 'diseno' ? 'Cronograma de diseño' : 'Cronograma de obra', `v${String(r.version).padStart(2, '0')}`, r.publicado_en || r.corte, r.corte ? ` · corte ${fecha(String(r.corte).slice(0, 10))}` : '') : 'No publicado'; }
           else { const V = await estadoPublicacion(e, tipo); est.innerHTML = V?.publicado ? linea(V.version.nombre, V.version.v, V.version.fecha, V.excel_cambio ? ' · el Excel cambió después' : '') : 'No publicado'; }
         } catch (_) { est.textContent = ''; }
       };
       if (a && !D.MODO_DEMO) pintarEst(); else est.textContent = a ? 'No publicado' : '';
       pb.onclick = async () => {
         let vista = null;
-        if (mod === 'presupuesto') { vista = await dialogo(`Publicar el ${NOM_COMP[tipo]} al cliente` + '\n\nSe deja el PDF en la carpeta PRESUPUESTO con la versión siguiente y el cliente lo ve en su portal. Elige cómo se organiza el PDF.', { ok: 'Publicar', opciones: [['capitulos', 'Por capítulos'], ['espacios', 'Por espacios']], valor: 'capitulos' }); if (!vista) return; }
-        else if (!await dialogo('Publicar el cronograma al cliente\n\nEl cliente ve el cronograma de hoy, sin observaciones ni actividades internas.', { ok: 'Publicar' })) return;
+        if (mod === 'presupuesto') { vista = await dialogo(`Publicar el ${nomComp(mod, tipo)} al cliente` + '\n\nSe deja el PDF en la carpeta PRESUPUESTO con la versión siguiente y el cliente lo ve en su portal. Elige cómo se organiza el PDF.', { ok: 'Publicar', opciones: [['capitulos', 'Por capítulos'], ['espacios', 'Por espacios']], valor: 'capitulos' }); if (!vista) return; }
+        else if (!await dialogo(`Publicar el ${tipo === 'diseno' ? 'cronograma de diseño' : 'cronograma de obra'} al cliente\n\nEl cliente ve el cronograma de hoy, sin observaciones ni actividades internas.`, { ok: 'Publicar' })) return;
         pb.disabled = true; pb.textContent = 'Publicando…';
         try {
-          const r = mod === 'gantt' ? await M.publicarGanttCliente(ctx) : await publicarPresupuesto(e, vista, tipo);
-          alert(mod === 'gantt' ? `Cronograma publicado como v${String(r.version).padStart(2, '0')}.` : `${NOM_COMP[tipo]} publicado${r.v ? ' como ' + r.v : ''}: ${r.nombre}.`);
+          const r = mod === 'gantt' ? await M.publicarGanttCliente({ ...ctx, ganttTipo: tipo }) : await publicarPresupuesto(e, vista, tipo);
+          alert(mod === 'gantt' ? `${tipo === 'diseno' ? 'Cronograma de diseño' : 'Cronograma de obra'} publicado como v${String(r.version).padStart(2, '0')}.` : `${nomComp(mod, tipo)} publicado${r.v ? ' como ' + r.v : ''}: ${r.nombre}.`);
           await pintarEst();
         } catch (err) { alert('No se pudo publicar: ' + msg(err)); }
         pb.disabled = false; pb.textContent = 'Publicar al cliente';
@@ -2492,12 +2497,12 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     const sw = bar.querySelector('[data-comp]'); if (!sw) return;
     sw.disabled = false; sw.setAttribute('aria-checked', String(!!a));
     sw.onclick = async () => {
-      const nom = mod === 'gantt' ? 'cronograma de obra' : NOM_COMP[tipo];
+      const nom = nomComp(mod, tipo);
       if (a && !confirm(`El Excel del ${nom} pasa a la carpeta de obsoletos del encargo (no se borra). ¿Quitarlo?`)) return;
       sw.disabled = true; sw.setAttribute('aria-checked', String(!a)); bar.querySelector('.sub').textContent = a ? 'Pasando a obsoletos…' : 'Creando el Excel desde la plantilla…';
       try {
         if (a) await D.odAccion('obsoleto', { encargo_id: e.id, ruta: a.ruta });
-        else if (mod === 'gantt') await D.onedrive('gantt_excel', { encargo_id: e.id, crear: true });
+        else if (mod === 'gantt') { await D.onedrive('gantt_excel', { encargo_id: e.id, crear: true, tipo }); CRONO_SEL.set(e.id, tipo); }
         else { await D.presupuesto('pres_crear', { encargo_id: e.id, tipo, solo_archivo: true }); PPTO_SEL.set(e.id, tipo); }
         olvidarConteos(); ir();
       } catch (err) { alert(msg(err)); estadoComp(mod, a, tipo); }
@@ -2510,8 +2515,21 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   if (seccion === 'gantt' && !D.MODO_DEMO) {
     // Equipo: la barra del componente (interruptor del Excel REGCRO), el cronograma si el Excel existe y el folder PROGRAMACIÓN
     // Arriba lo operativo (barra, documento y cronograma); abajo el folder PROGRAMACIÓN con la figura general de Folders
-    await programacionExcel(ctx, h => pintar(barraComp('gantt') + h + folderComp('gantt')), a => estadoComp('gantt', a));
-    return montarFolderComp('gantt');
+    // Dos barras iguales, primero CRONOGRAMA DE DISEÑO y debajo CRONOGRAMA DE OBRA; debajo, el cronograma elegido
+    const arch = {};
+    await Promise.all(['diseno', 'obra'].map(async t => { const r = await D.onedrive('visor', { encargo_id: e.id, modulo: 'gantt', tipo: t }).catch(() => null);
+      const a = r?.archivo && /\.xlsx$/i.test(r.archivo.nombre) ? r.archivo : null; arch[t] = a ? { nombre: a.nombre, ruta: `${r.carpeta}/${a.ruta}` } : null; }));
+    const recordado = CRONO_SEL.get(e.id);
+    const sel = arch[recordado] ? recordado : arch.obra ? 'obra' : arch.diseno ? 'diseno' : 'obra';
+    const otras = () => ['diseno', 'obra'].forEach(t => {
+      const b = $(`#comp-gantt-${t}`); if (!b) return;
+      if (t !== sel) estadoComp('gantt', arch[t], t);
+      b.classList.toggle('sel', t === sel && !!arch[t]);
+      if (arch[t] && t !== sel) { const tt = b.querySelector('.comp-tit'); tt.setAttribute('role', 'button'); tt.tabIndex = 0; tt.title = `Ver el ${nomComp('gantt', t)}`;
+        tt.onclick = tt.onkeydown = ev => { if (ev.type === 'keydown' && ev.key !== 'Enter') return; CRONO_SEL.set(e.id, t); ir(); }; }
+    });
+    await programacionExcel({ ...ctx, ganttTipo: sel }, h => { pintar(barraComp('gantt', 'diseno') + barraComp('gantt', 'obra') + h + folderComp('gantt')); montarFolderComp('gantt'); otras(); }, a => estadoComp('gantt', a, sel));
+    return;
   }
   // Presupuesto (equipo): el Excel interno del encargo se lee y se edita aquí; debajo, lo que ve el cliente en Documentos
   if (seccion === 'presupuesto' && interno) {
@@ -2529,7 +2547,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       if (t !== sel) estadoComp('presupuesto', aRuta(arch[t]), t);
       const b = $(`#comp-presupuesto-${t}`); b.classList.toggle('sel', t === sel && !!arch[t]);
       // Tocar el título de la barra muestra ese presupuesto debajo
-      if (arch[t] && t !== sel) { const tt = b.querySelector('.comp-tit'); tt.setAttribute('role', 'button'); tt.tabIndex = 0; tt.title = `Ver el ${NOM_COMP[t]}`;
+      if (arch[t] && t !== sel) { const tt = b.querySelector('.comp-tit'); tt.setAttribute('role', 'button'); tt.tabIndex = 0; tt.title = `Ver el ${nomComp('presupuesto', t)}`;
         tt.onclick = tt.onkeydown = ev => { if (ev.type === 'keydown' && ev.key !== 'Enter') return; PPTO_SEL.set(e.id, t); ir(); }; }
     });
     const docCard = a => { const c = $('#ppto-doc'); if (!c) return; if (!a) { c.innerHTML = ''; return; }
@@ -3263,7 +3281,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=359'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=360'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3358,7 +3376,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=359'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=360'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

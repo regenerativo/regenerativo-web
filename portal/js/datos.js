@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=359';
-import { clienteDemo } from './demo-finanzas.js?v=359';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=360';
+import { clienteDemo } from './demo-finanzas.js?v=360';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -530,16 +530,17 @@ export const insumos = () => q(c => c.from('insumos').select('*').order('nombre'
 export const actualizarInsumo = (id, cambios) => q(c => c.from('insumos').update(cambios).eq('id', id)).then(ok);
 
 /** Versión del cronograma publicada al cliente: el cliente ve solo esta foto (sin notas), no las tareas vivas. */
-export const ganttPublicado = encargoId => MODO_DEMO ? Promise.resolve({ version: 1, corte: new Date().toISOString().slice(0, 10), tareas: ganttDemo(), publicado_en: new Date().toISOString() })
-  : q(c => c.from('gantt_publicado').select('*').eq('encargo_id', encargoId).maybeSingle()).then(ok);
-export const publicarGantt = fila => MODO_DEMO ? Promise.resolve(fila) : q(c => c.from('gantt_publicado').upsert(fila, { onConflict: 'encargo_id' }).select().single()).then(ok);
-export const ganttTareas = encargoId => MODO_DEMO ? Promise.resolve(ganttDemo()) : q(c => c.from('gantt_tareas').select('*').eq('encargo_id', encargoId).order('orden')).then(ok);
+// Dos cronogramas por encargo: tipo 'obra' (el de siempre) o 'diseno' (Andrés, 25 dic 2026)
+export const ganttPublicado = (encargoId, tipo = 'obra') => MODO_DEMO ? Promise.resolve(tipo === 'diseno' ? null : { version: 1, corte: new Date().toISOString().slice(0, 10), tareas: ganttDemo(), publicado_en: new Date().toISOString() })
+  : q(c => c.from('gantt_publicado').select('*').eq('encargo_id', encargoId).eq('tipo', tipo).maybeSingle()).then(ok);
+export const publicarGantt = fila => MODO_DEMO ? Promise.resolve(fila) : q(c => c.from('gantt_publicado').upsert({ tipo: 'obra', ...fila }, { onConflict: 'encargo_id,tipo' }).select().single()).then(ok);
+export const ganttTareas = (encargoId, tipo = 'obra') => MODO_DEMO ? Promise.resolve(tipo === 'diseno' ? [] : ganttDemo()) : q(c => c.from('gantt_tareas').select('*').eq('encargo_id', encargoId).eq('tipo', tipo).order('orden')).then(ok);
 /** Capítulo, observación de obra y soportes de cada actividad: viven en el Drive (hoja DETALLE del Excel REGCRO y carpeta
  *  PROGRAMACIÓN/SOPORTES DE OBRA). Devuelve { detalle: { 'nombre en minúsculas': {capitulo, observacion, soportes:[{nombre, web}]} } }. */
 let detDemo = null;
-export async function ganttDetalle(encargoId) {
+export async function ganttDetalle(encargoId, tipo = 'obra') {
   if (MODO_DEMO) return { demo: true, detalle: JSON.parse(JSON.stringify(detDemo = detDemo || { 'pañetes y estucos': { capitulo: '2.3 Muros y techos', observacion: 'Se reprogramó porque el estuco llegó tarde; el contratista pide 3 días más.', soportes: [{ nombre: '261218_FOTO AVANCE ESTUCO.jpg', web: 'https://example.com/foto' }] } })) };
-  return presupuesto('crono_detalle', { encargo_id: encargoId });
+  return presupuesto('crono_detalle', { encargo_id: encargoId, tipo });
 }
 /** Guarda en el Excel REGCRO (hoja DETALLE) el capítulo y la observación de una actividad, y sube un soporte a su carpeta del Drive. */
 export async function guardarDetalleCrono(encargoId, cambios) {
@@ -558,9 +559,9 @@ function ganttDemo() {
     ['Pisos de madera', 12, 10, null, null, 0, '2.2 Pisos'], ['Carpintería de cocina', 15, 12, null, null, 0, null], ['Pintura', 26, 10, null, null, 0, '2.3 Muros y techos'], ['Aseo y entrega', 40, 6, null, null, 0, '2.8 Aseo general']];
   return (gDemo = A.map(([nombre, i, dias, ir, fr, av, cap], k) => ({ id: 'gd' + (k + 1), encargo_id: 'demo', orden: k + 1, nombre, responsable_id: null, peso_manual: null, inicio_esperado: d(i), dias_esperados: dias, inicio_real: ir == null ? null : d(ir), fin_real: fr == null ? null : d(fr), avance: av, capitulo: cap })));
 }
-export async function reemplazarTareas(encargoId, filas) {
-  await q(c => c.from('gantt_tareas').delete().eq('encargo_id', encargoId)).then(ok);
-  if (filas.length) await q(c => c.from('gantt_tareas').insert(filas)).then(ok);
+export async function reemplazarTareas(encargoId, filas, tipo = 'obra') {
+  await q(c => c.from('gantt_tareas').delete().eq('encargo_id', encargoId).eq('tipo', tipo)).then(ok);   // solo las del mismo cronograma
+  if (filas.length) await q(c => c.from('gantt_tareas').insert(filas.map(f => ({ ...f, tipo })))).then(ok);
 }
 export const actualizarTarea = (id, cambios) => MODO_DEMO ? Promise.resolve(Object.assign(ganttDemo().find(t => t.id === id) || {}, cambios)) : q(c => c.from('gantt_tareas').update(cambios).eq('id', id)).then(ok);
 
@@ -679,7 +680,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=359')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=360')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (extra.tipo === 'diseno' && ['pres_leer', 'pres_archivo', 'pres_cliente'].includes(accion)) return accion === 'pres_cliente' ? { publicado: false } : { archivo: null };   // en la demostración solo hay PPTO OBRA
     if (accion === 'pres_archivo') return { archivo: P.archivo };
@@ -702,7 +703,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=359')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=360')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
