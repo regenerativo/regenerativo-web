@@ -4638,6 +4638,7 @@ input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-fami
 .ppto .ppto-agregar label { margin: 0; }
 .ppto .ppto-ayuda { margin: 8px 0 0; font-size: 12px; }
 .ppto .pie-ppto { display: flex; gap: 12px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+.ppto .pie-ppto[data-sin-guardar] { position: sticky; bottom: 16px; z-index: 5; width: max-content; max-width: 100%; padding: 8px 8px 8px 8px; background: #fff; border-radius: 999px; box-shadow: 0 6px 24px rgba(30, 34, 29, .14); }
 .ppto .ppto-lista { list-style: none; margin: 0; padding: 0; }
 .ppto .ppto-lista li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px dotted #CFCFCF; font-size: 14px; }
 .ppto .ppto-lista li .sub { display: block; font-size: 12px; }
@@ -4895,6 +4896,7 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .enc-mod > div { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
 .enc-mod b { font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .enc-mod .sub { font-size: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.enc-mod.publicado > div .sub { display: none; }
 /* Todo lo que abre el drive (OneDrive): solo el ícono de folder */
 .acc-folder { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 10px; background: #F3F3F3; color: #1E221D; cursor: pointer; text-decoration: none; }
 .acc-folder svg { width: 15px; height: 15px; }

@@ -1,12 +1,12 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=364';
-import { cop, esc, fecha } from './formato.js?v=364';
-import { ico, btnIco } from './iconos.js?v=364';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=364';
-import { datosGantt, conDetalle } from './modulos.js?v=364';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=364';
+import * as D from './datos.js?v=365';
+import { cop, esc, fecha } from './formato.js?v=365';
+import { ico, btnIco } from './iconos.js?v=365';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=365';
+import { datosGantt, conDetalle } from './modulos.js?v=365';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=365';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -121,7 +121,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
           <span class="pg-u">${esc(it.unidad || '—')}</span>
           <span class="num"><input inputmode="decimal" data-cant value="${it.cant == null || it.cant === '' ? '' : String(it.cant).replace('.', ',')}" aria-label="Cantidad de ${esc(it.item)}"></span>
           <span class="num pg-vu">${cop(it.unitario)}</span>
-          <span class="num"><b>${cop(it.total)}</b></span>
+          <span class="num"><b>${cop(pend.has(it.fila) ? n(it.cant) * n(it.unitario) : it.total)}</b></span>
           <span class="pg-est">${chipEj(it.ej?.estado || 'sin_registrar')}</span></div>`; };
     const porCap = caps.map(cp => ({ cap: cp, its: filas.filter(it => it.capitulo === cp) })).concat(filas.some(it => !it.capitulo) ? [{ cap: '', its: filas.filter(it => !it.capitulo) }] : []);
     const subCap = cp => { const x = (P.capitulos || []).find(y => y.titulo === cp); return x ? n(x.subtotal) : filas.filter(it => it.capitulo === cp).reduce((t, it) => t + n(it.total), 0); };

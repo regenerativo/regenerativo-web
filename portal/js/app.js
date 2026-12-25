@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=364';
-import * as M from './modulos.js?v=364';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=364';
-import { vistaPersonal } from './personal.js?v=364';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=364';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=364';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=364';
-import { leerPropuestaXml } from './leer-propuesta.js?v=364';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=364';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=364';
+import * as D from './datos.js?v=365';
+import * as M from './modulos.js?v=365';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=365';
+import { vistaPersonal } from './personal.js?v=365';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=365';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=365';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=365';
+import { leerPropuestaXml } from './leer-propuesta.js?v=365';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=365';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=365';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -747,7 +747,7 @@ function armarTabs() {
   const com = enl.find(a => /\/comentarios$/.test(a.getAttribute('href')));
   const prim = com ? [...enl.filter(a => a !== com).slice(0, 3), com] : enl.slice(0, 4);
   const resto = enl.filter(a => !prim.includes(a));
-  const masActivo = resto.some(a => a.classList.contains('activo')) || !!document.querySelector('.lv-nav a.volver');
+  const masActivo = resto.some(a => a.classList.contains('activo'));   // dentro de un encargo el regreso va arriba: «Más» solo se marca si la pestaña abierta está en él
   tabs.innerHTML = `<div class="lv-tabs-in"><span class="lv-tab-ind" aria-hidden="true"></span>${prim.map(a => `<a href="${a.getAttribute('href')}" class="${a.classList.contains('activo') ? 'activo' : ''}">${a.querySelector('svg')?.outerHTML || ''}<span>${(a.querySelector('span')?.textContent || a.textContent).trim().replace(/^Base de precios$/, 'Precios').replace(/^Actas e informes$/, 'Actas').replace(/^Documentos enviados$/, 'Enviados').replace(/^Propuesta preliminar$/, 'Preliminar').replace(/^Programación$/, 'Gantt').replace(/^Coordinación administrativa$/, 'Admin.').replace(/^Coordinación técnica$/, 'Técnica')}</span></a>`).join('')}
     <button type="button" id="abrir-menu" class="${masActivo ? 'activo' : ''}"><svg class="ico-menu im-mas" viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg><span>Más</span></button></div>`;
   const cerrar = () => { lado.classList.remove('abierto'); velo.classList.remove('si'); };
@@ -1421,7 +1421,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=364');
+      const { descargarPDF } = await import('./pdf.js?v=365');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2480,6 +2480,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
           if (mod === 'gantt') { const r = await D.ganttPublicado(e.id, tipo); est.innerHTML = r ? linea(tipo === 'diseno' ? 'Cronograma de diseño' : 'Cronograma de obra', `v${String(r.version).padStart(2, '0')}`, r.publicado_en || r.corte, r.corte ? ` · corte ${fecha(String(r.corte).slice(0, 10))}` : '') : 'No publicado'; }
           else { const V = await estadoPublicacion(e, tipo); est.innerHTML = V?.publicado ? linea(V.version.nombre, V.version.v, V.version.fecha, V.excel_cambio ? ' · el Excel cambió después' : '') : 'No publicado'; }
         } catch (_) { est.textContent = ''; }
+        bar.classList.toggle('publicado', !!est.querySelector('.comp-pub-doc'));   // publicado: el nombre del Excel ya está en la tarjeta de versión de abajo, la barra muestra solo lo que ve el cliente
       };
       if (a && !D.MODO_DEMO) pintarEst(); else est.textContent = a ? 'No publicado' : '';
       pb.onclick = async () => {
@@ -3291,7 +3292,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=364'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=365'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3372,7 +3373,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
       <div><label>Número de documento</label><input name="documento" value="${v('documento')}"></div>
       <div><label>Representante legal</label><input name="representante" value="${v('representante')}"></div>
       <div><label>Documento del representante</label><input name="documento_representante" value="${v('documento_representante')}"></div>
-      <div><label>Correo (varios separados por coma)</label><input name="email" value="${v('email')}"></div>
+      <div><label>Correo</label><input name="email" placeholder="uno o varios, separados por coma" value="${v('email')}"></div>
       <div><label>Teléfono</label><input name="telefono" value="${v('telefono')}"></div>
       <div><label>Ciudad</label><input name="ciudad" value="${v('ciudad')}"></div>
       <div><label>Dirección</label><input name="direccion" value="${v('direccion')}"></div>
@@ -3386,7 +3387,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=364'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=365'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3627,7 +3628,7 @@ async function vistaPropuestas(s) {
           <tr style="--acc-w:${((accionesPropuesta(p).match(/<(button|a) /g) || []).length) * 40 + 8}px">
             <td class="sub col-opc">${esc(p.codigo)}</td>
             <td class="prop-nombre" data-abrir="${p.id}" title="Ver la descripción de la propuesta"><b>${esc(p.nombre)}</b><div class="sub">${servs(p).map(esc).join(' · ') || 'Sin servicio'}<span class="solo-movil"> · ${esc(p.codigo)}</span></div><div class="sub solo-movil">${esc(p.cliente?.nombre || 'Sin cliente')} · ${p.honorarios ? cop(p.honorarios) : 'Sin valor'} · ${p.fecha_envio ? 'Enviada ' + fecha(p.fecha_envio) : 'Sin fecha de envío'}</div></td>
-            <td class="col-opc">${xxx(p.cliente?.nombre)}</td>
+            <td class="col-opc">${p.cliente?.nombre ? esc(p.cliente.nombre) : '<span class="sub">Sin cliente</span>'}</td>
             <td class="num col-opc">${p.honorarios ? cop(p.honorarios) : '—'}</td>
             <td class="col-opc">${`<label class="fecha-envio" title="Fecha de envío · clic para cambiarla">${p.fecha_envio ? fecha(p.fecha_envio) : '<span class="xxx">Sin fecha</span>'}${ico('editar')}<input type="date" data-fenvio="${p.id}" value="${p.fecha_envio || ''}" aria-label="Fecha de envío"></label>${p.estado === 'en_espera' && p.fecha_envio ? `<div class="sub">${quedan(p.fecha_envio)}</div>` : ''}`}</td>
             <td><span class="etiqueta ${p.estado}">${D.ESTADOS_PROPUESTA[p.estado]}</span><div class="doc-estado revisando" data-docs="${p.id}">Revisando documentos…</div>${p.estado === 'no_despego' && p.motivo ? `<div class="sub">${esc(p.motivo)}</div>` : ''}</td>
