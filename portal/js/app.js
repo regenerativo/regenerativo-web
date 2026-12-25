@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=319';
-import * as M from './modulos.js?v=319';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=319';
-import { vistaPersonal } from './personal.js?v=319';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=319';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=319';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=319';
-import { leerPropuestaXml } from './leer-propuesta.js?v=319';
-import { montarPresupuesto } from './presupuesto.js?v=319';
+import * as D from './datos.js?v=320';
+import * as M from './modulos.js?v=320';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=320';
+import { vistaPersonal } from './personal.js?v=320';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=320';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=320';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=320';
+import { leerPropuestaXml } from './leer-propuesta.js?v=320';
+import { montarPresupuesto } from './presupuesto.js?v=320';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -389,6 +389,9 @@ async function refrescar() {
   scrollTo(0, y);
 }
 const programarRefresco = () => { clearTimeout(tRefresco); tRefresco = setTimeout(refrescar, 700); };
+// Tras crear un documento: se olvida lo recordado de las carpetas de ese encargo y se lee de nuevo; OneDrive tarda unos segundos en listar lo nuevo, así que se vuelve a leer a los 5 s
+const docsCreados = e => { olvidarConteos(); try { Object.keys(localStorage).filter(k => k.startsWith(`reg-od-${e ? e.id : 'reg'}`)).forEach(k => localStorage.removeItem(k)); } catch (_) {}
+  ir(); const h = location.hash; setTimeout(() => { if (location.hash === h && !document.querySelector('.modal-fondo')) ir(); }, 5000); };
 const olvidarConteos = () => { try { Object.keys(sessionStorage).filter(k => k.startsWith('reg-conteo-')).forEach(k => sessionStorage.removeItem(k)); } catch (_) {} };
 setInterval(() => { if (refrescoPendiente && !ocupado()) refrescar(); }, 1500);
 // OneDrive no avisa sus cambios: se vuelve a leer al regresar a la pestaña y cada 3 minutos con la página abierta
@@ -2111,7 +2114,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (verCli) html = `<div class="vista-cli-franja" role="status"><span>${ico('ojo')} Así ve el portal el cliente · solo para mirar</span><button type="button" class="btn mini" id="salir-vista-cli">Volver al proyecto</button></div>` + html;
     marco(s, { titulo: esc(e.nombre), h1: seccion === 'resumen' ? esc(e.nombre) : (nombreSecCli || nombreSec), menu: `<div id="menu-enc">${pintaMenu()}</div>`, enc: encMarco, html, acciones, eyebrow: seccion === 'resumen' ? ([e.cliente?.nombre, ...servs(e)].filter(Boolean).join(' · ') || 'Encargo') : e.nombre, bajada: seccion === 'resumen' ? [e.cliente?.nombre, e.servicio?.nombre].filter(Boolean).map(esc).join(' · ') : esc(e.nombre) });
     const bg = $('#ajustes-enc'); if (bg) bg.onclick = () => modalAjustesEncargo(e, prop);
-    const bi = $('#coord-informe'); if (bi) bi.onclick = () => modalInforme(e, coordSub, () => { olvidarConteos(); ir(); });
+    const bi = $('#coord-informe'); if (bi) bi.onclick = () => modalInforme(e, coordSub, () => docsCreados(e));
     const vc = $('#ver-cliente'); if (vc) vc.onclick = () => { try { sessionStorage.setItem('reg-ver-cliente', e.id); sessionStorage.setItem('reg-ver-cliente-slug', D.slugEncargo(e)); } catch (_) {} location.hash = base; ir(); };
     const salirVista = ev => { ev?.preventDefault(); try { sessionStorage.removeItem('reg-ver-cliente'); } catch (_) {} if (location.hash === base) ir(); else location.hash = base; };
     const sv = $('#salir-vista-cli'); if (sv) sv.onclick = salirVista;
@@ -2471,7 +2474,7 @@ async function modalCuentaCobro(e) {
         <div class="pie-modal"><a class="btn" href="${esc(r.word)}" target="_blank" rel="noopener">Abrir Word</a><button type="button" class="btn sec" id="cc-ok">Cerrar</button></div>`
         : `<h2>Cuenta de cobro No. ${esc(r.numero)} lista</h2><p class="sub">Quedó en LEGALES / 04 CUENTAS DE COBRO como «${esc(r.nombre)}». Si la ajustas en Word, el PDF se actualiza solo.</p>
         <div class="pie-modal"><a class="btn" href="${esc(r.pdf)}" target="_blank" rel="noopener">Ver PDF</a><a class="btn sec" href="${esc(r.word)}" target="_blank" rel="noopener">Abrir Word</a><button type="button" class="btn sec" id="cc-ok">Cerrar</button></div>`;
-      $('#cc-ok', fondo).onclick = () => { fondo.remove(); olvidarConteos(); ir(); };
+      $('#cc-ok', fondo).onclick = () => { fondo.remove(); docsCreados(e); };
     } catch (err) { f.querySelectorAll('.pie-modal button').forEach(x => { x.disabled = false; }); b.textContent = t0; av(msg(err)); }
   };
   f.onsubmit = ev => { ev.preventDefault(); generar(false); };
@@ -2580,7 +2583,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   const op = { titulo, envios, legales, nuevo, subir };
   const cab = (extra = '', abrir = '') => `<div class="od-cab"><h3>${titulo}</h3><span class="sub">${extra}</span>${nuevo ? '<button class="btn mini" id="doc-nuevo"><span class="mas">+</span> Nuevo<span class="cc-largo"> documento</span></button>' : ''}${subir ? `<button type="button" class="btn mini" data-od-subir title="Subir archivos a Enviados">${ico('subir')} Subir</button><input type="file" multiple hidden data-od-arch aria-hidden="true" tabindex="-1">` : ''}${abrir ? enlaceIco('abrir', 'Abrir folder en OneDrive', esc(abrir)) : ''}</div>`;
   const conNuevo = () => {
-    const b = el.querySelector('#doc-nuevo'); if (b) b.onclick = () => modalNuevoDoc(e, () => panelOneDrive(el, e, grupos, op));
+    const b = el.querySelector('#doc-nuevo'); if (b) b.onclick = () => modalNuevoDoc(e, () => { try { Object.keys(localStorage).filter(k => k.startsWith(`reg-od-${e ? e.id : 'reg'}`)).forEach(k => localStorage.removeItem(k)); } catch (_) {} panelOneDrive(el, e, grupos, op); setTimeout(() => { if (el.isConnected && !document.querySelector('.modal-fondo')) panelOneDrive(el, e, grupos, op); }, 5000); });
     // Subir a Enviados (administración y asociado): el cliente lo ve en Documentos y le llega el aviso por correo en la siguiente hora
     const bs = el.querySelector('[data-od-subir]'), ia = el.querySelector('[data-od-arch]'); if (!bs || !ia) return;
     bs.onclick = ev => { ev.stopPropagation(); ia.click(); };
@@ -2632,7 +2635,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
     if (!legales || x.carpeta || !/\.docx$/i.test(x.nombre) || !/^LEGALES\//.test(r) || /XXXX/.test(x.nombre)) return '';
     const pdf = items.find(y => !y.carpeta && y.nombre.toLowerCase() === x.nombre.replace(/\.docx$/i, '.pdf').toLowerCase());
     const alDia = pdf && new Date(pdf.fecha) - new Date(x.fecha) > -120000;
-    return `<span class="pdf-estado ${alDia ? 'si' : 'no'}" title="${alDia ? 'El PDF tiene lo último del Word' : 'El Word cambió después del PDF: se actualiza solo en la próxima hora'}">${alDia ? 'PDF al día' : pdf ? 'PDF por actualizar' : 'Sin PDF'}</span>${alDia ? '' : `<button class="btn sec mini" data-pdf="${esc(r)}">Actualizar PDF</button>`}`;
+    return `<span class="pdf-estado ${alDia ? 'si' : 'no'}" title="${alDia ? 'El PDF tiene lo último del Word' : pdf ? 'El Word cambió después del PDF: se actualiza solo en la próxima hora' : 'Este Word todavía no tiene PDF: sale solo cuando el Word esté completo, o ya con «Actualizar PDF»'}">${alDia ? 'PDF al día' : pdf ? 'PDF por actualizar' : 'Sin PDF'}</span>${alDia ? '' : `<button class="btn sec mini" data-pdf="${esc(r)}">Actualizar PDF</button>`}`;
   };
   const fila = (x, ruta, nivel, items = []) => {
     const r = ruta ? `${ruta}/${x.nombre}` : x.nombre;
@@ -2957,7 +2960,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=319'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=320'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3172,7 +3175,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=319'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=320'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
