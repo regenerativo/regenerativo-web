@@ -54,6 +54,21 @@ async function estable(f) {   // espera a que la pantalla deje de cambiar
   return ant;
 }
 const camino = el => { const p = []; while (el && el.nodeType === 1 && p.length < 4) { p.unshift(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.classList.length ? '.' + [...el.classList].slice(0, 2).join('.') : '')); el = el.parentElement; } return p.join(' > '); };
+// porque=1: para cada diferencia, las reglas de la hoja que tocan esa propiedad en ese elemento (vieja y nueva)
+function reglasDe(doc, win) {
+  const out = []; const hoja = [...doc.styleSheets].find(h => h.href && /css\/[^/]+\.css/.test(h.href) && !/qa-css/.test(h.href));
+  const rec = (lista, capa) => { for (const r of lista) {
+    if (r.constructor.name === 'CSSStyleRule') out.push({ r, capa });
+    else if (r.constructor.name === 'CSSMediaRule') { if (win.matchMedia(r.conditionText || r.media.mediaText).matches) rec(r.cssRules, capa); }
+    else if (r.constructor.name === 'CSSLayerBlockRule') rec(r.cssRules, r.name);
+    else if (r.cssRules && r.constructor.name === 'CSSSupportsRule') rec(r.cssRules, capa); } };
+  if (hoja) rec(hoja.cssRules, ''); return out; }
+const _reglas = new WeakMap();
+function quien(doc, win, el, prop) {
+  if (!_reglas.has(doc)) _reglas.set(doc, reglasDe(doc, win));
+  return _reglas.get(doc).filter(({ r }) => { const v = r.style.getPropertyValue(prop); if (!v) return false; try { return el.matches(r.selectorText); } catch (e) { return false; } })
+    .map(({ r, capa }) => `${capa ? '[' + capa + '] ' : ''}${r.selectorText.replace(/\s+/g, ' ')} = ${r.style.getPropertyValue(prop)}${r.style.getPropertyPriority(prop) ? ' !' : ''}`); }
+const CAUSAS = new Map();
 function comparar(a, b) {
   const ea = [...a.contentDocument.body.querySelectorAll('*')], eb = [...b.contentDocument.body.querySelectorAll('*')];
   if (ea.length !== eb.length) return { n: -1, txt: `la pantalla tiene ${ea.length} y ${eb.length} elementos` };
@@ -64,7 +79,7 @@ function comparar(a, b) {
       const ca = wa.getComputedStyle(ea[i], pe), cb = wb.getComputedStyle(eb[i], pe);
       if (pe && ca.content === 'none' && cb.content === 'none') continue;
       for (let k = 0; k < ca.length; k++) { const p = ca[k]; const va = ca.getPropertyValue(p), vb = cb.getPropertyValue(p);
-        if (va !== vb) { dif.push(`${camino(ea[i])}${pe || ''} · ${p}: ${va} → ${vb}`); if (!q.get('todo')) break; } }
+        if (va !== vb) { if (q.get('porque') && !pe) { const k = p + ' :: ' + quien(a.contentDocument, wa, ea[i], p).join(' | ') + ' ⇒ ' + quien(b.contentDocument, wb, eb[i], p).join(' | '); CAUSAS.set(k, (CAUSAS.get(k) || 0) + 1); } dif.push(`${camino(ea[i])}${pe || ''} · ${p}: ${va} → ${vb}`); if (!q.get('todo')) break; } }
     }
   }
   return { n: dif.length, txt: dif.slice(0, 8).join('\n    ') };
@@ -79,6 +94,7 @@ function comparar(a, b) {
     linea(`${r.n === 0 ? 'IGUAL' : 'DIFERENTE'} · ${modo} ${ruta} · ${ancho}px${r.n ? ` · ${r.n > 0 ? r.n + ' elementos' : ''}\n    ${r.txt}` : ''}`);
     a.remove(); b.remove();
   }
+  if (q.get('porque')) { linea('\nCAUSAS'); for (const [k, n] of [...CAUSAS].sort((x, y) => y[1] - x[1])) linea(`${n} × ${k}`); }
   linea(`\nLISTO · ${total} pantallas · ${malas} con diferencias`);
 })();
 </script>
