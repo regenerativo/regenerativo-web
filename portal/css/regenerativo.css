@@ -4159,9 +4159,30 @@ body.ingreso .lv-claude {
   min-width: 0;
   margin: 0;
 }
-.modal-ajustes .panel > div[style*="display:flex"] {
-  flex-wrap: wrap;
-}
+/* Ajustes del encargo: secciones sólidas (no flotan sobre el fondo), filas en una línea, campo y botón juntos */
+.aj-sec-cab { display: flex; align-items: baseline; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.aj-sec-cab h3 { margin: 0; }
+.aj-sec-cab .sub { font-size: 12px; }
+.aj-sec > p.sub { font-size: 12px; margin: -4px 0 12px; }
+.aj-2c { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 28px; align-items: start; }
+.aj-2c > div > .aj-et-campo:first-child { margin-top: 0; }
+.aj-filas { display: grid; gap: 2px; margin-bottom: 12px; }
+.aj-fila { display: flex; align-items: center; gap: 10px; min-height: 38px; border-bottom: 1px dotted #D9D9D9; }
+.aj-et { flex: none; width: 92px; font-size: 12px; color: #7A7A7A; }
+.aj-val { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aj-acc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.aj-acc .btn svg { width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; }
+.aj-campo { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.aj-campo input, .aj-campo select { flex: 1; min-width: 0; }
+.aj-campo .btn { flex: none; }
+.aj-et-campo { margin-top: 16px; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+.aj-et-campo .sub { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.aj-recursos { table-layout: fixed; width: 100%; }
+.aj-recursos .aj-n { width: 40px; } .aj-recursos .aj-x { width: 44px; text-align: right; }
+.aj-recursos input { width: 100%; min-width: 0; }
+@media (max-width: 600px) { .aj-recursos { min-width: 560px; } }   /* en celular la tabla se desliza de lado en vez de apretar las columnas */
+.btn.ico.hecho { color: #00758F; }
+@media (max-width: 600px) { .aj-campo { flex-wrap: wrap; } .aj-campo input, .aj-campo select { flex-basis: 100%; } }
 @media (max-width: 600px) {
   .modal.modal-ajustes .panel {
     padding: 16px;
@@ -10003,7 +10024,7 @@ body.v-enc .lv .cont .lv-enc-cab { position: static; margin: 0; }
   background: rgba(30, 34, 29, 0.22);
 }
 .modal {
-  background: rgba(255, 255, 255, 0.94);
+  background: #fff;   /* opaca: la ventana no deja ver la pantalla de atrás (Andrés: «se ve sobrepuesto») */
   box-shadow: 0 30px 80px -30px rgba(0, 60, 80, 0.45);
 }
 .kpi {

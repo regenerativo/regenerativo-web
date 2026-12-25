@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=346';
-import * as M from './modulos.js?v=346';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=346';
-import { vistaPersonal } from './personal.js?v=346';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=346';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=346';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=346';
-import { leerPropuestaXml } from './leer-propuesta.js?v=346';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=346';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=346';
+import * as D from './datos.js?v=347';
+import * as M from './modulos.js?v=347';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=347';
+import { vistaPersonal } from './personal.js?v=347';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=347';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=347';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=347';
+import { leerPropuestaXml } from './leer-propuesta.js?v=347';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=347';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=347';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1391,7 +1391,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=346');
+      const { descargarPDF } = await import('./pdf.js?v=347');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2871,37 +2871,33 @@ function modalAjustesEncargo(e, prop) {
         <button type="button" class="aj-rap" id="aj-valor"><span>${ico('tabla')}</span><b>Valor del encargo</b><small>Valor, adicionales e ingresos</small></button>
       </div>
       <div class="dos">
-        <section class="panel" style="grid-column:1 / -1">
-          <h3>Personas del encargo</h3>
-          <p class="sub" style="margin-top:-6px">Una sola lista: los responsables que salen en los documentos y en el Gantt (por su número) y, si les pones correo, su acceso al portal como equipo.</p>
-          <div class="tabla-cont"><table><thead><tr><th style="width:44px">N°</th><th>Nombre</th><th>Cargo</th><th>Correo (opcional)</th><th>Portal</th><th style="width:40px"></th></tr></thead>
+        <section class="panel aj-sec" style="grid-column:1 / -1">
+          <div class="aj-sec-cab"><h3>Recursos del encargo</h3><span class="sub">Salen en los documentos y en el Gantt por su número; con correo, entran al portal como equipo.</span></div>
+          <div class="tabla-cont"><table class="t-compacta aj-recursos"><thead><tr><th class="aj-n">N°</th><th>Nombre</th><th>Cargo</th><th>Correo (opcional)</th><th>Portal</th><th class="aj-x"></th></tr></thead>
           <tbody id="resp"></tbody></table></div>
-          <p class="sub" id="otros-acceso" style="margin-top:8px"></p>
-          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sec" id="agregar"><span class="mas">+</span> Agregar persona</button><button class="btn" id="guardar-resp">Guardar</button></div>
+          <p class="sub" id="otros-acceso"></p>
+          <div class="aj-campo"><select id="de-recursos" aria-label="Agregar desde Recursos"><option value="">Agregar desde Recursos…</option></select><button type="button" class="btn sec" id="agregar">+ Nuevo</button><button type="button" class="btn" id="guardar-resp">Guardar</button></div>
           <div class="aviso" id="aviso-resp"></div>
         </section>
-        <section class="panel">
-          <h3>Acceso del cliente</h3>
-          <p class="sub" style="margin-top:-6px">El cliente entra en la pestaña "Clientes" con el nombre del encargo y esta contraseña. Solo puede ver este encargo. Al cambiarla, todos los que tenían la anterior quedan fuera.</p>
-          <dl class="datos acceso-datos" style="margin:10px 0 4px"><dt>Usuario</dt><dd class="det"><span id="acc-u">${esc(e.nombre)}</span> <button type="button" class="btn mini sec copiar" data-copiar="acc-u">Copiar</button></dd>
-            <dt>Contraseña</dt><dd class="det">${e.acceso_clave ? `<span id="acc-c" class="clave-vis">${esc(e.acceso_clave)}</span> <button type="button" class="btn mini sec copiar" data-copiar="acc-c">Copiar</button>` : e.cliente_usuario_id ? '<span class="sub">Asignada antes; cámbiala para verla aquí</span>' : '—'}</dd>
-            <dt>Estado</dt><dd class="det">${e.cliente_usuario_id ? 'Activo' : '<span class="xxx">Sin acceso asignado</span>'}</dd></dl>
-          ${e.cliente_usuario_id && e.acceso_clave ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px"><button type="button" class="btn mini" id="copiar-todo">Copiar acceso completo</button><a class="btn mini sec" id="compartir-correo" href="mailto:${esc(e.cliente?.email || '')}?subject=${encodeURIComponent('Tu acceso al portal de ' + e.nombre)}&body=${encodeURIComponent(`Hola${e.cliente?.nombre ? ' ' + e.cliente.nombre : ''},\n\nYa puedes ver tu encargo en el portal de regenerativo:\nhttps://regenerativo.co/portal/\n\nEntra en la pestaña Clientes con:\nNombre del encargo: ${e.nombre}\nContraseña: ${e.acceso_clave}\n\nUn abrazo,\nregenerativo`)}">Compartir por correo</a></div>` : ''}
-          <label>${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'} (mínimo 8 caracteres)</label>
-          <input id="clave-cliente" type="text" autocomplete="off" minlength="8">
-          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-            <button class="btn" id="asignar-clave">${e.cliente_usuario_id ? 'Cambiar contraseña' : 'Asignar contraseña'}</button>
-            ${e.cliente_usuario_id ? '<button class="btn sec" id="quitar-clave">Quitar acceso</button>' : ''}
+        <section class="panel aj-sec" style="grid-column:1 / -1">
+          <div class="aj-sec-cab"><h3>Acceso del cliente</h3>${e.cliente_usuario_id ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</div>
+          <p class="sub">Entra en la pestaña «Clientes» con el nombre del encargo y esta contraseña. Solo ve este encargo.</p>
+          <div class="aj-2c"><div>
+          <div class="aj-filas">
+            <div class="aj-fila"><span class="aj-et">Usuario</span><span class="aj-val" id="acc-u">${esc(e.nombre)}</span>${btnIco('copiar', 'Copiar usuario', 'data-copiar="acc-u"')}</div>
+            <div class="aj-fila"><span class="aj-et">Contraseña</span><span class="aj-val">${e.acceso_clave ? `<span id="acc-c" class="clave-vis">${esc(e.acceso_clave)}</span> ${btnIco('copiar', 'Copiar contraseña', 'data-copiar="acc-c"')}` : e.cliente_usuario_id ? '<span class="sub">Asignada antes; cámbiala para verla aquí</span>' : '—'}</span></div>
           </div>
+          ${e.cliente_usuario_id && e.acceso_clave ? `<div class="aj-acc"><button type="button" class="btn mini sec" id="copiar-todo">${ico('copiar')}<span>Copiar acceso completo</span></button><a class="btn mini sec" id="compartir-correo" href="mailto:${esc(e.cliente?.email || '')}?subject=${encodeURIComponent('Tu acceso al portal de ' + e.nombre)}&body=${encodeURIComponent(`Hola${e.cliente?.nombre ? ' ' + e.cliente.nombre : ''},\n\nYa puedes ver tu encargo en el portal de regenerativo:\nhttps://regenerativo.co/portal/\n\nEntra en la pestaña Clientes con:\nNombre del encargo: ${e.nombre}\nContraseña: ${e.acceso_clave}\n\nUn abrazo,\nregenerativo`)}">${ico('correo')}<span>Compartir por correo</span></a></div>` : ''}
+          <div class="aj-campo"><input id="clave-cliente" type="text" autocomplete="off" minlength="8" placeholder="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'} (mínimo 8 caracteres)" aria-label="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'}"><button class="btn" id="asignar-clave">${e.cliente_usuario_id ? 'Cambiar' : 'Asignar'}</button>${e.cliente_usuario_id ? '<button class="btn sec" id="quitar-clave">Quitar acceso</button>' : ''}</div>
           <div class="aviso" id="aviso-cli"></div>
-          <label style="margin-top:18px">Correo del cliente para avisos</label>
-          <p class="sub" style="margin:2px 0 8px">Le llega un correo cuando hay documentos nuevos en Enviados o cuando respondes su duda. Varios correos, separados por coma.</p>
-          <div class="fila-correo"><input id="correo-aviso" type="text" inputmode="email" autocomplete="off" value="${esc(e.cliente?.email || '')}" placeholder="correo@cliente.com"><button class="btn sec" id="guardar-correo" ${e.cliente?.id || e.cliente_id ? '' : 'disabled title="El encargo no tiene cliente"'}>Guardar</button></div>
+          </div><div>
+          <div class="aj-et-campo">Correo para avisos <span class="sub">Documentos nuevos y respuestas. Varios, separados por coma.</span></div>
+          <div class="aj-campo"><input id="correo-aviso" type="text" inputmode="email" autocomplete="off" value="${esc(e.cliente?.email || '')}" placeholder="correo@cliente.com" aria-label="Correo para avisos"><button class="btn sec" id="guardar-correo" ${e.cliente?.id || e.cliente_id ? '' : 'disabled title="El encargo no tiene cliente"'}>Guardar</button></div>
           <div class="aviso" id="aviso-correo"></div>
-          <label style="margin-top:18px">Invitar al cliente con su propio correo (opcional)</label>
-          <p class="sub" style="margin:2px 0 8px">Le llega un correo para crear su contraseña y entra con su correo en vez del nombre del encargo.</p>
-          <div class="fila-correo"><input id="inv-email" type="email" placeholder="correo@cliente.com"><button class="btn sec" id="invitar">Invitar</button></div>
+          <div class="aj-et-campo">Invitar con su propio correo <span class="sub">Opcional: entra con su correo en vez del nombre del encargo.</span></div>
+          <div class="aj-campo"><input id="inv-email" type="email" placeholder="correo@cliente.com" aria-label="Correo para invitar"><button class="btn sec" id="invitar">Invitar</button></div>
           <div class="aviso" id="aviso-inv"></div>
+          </div></div>
         </section>
       </div></div>`;
     fondo.innerHTML = html; document.body.appendChild(fondo);
@@ -2916,7 +2912,7 @@ function modalAjustesEncargo(e, prop) {
       try { await D.actualizarCliente(e.cliente?.id || e.cliente_id, { email: v.join(', ') || null }); $f('#aviso-correo').textContent = v.length ? 'Guardado. Los avisos le llegarán a ' + v.join(', ') + '.' : 'Guardado. El cliente no recibirá avisos por correo.'; }
       catch (err) { $f('#aviso-correo').textContent = msg(err); }
     };
-    const copiarTxt = async (t, b) => { try { await navigator.clipboard.writeText(t); } catch (err) { const r = document.createRange(); const sp = document.createElement('span'); sp.textContent = t; document.body.append(sp); r.selectNodeContents(sp); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); sp.remove(); } const o = b.textContent; b.textContent = 'Copiado ✓'; setTimeout(() => b.textContent = o, 1600); };
+    const copiarTxt = async (t, b) => { try { await navigator.clipboard.writeText(t); } catch (err) { const r = document.createRange(); const sp = document.createElement('span'); sp.textContent = t; document.body.append(sp); r.selectNodeContents(sp); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); sp.remove(); } if (b.classList.contains('ico')) { const o = b.title; b.title = 'Copiado'; b.classList.add('hecho'); setTimeout(() => { b.title = o; b.classList.remove('hecho'); }, 1600); } else { const sp = b.querySelector('span') || b, o = sp.textContent; sp.textContent = 'Copiado ✓'; setTimeout(() => sp.textContent = o, 1600); } };
     fondo.querySelectorAll('[data-copiar]').forEach(b => b.onclick = () => copiarTxt($f('#' + b.dataset.copiar).textContent, b));
     const ct = $f('#copiar-todo'); if (ct) ct.onclick = () => copiarTxt(`Portal de regenerativo: https://regenerativo.co/portal/\nPestaña: Clientes\nNombre del encargo: ${e.nombre}\nContraseña: ${e.acceso_clave}`, ct);
     let resp = e.responsables.map(r => ({ ...r }));
@@ -2925,18 +2921,18 @@ function modalAjustesEncargo(e, prop) {
     const pintar = () => {
       $f('#resp').innerHTML = resp.length ? resp.map((r, i) => `<tr>
         <td>${i + 1}</td>
-        <td><input style="min-width:150px" data-i="${i}" data-k="nombre" value="${esc(r.nombre || '')}" placeholder="Nombre"></td>
-        <td><input style="min-width:120px" data-i="${i}" data-k="cargo" value="${esc(r.cargo || '')}" placeholder="Cargo"></td>
-        <td><input style="min-width:180px" data-i="${i}" data-k="email" type="email" value="${esc(r.email || '')}" placeholder="correo@…"></td>
+        <td><input data-i="${i}" data-k="nombre" value="${esc(r.nombre || '')}" placeholder="Nombre"></td>
+        <td><input data-i="${i}" data-k="cargo" value="${esc(r.cargo || '')}" placeholder="Cargo"></td>
+        <td><input data-i="${i}" data-k="email" type="email" value="${esc(r.email || '')}" placeholder="correo@…"></td>
         <td>${conAcceso(r) ? '<span class="etiqueta despego">Con acceso</span>' : r.email ? `<button type="button" class="btn mini sec" data-inv="${i}">Invitar</button>` : '<span class="sub">—</span>'}</td>
-        <td><button class="btn sec" data-quitar="${i}" title="Quitar" style="padding:6px 10px">×</button></td></tr>`).join('')
-        : `<tr><td colspan="6" class="sub">Sin personas todavía.</td></tr>`;
+        <td class="aj-x">${btnIco('x', 'Quitar de la lista', `data-quitar="${i}"`)}</td></tr>`).join('')
+        : `<tr><td colspan="6" class="sub">Sin recursos todavía.</td></tr>`;
       fondo.querySelectorAll('#resp input').forEach(inp => inp.oninput = () => resp[inp.dataset.i][inp.dataset.k] = inp.value);
       fondo.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => { resp.splice(+b.dataset.quitar, 1); pintar(); });
       fondo.querySelectorAll('[data-inv]').forEach(b => b.onclick = async () => {
         const r = resp[+b.dataset.inv], av = $f('#aviso-resp');
         const email = (r.email || '').trim().toLowerCase();
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { av.style.color = ''; av.textContent = 'Revisa el correo de ' + (r.nombre || 'esta persona') + '.'; return; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { av.style.color = ''; av.textContent = 'Revisa el correo de ' + (r.nombre || 'este recurso') + '.'; return; }
         b.disabled = true;
         try {
           await guardar();   // primero queda el correo en la lista
@@ -2956,8 +2952,17 @@ function modalAjustesEncargo(e, prop) {
     pintar();
     D.miembrosEncargo(e.id).then(m => { miembros = m; pintar(); }).catch(() => {});
     $f('#agregar').onclick = () => { resp.push({ nombre: '', cargo: '', email: '' }); pintar(); };
+    // Agregar desde la lista de Recursos (equipo, contratistas, proveedores, asociados): nombre, tipo como cargo y correo
+    const TIPO_RH = { empleado: 'Equipo', contratista: 'Contratista', proveedor: 'Proveedor', asociado: 'Asociado' };
+    D.rhPersonas().then(l => { const sel = $f('#de-recursos'); if (!sel) return; const act = l.filter(x => x.activa !== false);
+      sel.innerHTML = `<option value="">Agregar desde Recursos…</option>${act.map(x => `<option value="${x.id}">${esc(x.nombre)}${x.tipo ? ' · ' + (TIPO_RH[x.tipo] || x.tipo) : ''}</option>`).join('')}`;
+      sel.onchange = () => { const x = act.find(y => y.id === sel.value); sel.value = ''; if (!x) return;
+        if (resp.some(r => (r.nombre || '').trim().toLowerCase() === x.nombre.trim().toLowerCase())) { $f('#aviso-resp').textContent = `${x.nombre} ya está en la lista.`; return; }
+        resp.push({ nombre: x.nombre, cargo: TIPO_RH[x.tipo] || '', email: x.correo || '' }); pintar(); };
+    }).catch(() => {});
+
     $f('#guardar-resp').onclick = async () => {
-      try { await guardar(); pintar(); $f('#aviso-resp').style.color = 'var(--petroleo)'; $f('#aviso-resp').textContent = 'Personas guardadas.'; }
+      try { await guardar(); pintar(); $f('#aviso-resp').style.color = 'var(--petroleo)'; $f('#aviso-resp').textContent = 'Recursos guardados.'; }
       catch (err) { $f('#aviso-resp').textContent = msg(err); }
     };
     $f('#asignar-clave').onclick = async () => {
@@ -3110,7 +3115,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=346'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=347'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3325,7 +3330,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=346'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=347'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
