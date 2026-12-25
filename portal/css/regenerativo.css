@@ -8494,8 +8494,60 @@ th {
 @media (max-width: 1023px) { .lv .mk-tel { width: 100%; max-width: 460px; justify-self: center; } }
 .lv .lv-seg.coord-tabs { display: flex; width: max-content; max-width: 100%; margin: 0 0 18px; }
 .lv .lv-orbe { position: fixed; z-index: 60; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(90px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); animation: lv-giro 7s linear infinite, lv-respira 4s ease-in-out infinite; box-shadow: 0 10px 30px rgba(167, 139, 250, 0.38), 0 2px 8px rgba(30, 34, 29, 0.12); transition: box-shadow 0.3s; }
-.od-fila.es-carpeta {
+.od-fila {
   cursor: pointer;
+}
+/* Selección en los folders del equipo: la fila elegida queda marcada y la barra de arriba actúa sobre ella */
+.od-fila.sel,
+.od-fila.sel:hover {
+  background: rgba(0, 117, 143, 0.07);
+  box-shadow: inset 2px 0 0 var(--lv-azul);
+}
+.od-fila:focus-visible {
+  outline: 2px solid var(--lv-azul);
+  outline-offset: -2px;
+}
+.od-barra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  min-width: 0;
+}
+.od-barra .btn.mini.ico:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.od-sel {
+  font-size: 12px;
+  color: var(--lv-gris);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+  margin-right: 4px;
+}
+.od-abrir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--lv-tinta);
+  cursor: pointer;
+}
+.od-abrir:hover {
+  background: var(--suave);
+}
+.od-fila.abierta .od-abrir .fin-pleg-ico {
+  transform: rotate(-135deg) translateY(-2px);
+}
+@media (max-width: 600px) {
+  .od-barra { width: 100%; margin-left: 0; }
+  .od-sel { flex: 1; max-width: none; }
 }
 .lv .lv-orbe .lv-orbe-luz { position: absolute; inset: -6px; border-radius: 50%; background: inherit; filter: blur(14px); opacity: 0.55; z-index: -1; }
 @media (max-width: 1023px) { .lv .lv-orbe { display: none; } }
