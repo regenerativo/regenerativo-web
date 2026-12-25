@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=326';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=327';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -90,6 +90,9 @@ const nuevoId = () => Math.random().toString(36).slice(2, 10);
 // ---------------- Sesión ----------------
 export async function sesion() {
   if (MODO_DEMO) {
+    // Demo (datos de ejemplo, sin base real): ?demo=equipo o ?demo=cliente entra directo, para revisar la interfaz
+    const como = new URLSearchParams(location.search).get('demo');
+    if (como === 'equipo' || como === 'cliente') { const s = { email: como === 'cliente' ? 'cliente@demo' : 'equipo@demo', id: 'demo', admin: true }; try { sessionStorage.setItem('reg-demo-sesion', JSON.stringify(s)); } catch (e) {} return s; }
     try { return JSON.parse(sessionStorage.getItem('reg-demo-sesion')); } catch (e) { return null; }
   }
   const c = await cliente();
@@ -626,7 +629,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=326')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=327')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
@@ -647,7 +650,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=326')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=327')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
