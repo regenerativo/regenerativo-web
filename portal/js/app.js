@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=365';
-import * as M from './modulos.js?v=365';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=365';
-import { vistaPersonal } from './personal.js?v=365';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=365';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=365';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=365';
-import { leerPropuestaXml } from './leer-propuesta.js?v=365';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=365';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=365';
+import * as D from './datos.js?v=366';
+import * as M from './modulos.js?v=366';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=366';
+import { vistaPersonal } from './personal.js?v=366';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=366';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=366';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=366';
+import { leerPropuestaXml } from './leer-propuesta.js?v=366';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=366';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=366';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1421,7 +1421,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=365');
+      const { descargarPDF } = await import('./pdf.js?v=366');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2605,7 +2605,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
     ${ordenG.length ? `<section class="panel"><h3>Gastos por categoría</h3>
       <div class="gastos-cat">${ordenG.map(([c, g]) => `<div class="gc-fila"><div class="gc-cab"><span class="mov-ico gasto">${icoCatF(c)}</span><b>${esc(c)}</b><span class="num">${cop(g.total)}</span></div>
         <div class="gc-barra"><i style="width:${gas ? g.total / gas * 100 : 0}%"></i></div>
-        <div class="gc-subs">${Object.entries(g.subs).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<span>${esc(n)} <b>${cop(v)}</b></span>`).join('')}</div></div>`).join('')}</div></section>` : ''}
+        ${(subs => subs.length ? `<div class="gc-subs">${subs.map(([n, v]) => `<span>${esc(n)} <b>${cop(v)}</b></span>`).join('')}</div>` : '')(Object.entries(g.subs).filter(([n]) => n !== c).sort((a, b) => b[1] - a[1]))}</div>`).join('')}</div></section>` : ''}
     <div class="dos">
       ${plegable('ingreso', ings, edita ? `<button class="btn sec mini" data-nuevo="ingreso">${ico('mas')}Ingreso</button>` : '')}
       ${plegable('gasto', gass, edita ? `<button class="btn sec mini" data-nuevo="gasto">${ico('mas')}Gasto</button>` : '')}
@@ -3292,7 +3292,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=365'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=366'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3387,7 +3387,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=365'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=366'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

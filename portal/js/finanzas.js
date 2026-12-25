@@ -1,9 +1,9 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=365';
-import { cop, fecha, iso, esc } from './formato.js?v=365';
-import { btnIco, ico } from './iconos.js?v=365';
-import { leerMonai } from './monai.js?v=365';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=365';
+import * as D from './datos.js?v=366';
+import { cop, fecha, iso, esc } from './formato.js?v=366';
+import { btnIco, ico } from './iconos.js?v=366';
+import { leerMonai } from './monai.js?v=366';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=366';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -106,7 +106,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=365');
+  const { descargarPDF } = await import('./pdf.js?v=366');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -428,7 +428,7 @@ export function modalMov(m, cats, encargos, recargar, alCancelar, op = {}) {
         <p class="sub" style="margin:4px 0 0">${m.tipo === 'ahorro' ? 'Normalmente el ahorro es de regenerativo (general).' : m.tipo === 'gasto' ? 'Si el gasto es de un proyecto, elígelo: se descuenta de ese encargo y aparece en su módulo de Finanzas.' : 'Si el ingreso es de un proyecto, elígelo: cuenta como abono de ese encargo.'}</p></div>`}
       ${m.tipo === 'socio' ? '' : `<div class="ancho campo-persona" hidden><label>Persona</label><select name="persona_id"><option value="">Sin asignar</option></select>
         <p class="sub" style="margin:4px 0 0">A quién se le pagó. La lista se edita en Recursos.</p></div>`}
-      <div class="ancho"><label>Concepto</label><input name="descripcion" value="${esc(m.descripcion || '')}" placeholder="${m.tipo === 'ingreso' ? 'Pago 50% al iniciar' : 'Taxi visita de obra'}"></div>
+      <div class="ancho"><label>Concepto</label><input name="descripcion" value="${esc(m.descripcion || '')}" placeholder="${m.tipo === 'ingreso' ? 'Pago 60 % al iniciar' : 'Taxi visita de obra'}"></div>
       <div><label>Medio de pago</label><input name="medio" list="medios" value="${esc(m.medio || '')}" placeholder="Transferencia, efectivo…"><datalist id="medios"><option value="Transferencia"><option value="Efectivo"><option value="Consignación"><option value="Tarjeta"><option value="Nequi"><option value="Daviplata"></datalist></div>
     </div>
     ${m.id ? `<div class="soportes"><h3>Soportes</h3>
