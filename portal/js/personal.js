@@ -1,9 +1,10 @@
 // Finanzas personales de Andrés: lo mismo que tenía en MONAI (categorías y etiquetas en inglés, como él las escribe),
 // con Movimientos y Rendimiento como las finanzas de regenerativo. Tres tipos: ingreso, gasto y ahorro (el ahorro no cuenta como gasto).
-import * as D from './datos.js?v=339';
-import { cop, fecha, iso, esc } from './formato.js?v=339';
-import { btnIco, ico } from './iconos.js?v=339';
-import { barras } from './finanzas.js?v=339';
+import * as D from './datos.js?v=340';
+import { cop, fecha, iso, esc } from './formato.js?v=340';
+import { btnIco, ico } from './iconos.js?v=340';
+import { barras } from './finanzas.js?v=340';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=340';
 
 const $ = (s, r = document) => r.querySelector(s);
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -80,7 +81,7 @@ export async function vistaPersonal(mesSel) {
 
   const etiTxt = l => (l || []).map(t => `<span class="per-eti">#${esc(t)}</span>`).join('');
   const fila = x => { const c = catDe(x.categoria_id);
-    return `<button class="mov-fila" data-editar="${x.id}" data-filtro="${esc([x.descripcion, c?.nombre, ...(x.etiquetas || []), x.medio, x.valor].join(' ').toLowerCase())}">
+    return `<button class="mov-fila" data-editar="${x.id}">
       <span class="mov-ico per">${emoji(c)}</span>
       <span class="mov-txt"><b>${esc(x.descripcion || c?.nombre || '')}</b><span class="sub">${conHora(x)} · ${esc(c?.nombre || 'Sin categoría')}</span>${(x.etiquetas || []).length ? `<span class="per-etis">${etiTxt(x.etiquetas)}</span>` : ''}</span>
       <span class="mov-der"><span class="mov-val ${x.tipo}">${SIGNO[x.tipo]} ${cop(x.valor)}</span></span></button>`; };
@@ -120,7 +121,6 @@ export async function vistaPersonal(mesSel) {
       </section>
       ${modoAnio ? '' : `      <section class="panel fin-lado">
         <div class="od-cab"><h3>Movimientos del ${modoAnio ? 'año' : 'mes'}</h3><span class="sub">${delPer.length}</span></div>
-        ${delPer.length > 3 ? '<input type="search" id="buscar-mov" class="buscar-mov" placeholder="Buscar: concepto, categoría, #etiqueta, valor…">' : ''}
         ${delPer.length ? `<div class="lista-filas" id="lista-per">${delPer.slice(0, TANDA).map(fila).join('')}</div>${delPer.length > TANDA ? `<button type="button" class="btn sec mini" id="ver-mas-mov">Ver más (${delPer.length - TANDA})</button>` : ''}` : `<p class="sub">No hay movimientos ${modoAnio ? 'este año' : 'este mes'}${ESTADO.eti ? ' con esa etiqueta' : ''}.</p>`}
       </section>
 `}
@@ -169,7 +169,9 @@ export async function vistaPersonal(mesSel) {
       l.querySelectorAll('[data-editar]').forEach(b => b.onclick = () => modalMov(movs.find(x => x.id === b.dataset.editar), cats, etis, recargar, proys));
       pintadas = n; const bt = $('#ver-mas-mov'); if (bt) { if (pintadas >= delPer.length) bt.remove(); else bt.textContent = `Ver más (${delPer.length - pintadas})`; } };
     const vm = $('#ver-mas-mov'); if (vm) vm.onclick = () => mas(pintadas + TANDA);
-    const bm = $('#buscar-mov'); if (bm) bm.oninput = () => { if (bm.value.trim()) mas(delPer.length); const t = bm.value.toLowerCase().replace(/^#/, '').trim(); document.querySelectorAll('.fin-lado .mov-fila[data-filtro]').forEach(f => { f.hidden = !!t && !f.dataset.filtro.includes(t); }); };
+    // El buscador de colores encuentra los movimientos (también los que están detrás de «Ver más») y los marca en la lista
+    if (!modoAnio) buscarEnPantalla('tus movimientos del mes', () => delPer.map((x, i) => ({ titulo: x.descripcion || '(sin concepto)', sub: [fecha(x.fecha), catDe(x.categoria_id)?.nombre, cop(x.valor)].filter(Boolean).join(' · '),
+      texto: [...(x.etiquetas || []).map(t => '#' + t), x.medio, x.valor].join(' '), ir: () => { if (i >= pintadas) mas(i + 1); mostrarEnPagina(document.querySelector(`.fin-lado .mov-fila[data-editar="${x.id}"]`)); } })));
     document.querySelectorAll('[data-graf]').forEach(b => b.onclick = () => { ESTADO.graf = b.dataset.graf; const y = scrollY; recargar(); requestAnimationFrame(() => scrollTo(0, y)); });
     document.querySelectorAll('[data-ir-mes]').forEach(tr => tr.onclick = () => { location.hash = `#/personal/${tr.dataset.irMes}`; scrollTo(0, 0); });
     document.querySelectorAll('.g-col').forEach(c => {

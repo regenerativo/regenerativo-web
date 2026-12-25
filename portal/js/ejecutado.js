@@ -2,8 +2,9 @@
 // El estimado y lo ejecutado viven en el mismo Excel interno de PRESUPUESTO (columnas P a V de la hoja PRESUPUESTO, en la fila de
 // cada ítem). Se registra aquí o a mano en el Excel; al guardar, el portal escribe solo las celdas de ese ítem y, si alguien las
 // cambió en el Excel mientras tanto, no las pisa: muestra lo que hay en el Excel.
-import * as D from './datos.js?v=339';
-import { cop, esc } from './formato.js?v=339';
+import * as D from './datos.js?v=340';
+import { cop, esc } from './formato.js?v=340';
+import { buscarEnPantalla } from './buscador-local.js?v=340';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 const dec = v => { if (typeof v === 'number') return v; const t = String(v ?? '').trim(); if (!t) return null; const x = Number(t.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
@@ -36,7 +37,7 @@ export async function vistaEjecutado(c, P, { e }) {
   const R = P.resumen || {}, d = P.datos || {};
   // Factor del cierre (administración, utilidad e IVA sobre la utilidad), el mismo del Excel
   const factor = n(R.capitulos) ? n(R.total) / n(R.capitulos) : 1 + n(d.administracion) + n(d.utilidad) + n(d.utilidad) * n(d.iva);
-  const st = { q: '', estado: '', por: 'capitulo', orden: null, dir: 1, capAbierto: null };
+  const st = { estado: '', por: 'capitulo', orden: null, dir: 1, capAbierto: null };
 
   const filas = () => (P.items || []).filter(it => n(it.cant) > 0).map(it => {
     const r = mapa.get(clave(it.item, it.espacio || '')) || (enExcel ? null : mapa.get(clave(it.item, '')));
@@ -78,8 +79,7 @@ export async function vistaEjecutado(c, P, { e }) {
     const flecha = v => v == null || Math.abs(v) < 1 ? '<span class="ej-dif">—</span>' : `<span class="ej-dif ${v > 0 ? 'sube' : 'baja'}">${v > 0 ? '▲' : '▼'} ${cop(Math.abs(v))}</span>`;
 
     // Tabla
-    const q = st.q.trim().toLowerCase();
-    let vis = F.filter(f => (!st.estado || f.estado === st.estado) && (!q || `${f.it.item} ${f.it.descripcion} ${f.espacio} ${f.capitulo} ${f.r?.observacion || ''}`.toLowerCase().includes(q)));
+    let vis = F.filter(f => !st.estado || f.estado === st.estado);
     if (st.orden) {
       const val = { item: f => f.it.item, desc: f => f.it.descripcion || '', est: f => f.valEst, ej: f => f.valEj ?? -Infinity, dif: f => f.dif ?? -Infinity, estado: f => ESTADOS.findIndex(([k]) => k === f.estado) }[st.orden];
       vis = [...vis].sort((a, b) => { const x = val(a), y = val(b); return (typeof x === 'string' ? x.localeCompare(y, 'es', { numeric: true }) : x - y) * st.dir; });
@@ -130,18 +130,17 @@ export async function vistaEjecutado(c, P, { e }) {
       </section>
       <section class="ej-card ej-detalle"><header><b>Detalle por actividad</b><span class="sub">toca una actividad para registrar lo ejecutado</span></header>
         <div class="ej-barra">
-          <input type="search" id="ej-q" placeholder="Buscar ítem, descripción u observación" value="${esc(st.q)}" aria-label="Buscar actividad">
           <div class="lv-seg ej-por" role="tablist"><button type="button" data-por="capitulo" class="${st.por === 'capitulo' ? 'activo' : ''}">Por capítulo</button><button type="button" data-por="espacio" class="${st.por === 'espacio' ? 'activo' : ''}">Por espacio</button></div>
         </div>
         <div class="ej-filtros"><button type="button" data-est="" class="${!st.estado ? 'activo' : ''}">Todos <i>${F.length}</i></button>${ESTADOS.map(([k, t]) => `<button type="button" data-est="${k}" class="${st.estado === k ? 'activo' : ''}">${t} <i>${cuenta[k]}</i></button>`).join('')}<span class="sub">${vis.length} de ${F.length}</span></div>
         <div class="ej-tabla">
           <div class="ej-fila ej-cab">${th('item', 'Ítem · descripción', 'ej-it')}<span class="ej-un">Un</span><span class="num ej-c">Cant. est.</span><span class="num ej-c">Cant. ejec.</span>${th('est', 'Estimado', 'num ej-v')}${th('ej', 'Ejecutado', 'num ej-v')}${th('dif', 'Diferencia', 'num ej-v')}${th('estado', 'Estado', 'ej-est')}</div>
-          ${vis.length ? grupos.map(g => `<div class="ej-grupo">${esc(g)}</div>${vis.filter(f => f[st.por] === g).map(fila).join('')}`).join('') : '<p class="sub ej-vacio">Ninguna actividad cumple este filtro. Quita el filtro o cambia la búsqueda.</p>'}
+          ${vis.length ? grupos.map(g => `<div class="ej-grupo">${esc(g)}</div>${vis.filter(f => f[st.por] === g).map(fila).join('')}`).join('') : '<p class="sub ej-vacio">Ninguna actividad cumple este filtro. Quita el filtro.</p>'}
         </div>
       </section>`;
 
-    const qi = c.querySelector('#ej-q');
-    qi.oninput = () => { st.q = qi.value; const pos = qi.selectionStart; pintar(); const x = c.querySelector('#ej-q'); x.focus(); x.setSelectionRange(pos, pos); };
+    // El buscador de colores encuentra las actividades y abre su registro de lo ejecutado
+    buscarEnPantalla('el ejecutado', () => F.map(f => ({ titulo: `${f.it.item} ${f.it.descripcion || ''}`, sub: [f.capitulo, f.espacio].filter(Boolean).join(' · '), texto: f.r?.observacion || '', ir: () => modal(f) })));
     c.querySelectorAll('[data-est]').forEach(b => b.onclick = () => { st.estado = st.estado === b.dataset.est ? '' : b.dataset.est; pintar(); });
     c.querySelectorAll('[data-por]').forEach(b => b.onclick = () => { st.por = b.dataset.por; pintar(); });
     c.querySelectorAll('[data-orden]').forEach(b => b.onclick = () => { if (st.orden === b.dataset.orden) st.dir = -st.dir; else { st.orden = b.dataset.orden; st.dir = ['est', 'ej', 'dif'].includes(b.dataset.orden) ? -1 : 1; } pintar(); });

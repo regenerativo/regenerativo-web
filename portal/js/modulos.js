@@ -1,8 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=339';
-import { descargarPDF } from './pdf.js?v=339';
-import { btnIco } from './iconos.js?v=339';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=339';
+import * as D from './datos.js?v=340';
+import { descargarPDF } from './pdf.js?v=340';
+import { btnIco } from './iconos.js?v=340';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=340';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=340';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -376,12 +377,12 @@ export async function conDetalle(ctx, g, fresco = false) {
 const COLOR_T = { sin_iniciar: '#E7DCE3', retrasada: '#800000', en_curso: '#00758F', en_curso_retraso: '#DFDF3F', fin_antes: '#1E221D', fin_tiempo: '#00A3CB', fin_retraso: '#B36666' };
 const DESC_T = { sin_iniciar: 'Programada; todavía no le toca empezar', retrasada: 'Debía haber empezado y no ha empezado', en_curso: 'En obra y al día con lo esperado',
   en_curso_retraso: 'En obra, por debajo de lo esperado o pasada de su fin', fin_antes: 'Terminó antes de su fin planeado', fin_tiempo: 'Terminó el día planeado', fin_retraso: 'Terminó después de su fin planeado' };
-const crEstado = { sel: null, enc: null, f: { resp: '', est: '', cap: '', q: '' } };   // se conserva al guardar y volver a pintar
+const crEstado = { sel: null, enc: null, f: { resp: '', est: '', cap: '' } };   // se conserva al guardar y volver a pintar
 const presCache = new Map();
 const capCodigo = c => String(c || '').match(/^\d+(\.\d+)*/)?.[0] || '';
 async function gantt(ctx) {
   const g = await datosGantt(ctx);
-  if (crEstado.enc !== ctx.e.id) { crEstado.enc = ctx.e.id; crEstado.sel = null; crEstado.f = { resp: '', est: '', cap: '', q: '' }; }
+  if (crEstado.enc !== ctx.e.id) { crEstado.enc = ctx.e.id; crEstado.sel = null; crEstado.f = { resp: '', est: '', cap: '' }; }
   // En teléfono el cronograma es solo para ver; se edita en iPad o computador (o en el Excel)
   const telefono = matchMedia('(max-width: 700px)').matches;
   const todo = !!ctx.editarTodo && !telefono, editable = (ctx.admin || ctx.rol === 'equipo') && !telefono;
@@ -441,8 +442,7 @@ async function gantt(ctx) {
       <span class="cr-st">${chipT(f.estado)}</span></div>`; };
   const lista = `<div class="cr-cab"><b>Actividades</b><span class="sub">${interno ? 'toca una actividad para ver su detalle · en el cronograma se resalta' : 'avance de cada actividad al corte'}</span></div>
     <div class="cr-filtros">${filtro('est', 'Estado', Object.entries(ESTADOS_TAREA).filter(([k]) => cuentaT[k]).map(([k, t]) => [k, `${t} (${cuentaT[k]})`]))}
-      ${resps.length > 1 ? filtro('resp', 'Responsable', resps.map(r => [r.id, r.nombre])) : ''}${caps.length ? filtro('cap', 'Capítulo', caps.map(c => [c, c])) : ''}
-      <input type="search" class="cr-buscar" placeholder="Buscar actividad u observación" value="${esc(crEstado.f.q)}" aria-label="Buscar actividad"><span class="cr-cuenta"></span></div>
+      ${resps.length > 1 ? filtro('resp', 'Responsable', resps.map(r => [r.id, r.nombre])) : ''}${caps.length ? filtro('cap', 'Capítulo', caps.map(c => [c, c])) : ''}<span class="cr-cuenta"></span></div>
     <div class="cr-tabla"><div class="cr-thead"><span>N°</span><span>Actividad</span><span>Avance</span><span>Estado</span></div>
       <div class="cr-cuerpo">${filas.map(filaAct).join('')}</div></div>`;
   // ---- Planeado vs real y estado de las actividades (abajo) ----
@@ -494,22 +494,27 @@ async function gantt(ctx) {
       const gc = $('.gantt-cont'); if (gc && gc.scrollWidth > gc.clientWidth + 4) { const ancho = gc.scrollWidth - NW; gc.scrollLeft = Math.max(0, NW + ancho * x(corte) / 100 - gc.clientWidth / 2); }
       let filtroT = '';
       const aplicar = () => {
-        const q = crEstado.f.q.trim().toLowerCase(); let n = 0;
+        let n = 0;
         document.querySelectorAll('.cr-fila[data-id]').forEach(r => { const f = filas.find(y => y.id === r.dataset.id);
-          const vis = (!crEstado.f.est || f.estado === crEstado.f.est) && (!filtroT || f.estado === filtroT) && (!crEstado.f.resp || f.responsable_id === crEstado.f.resp) && (!crEstado.f.cap || f.capitulo === crEstado.f.cap)
-            && (!q || `${f.nombre} ${f.capitulo || ''} ${f.resp?.nombre || ''} ${f.det.observacion || ''}`.toLowerCase().includes(q));
+          const vis = (!crEstado.f.est || f.estado === crEstado.f.est) && (!filtroT || f.estado === filtroT) && (!crEstado.f.resp || f.responsable_id === crEstado.f.resp) && (!crEstado.f.cap || f.capitulo === crEstado.f.cap);
           r.hidden = !vis; if (vis) n++; });
         document.querySelectorAll('.tabla-gantt tr[data-est], .g-fila[data-est], .pr-act[data-est]').forEach(r => { r.hidden = !!filtroT && r.dataset.est !== filtroT; });
         const c = $('.cr-cuenta'); if (c) c.textContent = `${n} de ${filas.length}`;
       };
       document.querySelectorAll('[data-cr-f]').forEach(s => s.onchange = () => { crEstado.f[s.dataset.crF] = s.value; aplicar(); });
-      const bq = $('.cr-buscar'); if (bq) bq.oninput = () => { crEstado.f.q = bq.value; aplicar(); };
       document.querySelectorAll('[data-filtro-t]').forEach(bt => bt.onclick = () => {
         filtroT = filtroT === bt.dataset.filtroT ? '' : bt.dataset.filtroT;
         document.querySelectorAll('[data-filtro-t]').forEach(x2 => x2.classList.toggle('activo', x2.dataset.filtroT === filtroT));
         aplicar();
       });
       aplicar();
+      // El buscador de colores encuentra las actividades: quita los filtros, la muestra y (equipo) abre su detalle
+      let irAct = id => mostrarEnPagina(document.querySelector(`.cr-fila[data-id="${id}"]`));
+      buscarEnPantalla('la programación', () => filas.map(f => ({ titulo: `${f.n}. ${f.nombre}`, sub: [f.capitulo, f.resp?.nombre, ESTADOS_TAREA[f.estado]].filter(Boolean).join(' · '),
+        texto: interno ? f.det.observacion || '' : '', ir: () => {
+          crEstado.f = { resp: '', est: '', cap: '' }; filtroT = '';
+          document.querySelectorAll('[data-cr-f]').forEach(s => { s.value = ''; }); document.querySelectorAll('[data-filtro-t]').forEach(x2 => x2.classList.remove('activo'));
+          aplicar(); irAct(f.id); } })));
       if (!interno) return;
       const abrir = id => { crEstado.sel = id; detalleActividad(ctx, g, filas.find(f => f.id === id), { editable, detOk, cerrar: () => { crEstado.sel = null; $('#cr-act').innerHTML = lista; montarLista(); resaltar(null); }, resaltar }); };
       const resaltar = id => { document.querySelector('.gantt')?.classList.toggle('cr-aislar', !!id); document.querySelectorAll('.g-fila[data-id]').forEach(r => r.classList.toggle('sel', r.dataset.id === id));
@@ -517,9 +522,10 @@ async function gantt(ctx) {
       const conToque = (sel, fn) => document.querySelectorAll(sel).forEach(r => { r.onclick = () => fn(r.dataset.id); r.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(r.dataset.id); } }; });
       const montarLista = () => { conToque('.cr-fila[data-id]', abrir);
         document.querySelectorAll('[data-cr-f]').forEach(s => s.onchange = () => { crEstado.f[s.dataset.crF] = s.value; aplicar(); });
-        const bq2 = $('.cr-buscar'); if (bq2) bq2.oninput = () => { crEstado.f.q = bq2.value; aplicar(); }; aplicar(); };
+        aplicar(); };
       montarLista();
       const irDetalle = id => { abrir(id); $('#cr-act')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      irAct = irDetalle;
       conToque('.g-fila[data-id]', irDetalle); conToque('.pr-act[data-id]', irDetalle);
       if (crEstado.sel && filas.some(f => f.id === crEstado.sel)) abrir(crEstado.sel);
     } };
@@ -539,7 +545,6 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
   else if (ir && ini && +ir !== +ini) cambio = `Empezó el ${fecha(ir)} (planeado el ${fecha(ini)}).`;
   const obs = f.det.observacion || '', capAntes = f.capitulo || '';
   const enlaces = (f.det.soportes || []).map(s => s.web ? `<li><a href="${esc(s.web)}" target="_blank" rel="noopener">${esc(s.nombre)} ↗</a></li>` : `<li>${esc(s.nombre)}</li>`).join('');
-  const presOn = ctx.e.modulo_presupuesto !== false && (ctx.e.modulo_presupuesto === true || !!ctx.e.tiene_obra);
   caja.innerHTML = `<div class="cr-det">
     <div class="cr-det-cab"><div><div class="cr-miga">${[f.capitulo ? 'Capítulo ' + esc(f.capitulo) : 'Sin capítulo del presupuesto', f.resp ? esc(f.resp.nombre) : ''].filter(Boolean).join(' · ')}</div>
       <h3><span>${f.n}</span> ${esc(f.nombre)}</h3>
@@ -556,7 +561,7 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
       ${editable && detOk ? `<label class="cr-arch"><input type="file" id="cr-arch" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"><span>+ Subir soporte</span><em id="cr-arch-n"></em></label>` : ''}</div>
     ${editable ? `<div class="cr-guardar"><label class="cr-pill"><span>Capítulo</span><select id="cr-cap"><option value="">${f.capitulo ? esc(f.capitulo) : 'Cargando capítulos…'}</option></select></label><button type="button" class="btn mini" id="cr-g">Guardar</button><span class="sub" id="cr-av" aria-live="polite"></span></div>` : ''}
     <div class="cr-sec-t"><b>Informes de obra</b><span class="sub">desde que empezó la actividad</span></div><div id="cr-inf"><p class="sub">Buscando informes…</p></div>
-    ${presOn ? `<div class="cr-sec-t"><b>Presupuesto del capítulo</b><span class="sub">${f.capitulo ? 'estimado y ejecutado de sus ítems' : 'elige el capítulo para cruzarlo'}</span></div><div id="cr-pres">${f.capitulo ? '<p class="sub">Leyendo el presupuesto…</p>' : ''}</div>` : ''}
+    ${ctx.e.modulo_presupuesto === true ? `<div class="cr-sec-t"><b>Presupuesto del capítulo</b><span class="sub">${f.capitulo ? 'estimado y ejecutado de sus ítems' : 'elige el capítulo para cruzarlo'}</span></div><div id="cr-pres">${f.capitulo ? '<p class="sub">Leyendo el presupuesto…</p>' : ''}</div>` : ''}
   </div>`;
   resaltar(f.id);
   caja.querySelector('.cr-x').onclick = cerrar;
@@ -584,7 +589,7 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
       ${items.map(i => `<div class="cr-ptr"><span><b>${esc(i.item)}</b> ${esc(i.descripcion || '')}<small>${esc(i.espacio || 'General')} · ${esc(String(i.cant ?? ''))} ${esc(i.unidad || '')}</small></span><span>${cop(i.total)}</span><span>${regEj(i) && i.ej.valor_ejec != null ? cop(i.ej.valor_ejec) : '—'}</span><span class="sub">${i.ej?.estado ? ESTA[i.ej.estado] || i.ej.estado : 'Sin registrar'}</span></div>`).join('')}
       <div class="cr-ptr cr-ptot"><span>${items.length} ítem${items.length === 1 ? '' : 's'} · ${ejs.length} registrados</span><span>${cop(est)}</span><span>${ejs.length ? cop(ej) : '—'}</span><span></span></div></div>`;
   };
-  if (presOn && (editable || f.capitulo)) {
+  if (ctx.e.modulo_presupuesto === true && (editable || f.capitulo)) {
     const k = ctx.e.id;
     if (!presCache.has(k)) presCache.set(k, D.presupuesto('pres_leer', { encargo_id: k }).catch(() => null));
     presCache.get(k).then(P => { if (!$('.cr-det') || crEstado.sel !== f.id) return; if (!P) { const el = $('#cr-pres'); if (el) el.innerHTML = '<p class="sub">No se pudo leer el presupuesto en este momento.</p>'; const s = $('#cr-cap'); if (s && !f.capitulo) s.innerHTML = '<option value="">Sin presupuesto</option>'; return; } pintarPres(P); });
@@ -668,7 +673,7 @@ function montarGantt(ctx, g, telefono = false) {
     const crear = (nombre, inicio, dias) => guardarGantt(ctx, () => D.crearTarea({ encargo_id: ctx.e.id, orden: (ult?.orden || 0) + 1, nombre, inicio_esperado: inicio, dias_esperados: dias, avance: 0 }));
     // Cronograma nuevo: arranca con los capítulos del presupuesto (uno tras otro, 5 días de trabajo cada uno, peso según su valor)
     // y desde hoy si el inicio del encargo ya pasó, para que ninguna actividad nazca atrasada
-    if (!g.filas.length && !telefono && ctx.e.modulo_presupuesto !== false) {
+    if (!g.filas.length && !telefono && ctx.e.modulo_presupuesto === true) {
       n.disabled = true; n.textContent = 'Leyendo el presupuesto…';
       return D.presupuesto('pres_leer', { encargo_id: ctx.e.id }).catch(() => null).then(P => {
         const caps = [...(P?.items || []).filter(i => i.capitulo && Number(i.total) > 0).reduce((m, i) => m.set(i.capitulo, (m.get(i.capitulo) || 0) + Number(i.total)), new Map())].slice(0, 15);
@@ -739,23 +744,22 @@ export async function vistaBase(admin, pestaña = 'apu') {
     const l = await D.insumos();
     const conflictos = l.filter(i => i.revisar).length;
     return { html: `${tabs('insumos')}<p class="sub">${l.length} insumos únicos. ${conflictos ? `<span class="xxx">${conflictos} venían con precios distintos en el Excel</span>; quedó el más usado. Revísalos.` : ''}</p>
-      <div class="filtros"><input id="buscar" placeholder="Buscar insumo"></div>
       <div class="tabla-cont"><table><thead><tr><th>Cód.</th><th>Insumo</th><th>Tipo</th><th>Und</th><th class="num">Precio</th><th class="col-opc">Nota</th></tr></thead><tbody id="filas">
-      ${l.map(i => `<tr data-q="${esc((i.nombre).toLowerCase())}"><td class="sub">${i.codigo}</td><td>${esc(i.nombre)}</td><td>${i.tipo === 'material' ? 'Material' : 'Mano de obra'}</td><td>${esc(i.unidad)}</td>
+      ${l.map(i => `<tr data-ins-fila="${i.id}"><td class="sub">${i.codigo}</td><td>${esc(i.nombre)}</td><td>${i.tipo === 'material' ? 'Material' : 'Mano de obra'}</td><td>${esc(i.unidad)}</td>
         <td class="num">${admin ? `<input class="cant ancho-p" data-ins="${i.id}" value="${Math.round(i.precio)}" inputmode="numeric">` : cop(i.precio)}</td><td class="col-opc sub ${i.revisar ? 'xxx' : ''}">${esc(i.revisar || '')}</td></tr>`).join('')}</tbody></table></div>`,
       montar: (recargar) => {
-        $('#buscar').oninput = ev => document.querySelectorAll('#filas tr').forEach(tr => tr.style.display = tr.dataset.q.includes(ev.target.value.toLowerCase()) ? '' : 'none');
+        buscarEnPantalla('los insumos', () => l.map(i => ({ titulo: i.nombre, sub: [i.codigo, i.tipo === 'material' ? 'Material' : 'Mano de obra', i.unidad, cop(i.precio)].filter(Boolean).join(' · '),
+          ir: () => mostrarEnPagina(document.querySelector(`#filas tr[data-ins-fila="${i.id}"]`)) })));
         document.querySelectorAll('[data-ins]').forEach(inp => inp.onchange = async () => { await D.actualizarInsumo(inp.dataset.ins, { precio: Number(inp.value.replace(/\D/g, '')), fecha_precio: iso(new Date()), revisar: null }); recargar(); });
       } };
   }
   const l = await D.apus();
   return { html: `${tabs('apu')}<p class="sub">${l.length} APU. El valor unitario = Σ (coeficiente × precio del insumo), redondeado hacia arriba a la centena. Si cambias el precio de un insumo, todos los APU que lo usan se actualizan.</p>
-    <div class="filtros"><input id="buscar" placeholder="Buscar por código o descripción"></div>
     <div class="tabla-cont"><table><thead><tr><th>Código</th><th>Descripción</th><th class="col-opc">Actividad</th><th>Und</th><th class="num">Valor</th></tr></thead><tbody id="filas">
-    ${l.map(a => `<tr class="clic" data-apu="${a.id}" data-q="${esc((a.codigo + ' ' + a.descripcion).toLowerCase())}"><td class="sub">${esc(a.codigo)}</td><td>${esc(a.descripcion)}${a.valor_manual ? ' <span class="sub">(valor fijo)</span>' : ''}</td><td class="col-opc sub">${esc(a.actividad || '')}</td><td>${esc(a.unidad)}</td><td class="num">${cop(a.valor)}</td></tr>`).join('')}</tbody></table></div>`,
+    ${l.map(a => `<tr class="clic" data-apu="${a.id}"><td class="sub">${esc(a.codigo)}</td><td>${esc(a.descripcion)}${a.valor_manual ? ' <span class="sub">(valor fijo)</span>' : ''}</td><td class="col-opc sub">${esc(a.actividad || '')}</td><td>${esc(a.unidad)}</td><td class="num">${cop(a.valor)}</td></tr>`).join('')}</tbody></table></div>`,
     montar: () => {
-      $('#buscar').oninput = ev => document.querySelectorAll('#filas tr').forEach(tr => tr.style.display = tr.dataset.q.includes(ev.target.value.toLowerCase()) ? '' : 'none');
       document.querySelectorAll('[data-apu]').forEach(tr => tr.onclick = () => modalApu(tr.dataset.apu));
+      buscarEnPantalla('los APU', () => l.map(a => ({ titulo: `${a.codigo} ${a.descripcion || ''}`, sub: [a.actividad, a.unidad].filter(Boolean).join(' · '), ir: () => modalApu(a.id) })));
     } };
 }
 const tabs = act => `<div class="filtros"><a class="btn ${act === 'apu' ? '' : 'sec'} mini" href="#/base-precios">APU</a><a class="btn ${act === 'insumos' ? '' : 'sec'} mini" href="#/base-precios/insumos">Insumos</a></div>`;

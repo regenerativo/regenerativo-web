@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=339';
-import { clienteDemo } from './demo-finanzas.js?v=339';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=340';
+import { clienteDemo } from './demo-finanzas.js?v=340';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -80,7 +80,7 @@ const SEMILLA = {
   encargos: [
     { id: 'e1', codigo: 'REGPE_20001', nombre: '20  I  PROYECTO', cliente_id: 'c2', servicio_id: 's2', tipo: 'obra',
       direccion: 'XXX', ciudad: 'Bogotá', area_m2: null, inicio: '2026-11-10', fin: '2026-12-10',
-      dias_trabajo: 'lv', fecha_corte: null, estado: 'activo' },
+      dias_trabajo: 'lv', fecha_corte: null, estado: 'activo', modulo_presupuesto: true, modulo_programacion: true },   // en la demostración, Presupuesto y Programación activados
     { id: 'e2', codigo: 'REGPE_20002', nombre: '20  I  PROYECTO DOS', cliente_id: 'c1', servicio_id: 's2', tipo: 'diseno',
       direccion: 'XXX', ciudad: 'Bogotá', area_m2: null, inicio: '2026-07-30', fin: '2026-12-18',
       dias_trabajo: 'lv', fecha_corte: null, estado: 'activo' },
@@ -89,7 +89,7 @@ const SEMILLA = {
   festivos: FESTIVOS_CO,
 };
 
-const CLAVE = 'reg-portal-demo-v2';
+const CLAVE = 'reg-portal-demo-v4';
 function leer() {
   try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d && d.encargos) return d; } catch (e) {}
   return structuredClone(SEMILLA);
@@ -598,6 +598,15 @@ export async function onedrive(accion, extra = {}) {
   return data;
 }
 
+/** Folder del encargo (solo equipo y administración): carpetas | mover | renombrar | obsoleto («Eliminar» = va a la carpeta de obsoletos). */
+export async function odAccion(accion, extra = {}) {
+  if (MODO_DEMO) throw new Error('En el portal real esto mueve, renombra o manda a obsoletos el archivo en OneDrive.');
+  const { data, error } = await (await funciones()).invoke('od-asociado', { body: { accion, ...extra } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
+  if (data?.error) throw enEspanol(new Error(data.error));
+  return data;
+}
+
 /** Trazabilidad del cliente en PDF (la arma el servidor con el Word de trazabilidad como molde). */
 export async function trazabilidadPDF(encargoId) {
   const { data, error } = await (await funciones()).invoke('trazabilidad', { body: { encargo_id: encargoId } });
@@ -651,7 +660,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=339')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=340')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
@@ -672,7 +681,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=339')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=340')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
@@ -762,9 +771,10 @@ export async function borrarRecordatorio(id) {
 }
 export const PUSH_PUBLICA ='BDJ9r4Z7aTWE03JSJnCwvjUbQMbGUb5-kLChBE3gSzwr2a1DXEoGg2_8D5wn7Itwgpjoq3pHL--88DEQtVPADzo';
 // Buscador general (función buscar en la base: respeta los permisos de quien busca)
-export async function buscar(q) {
+/** Buscador general. encargo: solo lo de ese encargo; tipo: solo ese tipo de resultado ('Documento', 'Movimiento', …) */
+export async function buscar(q, { encargo = null, tipo = null } = {}) {
   if (MODO_DEMO) return [];
-  const { data, error } = await (await cliente()).rpc('buscar', { q });
+  const { data, error } = await (await cliente()).rpc('buscar', { q, p_encargo: encargo || null, p_tipo: tipo || null });
   if (error) throw enEspanol(error); return data || [];
 }
 /** Archivos de OneDrive por nombre o código (REGAD, REGCC_26011…): solo administración. */

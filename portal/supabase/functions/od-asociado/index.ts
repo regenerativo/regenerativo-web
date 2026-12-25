@@ -4,6 +4,13 @@
 //   Con «envio» (nombre del envío) va en la subcarpeta «AAAA MM DD _ ENVÍO» y el archivo queda «AAMMDD_NOMBRE», todo en mayúscula.
 // POST {accion:'buscar_archivos', q} → (administración) archivos de OneDrive por nombre o código, de encargos y propuestas.
 // POST {accion:'enlace', url} → enlace compartido de un archivo o carpeta, solo si está dentro de la carpeta de un encargo suyo.
+// Acciones del folder del encargo (solo equipo y administración; rutas relativas a la carpeta del encargo):
+// POST {accion:'carpetas', encargo_id} → todas las carpetas del encargo (para «Mover»), sin entrar en la de obsoletos.
+// POST {accion:'mover', encargo_id, ruta, destino} → mueve el archivo o carpeta a otra carpeta del mismo encargo.
+// POST {accion:'renombrar', encargo_id, ruta, nombre} → le cambia el nombre (la extensión del archivo se conserva).
+// POST {accion:'obsoleto', encargo_id, ruta} → «Eliminar»: lo mueve a la carpeta de obsoletos del encargo (nunca se borra).
+//   Usa la carpeta de obsoletos que ya tenga el encargo (ZL_OBSOLETOS u otra con OBSOLETO en el nombre); si no hay, crea ZL_OBSOLETOS.
+// POST {accion:'eliminar_propuesta', propuesta_id} → (administración) quita la propuesta del portal y su carpeta pasa a obsoletos (no se borra).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
@@ -147,6 +154,93 @@ async function buscarArchivos(at: string, q: string) {
   }
   return { archivos: out };
 }
+// ---------- Mover, renombrar y obsoletos ----------
+const OBSOLETOS = "ZL_OBSOLETOS";   // mismo nombre que la plantilla de carpetas del encargo (REG_TEM DOCUMENTAL)
+const esObsoletos = (n: string) => /OBSOLETO/i.test(n);
+async function carpetaObsoletos(at: string, base: string, crear: boolean) {
+  const raiz = await hijos(at, base);
+  const ya = raiz.find((x: any) => x.folder && esObsoletos(x.name));
+  if (ya) return { nombre: ya.name as string, creada: false };
+  if (!crear) return null;
+  const n = await graph(at, `/me/drive/root:/${enc(base)}:/children`, { method: "POST", body: JSON.stringify({ name: OBSOLETOS, folder: {}, "@microsoft.graph.conflictBehavior": "fail" }) });
+  return { nombre: n.name as string, creada: true };
+}
+async function carpetas(at: string, id: string) {
+  const base = await baseEncargo(id);
+  const out: string[] = [];
+  const andar = async (rel: string, prof: number) => {
+    const h = (await hijos(at, rel ? `${base}/${rel}` : base)).filter((x: any) => x.folder && !x.name.startsWith("."));
+    await Promise.all(h.map(async (x: any) => { const r = rel ? `${rel}/${x.name}` : x.name; out.push(r); if (prof > 0 && !esObsoletos(x.name) && x.folder.childCount) await andar(r, prof - 1); }));
+  };
+  await andar("", 3);
+  return { carpetas: out.sort((a, b) => a.localeCompare(b, "es", { numeric: true })) };
+}
+const destinoDe = (base: string, rel: string) => ({ path: `/drive/root:/${rel ? `${base}/${rel}` : base}` });
+async function itemDe(at: string, base: string, ruta: string) {
+  rutaSegura(ruta);
+  const it = await graph(at, `/me/drive/root:/${enc(`${base}/${ruta}`)}?$select=id,name,folder,file`);
+  // Las carpetas principales del encargo (LEGALES, DOC _ ENV, PRESUPUESTO…) sostienen el portal: no se mueven, renombran ni eliminan desde aquí
+  if (it.folder && !ruta.includes("/")) throw new Error("Las carpetas principales del encargo no se mueven, renombran ni eliminan desde el portal.");
+  return it;
+}
+async function mover(at: string, id: string, ruta: string, destino: string) {
+  const base = await baseEncargo(id);
+  const it = await itemDe(at, base, ruta);
+  if (destino) rutaSegura(destino);
+  const padre = ruta.split("/").slice(0, -1).join("/");
+  if (destino === padre) throw new Error("Ya está en esa carpeta.");
+  if (it.folder && (destino === ruta || destino.startsWith(ruta + "/"))) throw new Error("Una carpeta no se puede mover dentro de sí misma.");
+  if (destino) { const d = await graph(at, `/me/drive/root:/${enc(`${base}/${destino}`)}?$select=folder`); if (!d?.folder) throw new Error("El destino no es una carpeta."); }
+  const r = await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ parentReference: destinoDe(base, destino) }) });
+  return { ok: true, nombre: r.name, carpeta: destino };
+}
+async function renombrar(at: string, id: string, ruta: string, nombre: string) {
+  const base = await baseEncargo(id);
+  const it = await itemDe(at, base, ruta);
+  let nuevo = limpiar(nombre).slice(0, 200);
+  if (!nuevo) throw new Error("Escribe el nombre nuevo.");
+  const ext = it.file ? (/\.[A-Za-z0-9]{1,6}$/.exec(it.name)?.[0] || "") : "";
+  if (ext && !nuevo.toLowerCase().endsWith(ext.toLowerCase())) nuevo += ext;   // la extensión del archivo no se pierde
+  if (nuevo === it.name) return { ok: true, nombre: it.name };
+  const r = await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=fail`, { method: "PATCH", body: JSON.stringify({ name: nuevo }) })
+    .catch((e) => { throw new Error(/exist|conflict/i.test(e.message) ? "Ya hay un elemento con ese nombre en esta carpeta." : e.message); });
+  return { ok: true, nombre: r.name };
+}
+async function aObsoletos(at: string, id: string, ruta: string) {
+  const base = await baseEncargo(id);
+  const it = await itemDe(at, base, ruta);
+  if (esObsoletos(ruta.split("/")[0])) throw new Error("Ya está en obsoletos.");
+  const o = (await carpetaObsoletos(at, base, true))!;
+  const r = await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ parentReference: destinoDe(base, o.nombre) }) });
+  return { ok: true, nombre: r.name, obsoletos: o.nombre, creada: o.creada };
+}
+// Propuesta eliminada: su carpeta no se borra, pasa a obsoletos (Andrés, 25 dic 2026). Solo una carpeta propia de la propuesta
+// (dentro de REG  I  PROPUESTAS y con nombre que empieza por su código). Obsoletos: la que tenga REG  I  PROPUESTAS; si no, la de
+// REG  I  GESTION INTEGRAL (REG  I  OBSOLETOS). No se crea ninguna carpeta de obsoletos nueva.
+const PROPUESTAS = "REG/REG  I  GESTION INTEGRAL/REG  I  PROPUESTAS";
+async function eliminarPropuesta(at: string, propuestaId: string) {
+  const { data: p } = await admin.from("propuestas").select("id,codigo,nombre,encargo_id,archivo_ruta").eq("id", propuestaId).single();
+  if (!p) throw new Error("Propuesta no encontrada");
+  if (p.encargo_id) throw new Error("Esta propuesta ya despegó y tiene un encargo: no se puede eliminar desde aquí.");
+  const carpeta = p.archivo_ruta ? p.archivo_ruta.split("/").slice(0, -1).join("/") : `${PROPUESTAS}/${p.codigo.toUpperCase()}_${p.nombre.toUpperCase()}`;
+  const nombre = carpeta.split("/").pop() || "";
+  let movida: string | null = null, obsoletos: string | null = null;
+  if (carpeta.startsWith(PROPUESTAS + "/") && carpeta.split("/").length === PROPUESTAS.split("/").length + 1 && nombre.toUpperCase().startsWith(p.codigo.toUpperCase())) {
+    const it = await graph(at, `/me/drive/root:/${enc(carpeta)}?$select=id`).catch(() => null);
+    if (it) {
+      const buscar = async (padre: string) => (await hijos(at, padre)).find((x: any) => x.folder && esObsoletos(x.name));
+      const gestion = PROPUESTAS.split("/").slice(0, -1).join("/");
+      const o = await buscar(PROPUESTAS); obsoletos = o ? `${PROPUESTAS}/${o.name}` : null;
+      if (!obsoletos) { const g = await buscar(gestion); obsoletos = g ? `${gestion}/${g.name}` : null; }
+      if (!obsoletos) throw new Error("No encontré la carpeta de obsoletos en REG  I  GESTION INTEGRAL: la propuesta no se eliminó.");
+      await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ parentReference: { path: `/drive/root:/${obsoletos}` } }) });
+      movida = carpeta;
+    }
+  }
+  const { error } = await admin.from("propuestas").delete().eq("id", p.id);
+  if (error) throw new Error(error.message);
+  return { carpeta: movida, obsoletos };
+}
 const codificar = (u: string) => "u!" + btoa(unescape(encodeURIComponent(u))).replace(/=+$/, "").replace(/\//g, "_").replace(/\+/g, "-");
 
 Deno.serve(async (req) => {
@@ -162,6 +256,7 @@ Deno.serve(async (req) => {
     const { data: yo } = servidor ? { data: { user: { id: como } } } : await usuario.auth.getUser();
     if (!yo?.user) return json({ error: "Sesión no válida." }, 401);
     const { data: esAdmin } = servidor ? { data: !como } : await usuario.rpc("es_admin");
+    if (b.accion === "eliminar_propuesta") { if (!esAdmin || servidor) return json({ error: "Solo administración." }, 403); return json(await eliminarPropuesta(await accesoGraph(), String(b.propuesta_id || ""))); }
     if (b.accion === "buscar_archivos") { if (!esAdmin) return json({ error: "Solo administración." }, 403); return json(await buscarArchivos(await accesoGraph(), String(b.q || ""))); }
     if (b.accion === "enlace") {
       const url = String(b.url || "");
@@ -185,15 +280,20 @@ Deno.serve(async (req) => {
       }
       return json({ url: it.webUrl || url });
     }
-    if (!["archivos_encargo", "conteos_encargo", "explorar", "archivo_encargo", "subir_enviado"].includes(b.accion)) return json({ error: "Acción desconocida" }, 400);
+    if (!["archivos_encargo", "conteos_encargo", "explorar", "archivo_encargo", "subir_enviado", "carpetas", "mover", "renombrar", "obsoleto"].includes(b.accion)) return json({ error: "Acción desconocida" }, 400);
     const { data: rol } = como
       ? { data: ((await admin.from("miembros_encargo").select("rol").eq("usuario_id", como).eq("encargo_id", b.encargo_id).maybeSingle()).data?.rol) || null }
       : await usuario.rpc("rol_en_encargo", { p_encargo: b.encargo_id });
     if (!esAdmin && rol !== "equipo") return json({ error: "Sin acceso." }, 403);
+    if (servidor && ["mover", "renombrar", "obsoleto"].includes(b.accion)) return json({ error: "Solo con la sesión de una persona del equipo." }, 403);   // cambios en OneDrive: nunca por la vía interna
     const at = await accesoGraph();
     if (b.accion === "archivos_encargo") return json(await archivosEncargo(at, b.encargo_id, b.fuentes || b.carpeta));
     if (b.accion === "conteos_encargo") return json(await conteosEncargo(at, b.encargo_id, b.modulos || {}));
     if (b.accion === "explorar") return json(await explorar(at, b.encargo_id, b.ruta || ""));
+    if (b.accion === "carpetas") return json(await carpetas(at, b.encargo_id));
+    if (b.accion === "mover") return json(await mover(at, b.encargo_id, String(b.ruta || ""), String(b.destino || "")));
+    if (b.accion === "renombrar") return json(await renombrar(at, b.encargo_id, String(b.ruta || ""), String(b.nombre || "")));
+    if (b.accion === "obsoleto") return json(await aObsoletos(at, b.encargo_id, String(b.ruta || "")));
     if (b.accion === "subir_enviado") return json(await subirEnviado(at, b.encargo_id, b.nombre, b.base64, String(b.envio || "")));
     return json(await archivoEncargo(at, b.encargo_id, b.carpeta, b.ruta, !!b.pdf));
   } catch (err) { return json({ error: (err as Error).message }, 500); }

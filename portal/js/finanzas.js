@@ -1,8 +1,9 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=339';
-import { cop, fecha, iso, esc } from './formato.js?v=339';
-import { btnIco, ico } from './iconos.js?v=339';
-import { leerMonai } from './monai.js?v=339';
+import * as D from './datos.js?v=340';
+import { cop, fecha, iso, esc } from './formato.js?v=340';
+import { btnIco, ico } from './iconos.js?v=340';
+import { leerMonai } from './monai.js?v=340';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=340';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -105,7 +106,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=339');
+  const { descargarPDF } = await import('./pdf.js?v=340');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -275,8 +276,7 @@ export async function vistaFinanzas(mesSel, listaSel) {
       </section>
       <section class="panel fin-lado">
         <div class="od-cab"><h3>Movimientos del ${modoAnio ? 'año' : 'mes'}</h3><span class="sub">${delMes.length}</span></div>
-        ${delMes.length > 3 ? '<input type="search" id="buscar-mov" class="buscar-mov" placeholder="Buscar: concepto, categoría, encargo, valor…">' : ''}
-        ${delMes.length ? `<div class="lista-filas">${delMes.map(x => `<button class="mov-fila" data-editar="${x.id}" data-filtro="${esc([x.descripcion, x.categoria?.nombre, x.subcategoria, x.persona?.nombre, x.persona?.nombre_corto, x.encargo?.nombre, x.medio, x.valor].join(' ').toLowerCase())}">
+        ${delMes.length ? `<div class="lista-filas">${delMes.map(x => `<button class="mov-fila" data-editar="${x.id}">
           <span class="mov-ico ${x.tipo}">${icoCat(x.tipo === 'socio' ? 'nómina' : x.tipo === 'ingreso' ? (x.subcategoria || x.categoria?.nombre || 'ingreso') : x.categoria?.nombre)}</span>
           <span class="mov-txt"><b>${esc(x.descripcion || '')}</b><span class="sub">${chipOrigen(x)} ${conHora(x)} · ${esc(x.categoria?.nombre || (x.tipo === 'socio' ? 'Personal / socio' : ''))}${subDe(x) ? ' › ' + esc(subDe(x)) : ''}${esNomina(x.categoria?.nombre) ? ' · ' + esc(nomPer(x) || 'Sin asignar') : ''}</span></span>
           <span class="mov-der"><span class="mov-val ${x.tipo}">${signo(x)} ${cop(x.valor)}</span><span class="mov-proy${x.encargo_id ? '' : ' general'}" title="${esc(x.encargo?.nombre || 'Regenerativo (general)')}">${x.encargo_id ? esc((x.encargo?.nombre || '').replace(/^\s*\d{2}\s+I\s+/, '')) : 'General'}</span></span></button>`).join('')}</div>`
@@ -357,7 +357,9 @@ export async function vistaFinanzas(mesSel, listaSel) {
       document.body.appendChild(f);
     };
     $('#importar-monai').onclick = () => modalMonai(recargar);
-    const bm = $('#buscar-mov'); if (bm) bm.oninput = () => { const t = bm.value.toLowerCase().trim(); document.querySelectorAll('.mov-fila[data-filtro]').forEach(f => { f.hidden = !!t && !f.dataset.filtro.includes(t); }); };
+    // El buscador de colores encuentra los movimientos del mes y los marca en la lista
+    buscarEnPantalla(`los movimientos del ${modoAnio ? 'año' : 'mes'}`, () => delMes.map(x => ({ titulo: x.descripcion || '(sin concepto)', sub: [fecha(x.fecha), x.categoria?.nombre, x.encargo?.nombre, cop(x.valor)].filter(Boolean).join(' · '),
+      texto: [x.subcategoria, x.persona?.nombre, x.persona?.nombre_corto, x.medio, x.valor].join(' '), ir: () => mostrarEnPagina(document.querySelector(`.fin-lado .mov-fila[data-editar="${x.id}"]`)) })));
     document.querySelectorAll('[data-cat]').forEach(x => x.onclick = () => {
       const tipo = x.dataset.tipo || 'gasto', sub = x.dataset.sub || '', cat = cats.find(c => c.id === x.dataset.cat);
       const nuevo = { tipo, fecha: iso(new Date()), categoria_id: x.dataset.cat, ...(sub ? { subcategoria: sub } : {}), encargo_id: ['todo', 'general'].includes(lista) ? null : lista };

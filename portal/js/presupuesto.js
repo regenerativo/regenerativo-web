@@ -1,11 +1,12 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=339';
-import { cop, esc, fecha } from './formato.js?v=339';
-import { ico } from './iconos.js?v=339';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=339';
-import { datosGantt, conDetalle } from './modulos.js?v=339';
+import * as D from './datos.js?v=340';
+import { cop, esc, fecha } from './formato.js?v=340';
+import { ico } from './iconos.js?v=340';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=340';
+import { datosGantt, conDetalle } from './modulos.js?v=340';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=340';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -33,18 +34,17 @@ const PESTANA = new Map();
 export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
   const { e, admin } = ctx;
   const tabs = document.createElement('div');
-  tabs.className = 'lv-seg coord-tabs'; tabs.setAttribute('role', 'tablist'); tabs.hidden = true;
-  el.before(tabs);
-  let P = null, pestana = PESTANA.get(e.id) || 'general', filtroApu = '', capApu = '', uniApu = '';
+  tabs.className = 'lv-seg coord-tabs'; tabs.setAttribute('role', 'tablist');   // se pone en la página solo cuando hay Excel (antes quedaba un punto suelto)
+  let P = null, pestana = PESTANA.get(e.id) || 'general', capApu = '', uniApu = '';
   const unidades = () => (P?.unidades?.length ? P.unidades : UNIDADES_BASE);
   const pend = new Map();   // fila → {item, espacio, cant, borrar}
   const nuevos = [];        // ítems agregados sin guardar
   const sucio = () => pend.size > 0 || nuevos.length > 0;
 
   const cargar = async (accion = 'pres_leer') => {
-    el.innerHTML = `<div class="ppto-cab"><h3>Presupuesto</h3></div>${cargando(accion === 'pres_crear' ? 'Creando el Excel del presupuesto desde la plantilla…' : 'Leyendo el Excel del presupuesto…')}`;
+    el.innerHTML = `<div class="ppto-cab"><h3>Presupuesto de obra (Excel)</h3></div>${cargando(accion === 'pres_crear' ? 'Creando el Excel del presupuesto desde la plantilla…' : 'Leyendo el Excel del presupuesto…')}`;
     try { P = await D.presupuesto(accion, { encargo_id: e.id }); pend.clear(); nuevos.length = 0; pintar(); }
-    catch (err) { el.innerHTML = `<div class="ppto-cab"><h3>Presupuesto</h3></div><div class="error-cli" role="alert"><p class="sub">No se pudo leer el presupuesto: ${esc(msg(err))}</p><button type="button" class="btn sec mini" id="ppto-reint">Reintentar</button></div>`; $('#ppto-reint').onclick = () => cargar(); }
+    catch (err) { el.innerHTML = `<div class="ppto-cab"><h3>Presupuesto de obra (Excel)</h3></div><div class="error-cli" role="alert"><p class="sub">No se pudo leer el presupuesto: ${esc(msg(err))}</p><button type="button" class="btn sec mini" id="ppto-reint">Reintentar</button></div>`; $('#ppto-reint').onclick = () => cargar(); }
   };
   const $ = s => el.querySelector(s);
   const guardar = async (cuerpo, boton, aviso = 'Guardado en el Excel.') => {
@@ -55,11 +55,21 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
   const avisar = t => { const a = $('.ppto-aviso'); if (a) { a.textContent = t; setTimeout(() => { if (a.textContent === t) a.textContent = ''; }, 5000); } };
 
   function pintar() {
-    tabs.hidden = !P?.archivo;
+    if (P?.archivo) { if (!tabs.isConnected) el.before(tabs); } else tabs.remove();
     if (!P?.archivo) {
-      el.innerHTML = `<div class="ppto-cab"><h3>Presupuesto</h3></div>
-        <p class="sub">Este encargo todavía no tiene presupuesto. Se crea en la carpeta PRESUPUESTO desde la plantilla de REG I GESTION DOCUMENTAL, con los datos del encargo ya puestos.</p>
-        <button type="button" class="btn" id="ppto-crear">Crear presupuesto desde la plantilla</button>`;
+      // Sin Excel de obra: un solo folder en la página (la carpeta PRESUPUESTO); la acción de crearlo va en su cabecera
+      const folder = document.querySelector('#cli-presupuesto');
+      if (folder) {
+        el.remove();
+        const cab = folder.querySelector('.cli-docs-cab');
+        if (cab && !cab.querySelector('#ppto-crear')) cab.insertAdjacentHTML('beforeend', '<button type="button" class="btn sec mini" id="ppto-crear">Crear el Excel del presupuesto de obra</button>');
+        const b = folder.querySelector('#ppto-crear');
+        if (b) b.onclick = ev => { ev.stopPropagation(); b.remove(); folder.before(el); cargar('pres_crear'); };
+        return;
+      }
+      el.innerHTML = `<div class="ppto-cab"><h3>Presupuesto de obra (Excel)</h3></div>
+        <p class="sub">Todavía no está el Excel del presupuesto de obra (REGPE). Se crea en la carpeta PRESUPUESTO desde la plantilla, con los datos del encargo ya puestos.</p>
+        <button type="button" class="btn" id="ppto-crear">Crear el Excel del presupuesto de obra</button>`;
       $('#ppto-crear').onclick = () => cargar('pres_crear');
       return;
     }
@@ -92,6 +102,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     };
     [...tabs.querySelectorAll('[data-tab]'), ...el.querySelectorAll('[data-tab]')].forEach(b => b.onclick = () => ir(b.dataset.tab));
     pintarVersion();
+    olvidarPantalla();
     ({ general: vItems, capitulos: () => vGrupos('capitulos'), espacios: () => vGrupos('espacios'), apu: vApu, datos: vDatos, ejecutado: () => vistaEjecutado($('.ppto-cuerpo'), P, ctx) })[pestana]();
   }
 
@@ -130,7 +141,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
   // ---- Presupuesto general con la misma construcción del cronograma (referente TOTTO): ítems a la izquierda, agrupados por
   //      capítulo, con filtros en píldora; se toca un ítem y se abre su detalle (cantidad, espacio, APU, ejecutado y la actividad
   //      del cronograma de su capítulo); a la derecha el peso de cada capítulo (tocarlo filtra la lista). Todo se guarda en el Excel.
-  const fP = { cap: '', esp: '', uni: '', q: '' };
+  const fP = { cap: '', esp: '', uni: '' };
   let selFila = null, gCache = null;
   function vItems() {
     const c = $('.ppto-cuerpo');
@@ -145,7 +156,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     const pill = (k, et, ops) => `<label class="cr-pill"><span>${et}</span><select data-pf="${k}"><option value="">Todos</option>${ops.map(o => `<option${fP[k] === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
     // Fila con la construcción de la tabla TOTTO: código en monoespaciado, descripción con su renglón gris (espacio), unidad, cantidad
     // (se cambia aquí mismo), valores y el estado del ejecutado en un chip. El espacio y quitar el ítem están en su detalle.
-    const fila = it => { const b = it.borrar; return `<div class="ppto-fila pg-fila ${b ? 'borrada' : ''} ${pend.has(it.fila) ? 'cambiada' : ''}" data-fila="${it.fila}" data-cap="${esc(it.capitulo || '')}" data-esp="${esc(it.espacio || 'General')}" data-u="${esc(it.unidad || '')}" data-t="${esc(`${it.item} ${it.descripcion} ${it.espacio} ${it.capitulo} ${it.obs || ''}`.toLowerCase())}">
+    const fila = it => { const b = it.borrar; return `<div class="ppto-fila pg-fila ${b ? 'borrada' : ''} ${pend.has(it.fila) ? 'cambiada' : ''}" data-fila="${it.fila}" data-cap="${esc(it.capitulo || '')}" data-esp="${esc(it.espacio || 'General')}" data-u="${esc(it.unidad || '')}">
           <span class="pg-cod" role="button" tabindex="-1" data-abrir>${esc(it.item)}</span>
           <span class="ppto-it" role="button" tabindex="0" data-abrir>${esc(it.descripcion || apuDe(it.item)?.descripcion || 'Código sin APU')}<span class="sub">${esc(it.espacio || 'General')}${it.obs ? ' · con observación' : ''}${b ? ' · se quita al guardar' : ''}</span></span>
           <span class="pg-u">${esc(it.unidad || '—')}</span>
@@ -156,8 +167,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
     const porCap = caps.map(cp => ({ cap: cp, its: filas.filter(it => it.capitulo === cp) })).concat(filas.some(it => !it.capitulo) ? [{ cap: '', its: filas.filter(it => !it.capitulo) }] : []);
     const subCap = cp => { const x = (P.capitulos || []).find(y => y.titulo === cp); return x ? n(x.subtotal) : filas.filter(it => it.capitulo === cp).reduce((t, it) => t + n(it.total), 0); };
     const listaH = () => `<div class="cr-cab"><b>Ítems del presupuesto</b><span class="sub">toca un ítem para ver su detalle · cantidad y espacio se cambian aquí mismo</span></div>
-      <div class="cr-filtros">${caps.length > 1 ? pill('cap', 'Capítulo', caps) : ''}${esps.length > 1 ? pill('esp', 'Espacio', esps) : ''}${unis.length > 1 ? pill('uni', 'Unidad', unis) : ''}
-        <input type="search" class="cr-buscar" data-pq placeholder="Buscar ítem, descripción u observación" value="${esc(fP.q)}" aria-label="Buscar ítem"><span class="cr-cuenta" data-pn></span></div>
+      <div class="cr-filtros">${caps.length > 1 ? pill('cap', 'Capítulo', caps) : ''}${esps.length > 1 ? pill('esp', 'Espacio', esps) : ''}${unis.length > 1 ? pill('uni', 'Unidad', unis) : ''}<span class="cr-cuenta" data-pn></span></div>
       <div class="ppto-items pg-items">
         <div class="ppto-fila pg-fila cab"><span>Ítem</span><span>Descripción</span><span>Und</span><span class="num">Cant.</span><span class="num pg-vu">V/ unitario</span><span class="num">Total</span><span>Ejecutado</span></div>
         ${porCap.map(g => `<div class="pg-grupo" data-g="${esc(g.cap)}"><span>${esc(g.cap || 'Sin capítulo')}</span><span class="num">${cop(subCap(g.cap))}</span></div>${g.its.map(fila).join('')}`).join('')}
@@ -205,8 +215,8 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
         vItems();
         if (fila && enCant) { const n = document.querySelector(`[data-fila="${fila}"] [data-cant]`); if (n) { n.value = val; n.focus(); try { n.setSelectionRange(ps, ps); } catch (_) {} } } }, 0); };
     const aplicar = () => {
-      const q = fP.q.trim().toLowerCase(); let k = 0;
-      caja.querySelectorAll('.pg-fila[data-fila]').forEach(r => { const v = (!fP.cap || r.dataset.cap === fP.cap) && (!fP.esp || r.dataset.esp === fP.esp) && (!fP.uni || r.dataset.u === fP.uni) && (!q || r.dataset.t.includes(q)); r.hidden = !v; if (v) k++; });
+      let k = 0;
+      caja.querySelectorAll('.pg-fila[data-fila]').forEach(r => { const v = (!fP.cap || r.dataset.cap === fP.cap) && (!fP.esp || r.dataset.esp === fP.esp) && (!fP.uni || r.dataset.u === fP.uni); r.hidden = !v; if (v) k++; });
       caja.querySelectorAll('.pg-grupo').forEach(g => { let x = g.nextElementSibling, alguna = false; while (x && x.matches('.pg-fila')) { if (!x.hidden) alguna = true; x = x.nextElementSibling; } g.hidden = !alguna; });
       const cn = caja.querySelector('[data-pn]'); if (cn) cn.textContent = `${k} de ${filas.length}`;
       c.querySelectorAll('[data-pcap]').forEach(b => b.classList.toggle('activo', b.dataset.pcap === fP.cap));
@@ -220,9 +230,11 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       });
       caja.querySelectorAll('[data-quitar-nuevo]').forEach(b => b.onclick = () => { nuevos.splice(+b.dataset.quitarNuevo, 1); vItems(); });
       caja.querySelectorAll('[data-pf]').forEach(s => s.onchange = () => { fP[s.dataset.pf] = s.value; aplicar(); });
-      const pq = caja.querySelector('[data-pq]'); if (pq) pq.oninput = () => { fP.q = pq.value; aplicar(); };
       aplicar();
     };
+    // El buscador de colores encuentra los ítems y abre su detalle
+    buscarEnPantalla('el presupuesto', () => filas.map(it => ({ titulo: `${it.item} ${it.descripcion || apuDe(it.item)?.descripcion || ''}`, sub: [it.capitulo, it.espacio || 'General'].filter(Boolean).join(' · '),
+      texto: it.obs || '', ir: () => { abrir(it.fila); caja.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })));
     // Detalle del ítem: como la actividad del cronograma
     const abrir = f => {
       const it = filas.find(x => x.fila === f); if (!it) return; selFila = f;
@@ -288,8 +300,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       ${[...llenos].sort((a, b) => n(b.subtotal) - n(a.subtotal)).map(g => `<button type="button" class="ppto-barra" data-ir="${esc(g.nombre)}"><span class="bnm">${esc(g.nombre)}<small>${g.items.length} ítem${g.items.length === 1 ? '' : 's'}</small></span>
         <span class="btr"><i style="width:${(n(g.subtotal) / maxG * 100).toFixed(1)}%"></i></span><span class="bpc">${cop(g.subtotal)}<small>${Math.round(n(g.subtotal) / totalG * 1000) / 10} %</small></span></button>`).join('')}</section>` : '';
     const unis = [...new Set(conCant.map(it => it.unidad).filter(Boolean))];
-    const filtros = conCant.length ? `<div class="ppto-filtros"><input type="search" data-fq placeholder="Buscar ítem o descripción" aria-label="Buscar en el presupuesto">
-      ${unis.length > 1 ? `<select data-fu aria-label="Unidad"><option value="">Todas las unidades</option>${unis.map(u => `<option>${esc(u)}</option>`).join('')}</select>` : ''}<span class="sub" data-fn>${conCant.length} ítem${conCant.length === 1 ? '' : 's'}</span></div>` : '';
+    const filtros = conCant.length ? `<div class="ppto-filtros">${unis.length > 1 ? `<select data-fu aria-label="Unidad"><option value="">Todas las unidades</option>${unis.map(u => `<option>${esc(u)}</option>`).join('')}</select>` : ''}<span class="sub" data-fn>${conCant.length} ítem${conCant.length === 1 ? '' : 's'}</span></div>` : '';
     c.innerHTML = barras + filtros + `<div class="ppto-hoja-acc"><button type="button" class="btn sec" data-pdf="${tipo}">${ico('descargar')} PDF ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</button>
         ${admin ? '<label class="ppto-publicar"><input type="checkbox" id="ppto-pub"> Dejar el PDF también en la carpeta PRESUPUESTO (el cliente lo ve en Documentos)</label>' : ''}</div>
       <article class="ppto-hoja">
@@ -308,35 +319,37 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
       <p class="sub ppto-ayuda">Es la hoja ${tipo === 'capitulos' ? 'CLIENTE CAPITULOS' : 'CLIENTE ESPACIOS'} del Excel. El PDF sale de ahí mismo, con las condiciones del encargo.</p>`;
     c.querySelector('[data-pdf]').onclick = ev => pdf(ev.currentTarget);
     c.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const g = [...c.querySelectorAll('.hj-grupo')].find(x => x.dataset.g === b.dataset.ir); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    const fq = c.querySelector('[data-fq]'), fu = c.querySelector('[data-fu]'), fn = c.querySelector('[data-fn]');
+    const fu = c.querySelector('[data-fu]'), fn = c.querySelector('[data-fn]');
     const filtrar = () => {
-      const q = (fq?.value || '').trim().toLowerCase(), u = fu?.value || ''; let k = 0;
-      c.querySelectorAll('.hj-fila[data-t]').forEach(r => { const ver = (!q || r.dataset.t.includes(q)) && (!u || r.dataset.u === u); r.hidden = !ver; if (ver) k++; });
+      const u = fu?.value || ''; let k = 0;
+      c.querySelectorAll('.hj-fila[data-t]').forEach(r => { const ver = !u || r.dataset.u === u; r.hidden = !ver; if (ver) k++; });
       // un grupo sin filas visibles se oculta con su subtotal
       c.querySelectorAll('.hj-grupo').forEach(g => { let x = g.nextElementSibling, alguna = false; while (x && !x.classList.contains('hj-sub')) { if (x.matches('.hj-fila') && !x.hidden) alguna = true; x = x.nextElementSibling; } g.hidden = !alguna; if (x) x.hidden = !alguna; });
-      if (fn) fn.textContent = q || u ? `${k} de ${conCant.length} ítems` : `${conCant.length} ítem${conCant.length === 1 ? '' : 's'}`;
+      if (fn) fn.textContent = u ? `${k} de ${conCant.length} ítems` : `${conCant.length} ítem${conCant.length === 1 ? '' : 's'}`;
     };
-    if (fq) fq.oninput = filtrar; if (fu) fu.onchange = filtrar;
+    if (fu) fu.onchange = filtrar;
+    buscarEnPantalla(tipo === 'capitulos' ? 'el presupuesto por capítulos' : 'el presupuesto por espacios', () => [...c.querySelectorAll('.hj-fila[data-t]')].map(r => ({
+      titulo: `${r.querySelector('.hj-it')?.textContent || ''} ${r.querySelector('.hj-desc')?.firstChild?.textContent || ''}`, sub: r.querySelector('.hj-desc .sub')?.textContent || '',
+      ir: () => { if (r.hidden && fu) { fu.value = ''; filtrar(); } mostrarEnPagina(r); } })));
   }
 
   // ---- APU: ver y ajustar cada análisis de precio; crear uno nuevo ----
   function vApu() {
     const c = $('.ppto-cuerpo');
     const caps = [...new Set((P.apu || []).map(a => a.capitulo).filter(Boolean))];
-    const q = filtroApu.toLowerCase();
-    const l = (P.apu || []).filter(a => (!capApu || a.capitulo === capApu) && (!uniApu || unidadDe(unidades(), a.unidad) === uniApu) && (!q || `${a.codigo} ${a.descripcion}`.toLowerCase().includes(q)));
+    const l = (P.apu || []).filter(a => (!capApu || a.capitulo === capApu) && (!uniApu || unidadDe(unidades(), a.unidad) === uniApu));
     const usados = new Set((P.items || []).filter(it => n(it.cant) > 0).map(it => it.item));
-    c.innerHTML = `<div class="ppto-apu-filtros"><input type="search" id="apu-q" placeholder="Buscar por código o descripción" value="${esc(filtroApu)}" aria-label="Buscar APU">
-        <select id="apu-cap" aria-label="Capítulo"><option value="">Todos los capítulos</option>${caps.map(x => `<option ${x === capApu ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+    c.innerHTML = `<div class="ppto-apu-filtros"><select id="apu-cap" aria-label="Capítulo"><option value="">Todos los capítulos</option>${caps.map(x => `<option ${x === capApu ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
         ${selUnidad(unidades(), uniApu, 'id="apu-uni" aria-label="Unidad"', 'Todas las unidades')}
       <button type="button" class="btn" id="apu-nuevo">+ Nuevo APU</button></div>
       <p class="sub">${l.length} de ${P.apu.length} APU · el costo incluye materia prima, mano de obra y el ajuste a la centena</p>
       <ul class="ppto-lista ppto-apus">${l.slice(0, 200).map(a => `<li class="clic" data-apu="${esc(a.codigo)}" tabindex="0"><span><b>${esc(a.codigo)}</b> ${esc(a.descripcion)}<span class="sub">${esc(a.capitulo)} · ${esc(a.unidad)}${usados.has(a.codigo) ? ' · en el presupuesto' : ''}</span></span><span class="num">${cop(a.costo)}</span></li>`).join('')}</ul>`;
-    const qi = $('#apu-q'); qi.oninput = () => { filtroApu = qi.value; const pos = qi.selectionStart; vApu(); const x = $('#apu-q'); x.focus(); x.setSelectionRange(pos, pos); };
     $('#apu-cap').onchange = ev => { capApu = ev.target.value; vApu(); };
     $('#apu-uni').onchange = ev => { uniApu = ev.target.value; vApu(); };
     $('#apu-nuevo').onclick = () => modalApu(null);
     c.querySelectorAll('[data-apu]').forEach(li => { const abrir = () => modalApu(P.apu.find(a => a.codigo === li.dataset.apu)); li.onclick = abrir; li.onkeydown = ev => { if (ev.key === 'Enter') abrir(); }; });
+    // Todos los APU, también los que no caben en la lista: el buscador de colores abre el que se busque
+    buscarEnPantalla('los APU', () => (P.apu || []).map(a => ({ titulo: `${a.codigo} ${a.descripcion || ''}`, sub: [a.capitulo, a.unidad].filter(Boolean).join(' · '), ir: () => modalApu(a) })));
   }
 
   function modalApu(a) {
