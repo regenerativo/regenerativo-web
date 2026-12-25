@@ -1,5 +1,5 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=330';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=331';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -25,6 +25,10 @@ const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
 let sb = null;
+
+// En la demostración no se llama a las funciones del servidor (antes salían errores 401 con sesiones viejas guardadas)
+const SIN_SERVIDOR = { invoke: async () => ({ data: null, error: Object.assign(new Error('En la demostración no se conecta con el servidor.'), { context: { json: async () => ({}) } }) }) };
+async function funciones() { return MODO_DEMO ? SIN_SERVIDOR : (await cliente()).functions; }
 
 async function cliente() {
   if (!sb) {
@@ -166,7 +170,7 @@ export async function ingresarCliente(encargo, clave) {
 
 export async function asignarAccesoCliente(encargoId, clave, quitar = false) {
   if (MODO_DEMO) throw new Error('Disponible cuando el portal esté conectado a la base de datos.');
-  const { data, error } = await (await cliente()).functions.invoke('acceso-cliente', { body: { encargo_id: encargoId, clave, quitar } });
+  const { data, error } = await (await funciones()).invoke('acceso-cliente', { body: { encargo_id: encargoId, clave, quitar } });
   if (error) {
     let msg = 'No se pudo guardar el acceso.';
     try { msg = (await error.context.json()).error || msg; } catch (e) {}
@@ -340,7 +344,7 @@ export async function guardarResponsables(encargoId, lista) {
 
 export async function invitar(email, encargoId, rol) {
   if (MODO_DEMO) throw new Error('Las invitaciones se activan cuando el portal esté conectado a la base de datos.');
-  const { data, error } = await (await cliente()).functions.invoke('invitar',
+  const { data, error } = await (await funciones()).invoke('invitar',
     { body: { email, encargo_id: encargoId, rol, redirect: location.origin + location.pathname } });
   if (error) {
     let msg = 'No se pudo enviar la invitación.';
@@ -364,7 +368,7 @@ export async function miembrosEncargo(encargoId) {
 /** Quita una cuenta del portal (Ajustes → Usuarios). La función cuida que siempre quede una cuenta de Administración. */
 export async function quitarCuenta(usuarioId) {
   if (MODO_DEMO) throw new Error('Quitar cuentas se activa cuando el portal esté conectado a la base de datos.');
-  const { data, error } = await (await cliente()).functions.invoke('quitar-cuenta', { body: { usuario_id: usuarioId } });
+  const { data, error } = await (await funciones()).invoke('quitar-cuenta', { body: { usuario_id: usuarioId } });
   if (error) {
     let msg = 'No se pudo quitar la cuenta.';
     try { msg = (await error.context.json()).error || msg; } catch (e) {}
@@ -441,7 +445,7 @@ const ok = ({ data, error }) => { if (error) throw enEspanol(error); return data
 // Cuenta de cobro: se arma en el servidor con el membrete y queda en LEGALES/04 CUENTAS DE COBRO (Word y PDF)
 // El número del RUT ya va dentro del documento; el correo al cliente anexa el PDF del RUT y el de la cuenta de ahorros (avisos-cliente)
 export async function cuentaCobro(body) {
-  const { data, error } = await (await cliente()).functions.invoke('cuenta-cobro', { body });
+  const { data, error } = await (await funciones()).invoke('cuenta-cobro', { body });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
   if (data?.error) throw new Error(data.error);
   return data;
@@ -570,7 +574,7 @@ export async function onedrive(accion, extra = {}) {
   if (accion === 'gantt_excel' && !MODO_DEMO) return presupuesto('crono_excel', extra);
   // El asociado (equipo) lee los documentos de su encargo por una función propia
   const fn = OD_ASOCIADO.includes(accion) && extra.encargo_id && !(await esAdmin()) ? 'od-asociado' : 'onedrive-conexion';
-  const { data, error } = await (await cliente()).functions.invoke(fn, { body: { accion, ...extra } });
+  const { data, error } = await (await funciones()).invoke(fn, { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
   if (data?.error) throw new Error(data.error);
   return data;
@@ -578,7 +582,7 @@ export async function onedrive(accion, extra = {}) {
 
 /** Trazabilidad del cliente en PDF (la arma el servidor con el Word de trazabilidad como molde). */
 export async function trazabilidadPDF(encargoId) {
-  const { data, error } = await (await cliente()).functions.invoke('trazabilidad', { body: { encargo_id: encargoId } });
+  const { data, error } = await (await funciones()).invoke('trazabilidad', { body: { encargo_id: encargoId } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
   if (data?.error) throw enEspanol(new Error(data.error));
   return data;
@@ -586,7 +590,7 @@ export async function trazabilidadPDF(encargoId) {
 
 /** Administración o asociado sube un archivo a DOC _ ENV del encargo (el nombre lleva la fecha de hoy al inicio). */
 export async function subirEnviado(encargoId, nombre, base64, envio = '') {
-  const { data, error } = await (await cliente()).functions.invoke('od-asociado', { body: { accion: 'subir_enviado', encargo_id: encargoId, nombre, base64, envio } });
+  const { data, error } = await (await funciones()).invoke('od-asociado', { body: { accion: 'subir_enviado', encargo_id: encargoId, nombre, base64, envio } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
   if (data?.error) throw enEspanol(new Error(data.error));
   return data;
@@ -594,7 +598,7 @@ export async function subirEnviado(encargoId, nombre, base64, envio = '') {
 
 /** El cliente comparte un documento: queda en DOC _ REC / "AAAA MM DD _ DOCUMENTOS DEL CLIENTE" y avisa a proyectos@. */
 export async function subirCliente(body) {
-  const { data, error } = await (await cliente()).functions.invoke('subir-cliente', { body });
+  const { data, error } = await (await funciones()).invoke('subir-cliente', { body });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
   if (data?.error) throw new Error(data.error);
   return data;
@@ -602,7 +606,7 @@ export async function subirCliente(body) {
 
 /** Documentos en Word conectados (legales y propuestas): plantillas, crear desde el portal y PDF al día con la letra de regenerativo. */
 export async function docsWord(accion, extra = {}) {
-  const { data, error } = await (await cliente()).functions.invoke('documentos-word', { body: { accion, ...extra } });
+  const { data, error } = await (await funciones()).invoke('documentos-word', { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
   if (data?.error) throw new Error(data.error);
   return data;
@@ -613,14 +617,14 @@ const _enlaces = new Map();
 export async function enlaceOneDrive(url) {
   if (_enlaces.has(url)) return _enlaces.get(url);
   const asociado = !(await esAdmin());
-  const { data, error } = await (await cliente()).functions.invoke(asociado ? 'od-asociado' : 'enlace-onedrive', { body: asociado ? { accion: 'enlace', url } : { url } });
+  const { data, error } = await (await funciones()).invoke(asociado ? 'od-asociado' : 'enlace-onedrive', { body: asociado ? { accion: 'enlace', url } : { url } });
   if (error || data?.error || !data?.url) return url;
   _enlaces.set(url, data.url); return data.url;
 }
 
 /** Enlace de solo lectura a la carpeta PRESUPUESTO o PROGRAMACIÓN del encargo (icono de carpeta del visor). */
 export async function carpetaModulo(encargoId, modulo) {
-  const { data, error } = await (await cliente()).functions.invoke('enlace-onedrive', { body: { encargo_id: encargoId, modulo } });
+  const { data, error } = await (await funciones()).invoke('enlace-onedrive', { body: { encargo_id: encargoId, modulo } });
   if (error || data?.error || !data?.url) throw new Error(data?.error || 'No se pudo abrir la carpeta.');
   return data.url;
 }
@@ -629,7 +633,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=330')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=331')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
@@ -640,7 +644,7 @@ export async function presupuesto(accion, extra = {}) {
       resumen: { capitulos: P.resumen.capitulos, total: P.resumen.total }, area: Number(P.datos?.area) || 0 };
     return P;
   }
-  const { data, error } = await (await cliente()).functions.invoke(accion === 'pres_cliente' || accion === 'pres_versionar' ? 'presupuesto-cliente' : 'presupuesto', { body: { accion, ...extra } });
+  const { data, error } = await (await funciones()).invoke(accion === 'pres_cliente' || accion === 'pres_versionar' ? 'presupuesto-cliente' : 'presupuesto', { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
   if (data?.error) throw enEspanol(new Error(data.error));
   return data;
@@ -650,7 +654,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=330')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=331')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
@@ -668,12 +672,12 @@ export async function ejecutadoGuardar(encargoId, fila) {
 
 /** Archivos de PRESUPUESTO o PROGRAMACIÓN por subcarpeta, y descarga directa de uno (Documentos del cliente). */
 export async function carpetaArchivos(encargoId, modulo) {
-  const { data, error } = await (await cliente()).functions.invoke('enlace-onedrive', { body: { accion: 'listar', encargo_id: encargoId, modulo } });
+  const { data, error } = await (await funciones()).invoke('enlace-onedrive', { body: { accion: 'listar', encargo_id: encargoId, modulo } });
   if (error || data?.error) throw new Error(data?.error || 'No se pudieron leer los documentos.');
   return data.secciones || [];
 }
 export async function carpetaDescarga(encargoId, ruta) {
-  const { data, error } = await (await cliente()).functions.invoke('enlace-onedrive', { body: { accion: 'archivo', encargo_id: encargoId, ruta } });
+  const { data, error } = await (await funciones()).invoke('enlace-onedrive', { body: { accion: 'archivo', encargo_id: encargoId, ruta } });
   if (error || data?.error || !data?.url) throw new Error(data?.error || 'No se pudo descargar.');
   return data.url;
 }
@@ -686,7 +690,7 @@ export async function guardarPush(sub, dispositivo) {
   return probarPush();
 }
 export async function probarPush() {
-  const { data, error } = await (await cliente()).functions.invoke('avisar-push', { body: { prueba: true } });
+  const { data, error } = await (await funciones()).invoke('avisar-push', { body: { prueba: true } });
   if (error) throw enEspanol(error); return data;
 }
 export async function quitarPush(endpoint) {
@@ -748,7 +752,7 @@ export async function buscar(q) {
 /** Archivos de OneDrive por nombre o código (REGAD, REGCC_26011…): solo administración. */
 export async function buscarArchivos(q) {
   if (MODO_DEMO) return [];
-  const { data } = await (await cliente()).functions.invoke('od-asociado', { body: { accion: 'buscar_archivos', q } }).catch(() => ({ data: null }));
+  const { data } = await (await funciones()).invoke('od-asociado', { body: { accion: 'buscar_archivos', q } }).catch(() => ({ data: null }));
   return data?.archivos || [];
 }
 // Historial de cambios del encargo (solo administrador): quién cambió qué y cuándo
@@ -787,14 +791,14 @@ export async function comentar(encargoId, texto, tipo = 'comentario', autorNombr
 /** Acciones de correo al cliente que dispara administración (bienvenida, …). */
 export async function correoCliente(accion, cuerpo = {}) {
   if (MODO_DEMO) return { enviado: false, motivo: 'Modo demo' };
-  const { data, error } = await (await cliente()).functions.invoke('correo-cliente', { body: { accion, ...cuerpo } });
+  const { data, error } = await (await funciones()).invoke('correo-cliente', { body: { accion, ...cuerpo } });
   if (error) throw enEspanol(error);
   return data || {};
 }
 /** «Mensaje al cliente» de administración: le llega por correo al cliente (una sola vez por mensaje). */
 export async function avisarMensajeCliente(comentarioId) {
   if (MODO_DEMO) return { enviado: false, motivo: 'Modo demo' };
-  const { data, error } = await (await cliente()).functions.invoke('correo-cliente', { body: { accion: 'aviso_mensaje', comentario_id: comentarioId } });
+  const { data, error } = await (await funciones()).invoke('correo-cliente', { body: { accion: 'aviso_mensaje', comentario_id: comentarioId } });
   if (error) throw enEspanol(error);
   return data || {};
 }
@@ -833,7 +837,7 @@ export async function responderComentario(id, cambios) {
   if (error) throw enEspanol(error);
   // Si hay respuesta, le llega por correo al cliente (si tiene correo para avisos)
   // El correo al cliente sale con copia a proyectos@ (función correo-cliente)
-  if (cambios.respuesta && !MODO_DEMO) return (await cliente()).functions.invoke('correo-cliente', { body: { accion: 'aviso_respuesta', comentario_id: id } })
+  if (cambios.respuesta && !MODO_DEMO) return (await funciones()).invoke('correo-cliente', { body: { accion: 'aviso_respuesta', comentario_id: id } })
     .then(({ data, error }) => error ? { enviado: false, motivo: error.message } : data).catch(e => ({ enviado: false, motivo: e.message }));
   return null;
 }

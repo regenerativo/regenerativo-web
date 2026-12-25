@@ -1,0 +1,15 @@
+name: Revisar estilos del portal
+on:
+  push:
+    paths: ['portal/css/**', 'portal/herramientas/**']
+  pull_request:
+    paths: ['portal/css/**', 'portal/herramientas/**']
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node portal/herramientas/revisar-estilos.mjs
