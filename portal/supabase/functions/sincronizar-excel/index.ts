@@ -35,13 +35,13 @@ function fecha(v: unknown): string | null {
 const num = (v: unknown) => { if (v === "" || v == null) return null; const n = typeof v === "number" ? v : Number(String(v).replace(/%$/, "").replace(",", ".")); return Number.isFinite(n) ? (/%$/.test(String(v)) ? n / 100 : n) : null; };
 const txt = (v: unknown) => String(v ?? "").trim();
 
-async function leerGantt(at: string, e: any, item: any, seco = false) {
+async function leerGantt(at: string, e: any, item: any, seco = false, tipo = "obra") {
   const hoja = (dir: string) => G(at, `/me/drive/items/${item.id}/workbook/worksheets('GANTT')/range(address='${dir}')?$select=values`).then((x) => x?.values as unknown[][] | undefined);
   const [cab, act, resp] = await Promise.all([hoja("J5:J7"), hoja("C13:M27"), hoja("C35:D44")]);
   if (!act) return { encargo: e.nombre, error: "El Excel no tiene la hoja GANTT." };
   const cambios: string[] = [];
-  // Fechas y días de trabajo del encargo
-  if (cab) {
+  // Fechas y días de trabajo del encargo: las da el cronograma de obra (el de diseño no las cambia)
+  if (cab && tipo === "obra") {
     const ini = fecha(cab[0]?.[0]), fin = fecha(cab[1]?.[0]), dias = DIAS[txt(cab[2]?.[0]).toLowerCase()];
     const up: Record<string, unknown> = {};
     if (ini && ini !== e.inicio) up.inicio = ini; if (fin && fin !== e.fin) up.fin = fin; if (dias && dias !== e.dias_trabajo) up.dias_trabajo = dias;
@@ -57,7 +57,7 @@ async function leerGantt(at: string, e: any, item: any, seco = false) {
     else if (r.nombre !== nombre || (r.cargo || "") !== cargo) { if (!seco) await admin.from("encargo_responsables").update({ nombre, cargo }).eq("id", r.id); cambios.push(`responsable ${nombre}`); }
   }
   // Actividades (fila i = actividad i del portal, en orden)
-  const { data: ts } = await admin.from("gantt_tareas").select("*").eq("encargo_id", e.id).order("orden");
+  const { data: ts } = await admin.from("gantt_tareas").select("*").eq("encargo_id", e.id).eq("tipo", tipo).order("orden");
   const filas = act.map((f) => ({ nombre: txt(f[0]), resp: num(f[1]), peso: num(f[3]), ini: fecha(f[4]), dias: num(f[5]), iniR: fecha(f[7]), finR: fecha(f[8]), avance: num(f[10]) }));
   const llenas = filas.filter((f) => f.nombre).length;
   for (let i = 0; i < filas.length; i++) {
@@ -69,7 +69,7 @@ async function leerGantt(at: string, e: any, item: any, seco = false) {
       inicio_real: f.iniR, fin_real: f.finR, avance: f.avance != null ? Math.max(0, Math.min(1, f.avance > 1 ? f.avance / 100 : f.avance)) : 0 };
     // El peso que el portal pone por defecto (1/n) no se guarda como peso manual
     if (f.peso != null && (t?.peso_manual != null || Math.abs(f.peso - pesoAuto) > 0.001)) d.peso_manual = f.peso;
-    if (!t) { if (!seco) await admin.from("gantt_tareas").insert({ encargo_id: e.id, orden: i, ...d }); cambios.push(`actividad nueva: ${f.nombre}`); continue; }
+    if (!t) { if (!seco) await admin.from("gantt_tareas").insert({ encargo_id: e.id, tipo, orden: i, ...d }); cambios.push(`actividad nueva: ${f.nombre}`); continue; }
     const distinto = Object.entries(d).some(([k, v]) => k === "avance" || k === "peso_manual" ? Math.abs(Number(t[k] ?? 0) - Number(v ?? 0)) > 0.0005 : String(t[k] ?? "").slice(0, 10) !== String(v ?? "").slice(0, 10));
     if (distinto) { if (!seco) await admin.from("gantt_tareas").update(d).eq("id", t.id); cambios.push(seco ? `${f.nombre} ${JSON.stringify(Object.fromEntries(Object.entries(d).filter(([k, v]) => String(t[k] ?? "") !== String(v ?? ""))))} antes ${JSON.stringify(Object.fromEntries(Object.keys(d).map((k) => [k, t[k]])))}` : f.nombre); }
   }
@@ -85,13 +85,18 @@ async function revisar(todo = false, seco = false) {
   for (const e of encs || []) {
     let l: any[] | null = null;
     for (const c of CARPETAS) { const x = await G(at, `/me/drive/root:/${enc(`${e.onedrive_carpeta}/${c}`)}:/children?$top=200&$select=id,name,file,lastModifiedDateTime`); if (x) { l = x.value || []; break; } }
-    const item = (l || []).filter((x: any) => x.file && /\.xlsx$/i.test(x.name) && !x.name.startsWith("~"))
-      .sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1))[0];
-    if (!item) continue;
-    if (!todo && vistos[e.id] === item.lastModifiedDateTime) continue;   // sin cambios desde la última revisión
-    if (!todo && Date.now() - new Date(item.lastModifiedDateTime).getTime() < 5 * 60e3) continue;   // todavía lo están editando
-    try { const r = await leerGantt(at, e, item, seco); res.push(r); if (!r.error && !seco) vistos[e.id] = item.lastModifiedDateTime; }
-    catch (err) { res.push({ encargo: e.nombre, error: (err as Error).message }); }
+    // Dos cronogramas por encargo: el de obra (REGCRO_…_CRONOGRAMA DE OBRA, o los de antes) y el de diseño (…_CRONOGRAMA DE DISEÑO)
+    for (const tipo of ["obra", "diseno"]) {
+      const delTipo = (n: string) => (/CRONOGRAMA DE DISE(Ñ|N)O/i.test(n) ? "diseno" : "obra") === tipo;
+      const item = (l || []).filter((x: any) => x.file && /\.xlsx$/i.test(x.name) && !x.name.startsWith("~") && !/^ZL_/i.test(x.name) && delTipo(x.name))
+        .sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1))[0];
+      if (!item) continue;
+      const clave = tipo === "obra" ? e.id : `${e.id}:diseno`;
+      if (!todo && vistos[clave] === item.lastModifiedDateTime) continue;   // sin cambios desde la última revisión
+      if (!todo && Date.now() - new Date(item.lastModifiedDateTime).getTime() < 5 * 60e3) continue;   // todavía lo están editando
+      try { const r = await leerGantt(at, e, item, seco, tipo); res.push(r); if (!r.error && !seco) vistos[clave] = item.lastModifiedDateTime; }
+      catch (err) { res.push({ encargo: e.nombre, error: (err as Error).message }); }
+    }
   }
   if (!seco) await admin.from("integraciones").upsert({ id: "excel_cronograma", refresh_token: JSON.stringify(vistos), actualizado: new Date().toISOString() });
   return { revisados: res };

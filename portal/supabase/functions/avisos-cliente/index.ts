@@ -142,7 +142,7 @@ async function revisar() {
     const nuevosObra = primera ? docs.filter((d) => esObra(d.ruta)) : !est.obra_base ? [] : docs.filter((d) => esObra(d.ruta) && !docsAntes[d.ruta]);
     const docsAhora = Object.fromEntries(docs.map((d) => [d.ruta, d.fecha]));
     // 2. Cronograma de obra (lo que el cliente ve): nombre, fechas, avance
-    const { data: t } = await admin.from("gantt_tareas").select("nombre,inicio_esperado,dias_esperados,inicio_real,fin_real,avance").eq("encargo_id", e.id).order("orden");
+    const { data: t } = await admin.from("gantt_tareas").select("nombre,inicio_esperado,dias_esperados,inicio_real,fin_real,avance").eq("encargo_id", e.id).eq("tipo", "obra").order("orden");
     const firma = (t || []).map((x: any) => [x.nombre, x.inicio_esperado, x.dias_esperados, x.inicio_real || "", x.fin_real || "", Math.round(Number(x.avance || 0) * 100)].join("|")).join("¦");
     const ultimoG = est.gantt_aviso ? new Date(est.gantt_aviso).getTime() : 0;
     const cambioG = !primera && est.gantt !== undefined && est.gantt !== firma && (t || []).length > 0;

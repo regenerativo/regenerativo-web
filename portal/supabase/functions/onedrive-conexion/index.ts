@@ -576,12 +576,14 @@ async function primeraCarpeta(at: string, base: string, opciones: string[]) {
   }
   return null;
 }
-async function visorCarpeta(at: string, encargoId: string, modulo: string) {
+async function visorCarpeta(at: string, encargoId: string, modulo: string, tipo = "obra") {
   const base = await baseEncargo(encargoId);
   const carpeta = await primeraCarpeta(at, base, CARPETAS_VISOR[modulo] || []);
   if (!carpeta) return { archivo: null };
   const sel = "$top=200&$select=id,name,file,webUrl,size,lastModifiedDateTime";
-  const l = ((await graph(at, `/me/drive/root:/${enc(`${base}/${carpeta}`)}:/children?${sel}`))?.value || []).filter((x: any) => x.file && !esInterno(x.name) && !/^ZL_/i.test(x.name));
+  // Programación tiene dos Excel REGCRO: el de diseño (…_CRONOGRAMA DE DISEÑO) y el de obra; cada uno se abre con su tipo
+  const delTipo = (n: string) => modulo !== "gantt" || !/\.xlsx$/i.test(n) || (/CRONOGRAMA DE DISE(Ñ|N)O/i.test(n) ? "diseno" : "obra") === tipo;
+  const l = ((await graph(at, `/me/drive/root:/${enc(`${base}/${carpeta}`)}:/children?${sel}`))?.value || []).filter((x: any) => x.file && !esInterno(x.name) && !/^ZL_/i.test(x.name) && delTipo(x.name));
   const peso = (n: string) => modulo === "gantt" ? (/\.xlsx$/i.test(n) ? 0 : /\.pdf$/i.test(n) ? 1 : 2) : (/\.pdf$/i.test(n) ? 0 : /\.xlsx?$/i.test(n) ? 1 : 2);
   l.sort((a: any, b: any) => (peso(a.name) - peso(b.name)) || (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
   const f = l.find((x: any) => peso(x.name) < 2) || l[0];
@@ -732,7 +734,7 @@ async function servir(req: Request): Promise<Response> {
       if (b.accion === "cli_enviados") return json(await archivosEncargo(at, b.encargo_id, [CARPETAS_CLIENTE]));
       if (b.accion === "cli_recibidos") return json(await archivosEncargo(at, b.encargo_id, [CARPETAS_RECIBIDOS]));
       if (b.accion === "cli_legales") return json(await legalesCliente(at, b.encargo_id));
-      if (b.accion === "visor") return json(await visorCarpeta(at, b.encargo_id, b.modulo));
+      if (b.accion === "visor") return json(await visorCarpeta(at, b.encargo_id, b.modulo, b.tipo === "diseno" ? "diseno" : "obra"));
       if (b.accion === "cli_subir") {
         const r = await subirRecibido(at, b.encargo_id, String(b.nombre || ""), String(b.base64 || ""));
         if (!esAdmin) await avisoCliente(b.encargo_id, "El cliente compartió un documento", r.nombre, r.web);

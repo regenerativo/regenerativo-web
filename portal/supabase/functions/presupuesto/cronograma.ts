@@ -6,9 +6,16 @@ function preparar(h: any) {
   graph = h.graph; admin = h.admin; enc = h.enc; baseEncargo = h.baseEncargo; asegurarCarpeta = h.asegurarCarpeta;
   PLANTILLAS_CARPETAS = [`${h.GESTION}/REG_TEM DOCUMENTAL`, "REG/REG  I  GESTION INTEGRAL/REG  I  LIBRERIAS/REG_TEM DOCUMENTAL"];
 }
-export async function cronogramaExcel(h: any, encargoId: string, crear: boolean) {
+// Dos cronogramas por encargo (Andrés, 25 dic 2026): CRONOGRAMA DE DISEÑO y CRONOGRAMA DE OBRA, cada uno con su Excel REGCRO
+// en PROGRAMACIÓN y sus actividades en gantt_tareas (columna tipo). El de obra también se reconoce con los nombres de antes.
+export type TipoCrono = "obra" | "diseno";
+export const tipoCrono = (t: unknown): TipoCrono => (t === "diseno" ? "diseno" : "obra");
+const esCronoDiseno = (n: string) => /CRONOGRAMA DE DISE(Ñ|N)O/i.test(n || "");
+const SUF_CRONO = (t: TipoCrono) => (t === "diseno" ? "CRONOGRAMA DE DISEÑO" : "CRONOGRAMA DE OBRA");
+const MOD_SYNC = (t: TipoCrono) => (t === "diseno" ? "gantt_diseno" : "gantt");
+export async function cronogramaExcel(h: any, encargoId: string, crear: boolean, tipo: TipoCrono = "obra") {
   preparar(h);
-  return await ganttExcel(h.at, encargoId, crear);
+  return await ganttExcel(h.at, encargoId, crear, tipo);
 }
 // ---- Detalle de cada actividad: vive solo en el Excel REGCRO (hoja DETALLE) y en la carpeta de PROGRAMACIÓN del Drive ----
 // Filas 4 a 18: actividades del cronograma (N°, ACTIVIDAD, CAPÍTULO, OBSERVACIÓN, SOPORTES). Se buscan por el nombre de la actividad,
@@ -41,9 +48,9 @@ const leerDetalle = async (at: string, hojaD: string, h: Record<string, string>)
 };
 const soportesDeTexto = (t: string) => String(t || "").split(/\s*\n\s*/).filter(Boolean).map((l) => { const u = l.match(/https?:\/\/\S+/)?.[0] || "";
   return { nombre: l.replace(u, "").replace(/\s*\|\s*$/, "").trim() || "Soporte", web: u }; });
-export async function detalleCronograma(h: any, encargoId: string) {
+export async function detalleCronograma(h: any, encargoId: string, tipo: TipoCrono = "obra") {
   preparar(h);
-  const x = await excelCronograma(h.at, encargoId, false);
+  const x = await excelCronograma(h.at, encargoId, false, tipo);
   if (!x) return { archivo: null, filas: [] };
   const hojaD = await hojaDetalle(h.at, x.item.id, {}, false);
   const m = hojaD ? await leerDetalle(h.at, hojaD, {}) : new Map();
@@ -57,7 +64,7 @@ export async function guardarDetalleCronograma(h: any, encargoId: string, b: any
   const at = h.at;
   const actividad = String(b.actividad || "").trim();
   if (!actividad) throw new Error("Falta la actividad.");
-  const x = await excelCronograma(at, encargoId, false);
+  const x = await excelCronograma(at, encargoId, false, tipoCrono(b.tipo));
   if (!x) throw new Error("Este encargo todavía no tiene el Excel del cronograma (REGCRO) en PROGRAMACIÓN.");
   // 1. Soporte: el archivo va a PROGRAMACIÓN/SOPORTES DE OBRA/<ACTIVIDAD>/AAMMDD_NOMBRE
   let soporte: { nombre: string; web: string } | null = null;
@@ -120,12 +127,13 @@ async function primeraCarpeta(at: string, base: string, opciones: string[]) {
 }
 const DIAS_TXT: Record<string, string> = { lv: "Lunes a viernes", ls: "Lunes a sábado", todos: "Todos los días" };
 const serial = (f: string | null) => { if (!f) return ""; const [y, m, d] = f.slice(0, 10).split("-").map(Number); return (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5; };
-export async function excelCronograma(at: string, encargoId: string, crear: boolean) {
+export async function excelCronograma(at: string, encargoId: string, crear: boolean, tipo: TipoCrono = "obra") {
   const base = await baseEncargo(encargoId);
   let carpeta = await primeraCarpeta(at, base, CARPETAS_VISOR.gantt);
   if (!carpeta) { if (!crear) return null; await asegurarCarpeta(at, base); carpeta = "PROGRAMACIÓN"; await asegurarCarpeta(at, `${base}/${carpeta}`); }
   const l = ((await graph(at, `/me/drive/root:/${enc(`${base}/${carpeta}`)}:/children?$top=200&$select=id,name,file,webUrl,lastModifiedDateTime`))?.value || [])
-    .filter((x: any) => x.file && /\.xlsx$/i.test(x.name)).sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
+    .filter((x: any) => x.file && /\.xlsx$/i.test(x.name) && !/^ZL_/i.test(x.name) && (tipo === "diseno" ? esCronoDiseno(x.name) : !esCronoDiseno(x.name)))
+    .sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
   if (l[0]) return { item: l[0], carpeta };
   if (!crear) return null;
   let pl: any = null;
@@ -142,7 +150,7 @@ export async function excelCronograma(at: string, encargoId: string, crear: bool
   const { data: e } = await admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
   // Cronograma de obra: código REGCRO + el número del encargo (REGPE_26014 → REGCRO_26014)
   const num = String(e?.codigo || "REGPE_2XXXX").replace(/^REG[A-Z]*_?/i, "") || "2XXXX";
-  const nombre = `REGCRO_${num}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_CRONOGRAMA DE OBRA.xlsx`.replace(/[\\/:*?"<>|]/g, " ");
+  const nombre = `REGCRO_${num}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUF_CRONO(tipo)}.xlsx`.replace(/[\\/:*?"<>|]/g, " ");
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${base}/${carpeta}/${nombre}`)}:/content`, {
     method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/octet-stream" }, body: await bin.arrayBuffer(),
   });
@@ -156,13 +164,13 @@ const fechaDeSerial = (v: unknown) => typeof v === "number" && v > 1 ? new Date(
 const n4 = (v: unknown) => v === "" || v == null || isNaN(Number(v)) ? "" : String(Math.round(Number(v) * 10000) / 10000);
 const CAMPOS_G = ["r", "p", "i", "d", "ir", "fr", "a"] as const;
 const NOMBRE_CAMPO: Record<string, string> = { r: "responsable", p: "peso", i: "inicio", d: "días", ir: "inicio real", fr: "fin real", a: "avance" };
-async function ganttExcel(at: string, encargoId: string, crear = false) {
-  const x = await excelCronograma(at, encargoId, crear);
+async function ganttExcel(at: string, encargoId: string, crear = false, tipo: TipoCrono = "obra") {
+  const x = await excelCronograma(at, encargoId, crear, tipo);
   if (!x) return { archivo: null };
   const leerTodo = () => Promise.all([
     admin.from("encargos").select("codigo,nombre,direccion,ciudad,inicio,fin,dias_trabajo,cliente:clientes(nombre)").eq("id", encargoId).single(),
     admin.from("encargo_responsables").select("id,numero,nombre,cargo").eq("encargo_id", encargoId).order("numero"),
-    admin.from("gantt_tareas").select("*").eq("encargo_id", encargoId).order("orden"),
+    admin.from("gantt_tareas").select("*").eq("encargo_id", encargoId).eq("tipo", tipo).order("orden"),
   ]);
   let [{ data: e }, { data: resp }, { data: tareas }] = await leerTodo();
   const num = new Map((resp || []).map((r: any) => [r.id, r.numero]));
@@ -179,7 +187,7 @@ async function ganttExcel(at: string, encargoId: string, crear = false) {
   const traidos: string[] = [], conflictos: { actividad: string; campo: string; excel: string; portal: string }[] = [];
   try {
     // 1. Unir lo cambiado a mano en el Excel con lo cambiado en el portal
-    const { data: sync } = await admin.from("excel_sincronia").select("valores").eq("encargo_id", encargoId).eq("modulo", "gantt").maybeSingle();
+    const { data: sync } = await admin.from("excel_sincronia").select("valores").eq("encargo_id", encargoId).eq("modulo", MOD_SYNC(tipo)).maybeSingle();
     const snap: any[] = Array.isArray(sync?.valores) ? sync!.valores : [];
     if (snap.length) {
       const vals = (await graph(at, `${hojaG}/range(address='C13:M27')?$select=values`, { headers: h }))?.values || [];
@@ -205,7 +213,7 @@ async function ganttExcel(at: string, encargoId: string, crear = false) {
           // Nueva en el Excel (o borrada en el portal pero editada a mano): se agrega al portal
           if (sr && CAMPOS_G.every((c) => er[c] === sr[c])) continue;   // borrada en el portal y sin tocar en el Excel: queda borrada
           if (sr) conflictos.push({ actividad: er.n, campo: "actividad", excel: "editada a mano", portal: "borrada" });
-          const fila: Record<string, unknown> = { encargo_id: encargoId, orden: 900 + orden, nombre: er.n };
+          const fila: Record<string, unknown> = { encargo_id: encargoId, tipo, orden: 900 + orden, nombre: er.n };
           for (const c of CAMPOS_G) Object.assign(fila, aDb(c, er[c]));
           if (!fila.inicio_esperado) continue;
           await admin.from("gantt_tareas").insert(fila);
@@ -226,10 +234,10 @@ async function ganttExcel(at: string, encargoId: string, crear = false) {
       // Orden: el del Excel, y al final las nuevas del portal
       if (traidos.length) {
         const ordenEx = [...E.keys()];
-        const { data: t2 } = await admin.from("gantt_tareas").select("id,nombre,orden").eq("encargo_id", encargoId).order("orden");
+        const { data: t2 } = await admin.from("gantt_tareas").select("id,nombre,orden").eq("encargo_id", encargoId).eq("tipo", tipo).order("orden");
         const lista = [...(t2 || [])].sort((a: any, b: any) => { const ia = ordenEx.indexOf(String(a.nombre).trim().toLowerCase()), ib = ordenEx.indexOf(String(b.nombre).trim().toLowerCase()); return (ia < 0 ? 1e3 + a.orden : ia) - (ib < 0 ? 1e3 + b.orden : ib); });
         for (let q = 0; q < lista.length; q++) if (lista[q].orden !== q + 1) await admin.from("gantt_tareas").update({ orden: q + 1 }).eq("id", lista[q].id);
-        ({ data: tareas } = await admin.from("gantt_tareas").select("*").eq("encargo_id", encargoId).order("orden"));
+        ({ data: tareas } = await admin.from("gantt_tareas").select("*").eq("encargo_id", encargoId).eq("tipo", tipo).order("orden"));
       }
     }
     if ((tareas || []).length > 15) throw new Error("El Excel del cronograma tiene 15 filas de actividades; el encargo tiene " + tareas!.length + ".");
@@ -257,7 +265,7 @@ async function ganttExcel(at: string, encargoId: string, crear = false) {
     }
     await poner("C35:D44", Array.from({ length: 10 }, (_, i) => { const r = (resp || [])[i]; return r ? [r.nombre, r.cargo || ""] : ["", ""]; }));
     // 3. Copia de lo escrito, para la próxima comparación
-    await admin.from("excel_sincronia").upsert({ encargo_id: encargoId, modulo: "gantt", valores: (tareas || []).map((t: any) => filaDb(t, n)), actualizado: new Date().toISOString() });
+    await admin.from("excel_sincronia").upsert({ encargo_id: encargoId, modulo: MOD_SYNC(tipo), valores: (tareas || []).map((t: any) => filaDb(t, n)), actualizado: new Date().toISOString() });
   } finally {
     await graph(at, `/me/drive/items/${x.item.id}/workbook/closeSession`, { method: "POST", headers: h, body: "{}" }).catch(() => {});
   }

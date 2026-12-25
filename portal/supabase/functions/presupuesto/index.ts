@@ -8,10 +8,11 @@
 //   'pres_pdf'     → {vista:'capitulos'|'espacios', publicar?}: PDF de la hoja del cliente; publicar lo deja en PRESUPUESTO (lo ve el cliente)
 //   'crono_detalle'         → capítulo, observación y soportes de cada actividad, leídos de la hoja DETALLE del Excel REGCRO
 //   'crono_detalle_guardar' → {actividad, antes, capitulo?, observacion?, archivo?:{nombre,base64}}: lo escribe en el Excel y sube el soporte a PROGRAMACIÓN/SOPORTES DE OBRA
+//   {tipo:'obra'|'diseno'} en las acciones crono_*: CRONOGRAMA DE OBRA (por defecto) o CRONOGRAMA DE DISEÑO
 //   'crono_excel'  → {crear?}: pasa el cronograma del portal al Excel de PROGRAMACIÓN (REGCRO_…_CRONOGRAMA DE OBRA.xlsx) sin pisar lo editado a mano
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto, tipoDe } from "./presupuesto.ts";
-import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma } from "./cronograma.ts";
+import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma, tipoCrono } from "./cronograma.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -65,8 +66,8 @@ Deno.serve(async (req) => {
     const conClave = !!(k?.refresh_token && b.clave === k.refresh_token);
     if (!esAdmin && rol !== "equipo" && !conClave) return json({ error: "Sin acceso." }, 403);   // el cliente nunca ve el presupuesto interno
     const h = { at: await accesoGraph(), graph, enc, admin, baseEncargo, asegurarCarpeta, GESTION };
-    if (b.accion === "crono_excel") return json(await cronogramaExcel(h, b.encargo_id, !!b.crear && (!!esAdmin || conClave)));
-    if (b.accion === "crono_detalle") return json(await detalleCronograma(h, b.encargo_id));
+    if (b.accion === "crono_excel") return json(await cronogramaExcel(h, b.encargo_id, !!b.crear && (!!esAdmin || conClave), tipoCrono(b.tipo)));
+    if (b.accion === "crono_detalle") return json(await detalleCronograma(h, b.encargo_id, tipoCrono(b.tipo)));
     if (b.accion === "crono_detalle_guardar") return json(await guardarDetalleCronograma(h, b.encargo_id, b));
     if (b.accion === "plantillas") {
       // Solo lectura: de qué plantillas (y en qué versión) salen los presupuestos y cronogramas nuevos

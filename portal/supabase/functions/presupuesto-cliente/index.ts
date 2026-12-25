@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     // Versión de la programación: el Excel REGCRO de PROGRAMACIÓN (solo su nombre y fecha; el cliente no recibe el archivo)
     let programacion: any = null;
     for (const c of ["PROGRAMACIÓN", "PROGRAMACION"]) {
-      const x = (await hijosDe(`${base}/${c}`)).filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && (/^REGCRO_/i.test(f.name) || /CRONOGRAMA DE OBRA/i.test(f.name)))
+      const x = (await hijosDe(`${base}/${c}`)).filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && (/^REGCRO_/i.test(f.name) || /CRONOGRAMA DE OBRA/i.test(f.name)) && !/CRONOGRAMA DE DISE(Ñ|N)O/i.test(f.name))
         .sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1))[0];
       if (x) { programacion = { nombre: x.name.replace(/\.xlsx$/i, ""), fecha: x.lastModifiedDateTime, v: vTxt(verDe(x.name) || 1) }; break; }
     }
