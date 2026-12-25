@@ -1,12 +1,12 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=362';
-import { cop, esc, fecha } from './formato.js?v=362';
-import { ico, btnIco } from './iconos.js?v=362';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=362';
-import { datosGantt, conDetalle } from './modulos.js?v=362';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=362';
+import * as D from './datos.js?v=363';
+import { cop, esc, fecha } from './formato.js?v=363';
+import { ico, btnIco } from './iconos.js?v=363';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=363';
+import { datosGantt, conDetalle } from './modulos.js?v=363';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=363';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -72,7 +72,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
           <button type="button" class="btn mini sec ${pestana === 'datos' ? 'activo' : ''}" data-tab="datos">Datos y porcentajes</button></div></div>
       ${!['apu', 'datos', 'ejecutado'].includes(pestana) ? `<div class="kpis ppto-kpis">
         <div class="kpi"><div class="et">Total capítulos</div><div class="va">${cop(R.capitulos)}</div><div class="su">Directos ${cop(R.directos)} · indirectos ${cop(R.indirectos)}</div></div>
-        <div class="kpi"><div class="et">Administración, utilidad e IVA</div><div class="va">${cop(aiu)}</div><div class="su">${pctTxt(d.administracion)} · ${pctTxt(d.utilidad)} · IVA ${pctTxt(d.iva)} de la utilidad</div></div>
+        <div class="kpi"><div class="et" title="Administración, utilidad e IVA">Adm., utilidad e IVA</div><div class="va">${cop(aiu)}</div><div class="su">${pctTxt(d.administracion)} · ${pctTxt(d.utilidad)} · IVA ${pctTxt(d.iva)} de la utilidad</div></div>
         <div class="kpi"><div class="et">Total del encargo</div><div class="va">${cop(R.total)}</div><div class="su">${R.con_cantidad || 0} ítem${R.con_cantidad === 1 ? '' : 's'} con cantidad</div></div>
         <div class="kpi"><div class="et">Valor por m²</div><div class="va">${area ? cop(R.total / area) : '—'}</div><div class="su">${area ? `${num(area)} m² intervenidos` : 'Falta el área en Datos y porcentajes'}</div></div>
       </div>` : ''}

@@ -5125,10 +5125,10 @@ body.v-enc .lv .cont .lv-enc .lv-ava { width: 28px; height: 28px; font-size: 10.
 .pg-est-l li { display: grid; grid-template-columns: minmax(0, 1fr) 36px 130px; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #F3F3F3; font-size: 13px; }
 .pg-est-l li:last-child { border-bottom: 0; }
 .pg-est-l li b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
-.pg-est-l li .num { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #3A3A3A; }
+.pg-est-l li .num { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; color: #3A3A3A; }
 .pg-resumen { margin-top: 18px; }
 .pg-rt { display: grid; grid-template-columns: minmax(0, 1fr) 170px 80px; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #F1F1F1; font-size: 13.5px; }
-.pg-rt .num { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pg-rt .num { text-align: right; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .pg-rt.cab { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #7A7A7A; background: #F7F7F5; }
 .pg-rt.cab .num { font-family: inherit; font-size: 10px; }
 .pg-rt.sub-t { border-top: 2px solid #E6E6E6; font-weight: 500; }
@@ -5159,13 +5159,13 @@ body.v-enc .lv .cont .lv-enc .lv-ava { width: 28px; height: 28px; font-size: 10.
 .pp-fila summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) 150px; grid-template-areas: "nm vl" "br br"; gap: 6px 12px; padding: 12px 16px; cursor: pointer; }
 .pp-fila summary::-webkit-details-marker { display: none; }
 .pp-fila summary .nm { grid-area: nm; font-size: 14px; min-width: 0; } .pp-fila summary .nm small { display: block; font-size: 11.5px; color: #8A8A8A; }
-.pp-fila summary .vl { grid-area: vl; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; } .pp-fila summary .vl small { display: block; color: #8A8A8A; font-size: 11px; }
+.pp-fila summary .vl { grid-area: vl; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; } .pp-fila summary .vl small { display: block; color: #8A8A8A; font-size: 11px; }
 .pp-fila summary .br { grid-area: br; height: 8px; border-radius: 4px; background: #F0F0F0; overflow: hidden; } .pp-fila summary .br i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #00A3CB, #00758F); }
 .pp-fila[open] summary { background: #FAF8F3; }
 .pp-its { padding: 4px 16px 12px; }
 .pp-its div { display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px; gap: 10px; padding: 6px 0; border-bottom: 1px dotted #E2E2E2; font-size: 12.5px; }
 .pp-its div:last-child { border-bottom: 0; }
-.pp-its .num { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.pp-its .num { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
 .pp-its small { display: block; color: #8A8A8A; font-size: 11px; }
 .pp-resumen { border: 1px solid #ECECEC; border-radius: 14px; overflow: hidden; background: #fff; }
 .pp-resumen h4 { margin: 0; padding: 12px 16px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; border-bottom: 1px solid #F1F1F1; }
@@ -8362,7 +8362,6 @@ th {
 @media (max-width: 640px) {
   .lv .od-cab { align-items: center; column-gap: 10px; }
   .lv .od-cab > .btn, .lv .od-cab > button, .lv .od-cab > a { flex: none; }
-  .lv .cc-largo { display: none; }
 }
 .lv .cli-docs-cab { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lv .cli-docs-cab .cli-chev { margin-left: auto; transition: transform 0.35s ease; }

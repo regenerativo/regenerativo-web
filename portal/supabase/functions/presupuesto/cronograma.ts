@@ -168,7 +168,7 @@ async function ganttExcel(at: string, encargoId: string, crear = false, tipo: Ti
   const x = await excelCronograma(at, encargoId, crear, tipo);
   if (!x) return { archivo: null };
   const leerTodo = () => Promise.all([
-    admin.from("encargos").select("codigo,nombre,direccion,ciudad,inicio,fin,dias_trabajo,cliente:clientes(nombre)").eq("id", encargoId).single(),
+    admin.from("encargos").select("codigo,nombre,direccion,ciudad,inicio,fin,dias_trabajo,servicios,cliente:clientes(nombre)").eq("id", encargoId).single(),
     admin.from("encargo_responsables").select("id,numero,nombre,cargo").eq("encargo_id", encargoId).order("numero"),
     admin.from("gantt_tareas").select("*").eq("encargo_id", encargoId).eq("tipo", tipo).order("orden"),
   ]);
@@ -248,7 +248,9 @@ async function ganttExcel(at: string, encargoId: string, crear = false, tipo: Ti
     const col = (f: (t: any) => unknown, ancho = 1) => Array.from({ length: 15 }, (_, i) => { const t = fila(i); return t ? ([] as unknown[]).concat(f(t)) : Array(ancho).fill(""); });
     const ubic = [e?.direccion, e?.ciudad].filter(Boolean).join(", ");
     await poner("D4:D7", [[e?.nombre || "XXX"], [e?.codigo || "REGPE_2XXXX"], [(e as any)?.cliente?.nombre || "XXX"], [ubic || "XXX"]]);
-    await poner("J5:J7", [[serial(e?.inicio)], [serial(e?.fin)], [DIAS_TXT[e?.dias_trabajo || "ls"] || "Lunes a sábado"]]);
+    // SERVICIO (J4): los servicios del encargo, separados como en la lista de la hoja («Arquitectura  I  Interiorismo»)
+    const serv = (Array.isArray((e as any)?.servicios) ? (e as any).servicios : []).map((x: any) => typeof x === "string" ? x : x?.nombre).filter((x: string) => x && x !== "Otro").join("  I  ");
+    await poner("J4:J7", [[serv], [serial(e?.inicio)], [serial(e?.fin)], [DIAS_TXT[e?.dias_trabajo || "ls"] || "Lunes a sábado"]]);
     await poner("C13:D27", col((t) => [t.nombre, num.get(t.responsable_id) ?? ""], 2));
     await poner("F13:H27", col((t) => [t.peso_manual != null ? Number(t.peso_manual) : (n ? 1 / n : ""), serial(t.inicio_esperado), t.dias_esperados ?? ""], 3));
     await poner("J13:K27", col((t) => [serial(t.inicio_real), serial(t.fin_real)], 2));

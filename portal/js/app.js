@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=362';
-import * as M from './modulos.js?v=362';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=362';
-import { vistaPersonal } from './personal.js?v=362';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=362';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=362';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=362';
-import { leerPropuestaXml } from './leer-propuesta.js?v=362';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=362';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=362';
+import * as D from './datos.js?v=363';
+import * as M from './modulos.js?v=363';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=363';
+import { vistaPersonal } from './personal.js?v=363';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=363';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=363';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=363';
+import { leerPropuestaXml } from './leer-propuesta.js?v=363';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=363';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=363';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1421,7 +1421,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=362');
+      const { descargarPDF } = await import('./pdf.js?v=363');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2599,7 +2599,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
       ${kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? '' : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido')}
       ${kpi('Gastos del encargo', cop(gas), rec ? `${pct(gas / rec)} de lo recibido` : `${gass.length} gasto${gass.length === 1 ? '' : 's'}`, rec ? Math.min(1, gas / rec) : undefined)}
       ${kpi('Utilidad actual', cop(rec - gas), 'Lo recibido menos los gastos')}
-      ${kpi('Utilidad final estimada', V ? cop(V - gas) : '—', V ? 'Valor del encargo menos los gastos registrados hasta hoy' : 'Falta el valor del encargo')}
+      ${kpi('Utilidad estimada', V ? cop(V - gas) : '—', V ? 'Al final: valor del encargo menos los gastos de hoy' : 'Falta el valor del encargo')}
     </div>
     ${ordenG.length ? `<section class="panel"><h3>Gastos por categoría</h3>
       <div class="gastos-cat">${ordenG.map(([c, g]) => `<div class="gc-fila"><div class="gc-cab"><span class="mov-ico gasto">${icoCatF(c)}</span><b>${esc(c)}</b><span class="num">${cop(g.total)}</span></div>
@@ -2816,7 +2816,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   // Sin selección, el ícono de folder abre en OneDrive la carpeta que se está viendo
   const barra = raiz => `<span class="od-barra" role="toolbar" aria-label="Acciones de lo seleccionado"><span class="od-sel" aria-live="polite"></span>${btnIco('carpeta', 'Abrir en OneDrive', raiz ? `data-b="web" data-raiz="${esc(raiz)}" data-web="${esc(raiz)}"` : 'data-b="web" disabled')}${btnIco('descargar', 'Descargar', 'data-b="bajar" disabled')}${btnIco('mover', 'Mover a otra carpeta', 'data-b="mover" disabled')}${btnIco('editar', 'Renombrar', 'data-b="renombrar" disabled')}${btnIco('borrar', 'Eliminar (va a obsoletos)', 'data-b="obsoleto" disabled')}</span>`;
   // Con la carpeta vacía (o mientras lee) no hay nada que seleccionar: solo el folder para abrirla en OneDrive
-  const cab = (extra = '', abrir = '', conBarra = false) => `<div class="od-cab"><h3>${titulo}</h3><span class="sub">${extra}</span>${accion}${conBarra ? barra(abrir) : abrir ? enlaceFolder(esc(abrir)) : ''}${nuevo ? '<button class="btn mini" id="doc-nuevo"><span class="mas">+</span> Nuevo<span class="cc-largo"> documento</span></button>' : ''}${subir ? `<button type="button" class="btn mini" data-od-subir title="Subir archivos a Enviados">${ico('subir')} Subir</button><input type="file" multiple hidden data-od-arch aria-hidden="true" tabindex="-1">` : ''}</div>`;
+  const cab = (extra = '', abrir = '', conBarra = false) => `<div class="od-cab"><h3>${titulo}</h3><span class="sub">${extra}</span>${accion}${conBarra ? barra(abrir) : abrir ? enlaceFolder(esc(abrir)) : ''}${nuevo ? '<button class="btn mini" id="doc-nuevo" title="Nuevo documento"><span class="mas">+</span> Documento</button>' : ''}${subir ? `<button type="button" class="btn mini" data-od-subir title="Subir archivos a Enviados">${ico('subir')} Subir</button><input type="file" multiple hidden data-od-arch aria-hidden="true" tabindex="-1">` : ''}</div>`;
   const conNuevo = () => {
     const b = el.querySelector('#doc-nuevo'); if (b) b.onclick = () => modalNuevoDoc(e, () => { try { Object.keys(localStorage).filter(k => k.startsWith(`reg-od-${e ? e.id : 'reg'}`)).forEach(k => localStorage.removeItem(k)); } catch (_) {} panelOneDrive(el, e, grupos, op); setTimeout(() => { if (el.isConnected && !document.querySelector('.modal-fondo')) panelOneDrive(el, e, grupos, op); }, 5000); });
     // Subir a Enviados (administración y asociado): el cliente lo ve en Documentos y le llega el aviso por correo en la siguiente hora
@@ -3013,10 +3013,10 @@ function modalAjustesEncargo(e, prop) {
           <div class="aj-2c"><div>
           <div class="aj-filas">
             <div class="aj-fila"><span class="aj-et">Usuario</span><span class="aj-val" id="acc-u">${esc(e.nombre)}</span>${btnIco('copiar', 'Copiar usuario', 'data-copiar="acc-u"')}</div>
-            <div class="aj-fila"><span class="aj-et">Contraseña</span><span class="aj-val">${e.acceso_clave ? `<span id="acc-c" class="clave-vis">${esc(e.acceso_clave)}</span> ${btnIco('copiar', 'Copiar contraseña', 'data-copiar="acc-c"')}` : e.cliente_usuario_id ? '<span class="sub">Asignada antes; cámbiala para verla aquí</span>' : '—'}</span></div>
+            <div class="aj-fila"><span class="aj-et">Contraseña</span><span class="aj-val">${e.acceso_clave ? `<span id="acc-c" class="clave-vis">${esc(e.acceso_clave)}</span>` : e.cliente_usuario_id ? '<span class="sub">Asignada antes; cámbiala para verla aquí</span>' : '—'}</span>${e.acceso_clave ? btnIco('copiar', 'Copiar contraseña', 'data-copiar="acc-c"') : ''}</div>
           </div>
           ${e.cliente_usuario_id && e.acceso_clave ? `<div class="aj-acc"><button type="button" class="btn mini sec" id="copiar-todo">${ico('copiar')}<span>Copiar acceso completo</span></button><a class="btn mini sec" id="compartir-correo" href="mailto:${esc(e.cliente?.email || '')}?subject=${encodeURIComponent('Tu acceso al portal de ' + e.nombre)}&body=${encodeURIComponent(`Hola${e.cliente?.nombre ? ' ' + e.cliente.nombre : ''},\n\nYa puedes ver tu encargo en el portal de regenerativo:\nhttps://regenerativo.co/portal/\n\nEntra en la pestaña Clientes con:\nNombre del encargo: ${e.nombre}\nContraseña: ${e.acceso_clave}\n\nUn abrazo,\nregenerativo`)}">${ico('correo')}<span>Compartir por correo</span></a></div>` : ''}
-          <div class="aj-campo"><input id="clave-cliente" type="text" autocomplete="off" minlength="8" placeholder="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'} (mínimo 8 caracteres)" aria-label="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'}"><button class="btn" id="asignar-clave">${e.cliente_usuario_id ? 'Cambiar' : 'Asignar'}</button>${e.cliente_usuario_id ? '<button class="btn sec" id="quitar-clave">Quitar acceso</button>' : ''}</div>
+          <div class="aj-campo"><input id="clave-cliente" type="text" autocomplete="off" minlength="8" placeholder="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'}" title="Mínimo 8 caracteres" aria-label="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'}"><button class="btn" id="asignar-clave">${e.cliente_usuario_id ? 'Cambiar' : 'Asignar'}</button>${e.cliente_usuario_id ? '<button class="btn sec" id="quitar-clave">Quitar acceso</button>' : ''}</div>
           <div class="aviso" id="aviso-cli"></div>
           </div><div>
           <div class="aj-et-campo">Correo para avisos <span class="sub">Documentos nuevos y respuestas. Varios, separados por coma.</span></div>
@@ -3288,7 +3288,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=362'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=363'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3383,7 +3383,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=362'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=363'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
