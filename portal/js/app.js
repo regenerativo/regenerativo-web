@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=332';
-import * as M from './modulos.js?v=332';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=332';
-import { vistaPersonal } from './personal.js?v=332';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=332';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=332';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=332';
-import { leerPropuestaXml } from './leer-propuesta.js?v=332';
-import { montarPresupuesto } from './presupuesto.js?v=332';
+import * as D from './datos.js?v=333';
+import * as M from './modulos.js?v=333';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=333';
+import { vistaPersonal } from './personal.js?v=333';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=333';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=333';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=333';
+import { leerPropuestaXml } from './leer-propuesta.js?v=333';
+import { montarPresupuesto } from './presupuesto.js?v=333';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1284,7 +1284,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=332');
+      const { descargarPDF } = await import('./pdf.js?v=333');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1301,8 +1301,8 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
     } catch (err) { alert('No se pudo preparar el PDF: ' + msg(err)); }
     finally { b.disabled = false; b.textContent = 'Descargar PDF'; }
   };
-  const verLinea = (t, x) => x ? `<div class="pp-ver"><span class="pp-v">${esc(x.v || 'v01')}</span><span class="pp-vn"><b>${t}</b> ${esc(x.nombre)} · ${fecha(String(x.fecha).slice(0, 10))}</span></div>` : '';
-  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea('Presupuesto', P0.version) : '') + (gOn && pubG ? verLinea('Programación', { v: `v${String(pubG.version).padStart(2, '0')}`, nombre: 'Cronograma de obra con corte al', fecha: pubG.corte }) : ''); };
+  const verLinea = (t, x) => x ? `<div class="pp-ver"><span class="pp-v">${esc(x.v || 'v01')}</span><span class="pp-vn"><b>${t}</b> ${esc(x.nombre)}${x.sep ?? ' · '}${fecha(String(x.fecha).slice(0, 10))}</span></div>` : '';
+  const pintarVers = P0 => { const c = $('#pp-vers'); if (c) c.innerHTML = (pOn && P0?.publicado ? verLinea('Presupuesto', P0.version) : '') + (gOn && pubG ? verLinea('Programación', { v: `v${String(pubG.version).padStart(2, '0')}`, nombre: 'Cronograma de obra con corte al', sep: ' ', fecha: pubG.corte }) : ''); };
   if (!pOn) { D.presupuesto('pres_cliente', { encargo_id: e.id, solo_version: true }).then(pintarVers).catch(() => {}); return; }
   const caja = $('#pp-ppto');
   let P;
@@ -2982,7 +2982,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=332'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=333'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3197,7 +3197,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=332'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=333'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
