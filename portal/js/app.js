@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=355';
-import * as M from './modulos.js?v=355';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=355';
-import { vistaPersonal } from './personal.js?v=355';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=355';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=355';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=355';
-import { leerPropuestaXml } from './leer-propuesta.js?v=355';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=355';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=355';
+import * as D from './datos.js?v=356';
+import * as M from './modulos.js?v=356';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=356';
+import { vistaPersonal } from './personal.js?v=356';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=356';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=356';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=356';
+import { leerPropuestaXml } from './leer-propuesta.js?v=356';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=356';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=356';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -941,9 +941,17 @@ function vistaRecuperar() {
 
 // ---------------- Lista de encargos ----------------
 // ---------------- Inicio del equipo: bienvenida, versículo y resumen ----------------
-const VERSICULOS = [   // tal como están en regenerativo.co/about
-  { titulo: 'No intervenimos, regeneramos.', lead: 'regenerativo es una práctica creativa que piensa desde la naturaleza.', texto: 'Diseñamos desde la naturaleza, no como referencia sino como principio. Entendemos el todo como un sistema vivo y respondemos con precisión a cada contexto.', cita: 'Génesis 1.27 RVC', verso: 'Y Dios creó al hombre a su imagen. Lo creó a imagen de Dios. Hombre y mujer los creó.' },
-  { titulo: 'Together<br>is more.', mas: true, lead: 'Juntos es más.', texto: 'Creemos en lo colectivo: cada proyecto se hace con quienes lo habitan, con quienes lo materializan y con el lugar que lo recibe.', cita: 'Eclesiastés 4.9-12 RVC', verso: 'Dos son mejor que uno, porque sacan más provecho de sus esfuerzos. Si uno de ellos se tropieza, el otro lo levanta. ¡Pero ay de aquel que tropieza y no hay quien lo levante! Si dos se acuestan juntos, mutuamente se calientan; pero uno solo no puede calentarse. Uno solo puede ser vencido, pero dos presentan resistencia. El cordón de tres hilos no se rompe fácilmente.' },
+// Bienvenida del Inicio: una frase de marca y un versículo (RVC) que cambian cada día; ambos tal cual, sin atribuir frases a personas
+const FRASES_MARCA = ['No intervenimos, regeneramos.', 'Juntos es más.', 'Una práctica creativa que piensa desde la naturaleza.', 'Lo que imaginamos, lo construimos.', 'Del territorio al objeto.'];
+const VERSOS_EQUIPO = [
+  { cita: 'Eclesiastés 4.9 RVC', verso: 'Dos son mejor que uno, porque sacan más provecho de sus esfuerzos.' },
+  { cita: 'Proverbios 27.17 RVC', verso: 'El hierro se pule con el hierro, y el hombre se pule en el trato con su prójimo.' },
+  { cita: '1 Corintios 3.9 RVC', verso: 'Porque nosotros somos colaboradores de Dios, y ustedes son el campo de cultivo de Dios, son el edificio de Dios.' },
+  { cita: 'Colosenses 3.23 RVC', verso: 'Y todo lo que hagan, háganlo de corazón, como para el Señor y no como para la gente.' },
+  { cita: 'Proverbios 16.3 RVC', verso: 'Encomienda al Señor tus acciones, y tus pensamientos serán afirmados.' },
+  { cita: 'Proverbios 3.5-6 RVC', verso: 'Confía en el Señor de todo corazón, y no te apoyes en tu propia prudencia. Reconócelo en todos tus caminos, y él enderezará tus senderos.' },
+  { cita: 'Proverbios 3.9 RVC', verso: 'Honra al Señor con tus bienes y con los primeros frutos de tus cosechas.' },
+  { cita: 'Génesis 1.27 RVC', verso: 'Y Dios creó al hombre a su imagen. Lo creó a imagen de Dios. Hombre y mujer los creó.' },
 ];
 async function vistaInicio(s) {
   const [festLista, lista, props, movs, honor, docs, coms, adicsMan, misRec] = await Promise.all([D.festivos(), D.encargos(), s.admin ? D.propuestas().catch(() => []) : [],
@@ -997,17 +1005,26 @@ async function vistaInicio(s) {
   const ingM = suma(delMes, 'ingreso'), gasM = suma(delMes, 'gasto'), totM = ingM + gasM || 1;
   const enCurso = activos.filter(e => e.estado === 'activo').length;
   const fechaLarga = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+  // Lo del día: mismo índice para todo el equipo durante el día (día del año en Bogotá)
+  const diaAnio = Math.floor((new Date(hoy) - new Date(hoy.slice(0, 4) + '-01-01')) / 864e5);
+  const frase = FRASES_MARCA[diaAnio % FRASES_MARCA.length], verso = VERSOS_EQUIPO[diaAnio % VERSOS_EQUIPO.length];
+  // Lo que el equipo ha logrado: solo lo que suma, dicho en positivo
+  const anio = hoy.slice(0, 4);
+  const despegaron = props.filter(p => p.estado === 'despego' && String(p.fecha_envio || p.creado || '').startsWith(anio)).length;
+  const terminados = lista.filter(e => (e.estado === 'finalizado' || e.estado === 'cerrado') && String(e.fin || '').startsWith(anio)).length;
+  const logros = [activos.length ? `<li><b>${activos.length}</b> ${activos.length === 1 ? 'encargo que acompañamos' : 'encargos que acompañamos'} hoy</li>` : '',
+    despegaron ? `<li><b>${despegaron}</b> ${despegaron === 1 ? 'propuesta despegó' : 'propuestas despegaron'} en ${anio}</li>` : '',
+    terminados ? `<li><b>${terminados}</b> ${terminados === 1 ? 'encargo entregado' : 'encargos entregados'} en ${anio}</li>` : ''].join('');
   const html = `
     <div class="bento-hero">
       <section class="lv-card hero-about">
         ${anillos()}
-        <div class="ha-in ha-rota">${VERSICULOS.map((v, i) => `<div class="ha-frase${i ? '' : ' on'}"${i ? ' aria-hidden="true"' : ''}>
-          <span class="lv-ceja">Sobre regenerativo</span>
-          <p class="ha-tit">${v.titulo}</p>
-          <p class="ha-lead">${esc(v.lead)}</p>
-          <p class="ha-txt">${esc(v.texto)}</p>
-          <blockquote class="ha-verso">${esc(v.verso)}</blockquote>
-          <p class="ha-cita">${esc(v.cita)}</p></div>`).join('')}
+        <div class="ini-in">
+          <span class="lv-ceja">Para hoy, equipo</span>
+          <div class="ini-frase">${esc(frase)}</div>
+          <blockquote class="ini-verso">${esc(verso.verso)}</blockquote>
+          <div class="ini-cita">${esc(verso.cita)}</div>
+          ${logros ? `<ul class="ini-logros">${logros}</ul>` : ''}
         </div>
       </section>
       <section class="lv-card lv-recs">
@@ -1021,16 +1038,16 @@ async function vistaInicio(s) {
       </section>
     </div>
     <div class="bento-kpis">
-      <a class="lv-card lv-kpi" href="#/encargos"><span class="lv-ceja">Encargos</span><b class="lv-num">${activos.length}</b><span class="lv-kpi-su">${enCurso} en curso · ${activos.length - enCurso} por iniciar</span></a>
-      ${s.admin ? `<a class="lv-card lv-kpi" href="#/propuestas"><span class="lv-ceja">Propuestas</span><b class="lv-num">${espera.length}</b><span class="lv-kpi-su">en espera${enEspera ? ' · ' + cop(enEspera) : ''}</span></a>` : ''}
+      <a class="lv-card lv-kpi" href="#/encargos"><span class="lv-ceja">Encargos vigentes</span><b class="lv-num">${activos.length}</b><span class="lv-kpi-su">${enCurso} en curso · ${activos.length - enCurso} por iniciar</span></a>
+      ${s.admin ? `<a class="lv-card lv-kpi" href="#/propuestas"><span class="lv-ceja">Propuestas por decidir</span><b class="lv-num">${espera.length}</b><span class="lv-kpi-su">en espera${enEspera ? ' · ' + cop(enEspera) : ''}</span></a>` : ''}
       ${s.facturacion ? `<a class="lv-card lv-kpi" href="#/finanzas"><span class="lv-ceja"><i class="lv-punto ing"></i>Ingresos del mes</span><b class="lv-num med ing">${cop(ingM)}</b><span class="lv-pill"><i style="width:${Math.round(ingM / totM * 100)}%"></i></span></a>
       <a class="lv-card lv-kpi" href="#/finanzas"><span class="lv-ceja"><i class="lv-punto gas"></i>Gastos del mes</span><b class="lv-num med gas">${cop(gasM)}</b><span class="lv-pill vino"><i style="width:${Math.round(gasM / totM * 100)}%"></i></span></a>` : ''}
     </div>
     ${s.facturacion ? `<section class="lv-card lv-pulso">
-      <div><span class="lv-ceja">Pulso del estudio</span><h2>Seis meses, en una mirada.</h2>
+      <div><span class="lv-ceja">Pulso del estudio · seis meses</span>
         <p class="lv-pulso-dato">Por cobrar <b>${cop(porCobrar)}</b></p>
         <a class="lv-link" href="#/finanzas">Ver finanzas ${ico('ver')}</a></div>
-      ${columnas(seis)}
+      ${columnas(seis, 110)}
     </section>` : ''}`;
   marco(s, { titulo: 'Inicio', ruta: 'Portal', activo: 'inicio', html, h1: `${saludo}, equipo.`, eyebrow: fechaLarga.charAt(0).toUpperCase() + fechaLarga.slice(1) });
   const bn = $('#rec-nuevo'); if (bn) bn.onclick = () => modalRecordatorio();
@@ -1393,7 +1410,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=355');
+      const { descargarPDF } = await import('./pdf.js?v=356');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3163,7 +3180,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=355'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=356'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3258,7 +3275,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=355'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=356'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3885,11 +3902,3 @@ setInterval(() => {
   const n = fr[(i + 1) % fr.length]; n.classList.add('on'); n.removeAttribute('aria-hidden');
 }, 6500);
 
-// Inicio: "Sobre regenerativo" alterna sus dos frases con un desvanecido muy lento (cada 20 s)
-setInterval(() => {
-  const fr = document.querySelectorAll('.ha-frase');
-  if (fr.length < 2 || document.hidden) return;
-  const i = [...fr].findIndex(f => f.classList.contains('on'));
-  fr[i].classList.remove('on'); fr[i].setAttribute('aria-hidden', 'true');
-  const n = fr[(i + 1) % fr.length]; n.classList.add('on'); n.removeAttribute('aria-hidden');
-}, 20000);
