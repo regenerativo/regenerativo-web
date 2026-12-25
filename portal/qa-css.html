@@ -61,13 +61,17 @@ function reglasDe(doc, win) {
     if (r.constructor.name === 'CSSStyleRule') out.push({ r, capa });
     else if (r.constructor.name === 'CSSMediaRule') { if (win.matchMedia(r.conditionText || r.media.mediaText).matches) rec(r.cssRules, capa); }
     else if (r.constructor.name === 'CSSLayerBlockRule') rec(r.cssRules, r.name);
-    else if (r.cssRules && r.constructor.name === 'CSSSupportsRule') rec(r.cssRules, capa); } };
+    else if (r.cssRules && r.constructor.name === 'CSSSupportsRule') rec(r.cssRules, capa); else if (r.cssRules && r.constructor.name === 'CSSContainerRule') rec(r.cssRules, capa + '(c)'); } };
   if (hoja) rec(hoja.cssRules, ''); return out; }
 const _reglas = new WeakMap();
 function quien(doc, win, el, prop) {
   if (!_reglas.has(doc)) _reglas.set(doc, reglasDe(doc, win));
-  return _reglas.get(doc).filter(({ r }) => { const v = r.style.getPropertyValue(prop); if (!v) return false; try { return el.matches(r.selectorText); } catch (e) { return false; } })
-    .map(({ r, capa }) => `${capa ? '[' + capa + '] ' : ''}${r.selectorText.replace(/\s+/g, ' ')} = ${r.style.getPropertyValue(prop)}${r.style.getPropertyPriority(prop) ? ' !' : ''}`); }
+  const LOG = { 'inline-size': 'width', 'block-size': 'height', 'min-inline-size': 'min-width', 'max-inline-size': 'max-width', 'min-block-size': 'min-height', 'max-block-size': 'max-height' };
+  const p2 = LOG[prop] || prop; const raiz = p2.replace(/-(block|inline)(-start|-end)?/, '').split('-')[0];
+  const toca = st => { for (let i = 0; i < st.length; i++) { const x = st[i]; if (x === p2 || x === prop || x.split('-')[0] === raiz) return true; } return new RegExp('(^|;|\\s)' + raiz + '[a-z-]*\\s*:').test(st.cssText); };
+  return _reglas.get(doc).filter(({ r }) => { if (!toca(r.style)) return false; try { return el.matches(r.selectorText); } catch (e) { return false; } })
+    .map(({ r, capa }) => { const decl = r.style.cssText.split(';').filter(t => t.trim().split(':')[0].trim().split('-')[0] === raiz).join(';').trim();
+      return `${capa ? '[' + capa + '] ' : ''}${r.selectorText.replace(/\s+/g, ' ')} { ${decl} }`; }); }
 const CAUSAS = new Map();
 function comparar(a, b) {
   const ea = [...a.contentDocument.body.querySelectorAll('*')], eb = [...b.contentDocument.body.querySelectorAll('*')];
@@ -79,7 +83,7 @@ function comparar(a, b) {
       const ca = wa.getComputedStyle(ea[i], pe), cb = wb.getComputedStyle(eb[i], pe);
       if (pe && ca.content === 'none' && cb.content === 'none') continue;
       for (let k = 0; k < ca.length; k++) { const p = ca[k]; const va = ca.getPropertyValue(p), vb = cb.getPropertyValue(p);
-        if (va !== vb) { if (q.get('porque') && !pe) { const k = p + ' :: ' + quien(a.contentDocument, wa, ea[i], p).join(' | ') + ' ⇒ ' + quien(b.contentDocument, wb, eb[i], p).join(' | '); CAUSAS.set(k, (CAUSAS.get(k) || 0) + 1); } dif.push(`${camino(ea[i])}${pe || ''} · ${p}: ${va} → ${vb}`); if (!q.get('todo')) break; } }
+        if (va !== vb) { if (q.get('porque') && !pe) { const qa = quien(a.contentDocument, wa, ea[i], p), qb = quien(b.contentDocument, wb, eb[i], p); if (qa.length || qb.length) { const k = p + ' :: ' + qa.join(' | ') + ' ⇒ ' + qb.join(' | '); CAUSAS.set(k, (CAUSAS.get(k) || 0) + 1); } } dif.push(`${camino(ea[i])}${pe || ''} · ${p}: ${va} → ${vb}`); if (!q.get('todo')) break; } }
     }
   }
   return { n: dif.length, txt: dif.slice(0, 8).join('\n    ') };
