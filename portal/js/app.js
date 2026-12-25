@@ -1,12 +1,12 @@
-import * as D from './datos.js?v=338';
-import * as M from './modulos.js?v=338';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=338';
-import { vistaPersonal } from './personal.js?v=338';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=338';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=338';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=338';
-import { leerPropuestaXml } from './leer-propuesta.js?v=338';
-import { montarPresupuesto } from './presupuesto.js?v=338';
+import * as D from './datos.js?v=339';
+import * as M from './modulos.js?v=339';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=339';
+import { vistaPersonal } from './personal.js?v=339';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=339';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=339';
+import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=339';
+import { leerPropuestaXml } from './leer-propuesta.js?v=339';
+import { montarPresupuesto } from './presupuesto.js?v=339';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1298,7 +1298,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=338');
+      const { descargarPDF } = await import('./pdf.js?v=339');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1647,7 +1647,8 @@ document.addEventListener('change', async ev => {
 });
 
 // Servicios del encargo o la propuesta (puede tener varios)
-const servs = x => (x?.servicios?.length ? x.servicios : [x?.servicio?.nombre].filter(Boolean));
+// siempre con el nombre actual de la lista oficial (D.nombreServicio traduce los nombres anteriores)
+const servs = x => (x?.servicios?.length ? x.servicios : [x?.servicio?.nombre].filter(Boolean)).map(D.nombreServicio);
 const checksServicios = (svc, x) => `<div class="ancho"><label>Servicios</label><div class="lv-checks">${svc.map(s => `<label class="lv-check"><input type="checkbox" name="servicios" value="${esc(s.nombre)}" data-sid="${s.id}" ${servs(x).includes(s.nombre) || (!servs(x).length && x?.servicio_id === s.id) ? 'checked' : ''}><span>${esc(s.nombre)}</span></label>`).join('')}</div></div>`;
 function leerServicios(f, v) {
   const ch = [...f.querySelectorAll('input[name=servicios]:checked')];
@@ -1673,7 +1674,7 @@ document.addEventListener('pointerover', ev => {
 });
 
 async function vistaEncargos(s) {
-  const lista = await D.encargos();
+  const [lista] = await Promise.all([D.encargos(), D.servicios()]);
   const admin = s.admin;
   if (!admin && lista.length === 1) { location.replace(`#/${D.slugEncargo(lista[0])}`); return; }
   const fest = new Set((await D.festivos()).map(f => f.fecha));
@@ -1698,9 +1699,8 @@ async function vistaEncargos(s) {
     // Encargos agrupados por año, del más reciente al más viejo (año del nombre «26  I …», o del código REGPE_26…)
     const anioDe = e => { const m = (e.nombre || '').match(/^\s*(\d{2})\s+I\s/) || (e.codigo || '').match(/^[A-Z]+_(\d{2})/); return m ? 2000 + Number(m[1]) : Number((e.inicio || '').slice(0, 4)) || 0; };
     const anios = [...new Set(f.map(anioDe))].sort((a, b) => b - a);
-    // Nombres de servicio siempre como la lista oficial (Arquitectura, Diseño de Espacios, Muebles y Objetos, Conceptualización de Proyectos)
-    const OFI = Object.fromEntries(['Arquitectura', 'Diseño de Espacios', 'Muebles y Objetos', 'Conceptualización de Proyectos', 'Obra'].map(x => [x.toLowerCase(), x]));
-    const servTxt = e => servs(e).map(x => OFI[String(x).trim().toLowerCase()] || String(x).trim()).join(' · ');
+    // Nombres de servicio siempre como la lista oficial (servs ya los pasa por D.nombreServicio)
+    const servTxt = e => servs(e).join(' · ');
     // Barra del tiempo con una sola regla (la misma paleta de Programación): azul a tiempo, lima cerca de la entrega,
     // vino entrega vencida, negro finalizado, gris cancelado o pausado. La etiqueta dice en palabras qué significa el color.
     const estadoT = e => {
@@ -2996,7 +2996,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=338'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=339'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3211,7 +3211,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=338'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=339'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
@@ -3541,7 +3541,7 @@ async function modalPropuesta(p = null) {
         if (q.honorarios) { p.honorarios = q.honorarios; f.honorarios.value = Number(q.honorarios).toLocaleString('es-CO').replace(/,/g, '.'); }
         if (q.fecha_envio && !f.fecha_envio.value) f.fecha_envio.value = q.fecha_envio;
         if (q.cliente_id && !f.cliente_id.value) f.cliente_id.value = q.cliente_id;
-        if (q.servicios) { p.servicios = q.servicios; f.querySelectorAll('input[name=servicios]').forEach(x => { x.checked = q.servicios.includes(x.value); }); }
+        if (q.servicios) { p.servicios = q.servicios.map(D.nombreServicio); f.querySelectorAll('input[name=servicios]').forEach(x => { x.checked = p.servicios.includes(x.value); }); }
         aviso.style.color = 'var(--petroleo)'; aviso.textContent = `Datos actualizados desde el Word de OneDrive (${n}).`;
       } else aviso.textContent = 'Los datos coinciden con el Word de OneDrive.';
     } catch (err) { aviso.textContent = 'No se pudo comparar con el Word: ' + msg(err); }
@@ -3568,7 +3568,7 @@ async function modalPropuesta(p = null) {
         if (c) f.cliente_id.value = c.id; else { clienteNuevo = r.cliente; f.cliente_id.value = ''; }
         selCli.pintar();
       }
-      if (r.servicios) { const txt = r.servicios.toLowerCase(); f.querySelectorAll('input[name=servicios]').forEach(c => { if (txt.includes(c.value.toLowerCase())) c.checked = true; }); }
+      if (r.servicios) { const txt = r.servicios.toLowerCase(); svc.forEach(s => { if ([s.nombre, ...(s.alias || [])].some(a => txt.includes(a.toLowerCase()))) { const c = f.querySelector(`input[name=servicios][data-sid="${s.id}"]`); if (c) c.checked = true; } }); }
       codProy(); $('#datos', fondo).disabled = false;
       av.style.color = 'var(--petroleo)';
       av.textContent = 'Datos cargados desde la propuesta. Revísalos y guarda.' + (clienteNuevo ? ` El cliente "${clienteNuevo}" no existe todavía: se crea al guardar.` : '');

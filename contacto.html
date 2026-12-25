@@ -203,7 +203,7 @@ textarea:focus {
 }
 </style>
 <link rel="stylesheet" href="/assets/sitio.css?v=6">
-<link rel="stylesheet" href="/assets/vivo.css?v=48">
+<link rel="stylesheet" href="/assets/vivo.css?v=49">
 <style>
 @layer base {
 .err {
@@ -285,10 +285,12 @@ textarea:focus {
           <fieldset class="opciones">
             <legend class="opciones-rotulo">¿QUÉ NECESITAS?</legend>
             <div class="filtros">
-              <button class="filtro" type="button" data-svc="Arquitectura" aria-pressed="false">Arquitectura</button>
-                <button class="filtro" type="button" data-svc="Diseño de espacios" aria-pressed="false">Diseño de espacios</button>
-                <button class="filtro" type="button" data-svc="Muebles y objetos" aria-pressed="false">Muebles y objetos</button>
-                <button class="filtro" type="button" data-svc="Conceptualización" aria-pressed="false">Conceptualización</button>
+              <button class="filtro" type="button" data-svc="Urbanismo" aria-pressed="false">Urbanismo</button>
+                <button class="filtro" type="button" data-svc="Paisaje" aria-pressed="false">Paisaje</button>
+                <button class="filtro" type="button" data-svc="Arquitectura" aria-pressed="false">Arquitectura</button>
+                <button class="filtro" type="button" data-svc="Interiorismo" aria-pressed="false">Interiorismo</button>
+                <button class="filtro" type="button" data-svc="Producto" aria-pressed="false">Producto</button>
+                <button class="filtro" type="button" data-svc="Experiencia" aria-pressed="false">Experiencia</button>
                 <button class="filtro" type="button" data-svc="Otro" aria-pressed="false">Otro</button>
             </div>
             <span class="err" id="err-servicios" role="alert"></span>
@@ -381,7 +383,7 @@ document.querySelectorAll('[data-svc]').forEach(b=>b.addEventListener('click',()
 mb.forEach(b=>b.addEventListener('click',()=>marcar('modalidad','')));
 document.getElementById('reset').addEventListener('click',()=>{form.reset();document.querySelectorAll('[data-svc],[data-mode]').forEach(b=>{b.setAttribute('aria-pressed','false');b.style.fontWeight='300'});Object.keys(ERR).forEach(k=>marcar(k,''));sent.style.display='none';ed.style.display='contents';});
 </script>
-<script src="/assets/idioma.js?v=13" defer></script>
+<script src="/assets/idioma.js?v=14" defer></script>
 <script src="/assets/vivo.js?v=32" defer></script>
 </body>
 </html>

@@ -81,12 +81,15 @@
     'Diagrama: relaciones, flujos y comportamientos se cruzan en soluciones regenerativas': 'Diagram: relationships, flows and behaviours meet in regenerative solutions',
     'Diagrama: tres cruces se vuelven relaciones, flujos y comportamientos, que se cruzan en soluciones regenerativas': 'Diagram: three crosses become relationships, flows and behaviours, which meet in regenerative solutions',
     'Lo que imaginamos, lo construimos.': 'What we imagine, we build.', 'Para nosotros diseñar y construir son un mismo gesto: cuidamos el lugar en el papel y en la obra.': 'For us, designing and building are one gesture: we care for the place on paper and on site.',
-    'QUÉ HACEMOS': 'WHAT WE DO', 'Remoto o in situ': 'Remote or on site',
-    'Arquitectura': 'Architecture', 'Diseño de espacios': 'Spatial design', 'Muebles y objetos': 'Furniture and objects', 'Conceptualización de proyectos': 'Project conceptualization', 'Conceptualización': 'Conceptualization',
-    'Para quienes van a construir o transformar un lugar. Proyectos nuevos y reformas, desde la lectura del lugar hasta verlos levantarse en obra.': 'For those about to build or transform a place. New projects and renovations, from reading the place to seeing them rise on site.',
-    'Para quienes quieren que su espacio funcione y se sienta suyo. Distribución, materiales, luz y mobiliario, desde la primera idea hasta el día en que se habita.': 'For those who want their space to work and feel like their own. Layout, materials, light and furniture, from the first idea to the day it is lived in.',
-    'Para quienes buscan piezas hechas para un lugar. Piezas a la medida que llevamos del boceto al taller.': 'For those looking for pieces made for a place. Custom pieces we take from sketch to workshop.',
-    'Para quienes tienen una idea y necesitan darle forma. Concepto, narrativa e identidad para un espacio o una marca, antes de empezar a diseñar.': 'For those who have an idea and need to give it shape. Concept, narrative and identity for a space or a brand, before design begins.',
+    'Remoto o in situ': 'Remote or on site',
+    'ESCALAS': 'SCALES', 'Del territorio al objeto.': 'From territory to object.',
+    'Urbanismo': 'Urban planning', 'Paisaje': 'Landscape', 'Arquitectura': 'Architecture', 'Interiorismo': 'Interior design', 'Producto': 'Product', 'Experiencia': 'Experience',
+    'Ordenamos territorios a partir de sus flujos de agua, movilidad y vida. Master plans y desarrollos con usos y espacio público que devuelven al territorio más de lo que toman.': 'We shape territories from their flows of water, movement and life. Master plans and developments with uses and public space that give back to the territory more than they take.',
+    'El paisaje como sistema vivo: agua, suelo, vegetación y clima que conectan la arquitectura con su territorio y devuelven biodiversidad al lugar.': 'Landscape as a living system: water, soil, vegetation and climate that connect architecture with its territory and bring biodiversity back to the place.',
+    'Obra nueva y reformas proyectadas desde el comportamiento del sitio, su luz, su clima y su suelo, hasta verlas levantarse en obra.': 'New buildings and renovations designed from the behaviour of the site, its light, its climate and its soil, until we see them rise on site.',
+    'Vivienda, comercio, oficinas y hospitalidad. Distribución, materia, luz y mobiliario compuestos como un solo sistema, pensado para el bienestar de quien habita el espacio.': 'Homes, retail, offices and hospitality. Layout, material, light and furniture composed as a single system, designed for the wellbeing of those who inhabit the space.',
+    'Muebles y objetos a medida que pertenecen a un lugar, concebidos desde su origen material y su ciclo de vida, del boceto al taller.': 'Custom furniture and objects that belong to a place, conceived from their material origin and their life cycle, from sketch to workshop.',
+    'Concepto, narrativa e identidad de un espacio o una marca, para que cada encuentro con el lugar tenga sentido.': 'Concept, narrative and identity for a space or a brand, so that every encounter with the place has meaning.',
     'EQUIPO': 'TEAM', 'Founder': 'Founder', 'Creativo': 'Creative', 'Asociado': 'Partner', 'Artista': 'Artist', 'Arquitecto urbanista': 'Architect and urban planner', 'Arquitecto': 'Architect',
     'Andrés Pardo sonriendo en una terraza rodeada de árboles': 'Andrés Pardo smiling on a terrace surrounded by trees',
     'Wildeman Cárdenas en una terraza frente a un palacio de piedra': 'Wildeman Cárdenas on a terrace in front of a stone palace',
@@ -115,7 +118,7 @@
 
     // Reforma Ciento dos
     'Reforma Ciento dos · regenerativo': 'Reforma Ciento dos · regenerativo',
-    'Reforma Ciento dos: un apartamento de 147,4 m² en Bogotá donde tres formas de habitar vuelven a encontrarse. Diseño de espacios por regenerativo.': 'Reforma Ciento dos: a 147.4 m² apartment in Bogotá where three ways of living come together again. Spatial design by regenerativo.',
+    'Reforma Ciento dos: un apartamento de 147,4 m² en Bogotá donde tres formas de habitar vuelven a encontrarse. Interiorismo por regenerativo.': 'Reforma Ciento dos: a 147.4 m² apartment in Bogotá where three ways of living come together again. Interior design by regenerativo.',
     'Tres formas de habitar, un mismo espacio.': 'Three ways of living, one space.',
     'Una planta en forma de abanico, con la zona social en el centro. Antes de llegar a la intervención exploramos tres propuestas junto a la familia. La elegida abre la cocina hacia el espacio social y reorganiza las alcobas alrededor de un mismo recorrido.': 'A fan-shaped floor plan with the social area at its centre. Before arriving at the intervention we explored three proposals with the family. The chosen one opens the kitchen to the social space and reorganises the bedrooms around a single path.',
     'Lo existente': 'Existing', 'La intervención': 'The intervention', 'Propuesta 01': 'Proposal 01', 'Propuesta 02': 'Proposal 02', 'Propuesta 03': 'Proposal 03',
@@ -133,7 +136,7 @@
 
     // Studio Aira Ultra
     'Studio Aira Ultra · regenerativo': 'Studio Aira Ultra · regenerativo',
-    'Studio Aira Ultra: un apartamento tipo estudio en Chía donde la cocina, las ropas y el estudio se esconden detrás de muebles de madera. Diseño de espacios por regenerativo.': 'Studio Aira Ultra: a studio apartment in Chía where the kitchen, the laundry and the study hide behind wooden furniture. Spatial design by regenerativo.',
+    'Studio Aira Ultra: un apartamento tipo estudio en Chía donde la cocina, las ropas y el estudio se esconden detrás de muebles de madera. Interiorismo por regenerativo.': 'Studio Aira Ultra: a studio apartment in Chía where the kitchen, the laundry and the study hide behind wooden furniture. Interior design by regenerativo.',
     'Un estudio que se abre y se cierra.': 'A studio that opens and closes.',
     'Un apartamento tipo estudio en Chía, de planta alargada, con una sola fachada hacia la montaña.': 'A studio apartment in Chía with an elongated floor plan and a single façade facing the mountain.',
     'Todo cabe, nada estorba.': 'Everything fits, nothing gets in the way.',
@@ -146,7 +149,7 @@
 
     // T-Hub
     'T-Hub · Nalsani · regenerativo': 'T-Hub · Nalsani · regenerativo',
-    'T-Hub: oficinas vivas que se mueven al ritmo de las ideas. Gerencias, sala de juntas y baños del piso III de Totto en Bogotá. Diseño de espacios por regenerativo.': 'T-Hub: living offices that move to the rhythm of ideas. Executive offices, boardroom and bathrooms on Totto’s third floor in Bogotá. Spatial design by regenerativo.',
+    'T-Hub: oficinas vivas que se mueven al ritmo de las ideas. Gerencias, sala de juntas y baños del piso III de Totto en Bogotá. Interiorismo por regenerativo.': 'T-Hub: living offices that move to the rhythm of ideas. Executive offices, boardroom and bathrooms on Totto’s third floor in Bogotá. Interior design by regenerativo.',
     'Oficinas vivas que se mueven al ritmo de las ideas.': 'Living offices that move to the rhythm of ideas.', 'El corazón creativo de Totto.': 'Totto’s creative heart.',
     'T-Hub es el centro de ideas, personas y tecnología de Totto, en el piso III de sus oficinas en Bogotá. El cliente pidió mobiliario ergonómico y multiuso, espacios que mejoren la comunicación del equipo y lugares cálidos y sostenibles.': 'T-Hub is Totto’s centre for ideas, people and technology, on the third floor of its offices in Bogotá. The client asked for ergonomic, multi-purpose furniture, spaces that improve team communication, and warm, sustainable places.',
     'Sobre una modulación aprobada con el cliente intervenimos cuatro espacios: las gerencias de Benny y Natalie, la sala de juntas y los baños.': 'Working on a module grid approved with the client, we intervened four spaces: Benny’s and Natalie’s offices, the boardroom and the bathrooms.',
@@ -189,7 +192,7 @@
     'Entrada a la tienda bajo la fachada verde de Totto': 'Store entrance under Totto’s green façade',
     // 2026-12-16 · frases y About según la SOMOS 2026
     'Equipo': 'Team', 'Equipo · regenerativo': 'Team · regenerativo', 'El equipo detrás de regenerativo.': 'The team behind regenerativo.',
-    'Diseñamos desde la naturaleza, no como referencia sino como principio. Conoce nuestra herramienta y lo que hacemos.': 'We design from nature, not as a reference but as a principle. Discover our tool and what we do.',
+    'Diseñamos desde la naturaleza, no como referencia sino como principio. Conoce nuestra herramienta y nuestras escalas.': 'We design from nature, not as a reference but as a principle. Discover our tool and our scales.',
     'LA NATURALEZA COMO PRINCIPIO.': 'NATURE AS A PRINCIPLE.',
     'Diseñamos desde la naturaleza, no como referencia sino como principio, entendiendo el todo como un sistema vivo.': 'We design from nature, not as a reference but as a principle, understanding the whole as a living system.',
     '“Así que Dios creó a los seres humanos a su propia imagen.”': '“So God created human beings in his own image.”',

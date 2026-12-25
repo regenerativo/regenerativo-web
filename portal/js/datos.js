@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=338';
-import { clienteDemo } from './demo-finanzas.js?v=338';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=339';
+import { clienteDemo } from './demo-finanzas.js?v=339';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -65,11 +65,13 @@ const FESTIVOS_CO = [
 
 const SEMILLA = {
   servicios: [
-    { id: 's1', nombre: 'Arquitectura', orden: 1 },
-    { id: 's2', nombre: 'Diseño de Espacios', orden: 2 },
-    { id: 's3', nombre: 'Muebles y Objetos', orden: 3 },
-    { id: 's4', nombre: 'Conceptualización de Proyectos', orden: 4 },
-    { id: 's5', nombre: 'Otro', orden: 5 },
+    { id: 's6', nombre: 'Urbanismo', orden: 1 },
+    { id: 's7', nombre: 'Paisaje', orden: 2 },
+    { id: 's1', nombre: 'Arquitectura', orden: 3 },
+    { id: 's2', nombre: 'Interiorismo', orden: 4, alias: ['Diseño de Espacios'] },
+    { id: 's3', nombre: 'Producto', orden: 5, alias: ['Muebles y Objetos'] },
+    { id: 's4', nombre: 'Experiencia', orden: 6, alias: ['Conceptualización de Proyectos'] },
+    { id: 's5', nombre: 'Otro', orden: 7 },
   ],
   clientes: [
     { id: 'c1', tipo: 'empresa', nombre: 'CLIENTE EMPRESA SAS', documento: 'NIT XXX', representante: '' },
@@ -241,10 +243,18 @@ export async function esAdmin() {
 
 /** Datos de regenerativo para los documentos (RUT de las cuentas de cobro). Solo administración. */
 // ---------------- Catálogos ----------------
+// Nombre actual de un servicio: los nombres anteriores (p. ej. Diseño de Espacios → Interiorismo) viven en «alias»
+let nombresServicio = new Map();
+export function nombreServicio(n) { const k = String(n ?? '').trim(); return nombresServicio.get(k.toLowerCase()) || k; }
 export async function servicios() {
-  if (MODO_DEMO) return leer().servicios;
-  const { data, error } = await (await cliente()).from('servicios').select('*').eq('activo', true).order('orden');
-  if (error) throw enEspanol(error); return data;
+  let lista;
+  if (MODO_DEMO) lista = leer().servicios;
+  else {
+    const { data, error } = await (await cliente()).from('servicios').select('*').eq('activo', true).order('orden');
+    if (error) throw enEspanol(error); lista = data;
+  }
+  nombresServicio = new Map(lista.flatMap(s => [s.nombre, ...(s.alias || [])].map(a => [a.toLowerCase(), s.nombre])));
+  return lista;
 }
 export async function clientes() {
   if (MODO_DEMO) return leer().clientes;
@@ -641,7 +651,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=338')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=339')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
@@ -662,7 +672,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=338')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=339')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

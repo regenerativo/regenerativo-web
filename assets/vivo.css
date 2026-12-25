@@ -1184,7 +1184,7 @@ body { animation: v-llega .45s ease-out backwards; }
   font-family: Stolzl, "Helvetica Neue", Arial, sans-serif; font-weight: 300; font-size: clamp(22px, 2.5vw, 36px);
   line-height: 1.25; letter-spacing: -.015em; color: #1E221D; max-width: 20em;
 }
-#que-hacemos.qh .servicios-lista { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 32px; counter-reset: qh; }
+#que-hacemos.qh .servicios-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 32px; counter-reset: qh; }
 #que-hacemos.qh .servicio { display: flex; flex-direction: column; gap: 0; position: relative; padding-top: 22px; counter-increment: qh; opacity: 1 !important; transform: none !important; }
 #que-hacemos.qh .servicio::before {
   content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: #A7A69F;
