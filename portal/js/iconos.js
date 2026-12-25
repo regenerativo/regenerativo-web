@@ -5,7 +5,7 @@ const P = {
   ojo: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
-  mover: '<path d="M4 12h10M10.5 8.5 14 12l-3.5 3.5M18.5 6v12"/>',   // mover a otra carpeta
+  mover: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h7M12.5 10.5 15 13l-2.5 2.5"/>',   // mover a otra carpeta: folder con flecha
   borrar: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   abrir: '<path d="M8.5 15.5 15.5 8.5M10 8.5h5.5V14"/>',   // flecha simple y pequeña (pedido de Andrés, 25 dic 2026: la de antes se veía gigante)
   carpeta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',

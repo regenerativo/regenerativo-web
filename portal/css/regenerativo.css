@@ -4261,9 +4261,6 @@ body.ingreso .lv-claude {
 .t-anio .mes-actual td:first-child {
   font-weight: 600;
 }
-.t-anio .mes-vacio td {
-  color: var(--gris);
-}
 .t-anio td.ingreso {
   color: var(--ing);
 }
@@ -5675,6 +5672,11 @@ th:last-child {
 td.num.gasto {
   color: #800000;
 }
+/* Un mes sin movimientos va todo en gris: sus guiones no llevan el color de ingreso, gasto o ahorro */
+.t-anio .mes-vacio td,
+.t-anio .mes-vacio td.num {
+  color: var(--gris);
+}
 .g-par span {
   width: 16px;
 }
@@ -6819,7 +6821,7 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
 }
 .od-vacia,
 .od-cargando {
-  padding: 6px 4px 6px calc(30px + var(--n, 0) * 22px);
+  padding: 6px 4px 6px calc(var(--n, 0) * 22px + var(--n, 0) * 8px);
   margin: 0;
 }
 @media (max-width: 600px) {
@@ -9845,6 +9847,7 @@ body.v-enc .lv .cont .panel h3, body.v-enc .lv .cont .lv-card-cab h3, body.v-enc
   font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;
   color: #1E221D; line-height: 1.3; margin: 0 0 10px; }
 body.v-enc .lv .cont .panel-cab, body.v-enc .lv .cont .lv-card-cab, body.v-enc .lv .cont .od-cab { gap: 8px 12px; margin-bottom: 8px; align-items: center; }
+body.v-enc .lv .cont .traz > .od-cab { margin-bottom: 0; }   /* Trazabilidad es solo su línea: el aviso, si aparece, trae su propio espacio */
 body.v-enc .lv .cont .panel-cab h3, body.v-enc .lv .cont .lv-card-cab h3, body.v-enc .lv .cont .od-cab h3 { margin: 0; }
 body.v-enc .lv .cont .kpis { gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 body.v-enc .lv .cont .kpi .et { font-size: 10px; letter-spacing: 0.14em; color: #7A7A7A; margin-bottom: 6px; }
@@ -9975,6 +9978,11 @@ textarea {
 .buscador .bus-campo input, .buscador .bus-campo input:focus { border: 0; border-bottom: 0; box-shadow: none; background: transparent; }
 @media (max-width: 600px) {
   .lv .od-cab h3, .lv .lv-card-cab h3, .lv .panel > h3 { white-space: normal; overflow: visible; text-overflow: clip; }
+/* Ingresos y Gastos plegables: el título no se parte; en pantallas angostas el total y el botón bajan a la línea siguiente */
+.lv .fin-pleg > summary { flex-wrap: wrap; row-gap: 8px; }
+.lv .fin-pleg > summary > h3 { flex: 1 0 auto; white-space: nowrap; }
+  .lv .fin-pleg > summary::after { content: ""; order: 4; flex-basis: 100%; height: 0; }   /* el botón siempre en su propia línea, igual en Ingresos y Gastos */
+  .lv .fin-pleg > summary > .btn { order: 5; }
 }
 .lv select.mk-est { border-bottom-width: 1px; border-radius: 99px; min-height: 0; width: auto; box-shadow: none; }
 @media (max-width: 700px) { .ppto .pg-items .ppto-fila { padding-left: 14px; padding-right: 14px; } }
@@ -10035,7 +10043,7 @@ body.v-enc .lv .cont .btn.mini.ico, body.v-enc .lv .btn.mini.ico {
     width: 40px; height: 40px; min-height: 40px; min-width: 40px; }
 }
 .ppto .pg-items .ppto-fila input[data-cant] { min-height: 30px; padding: 2px 6px; font-size: 13px; border: 1px solid #E3E3E3; border-radius: 8px; background: #fff; }
-body.v-enc .lv .cont .panel { border: 1px solid #E8E8E8; border-radius: 14px; box-shadow: none; padding: 16px 18px; margin-bottom: 14px; }
+body.v-enc .lv .cont .panel { border: 1px solid #E8E8E8; border-radius: 14px; box-shadow: none; padding: 16px 18px; }
 body.v-enc .lv .cont .kpi { border: 1px solid #E8E8E8; border-radius: 14px; box-shadow: none; padding: 14px 16px; min-height: 0; }
 body.v-enc .lv .cont .lv-enc-cab { position: static; margin: 0; }
 .ppto .pg-items .ppto-fila.cab { font-size: 10px; }
@@ -10276,6 +10284,14 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
   border: 0;
   background: transparent;
 }
+/* En escritorio, el borde derecho deja libre la columna del buscador y el asistente flotantes: nada queda tapado por ellos */
+@media (min-width: 1024px) {
+  .lv .cont,
+  .lv .titulo-pag,
+  .lv .remate {
+    padding-right: 88px;
+  }
+}
 .lv .lv-card,
 .lv .kpi,
 .lv .panel,
@@ -10382,6 +10398,14 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
   background: rgba(255, 255, 255, 0.72);
   border: 1px solid var(--lg-borde);
   box-shadow: var(--lg-brillo), var(--lg-sombra);
+}
+/* Una tabla dentro de una tarjeta es parte de esa tarjeta: sin borde, sombra ni margen propios (una sola tarjeta) */
+.lv .panel .tabla-cont {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
 }
 .lv .hero-about {
   background: linear-gradient(160deg, rgba(243, 239, 230, 0.96), rgba(243, 239, 230, 0.82));

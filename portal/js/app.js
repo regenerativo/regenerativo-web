@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=358';
-import * as M from './modulos.js?v=358';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=358';
-import { vistaPersonal } from './personal.js?v=358';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=358';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=358';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=358';
-import { leerPropuestaXml } from './leer-propuesta.js?v=358';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=358';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=358';
+import * as D from './datos.js?v=359';
+import * as M from './modulos.js?v=359';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=359';
+import { vistaPersonal } from './personal.js?v=359';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=359';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=359';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=359';
+import { leerPropuestaXml } from './leer-propuesta.js?v=359';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=359';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=359';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1410,7 +1410,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=358');
+      const { descargarPDF } = await import('./pdf.js?v=359');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2451,7 +2451,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   // El folder del componente, al final de la página y desplegable: cerrado es una línea; abierto, la figura general de Folders
   const folderComp = mod => `<details class="panel comp-folder" id="cli-${mod}"><summary>${ico('carpeta')}<b>Folder</b><span class="sub">${mod === 'gantt' ? 'PROGRAMACIÓN' : 'PRESUPUESTO'}</span><span class="fin-pleg-ico" aria-hidden="true"></span></summary><section class="od" id="od-${mod}"></section></details>`;
   const montarFolderComp = mod => { const d = $(`#cli-${mod}`); if (!d) return; let listo = false;
-    d.addEventListener('toggle', () => { if (d.open && !listo) { listo = true; panelOneDrive($(`#od-${mod}`), e, FUENTES[mod], { titulo: '' }); } }); };
+    d.addEventListener('toggle', () => { if (!d.open) $(`#od-${mod}`)?.limpiarSel?.(); if (d.open && !listo) { listo = true; panelOneDrive($(`#od-${mod}`), e, FUENTES[mod], { titulo: '' }); } }); };
   const NOM_COMP = { gantt: 'Cronograma de obra', obra: 'PPTO OBRA', diseno: 'PPTO DISEÑO' };
   const barraComp = (mod, tipo = 'obra') => `<section class="enc-mod comp-barra" id="comp-${mod}${mod === 'presupuesto' ? '-' + tipo : ''}" data-tipo="${tipo}"><div class="comp-tit"><b>${mod === 'gantt' ? NOM_COMP.gantt : NOM_COMP[tipo]}</b><span class="sub">Leyendo…</span></div>${interno ? `<span class="comp-pub" hidden><span class="comp-pub-est" data-pub-est></span><button type="button" class="btn mini" data-publicar>Publicar al cliente</button></span>` : ''}${btnFolder('data-comp-carpeta hidden aria-expanded="false"', 'Ver el folder del componente')}${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="false" aria-label="Crear o quitar el Excel" data-comp="${mod}" disabled><i></i></button>` : ''}</section>`;
   const estadoComp = (mod, a, tipo = 'obra') => {   // a: el Excel del componente ({ nombre, ruta }) o null si no existe
@@ -2586,8 +2586,8 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
         <div class="gc-barra"><i style="width:${gas ? g.total / gas * 100 : 0}%"></i></div>
         <div class="gc-subs">${Object.entries(g.subs).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<span>${esc(n)} <b>${cop(v)}</b></span>`).join('')}</div></div>`).join('')}</div></section>` : ''}
     <div class="dos">
-      ${plegable('ingreso', ings, edita ? '<button class="btn sec mini btn-ing" data-nuevo="ingreso">+ Ingreso</button>' : '')}
-      ${plegable('gasto', gass, edita ? '<button class="btn mini btn-gas" data-nuevo="gasto">+ Gasto</button>' : '')}
+      ${plegable('ingreso', ings, edita ? `<button class="btn sec mini" data-nuevo="ingreso">${ico('mas')}Ingreso</button>` : '')}
+      ${plegable('gasto', gass, edita ? `<button class="btn sec mini" data-nuevo="gasto">${ico('mas')}Gasto</button>` : '')}
     </div>
     ${admin || ctx.esEquipo ? '<section class="panel od" id="od"></section>' : ''}
     ${admin || ctx.esEquipo ? panelTrazabilidad(e) : ''}`;
@@ -2599,7 +2599,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
   if (admin || ctx.esEquipo) {
     const od = $('#od');
     const accion = !admin ? '' : e.pagado_total ? '<span class="sub">Encargo pagado</span>'
-      : `<button class="btn mini" id="cc-nueva">${ico('mas')}Nueva cuenta de cobro</button>`;
+      : `<button class="btn sec mini" id="cc-nueva">${ico('mas')}Nueva cuenta de cobro</button>`;
     od.addEventListener('click', ev => { if (ev.target.closest('#cc-nueva')) modalCuentaCobro(e); });
     panelOneDrive(od, e, FUENTES.finanzas, { titulo: 'Cuentas de cobro', legales: admin, accion });
   }
@@ -2607,7 +2607,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
 
 // ---------------- Trazabilidad del cliente: PDF armado con lo registrado en el portal (siempre al día) ----------------
 // Ingresos y costos de inversión (honorarios de las propuestas + adicionales) de TODOS los encargos del mismo cliente.
-const panelTrazabilidad = e => `<section class="panel traz"><div class="od-cab"><h3>Trazabilidad</h3><button type="button" class="btn mini" data-traz title="Ingresos y adicionales de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}; el PDF queda en LEGALES / 02 ADENDAS y se rehace solo">${ico('descargar')} Descargar PDF</button></div>
+const panelTrazabilidad = e => `<section class="panel traz"><div class="od-cab"><h3>Trazabilidad</h3><button type="button" class="btn sec mini" data-traz title="Ingresos y adicionales de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}; el PDF queda en LEGALES / 02 ADENDAS y se rehace solo">Descargar PDF</button></div>
   <p class="aviso traz-aviso" role="status">${e.trazabilidad_error ? esc('La última vez que se rehízo sola (' + fechaHora(e.trazabilidad_en) + ') falló: ' + e.trazabilidad_error) : ''}</p></section>`;
 function armarTrazabilidad(e) {
   document.querySelectorAll('[data-traz]').forEach(b => b.onclick = async () => {
@@ -2788,12 +2788,15 @@ const fechaLlegada = x => /^X{4}/i.test(x.nombre || '') ? '' : fechaNombre(x.nom
 const porLlegada = (a, b) => fechaLlegada(b).localeCompare(fechaLlegada(a)) || (b.fecha || '').localeCompare(a.fecha || '') || a.nombre.localeCompare(b.nombre);
 const MAX_DESCARGA = 25e6;
 
+// Un clic fuera de un folder suelta lo seleccionado en él (como en un explorador de archivos); los diálogos no cuentan
+document.addEventListener('click', ev => { if (ev.target.closest?.('.modal-fondo, .modal')) return; document.querySelectorAll('.od').forEach(x => { if (x.limpiarSel && !x.contains(ev.target)) x.limpiarSel(); }); });
 async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = false, legales = false, nuevo = false, subir = false, accion = '' } = {}) {
   const op = { titulo, envios, legales, nuevo, subir, accion };
   // Barra de lo seleccionado (Andrés, 25 dic 2026): un clic selecciona la fila; arriba quedan Abrir en OneDrive, Descargar, Mover, Renombrar y Eliminar
   // Sin selección, el ícono de folder abre en OneDrive la carpeta que se está viendo
-  const barra = raiz => `<span class="od-barra" role="toolbar" aria-label="Acciones de lo seleccionado"><span class="od-sel" aria-live="polite">Selecciona un elemento</span>${btnIco('carpeta', 'Abrir en OneDrive', raiz ? `data-b="web" data-raiz="${esc(raiz)}" data-web="${esc(raiz)}"` : 'data-b="web" disabled')}${btnIco('descargar', 'Descargar', 'data-b="bajar" disabled')}${btnIco('mover', 'Mover a otra carpeta', 'data-b="mover" disabled')}${btnIco('editar', 'Renombrar', 'data-b="renombrar" disabled')}${btnIco('borrar', 'Eliminar (va a obsoletos)', 'data-b="obsoleto" disabled')}</span>`;
-  const cab = (extra = '', abrir = '') => `<div class="od-cab"><h3>${titulo}</h3><span class="sub">${extra}</span>${accion}${extra ? '' : barra(abrir)}${nuevo ? '<button class="btn mini" id="doc-nuevo"><span class="mas">+</span> Nuevo<span class="cc-largo"> documento</span></button>' : ''}${subir ? `<button type="button" class="btn mini" data-od-subir title="Subir archivos a Enviados">${ico('subir')} Subir</button><input type="file" multiple hidden data-od-arch aria-hidden="true" tabindex="-1">` : ''}</div>`;
+  const barra = raiz => `<span class="od-barra" role="toolbar" aria-label="Acciones de lo seleccionado"><span class="od-sel" aria-live="polite"></span>${btnIco('carpeta', 'Abrir en OneDrive', raiz ? `data-b="web" data-raiz="${esc(raiz)}" data-web="${esc(raiz)}"` : 'data-b="web" disabled')}${btnIco('descargar', 'Descargar', 'data-b="bajar" disabled')}${btnIco('mover', 'Mover a otra carpeta', 'data-b="mover" disabled')}${btnIco('editar', 'Renombrar', 'data-b="renombrar" disabled')}${btnIco('borrar', 'Eliminar (va a obsoletos)', 'data-b="obsoleto" disabled')}</span>`;
+  // Con la carpeta vacía (o mientras lee) no hay nada que seleccionar: solo el folder para abrirla en OneDrive
+  const cab = (extra = '', abrir = '', conBarra = false) => `<div class="od-cab"><h3>${titulo}</h3><span class="sub">${extra}</span>${accion}${conBarra ? barra(abrir) : abrir ? enlaceFolder(esc(abrir)) : ''}${nuevo ? '<button class="btn mini" id="doc-nuevo"><span class="mas">+</span> Nuevo<span class="cc-largo"> documento</span></button>' : ''}${subir ? `<button type="button" class="btn mini" data-od-subir title="Subir archivos a Enviados">${ico('subir')} Subir</button><input type="file" multiple hidden data-od-arch aria-hidden="true" tabindex="-1">` : ''}</div>`;
   const conNuevo = () => {
     const b = el.querySelector('#doc-nuevo'); if (b) b.onclick = () => modalNuevoDoc(e, () => { try { Object.keys(localStorage).filter(k => k.startsWith(`reg-od-${e ? e.id : 'reg'}`)).forEach(k => localStorage.removeItem(k)); } catch (_) {} panelOneDrive(el, e, grupos, op); setTimeout(() => { if (el.isConnected && !document.querySelector('.modal-fondo')) panelOneDrive(el, e, grupos, op); }, 5000); });
     // Subir a Enviados (administración y asociado): el cliente lo ve en Documentos y le llega el aviso por correo en la siguiente hora
@@ -2818,6 +2821,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
       alert(txt);   // también abajo, por si la lista se volvió a pintar mientras subía
     };
   };
+
   if (D.MODO_DEMO) { el.innerHTML = cab() + '<p class="sub">En el portal real aquí aparecen los archivos de esta carpeta de OneDrive.</p>'; return; }
   el.innerHTML = cab('Leyendo OneDrive…');
   const explorarOd = ruta => e ? D.onedrive('explorar', { encargo_id: e.id, ruta }) : D.onedrive('explorar_reg', { ruta });
@@ -2878,7 +2882,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   if (!bloques.length) { el.innerHTML = cab() + `<p class="sub">${errOd ? (/desconocida/i.test(msg(errOd)) ? 'La conexión con OneDrive se está actualizando: en unos minutos aparecen aquí los documentos.' : 'No se pudo leer OneDrive: ' + esc(msg(errOd))) : 'Esta carpeta todavía no existe en OneDrive.'}</p>`; conNuevo(); return; }
   const items = b => { const l = Array.isArray(b.items) ? b.items : []; return b.soloArchivos ? l.filter(x => !x.carpeta) : l; };
   const uno = bloques.length === 1;
-  el.innerHTML = cab('', uno ? bloques[0].web : '') +
+  el.innerHTML = cab('', uno ? bloques[0].web : '', bloques.some(b => items(b).length)) +
     bloques.map(b => (uno ? '' : `<div class="od-grupo">${esc(b.ruta.split('/').pop())}${enlaceFolder(esc(b.web))}</div>`) +
       (items(b).length ? `<div class="od-lista">${filas(items(b), b.ruta, 0)}</div>` : '<p class="sub od-vacia">Carpeta vacía.</p>')).join('');
   conNuevo();
@@ -2906,14 +2910,28 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
       return;
     }
     const bw = ev.target.closest('[data-b="web"]'); if (bw) { if (bw.dataset.web) window.open(bw.dataset.web, '_blank', 'noopener'); return; }
-    const fila = ev.target.closest('.od-fila'); if (!fila) return;
+    if (ev.target.closest('[data-b="limpiar"]')) return limpiarSel();
+    const fila = ev.target.closest('.od-fila');
+    if (!fila) { if (!ev.target.closest('.od-barra, button, a, input')) limpiarSel(); return; }   // clic en el espacio vacío: quita la selección
     if (ev.target.closest('[data-abrir]')) return abrir(fila);
+    if (fila.classList.contains('sel')) return limpiarSel();   // otro clic en la misma fila la deselecciona
     seleccionar(fila);
   };
   el.ondblclick = ev => { const f = ev.target.closest('.od-fila[data-abre]'); if (f && !ev.target.closest('button')) abrir(f); };
-  el.onkeydown = ev => { const f = ev.target.closest?.('.od-fila'); if (!f || ev.target !== f) return;
+  el.onkeydown = ev => { if (ev.key === 'Escape' && el.querySelector('.od-fila.sel')) { ev.preventDefault(); limpiarSel(); return; }
+    const f = ev.target.closest?.('.od-fila'); if (!f || ev.target !== f) return;
     if (ev.key === 'Enter') { ev.preventDefault(); f.dataset.abre ? abrir(f) : seleccionar(f); } else if (ev.key === ' ') { ev.preventDefault(); seleccionar(f); } };
   // Selección: la barra de arriba actúa sobre esta fila. Las carpetas principales (encargos, GESTION INTEGRAL, LEGALES…) sostienen el portal: no se tocan.
+  // Sin selección la barra vuelve a su estado inicial: el folder abre la carpeta que se ve y lo demás queda apagado
+  function limpiarSel() {
+    el.querySelectorAll('.od-fila.sel').forEach(x => { x.classList.remove('sel'); x.setAttribute('aria-selected', 'false'); });
+    const b = el.querySelector('.od-barra'); if (!b) return;
+    b.querySelectorAll('[data-b]').forEach(x => { ['data-od-mover', 'data-od-renombrar', 'data-od-obsoleto', 'data-od-par', 'data-bajar'].forEach(a => x.removeAttribute(a));
+      if (x.dataset.b === 'web') { if (x.dataset.raiz) { x.dataset.web = x.dataset.raiz; x.disabled = false; } else { x.removeAttribute('data-web'); x.disabled = true; } }
+      else if (x.dataset.b === 'limpiar') x.remove(); else x.disabled = true; });
+    b.querySelector('.od-sel').textContent = '';
+  }
+  el.limpiarSel = limpiarSel;
   function seleccionar(f) {
     el.querySelectorAll('.od-fila.sel').forEach(x => { x.classList.remove('sel'); x.setAttribute('aria-selected', 'false'); });
     f.classList.add('sel'); f.setAttribute('aria-selected', 'true');
@@ -2925,13 +2943,14 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
     pon('web', !!f.dataset.web, 'data-web');
     pon('bajar', !!f.dataset.bajable, 'data-bajar');
     pon('mover', !principal, 'data-od-mover'); pon('renombrar', !principal, 'data-od-renombrar'); pon('obsoleto', !principal && !esObsoletosOd(r), 'data-od-obsoleto');
+    if (!b.querySelector('[data-b="limpiar"]')) b.insertAdjacentHTML('beforeend', btnIco('x', 'Quitar la selección', 'data-b="limpiar"'));
     b.querySelector('.od-sel').textContent = principal ? 'Carpeta principal: no se mueve, renombra ni elimina desde el portal' : r.split('/').pop();
   }
   async function abrir(f) {
     if (!f.dataset.abre) return;
     const h = f.nextElementSibling;
     f.classList.toggle('abierta');
-    if (!h.hidden) { h.hidden = true; return; }
+    if (!h.hidden) { h.hidden = true; if (h.querySelector('.od-fila.sel')) limpiarSel(); return; }   // al cerrar la carpeta se suelta lo seleccionado dentro
     h.hidden = false;
     if (h.dataset.cargado) return;
     const nv = Number(f.dataset.nivel) + 1, kc = `${clave}::${f.dataset.abre}`;
@@ -3244,7 +3263,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=358'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=359'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3339,7 +3358,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=358'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=359'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
