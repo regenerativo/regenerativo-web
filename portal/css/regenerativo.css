@@ -7412,9 +7412,9 @@ body.v-enc .lv .cont .ppto .ppto-filtros select { flex: 0 0 auto !important; }
 @media (max-width: 640px) {
   body.v-enc .lv .cont .kpi .et { font-size: 9.5px !important; letter-spacing: .1em !important; }
 }
-body.v-enc .lv .cont .kpi .va { font-size: 26px !important; font-weight: 500 !important; letter-spacing: -0.02em !important; line-height: 1.1 !important; font-variant-numeric: tabular-nums; }
+body.v-enc .lv .cont .kpi .va:not(:where(.cr-res)) { font-size: 26px !important; font-weight: 500 !important; letter-spacing: -0.02em !important; line-height: 1.1 !important; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
-  body.v-enc .lv .cont .kpi .va { font-size: 18px !important; white-space: nowrap; }
+  body.v-enc .lv .cont .kpi .va:not(:where(.cr-res)) { font-size: 18px !important; white-space: nowrap; }
   body.v-enc .lv .cont .ppto .kpi .su { display: none !important; }
 }
 @media (min-width: 641px) { body.v-enc .lv .cont .kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; } }
