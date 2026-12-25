@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=348';
-import * as M from './modulos.js?v=348';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=348';
-import { vistaPersonal } from './personal.js?v=348';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=348';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=348';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=348';
-import { leerPropuestaXml } from './leer-propuesta.js?v=348';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=348';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=348';
+import * as D from './datos.js?v=349';
+import * as M from './modulos.js?v=349';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=349';
+import { vistaPersonal } from './personal.js?v=349';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=349';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=349';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=349';
+import { leerPropuestaXml } from './leer-propuesta.js?v=349';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=349';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=349';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1136,7 +1136,7 @@ function vistaCorreos(lista, admin, e) {
       <div class="cor-cuerpo"><div class="cor-cab"><b>${esc(c.asunto || '(sin asunto)')}</b></div>
         <div class="sub">${c.direccion === 'enviado' ? 'Enviado' : 'Recibido'} · ${esc(hora(c.fecha))}${c.adjuntos ? ' · con adjuntos' : ''} · ${esc(quien.length > 80 ? quien.slice(0, 80) + '…' : quien)}</div>
         ${admin && c.resumen ? `<p class="cor-res">${esc(c.resumen)}</p>` : ''}
-        ${admin && c.web ? `<a class="lv-link" href="${esc(c.web)}" target="_blank" rel="noopener">Abrir en Outlook ${ico('ver')}</a>` : ''}</div></li>`;
+        ${admin && c.web ? `<a class="acc-folder" href="${esc(c.web)}" target="_blank" rel="noopener" title="Abrir en Outlook" aria-label="Abrir en Outlook">${ico('correo')}</a>` : ''}</div></li>`;
   }).join('');
   const sinCorreo = admin && !e.cliente?.email ? `<p class="aviso">Este cliente no tiene correo en su ficha: agrégalo en Recursos → Clientes para que sus correos aparezcan aquí.</p>` : '';
   return `<section class="panel"><div class="od-cab cor-top"><h3>Correos con el cliente</h3><span class="sub">${env} enviados · ${rec} recibidos · se actualiza cada hora</span></div>
@@ -1393,7 +1393,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=348');
+      const { descargarPDF } = await import('./pdf.js?v=349');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1626,7 +1626,7 @@ async function programacionExcel(ctx, pintar, alArchivo = () => {}) {
   if (!a) { el.remove(); $('#g-web')?.remove(); alArchivo(null); return; }
   alArchivo({ nombre: a.nombre, ruta: `${r.carpeta}/${a.ruta}` });
   const vProg = (String(a.nombre).replace(/\.[^.]+$/, '').match(/(?:^|[_\s-])v(\d{1,3})$/i) || [, '1'])[1];
-  const cab = `<div class="visor-cab"><div class="pp-ver sin-borde"><span class="pp-v">v${String(vProg).padStart(2, '0')}</span><span class="pp-vn"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b> Actualizado ${a.fecha ? fecha(a.fecha.slice(0, 10)) : ''} · el cliente ve esta versión · lo que cambies aquí o en el Excel queda en los dos</span></div>${a.web ? `<a class="btn sec mini" href="${esc(a.web)}" target="_blank" rel="noopener">Abrir en Excel</a>` : ''}</div>`;
+  const cab = `<div class="visor-cab"><div class="pp-ver sin-borde"><span class="pp-v">v${String(vProg).padStart(2, '0')}</span><span class="pp-vn"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b> Actualizado ${a.fecha ? fecha(a.fecha.slice(0, 10)) : ''} · lo que cambies aquí o en el Excel queda en los dos</span></div>${a.web ? `<a class="acc-folder" href="${esc(a.web)}" target="_blank" rel="noopener" title="Abrir en Excel" aria-label="Abrir en Excel">${ico('excel')}</a>` : ''}</div>`;
   let x = { tareas: [] };
   try { const f = await D.onedrive('archivo_encargo', { encargo_id: ctx.e.id, carpeta: r.carpeta, ruta: a.ruta }); x = await leerCronograma(f.base64); } catch (_) { x = null; }
   if (!x) return pintarGantt(cab, '<p class="sub">No se pudo leer el Excel; se muestra lo que hay en el portal.</p>');
@@ -2025,7 +2025,7 @@ async function modalValores(e, prop, onListo) {
           <label class="mv-c mv-desc"><span>Descripción</span><input name="descripcion" value="${esc(a.descripcion)}" autocomplete="off"></label>
           <label class="mv-c"><span>Fecha</span><input name="fecha" type="date" value="${a.fecha || ''}"></label>
           <label class="mv-c"><span>Valor COP</span><input name="valor" type="text" inputmode="numeric" value="${fmtCOP(a.valor)}" class="num" autocomplete="off"></label>
-          <span class="mv-acc"><small class="mv-estado" aria-live="polite"></small><button type="button" class="btn mini sec peligro" data-borrar-ad="${a.id}">Borrar</button></span></form>`).join('')}
+          <span class="mv-acc"><small class="mv-estado" aria-live="polite"></small>${btnIco('borrar', 'Borrar este adicional', `data-borrar-ad="${a.id}"`)}</span></form>`).join('')}
         <form class="mv-ad nuevo" id="f-ad" novalidate>
           <label class="mv-c mv-desc"><span>Nuevo adicional</span><input name="descripcion" placeholder="Ej.: Ajuste de área" autocomplete="off"></label>
           <label class="mv-c"><span>Fecha</span><input name="fecha" type="date" value="${hoyLocal()}"></label>
@@ -2318,7 +2318,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       ${filaAcc}
       ${V || sinCosto || valor.adic.length || !interno ? `<div${interno ? '' : ' class="dos"'}>
         <section class="panel">
-          <div class="panel-cab"><h3>Valor del encargo</h3>${admin ? '<button type="button" class="btn mini sec" id="editar-valor">Editar valor, adicionales e ingresos</button>' : ''}</div>
+          <div class="panel-cab"><h3>Valor del encargo</h3>${admin ? btnIco('editar', 'Editar valor, adicionales e ingresos', 'id="editar-valor"') : ''}</div>
           ${V ? `<div class="barra-apilada">${seg(valor.base, '#00758F', (prop ? 'Propuesta ' : 'Valor acordado ') + cop(valor.base))}${valor.adic.map((a, i) => seg(a.valor, COL_AD[i % 4], `Adicional ${a.numero} ${cop(a.valor)}`)).join('')}</div>
             <ul class="leyenda-valor">
               <li><i style="background:#00758F"></i>${prop ? 'Propuesta inicial' : 'Valor acordado'}<b>${cop(valor.base)}</b></li>
@@ -3118,7 +3118,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=348'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=349'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3333,7 +3333,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=348'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=349'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;

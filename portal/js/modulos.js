@@ -1,9 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=348';
-import { descargarPDF } from './pdf.js?v=348';
-import { btnIco } from './iconos.js?v=348';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=348';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=348';
+import * as D from './datos.js?v=349';
+import { descargarPDF } from './pdf.js?v=349';
+import { btnIco, enlaceFolder } from './iconos.js?v=349';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=349';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=349';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -544,7 +544,7 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
   else if (!ir && ini && corte > ini) { const n = diasDeTrabajo(ini, corte, modo, fest); cambio = `Debía empezar el ${fecha(ini)} y lleva ${n} día${n === 1 ? '' : 's'} de trabajo sin empezar.`; }
   else if (ir && ini && +ir !== +ini) cambio = `Empezó el ${fecha(ir)} (planeado el ${fecha(ini)}).`;
   const obs = f.det.observacion || '', capAntes = f.capitulo || '';
-  const enlaces = (f.det.soportes || []).map(s => s.web ? `<li><a href="${esc(s.web)}" target="_blank" rel="noopener">${esc(s.nombre)} ↗</a></li>` : `<li>${esc(s.nombre)}</li>`).join('');
+  const enlaces = (f.det.soportes || []).map(s => s.web ? `<li><a href="${esc(s.web)}" target="_blank" rel="noopener">${esc(s.nombre)}</a></li>` : `<li>${esc(s.nombre)}</li>`).join('');
   caja.innerHTML = `<div class="cr-det">
     <div class="cr-det-cab"><div><div class="cr-miga">${[f.capitulo ? 'Capítulo ' + esc(f.capitulo) : 'Sin capítulo del presupuesto', f.resp ? esc(f.resp.nombre) : ''].filter(Boolean).join(' · ')}</div>
       <h3><span>${f.n}</span> ${esc(f.nombre)}</h3>
@@ -572,7 +572,7 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
     const fNom = n => { const m = String(n).match(/^(\d{2})(\d{2})(\d{2})_/); return m ? new Date(2000 + +m[1], +m[2] - 1, +m[3]) : null; };
     const l = (r?.items || []).filter(a => !a.carpeta && /REGIN|INFORME/i.test(a.nombre)).map(a => ({ ...a, f: fNom(a.nombre) || (a.fecha ? new Date(a.fecha) : null) }))
       .filter(a => !desde || !a.f || a.f >= desde).sort((a, b) => (b.f || 0) - (a.f || 0));
-    el.innerHTML = l.length ? `<ul class="cr-docs">${l.map(a => `<li><span>${esc(a.nombre.replace(/\.[^.]+$/, ''))}<small>${a.f ? fecha(a.f) : ''}</small></span><a class="btn mini sec" href="${esc(a.web)}" target="_blank" rel="noopener">Abrir</a></li>`).join('')}</ul>`
+    el.innerHTML = l.length ? `<ul class="cr-docs">${l.map(a => `<li><span>${esc(a.nombre.replace(/\.[^.]+$/, ''))}<small>${a.f ? fecha(a.f) : ''}</small></span>${enlaceFolder(esc(a.web), 'Abrir en OneDrive')}</li>`).join('')}</ul>`
       : '<p class="sub">No hay informes de obra en COOR _ OBRA desde que empezó esta actividad.</p>';
   }).catch(() => { const el = $('#cr-inf'); if (el) el.innerHTML = '<p class="sub">No se pudieron leer los informes en este momento.</p>'; });
   // Presupuesto: capítulos para el cruce e ítems del capítulo (lectura del Excel interno, una vez por encargo)
