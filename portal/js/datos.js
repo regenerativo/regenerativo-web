@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=360';
-import { clienteDemo } from './demo-finanzas.js?v=360';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=361';
+import { clienteDemo } from './demo-finanzas.js?v=361';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -284,10 +284,10 @@ export async function usuarios() {
   const c = await cliente();
   const [p, r, m] = await Promise.all([
     c.from('perfiles').select('*').order('email'), c.from('roles_usuario').select('*'),
-    c.from('miembros_encargo').select('usuario_id, rol, encargo:encargos(nombre)')]);
+    c.from('miembros_encargo').select('usuario_id, encargo_id, rol, encargo:encargos(nombre)')]);
   for (const x of [p, r, m]) if (x.error) throw x.error;
   return p.data.map(u => ({ ...u, roles: r.data.filter(x => x.usuario_id === u.id).map(x => x.rol),
-    encargos: m.data.filter(x => x.usuario_id === u.id).map(x => ({ nombre: x.encargo?.nombre || '', rol: x.rol })) }));
+    encargos: m.data.filter(x => x.usuario_id === u.id).map(x => ({ id: x.encargo_id, nombre: x.encargo?.nombre || '', rol: x.rol })) }));
 }
 export async function actualizarPerfil(id, cambios) {
   const { data, error } = await (await cliente()).from('perfiles').update(cambios).eq('id', id).select().single();
@@ -381,6 +381,18 @@ export async function miembrosEncargo(encargoId) {
   if (!m?.length) return [];
   const { data: p } = await c.from('perfiles').select('id, nombre, email').in('id', m.map(x => x.usuario_id));
   return m.map(x => { const q = (p || []).find(y => y.id === x.usuario_id) || {}; return { usuario_id: x.usuario_id, rol: x.rol, nombre: q.nombre || '', email: (q.email || '').toLowerCase() }; });
+}
+
+/** Asociado: deja su acceso exactamente en los encargos elegidos (ve y edita solo esos; la base lo hace cumplir por encargo). */
+export async function asociarEncargos(usuarioId, ids) {
+  if (MODO_DEMO) throw new Error('Asociar encargos se activa cuando el portal esté conectado a la base de datos.');
+  const c = await cliente();
+  const { data: ya, error } = await c.from('miembros_encargo').select('encargo_id').eq('usuario_id', usuarioId).eq('rol', 'equipo');
+  if (error) throw enEspanol(error);
+  const tiene = new Set(ya.map(x => x.encargo_id)), quiere = new Set(ids);
+  const nuevos = ids.filter(id => !tiene.has(id)), fuera = [...tiene].filter(id => !quiere.has(id));
+  if (nuevos.length) { const r = await c.from('miembros_encargo').insert(nuevos.map(encargo_id => ({ encargo_id, usuario_id: usuarioId, rol: 'equipo' }))); if (r.error) throw enEspanol(r.error); }
+  if (fuera.length) { const r = await c.from('miembros_encargo').delete().eq('usuario_id', usuarioId).eq('rol', 'equipo').in('encargo_id', fuera); if (r.error) throw enEspanol(r.error); }
 }
 
 /** Quita una cuenta del portal (Ajustes → Usuarios). La función cuida que siempre quede una cuenta de Administración. */
@@ -680,7 +692,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=360')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=361')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (extra.tipo === 'diseno' && ['pres_leer', 'pres_archivo', 'pres_cliente'].includes(accion)) return accion === 'pres_cliente' ? { publicado: false } : { archivo: null };   // en la demostración solo hay PPTO OBRA
     if (accion === 'pres_archivo') return { archivo: P.archivo };
@@ -703,7 +715,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=360')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=361')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

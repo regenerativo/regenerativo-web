@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=360';
-import * as M from './modulos.js?v=360';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=360';
-import { vistaPersonal } from './personal.js?v=360';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=360';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=360';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=360';
-import { leerPropuestaXml } from './leer-propuesta.js?v=360';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=360';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=360';
+import * as D from './datos.js?v=361';
+import * as M from './modulos.js?v=361';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=361';
+import { vistaPersonal } from './personal.js?v=361';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=361';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=361';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=361';
+import { leerPropuestaXml } from './leer-propuesta.js?v=361';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=361';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=361';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1419,7 +1419,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=360');
+      const { descargarPDF } = await import('./pdf.js?v=361');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3112,6 +3112,8 @@ function modalAjustesEncargo(e, prop) {
 // Ajustes (Andrés, 25 dic 2026, maqueta aprobada): primero Gestionar (usuarios, clientes, equipo, proveedores y asociados,
 // cada uno con su interruptor), luego cómo está cada área, la actividad y los accesos de clientes, y al final la configuración.
 // Recursos dejó de estar en el menú: vive aquí. Las notificaciones pasan a la campana del título.
+// Versión del portal que ve el usuario (Andrés, 25 dic 2026): v01 hasta el 1 de enero; los ajustes después son v02
+const VERSION_PORTAL = 'v01';
 let _ajTab = 'usuarios';
 const AJ_TABS = [['usuarios', 'Usuarios'], ['clientes', 'Clientes'], ['equipo', 'Equipo'], ['proveedor', 'Proveedores'], ['asociado', 'Asociados']];
 // «Hoy 10:32», «Ayer», «Hace 5 d», o la fecha; sin dato, «Nunca»
@@ -3133,7 +3135,7 @@ async function vistaAjustes(s, qs) {
     D.MODO_DEMO ? { conectado: false } : D.onedrive('estado').catch(e => ({ error: e.message })), D.clientes().catch(() => []),
     D.panelAjustes().catch(() => null), D.rhPersonas().catch(() => []), D.rhPagos().catch(() => [])]);
   const msjOd = { ok: 'OneDrive quedó conectado.', error: 'No se pudo conectar OneDrive. Vuelve a intentar.', expirado: 'La autorización tardó demasiado. Vuelve a intentar.' }[qs?.get('onedrive')] || '';
-  const ROL = { admin: 'Administración', facturacion: 'Facturación', equipo: 'Equipo', cliente: 'Cliente' };
+  const ROL = { admin: 'Administración', facturacion: 'Facturación', equipo: 'Asociado', cliente: 'Cliente' };
   const cuenta = Object.fromEntries((pa?.cuentas || []).map(c => [c.id, c]));
   const est = pa?.estado || {};
   const recargar = () => vistaAjustes(s, null);
@@ -3168,7 +3170,13 @@ async function vistaAjustes(s, qs) {
     equipo: 'Empleados y contratistas que eliges en Nómina y honorarios. Apagado no aparece en los pagos nuevos; sus pagos se conservan.',
     proveedor: 'Empresas y personas que eliges en los pagos a proveedores. Apagado no aparece en los pagos nuevos.',
     asociado: 'Asociados de regenerativo. Apagado no aparece en los pagos nuevos.' };
-  const cuerpoTab = t => t === 'usuarios' ? tUsuarios() : t === 'clientes' ? tClientes() : tPersonas(t);
+  // Asociados con cuenta en el portal: qué encargos ve y edita; el lápiz cambia los encargos
+  const asocs = us.filter(u => !u.roles.length && u.encargos.some(x => x.rol === 'equipo'));
+  const tCuentasAsoc = () => `<table class="t-compacta t-ajustes"><thead><tr><th>Acceso al portal</th><th>Encargos que ve y edita</th><th></th></tr></thead>
+    <tbody>${asocs.map(u => `<tr><td><b>${esc(u.nombre || u.email)}</b>${u.nombre ? `<div class="sub">${esc(u.email || '')}</div>` : ''}</td>
+      <td class="sub">${u.encargos.filter(x => x.rol === 'equipo').map(x => esc(x.nombre)).join(', ')}</td>
+      <td class="acciones-fila">${btnIco('editar', 'Cambiar sus encargos', `data-us="${u.id}"`)}</td></tr>`).join('') || '<tr><td colspan="3" class="sub">Ningún asociado tiene cuenta todavía. Créala en Usuarios con «+ Nuevo usuario», rol Asociado.</td></tr>'}</tbody></table>`;
+  const cuerpoTab = t => t === 'usuarios' ? tUsuarios() : t === 'clientes' ? tClientes() : t === 'asociado' ? tPersonas(t) + tCuentasAsoc() : tPersonas(t);
   const accTab = t => t === 'usuarios' ? '<button type="button" class="btn mini" data-aj-nuevo>+ Nuevo usuario</button>'
     : t === 'clientes' ? '<button type="button" class="btn mini" data-aj-nuevo>+ Nuevo cliente</button>'
     : `<label class="btn sec mini ico" id="rh-rut-l" title="Ingresar desde el RUT (PDF)" aria-label="Ingresar desde el RUT (PDF)">${ico('subir')}<input type="file" id="rh-rut" accept="application/pdf,.pdf" hidden></label><button type="button" class="btn mini" data-aj-nuevo>+ Nuevo</button>`;
@@ -3177,9 +3185,9 @@ async function vistaAjustes(s, qs) {
   const tile = (tono, nom, txt, href) => `<a class="aj-est ${tono}" href="${href}"><b><span class="punto"></span>${nom}</b><span class="sub">${txt}</span></a>`;
   const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const estado = !pa ? '<p class="sub">No se pudo leer el estado del sistema.</p>' : `<div class="aj-estados">
+    <div class="aj-est aj-est-od ${od?.conectado ? 'ok' : 'mal'}"><b><span class="punto"></span>OneDrive</b><span class="sub" title="${esc(od?.cuenta || '')}">${od?.conectado ? `Conectado · ${esc(od.cuenta || '')}` : 'Sin conectar'}</span><button type="button" class="btn sec mini" id="od-conectar">${od?.conectado ? 'Volver a conectar' : 'Conectar'}</button></div>
     ${tile('ok', 'Encargos', pl(est.encargos, 'encargo activo', 'encargos activos'), '#/encargos')}
     ${tile(est.accesos ? 'ok' : 'gris', 'Acceso de clientes', est.accesos ? pl(est.accesos, 'acceso activo', 'accesos activos') : 'Ningún acceso activo', '#/ajustes')}
-    ${tile(od?.conectado ? 'ok' : 'mal', 'OneDrive', od?.conectado ? 'Conectado' : 'Sin conectar', '#/folders')}
     ${tile(est.por_confirmar ? 'ojo' : 'ok', 'Finanzas', est.por_confirmar ? pl(est.por_confirmar, 'movimiento por confirmar', 'movimientos por confirmar') : 'Todo confirmado', '#/finanzas')}
     ${tile(est.enviados_30 || est.recibidos_30 ? 'ok' : 'gris', 'Correos', `${pl(est.enviados_30, 'enviado', 'enviados')} y ${pl(est.recibidos_30, 'recibido', 'recibidos')} en 30 días`, '#/encargos')}
     ${tile(est.excel ? 'ok' : 'gris', 'Excel', est.excel ? `${pl(est.excel, 'archivo sincronizado', 'archivos sincronizados')} · ${hace(est.excel_ultimo)}` : 'Sin archivos sincronizados', '#/encargos')}
@@ -3198,7 +3206,7 @@ async function vistaAjustes(s, qs) {
       <div class="tabla-cont" id="aj-tabla">${cuerpoTab(_ajTab)}</div>
     </section>
     <div class="aj-dos">
-      <section class="panel"><div class="od-cab"><h3>Estado del sistema</h3><span class="sub">Calculado al abrir esta página</span></div>${estado}</section>
+      <section class="panel"><div class="od-cab"><h3>Estado del sistema</h3><span class="sub">Portal ${VERSION_PORTAL} · calculado al abrir esta página</span></div>${estado}</section>
       <section class="panel"><div class="od-cab"><h3>Actividad reciente</h3><span class="sub">Cambios en encargos, propuestas y finanzas</span></div>${actividad}</section>
     </div>
     <section class="panel">
@@ -3212,9 +3220,6 @@ async function vistaAjustes(s, qs) {
     </section>
     <section class="panel"><div class="od-cab"><h3>Últimos documentos enviados</h3><span class="sub">Correos que salieron del portal desde los encargos</span></div>${enviados}</section>
     <div class="aj-config">
-      <section class="panel"><div class="od-cab"><h3>OneDrive</h3></div>
-        <div class="aj-od ${od?.conectado ? 'ok' : 'mal'}"><span class="punto"></span><span class="aj-od-txt" title="${esc(od?.cuenta || '')}">${od?.conectado ? `Conectado · ${esc(od.cuenta || '')}` : 'Sin conectar'}</span>
-        <button class="btn sec mini" id="od-conectar">${od?.conectado ? 'Volver a conectar' : 'Conectar'}</button></div></section>
       <section class="panel" id="dos-pasos"></section>
       <section class="panel"><div class="od-cab"><h3>Base de precios y festivos</h3><span class="sub">APU, insumos y calendario de Colombia</span></div>
         <div class="aj-botones"><a class="btn sec mini" href="#/base-precios">Base de precios</a><button type="button" class="btn sec mini" id="aj-festivos" aria-expanded="false">Festivos</button></div></section>
@@ -3247,7 +3252,7 @@ async function vistaAjustes(s, qs) {
     $('[data-aj-nuevo]').onclick = () => t === 'usuarios' ? modalNuevaCuenta(encs, us) : t === 'clientes' ? modalCliente(null, c => { if (c) recargar(); })
       : fichaPersona({ tipo: t === 'equipo' ? 'empleado' : t }, rh, recargar);
     const rut = $('#rh-rut'); if (rut) rut.onchange = ev => leerRutPersona(ev, rh, recargar);
-    cont.querySelectorAll('[data-us]').forEach(b => b.onclick = () => modalUsuario(us.find(u => u.id === b.dataset.us)));
+    cont.querySelectorAll('[data-us]').forEach(b => b.onclick = () => modalUsuario(us.find(u => u.id === b.dataset.us), encs));
     cont.querySelectorAll('[data-quitar-us]').forEach(b => b.onclick = () => quitarCuenta(us.find(u => u.id === b.dataset.quitarUs), us, encs, b));
     cont.querySelectorAll('[data-cli]').forEach(b => b.onclick = () => modalCliente(clis.find(c => c.id === b.dataset.cli), c => { if (c) recargar(); }));
     cont.querySelectorAll('[data-rh]').forEach(b => b.onclick = () => fichaPersona(rh.find(p => p.id === b.dataset.rh), rh, recargar));
@@ -3281,7 +3286,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=360'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=361'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3376,7 +3381,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=360'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=361'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3431,7 +3436,7 @@ function modalNuevaCuenta(encs, us) {
       <div><label>Correo</label><input name="email" type="email" inputmode="email" autocomplete="off" required></div>
       <div><label>Nombre (opcional)</label><input name="nombre" autocomplete="off"></div>
       <div class="ancho"><label>Rol</label><select name="rol" id="nc-rol">
-        <option value="equipo">Equipo · edita avances y fechas reales de sus encargos</option>
+        <option value="equipo">Asociado · ve y edita solo los encargos que le asocies</option>
         <option value="cliente">Cliente · solo ve sus encargos, con su propio correo</option>
         <option value="facturacion">Facturación · solo ve Finanzas</option></select></div>
       <div class="ancho" id="nc-encs"><label>Encargos</label>${lista.length ? `<div class="lv-checks">${lista.map(x => `<label class="lv-check"><input type="checkbox" name="enc" value="${x.id}"> ${esc(x.nombre)}</label>`).join('')}</div>` : '<p class="sub">No hay encargos activos.</p>'}</div>
@@ -3463,19 +3468,25 @@ function modalNuevaCuenta(encs, us) {
   };
 }
 
-function modalUsuario(u) {
+function modalUsuario(u, encs = []) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
-  fondo.innerHTML = `<form class="modal" id="fus"><h2>Usuario</h2><p class="sub">${esc(u.email || '')}</p>
-    <div class="grilla-form"><div><label>Nombre</label><input name="nombre" value="${esc(u.nombre || '')}"></div><div><label>Teléfono</label><input name="telefono" value="${esc(u.telefono || '')}"></div></div>
-    <p class="sub" style="margin-top:14px">Para darle otro encargo, invítala desde el engranaje (Ajustes) del encargo. Para quitar la cuenta, usa la papelera de su fila.</p>
+  // Asociado (cuenta sin rol general, con acceso de equipo): aquí se eligen sus encargos
+  const asoc = !u.roles.length && u.encargos.some(x => x.rol === 'equipo') && !u.encargos.some(x => x.rol === 'cliente');
+  const suyos = new Set(u.encargos.filter(x => x.rol === 'equipo').map(x => x.id));
+  const lista = encs.filter(x => x.estado !== 'cerrado' || suyos.has(x.id));
+  fondo.innerHTML = `<form class="modal" id="fus"><h2>${asoc ? 'Asociado' : 'Usuario'}</h2><p class="sub">${esc(u.email || '')}</p>
+    <div class="grilla-form"><div><label>Nombre</label><input name="nombre" value="${esc(u.nombre || '')}"></div><div><label>Teléfono</label><input name="telefono" value="${esc(u.telefono || '')}"></div>
+    ${asoc ? `<div class="ancho"><label>Encargos que ve y edita</label><div class="lv-checks">${lista.map(x => `<label class="lv-check"><input type="checkbox" name="enc" value="${x.id}"${suyos.has(x.id) ? ' checked' : ''}> ${esc(x.nombre)}</label>`).join('')}</div></div>` : ''}</div>
+    <p class="sub modal-nota">${asoc ? 'No ve otros encargos, ni las finanzas de la empresa, ni Ajustes. Para quitar la cuenta, usa la papelera de su fila en Usuarios.' : 'Para darle otro encargo, invítala desde el engranaje (Ajustes) del encargo. Para quitar la cuenta, usa la papelera de su fila.'}</p>
     <div class="aviso" id="aviso"></div>
     <div class="pie-modal"><button type="button" class="btn sec" id="cancelar">Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>`;
   document.body.appendChild(fondo);
   $('#cancelar', fondo).onclick = () => fondo.remove();
   $('#fus', fondo).onsubmit = async ev => {
     ev.preventDefault();
-    const v = Object.fromEntries(new FormData(ev.target));
-    try { await D.actualizarPerfil(u.id, { nombre: v.nombre.trim() || null, telefono: v.telefono.trim() || null }); fondo.remove(); ir(); }
+    const fd = new FormData(ev.target), v = Object.fromEntries(fd), ids = fd.getAll('enc');
+    if (asoc && !ids.length) return $('#aviso', fondo).textContent = 'Elige al menos un encargo. Para quitarle todo el acceso, apaga o quita la cuenta.';
+    try { await D.actualizarPerfil(u.id, { nombre: v.nombre.trim() || null, telefono: v.telefono.trim() || null }); if (asoc) await D.asociarEncargos(u.id, ids); fondo.remove(); ir(); }
     catch (err) { $('#aviso', fondo).textContent = msg(err); }
   };
 }

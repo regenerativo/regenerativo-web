@@ -8880,27 +8880,32 @@ section.pend .pend-fila { border-bottom: 1px dotted #D9D9D9; }
 .t-ajustes tr.apagada td:not(.aj-c):not(.acciones-fila) { opacity: .45; }
 .aj-dos { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .aj-dos > .panel { margin: 0; }
-.aj-estados { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.aj-estados { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-flow: dense; gap: 8px; }
 .aj-est { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid #EDEDED; border-radius: 12px; background: #fff; color: inherit; text-decoration: none; min-width: 0; }
 .aj-est:hover { border-color: #1e221d; }
 .aj-est b { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; }
 .aj-est .sub { font-size: 12px; line-height: 1.35; }
-.aj-est .punto, .aj-od .punto { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #BDBDBD; }
-.aj-est.ok .punto, .aj-od.ok .punto { background: #3c9a5f; }
+/* OneDrive en Estado del sistema: la cuenta conectada (una línea, completa al pasar el cursor) y el botón para volver a conectar */
+.aj-est-od { grid-column: span 2; }
+.aj-est-od .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aj-est-od .btn { align-self: flex-start; margin-top: 4px; }
+.aj-est-od:hover { border-color: #EDEDED; }
+/* Asociados: debajo de la lista de pagos, las cuentas del portal con sus encargos */
+.t-ajustes + .t-ajustes { margin-top: 18px; }
+.modal .modal-nota { margin-top: 14px; }
+.aj-est .punto { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #BDBDBD; }
+.aj-est.ok .punto { background: #3c9a5f; }
 .aj-est.ojo .punto { background: #c9a227; }
-.aj-est.mal .punto, .aj-od.mal .punto { background: #c0603a; }
+.aj-est.mal .punto { background: #c0603a; }
 .aj-lista { list-style: none; margin: 0; padding: 0; }
 .aj-lista li { display: flex; gap: 14px; align-items: baseline; padding: 9px 0; border-bottom: 1px dotted rgba(153, 153, 153, .5); font-size: 13px; }
 .aj-lista li:last-child { border-bottom: 0; }
 .aj-lista .aj-cuando { flex: none; width: 96px; font-size: 12px; color: #7A7A7A; white-space: nowrap; }
 .aj-lista .aj-que { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aj-config { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.aj-config { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .aj-config > .panel { margin: 0; }
 .aj-config .od-cab { flex-wrap: wrap; row-gap: 4px; }
 .aj-config .od-cab .sub { flex-basis: 100%; white-space: normal; }
-.aj-od { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.aj-od-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aj-od .btn { margin-left: auto; flex: none; }
 .aj-botones { display: flex; flex-wrap: wrap; gap: 8px; }
 .aj-ancla { position: relative; z-index: 20; height: 0; }
 .aj-campana-menu { position: absolute; right: 0; top: 0; width: min(400px, 100%); max-height: min(72vh, 620px); overflow: auto;
