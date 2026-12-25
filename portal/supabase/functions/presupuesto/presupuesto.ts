@@ -12,7 +12,14 @@ export async function plantillaPresupuesto(h: H) {
     .filter((x: any) => x.file && /^REGPE_.*PLANTILLA PRESUPUESTO.*\.xlsx$/i.test(x.name));
   return l.find((x: any) => /_v00\.xlsx$/i.test(x.name)) || l[0] || null;
 }
-export const esInterno = (n: string) => /PRESUPUESTO INTERNO/i.test(n || "");
+// Dos presupuestos por encargo (Andrés, 25 dic 2026): PPTO DISEÑO y PPTO OBRA, cada uno con su Excel interno en PRESUPUESTO.
+// El de obra también se reconoce con los nombres de antes (PRESUPUESTO INTERNO, PPTO INTERNO).
+export type Tipo = "obra" | "diseno";
+export const tipoDe = (t: unknown): Tipo => (t === "diseno" ? "diseno" : "obra");
+const esDiseno = (n: string) => /PPTO DISE(Ñ|N)O/i.test(n || "");
+const esObraInt = (n: string) => /PRESUPUESTO INTERNO|PPTO INTERNO|PPTO OBRA/i.test(n || "") && !esDiseno(n);
+export const esInterno = (n: string, tipo?: Tipo) => /\.xlsx$/i.test(n || "") && (tipo === "diseno" ? esDiseno(n) : tipo === "obra" ? esObraInt(n) : esDiseno(n) || esObraInt(n));
+export const SUFIJO = (t: Tipo) => (t === "diseno" ? "PPTO DISEÑO" : "PPTO OBRA");
 const FILA0 = 11, FILA1 = 208, NFILAS = FILA1 - FILA0 + 1;
 const HOJAS_APU = ["APU REDES ELECTRICAS", "APU OBRA CIVIL", "APU INDIRECTOS"];
 const COD = /^\d+(\.\d+)*-\d+$/;
@@ -59,10 +66,10 @@ async function hijosXlsx(h: H, ruta: string) {
       .filter((x: any) => x.file && /\.xlsx$/i.test(x.name));
   } catch (_) { return []; }
 }
-export async function excelPresupuesto(h: H, encargoId: string, crear: boolean) {
+export async function excelPresupuesto(h: H, encargoId: string, crear: boolean, tipo: Tipo = "obra") {
   const base = await h.baseEncargo(encargoId);
   const carpeta = `${base}/PRESUPUESTO`;
-  const l = (await hijosXlsx(h, carpeta)).filter((x: any) => esInterno(x.name))
+  const l = (await hijosXlsx(h, carpeta)).filter((x: any) => esInterno(x.name, tipo))
     .sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
   if (l[0]) return { item: l[0], base, nuevo: false };
   if (!crear) return null;
@@ -73,7 +80,7 @@ export async function excelPresupuesto(h: H, encargoId: string, crear: boolean) 
   const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${h.at}` } });
   if (!bin.ok) throw new Error(`No se pudo leer la plantilla ${pl.name}.`);
   const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
-  const nombre = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_PRESUPUESTO INTERNO.xlsx`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
+  const nombre = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)}.xlsx`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=fail`, {
     method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/octet-stream" }, body: await bin.arrayBuffer(),
   });
@@ -190,8 +197,8 @@ const UNIDADES_BASE = [["Un", "Unidad", "Cantidad"], ["Gl", "Global", "Cantidad"
 
 // ---- Lectura completa ----
 let plantillaLista = false;
-export async function leerPresupuesto(h: H, encargoId: string) {
-  const x = await excelPresupuesto(h, encargoId, false);
+export async function leerPresupuesto(h: H, encargoId: string, tipo: Tipo = "obra") {
+  const x = await excelPresupuesto(h, encargoId, false, tipo);
   if (!x) return { archivo: null };
   let P = await sesion(h, x.item.id, false, (g) => leerTodo(g, x.item));
   if (!P.ejecutado_columnas) {
@@ -266,7 +273,7 @@ async function leerTodo(g: any, item: any) {
 
 // ---- Guardar: ítems (en su misma fila), datos, APU editados, APU y capítulos nuevos, ejecutado de un ítem ----
 export async function guardarPresupuesto(h: H, encargoId: string, b: any) {
-  const x = await excelPresupuesto(h, encargoId, false);
+  const x = await excelPresupuesto(h, encargoId, false, tipoDe(b?.tipo));
   if (!x) throw new Error("Este encargo todavía no tiene presupuesto.");
   return await sesion(h, x.item.id, true, async (g) => {
     const conEj = txt((await leerRango(g, "PRESUPUESTO", "P10:P10"))[0]?.[0]).toUpperCase() === EJ_CAB[0];
@@ -400,8 +407,8 @@ async function apuNuevo(g: any, a: any) {
 }
 
 // ---- PDF del cliente: la hoja CLIENTE CAPITULOS o CLIENTE ESPACIOS, sola ----
-export async function pdfPresupuesto(h: H, encargoId: string, vista: string, publicar: boolean) {
-  const x = await excelPresupuesto(h, encargoId, false);
+export async function pdfPresupuesto(h: H, encargoId: string, vista: string, publicar: boolean, tipo: Tipo = "obra") {
+  const x = await excelPresupuesto(h, encargoId, false, tipo);
   if (!x) throw new Error("Este encargo todavía no tiene presupuesto.");
   const nh = vista === "espacios" ? "CLIENTE ESPACIOS" : "CLIENTE CAPITULOS";
   // Copia temporal (oculta para el cliente por el prefijo ZL_) con solo esa hoja visible; se convierte a PDF y se borra
@@ -428,7 +435,7 @@ export async function pdfPresupuesto(h: H, encargoId: string, vista: string, pub
     if (!pdf) throw new Error("Microsoft no pudo convertir el presupuesto a PDF. Intenta de nuevo en un minuto.");
     const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
     const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
-    const nombre = `${fecha}_${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_PRESUPUESTO POR ${vista === "espacios" ? "ESPACIOS" : "CAPITULOS"}.pdf`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
+    const nombre = `${fecha}_${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)} POR ${vista === "espacios" ? "ESPACIOS" : "CAPITULOS"}.pdf`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
     let web = "";
     if (publicar) {
       const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${x.base}/PRESUPUESTO/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, {

@@ -1,5 +1,7 @@
 // Presupuesto del encargo desde el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive de regenerativo).
 // POST {accion, encargo_id, ...} · administración y equipo del encargo (la clave del cron sirve para el despegue y las pruebas):
+//   {tipo:'obra'|'diseno'} en las acciones pres_*: PPTO OBRA (por defecto) o PPTO DISEÑO, cada uno con su Excel
+//   'pres_archivo' → solo si existe el Excel de ese tipo (nombre, enlace), sin abrirlo
 //   'pres_leer'    → datos, ítems (con lo ejecutado en obra), capítulos, espacios, cierre y APU leídos del Excel (con las fórmulas ya calculadas)
 //   'pres_crear'   → crea el Excel desde REGPE_2XXXX_PLANTILLA PRESUPUESTO.xlsx (REG  I  GESTION DOCUMENTAL) si no existe
 //   'pres_guardar' → {items?, datos?, apu?, apu_nuevo?, capitulo_nuevo?, ejecutado?}: escribe en el Excel y devuelve la lectura nueva
@@ -8,7 +10,7 @@
 //   'crono_detalle_guardar' → {actividad, antes, capitulo?, observacion?, archivo?:{nombre,base64}}: lo escribe en el Excel y sube el soporte a PROGRAMACIÓN/SOPORTES DE OBRA
 //   'crono_excel'  → {crear?}: pasa el cronograma del portal al Excel de PROGRAMACIÓN (REGCRO_…_CRONOGRAMA DE OBRA.xlsx) sin pisar lo editado a mano
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto } from "./presupuesto.ts";
+import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto, tipoDe } from "./presupuesto.ts";
 import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma } from "./cronograma.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
@@ -76,14 +78,16 @@ Deno.serve(async (req) => {
       }
       return json({ presupuesto: pp?.name || null, programacion: pc?.name || null });
     }
-    if (b.accion === "pres_leer") return json(await leerPresupuesto(h, b.encargo_id));
+    const tipo = tipoDe(b.tipo);
+    if (b.accion === "pres_archivo") { const x = await excelPresupuesto(h, b.encargo_id, false, tipo); return json({ archivo: x ? { nombre: x.item.name, web: x.item.webUrl } : null }); }
+    if (b.accion === "pres_leer") return json(await leerPresupuesto(h, b.encargo_id, tipo));
     if (b.accion === "pres_crear") {
-      const x = await excelPresupuesto(h, b.encargo_id, true);
+      const x = await excelPresupuesto(h, b.encargo_id, true, tipo);
       if (b.solo_archivo) return json({ archivo: { nombre: x?.item?.name, web: x?.item?.webUrl, nuevo: x?.nuevo } });
-      return json(await leerPresupuesto(h, b.encargo_id));
+      return json(await leerPresupuesto(h, b.encargo_id, tipo));
     }
     if (b.accion === "pres_guardar") return json(await guardarPresupuesto(h, b.encargo_id, b));
-    if (b.accion === "pres_pdf") return json(await pdfPresupuesto(h, b.encargo_id, String(b.vista || "capitulos"), !!b.publicar && (!!esAdmin || conClave)));
+    if (b.accion === "pres_pdf") return json(await pdfPresupuesto(h, b.encargo_id, String(b.vista || "capitulos"), !!b.publicar && (!!esAdmin || conClave), tipo));
     return json({ error: "Acción desconocida" }, 400);
   } catch (err) {
     return json({ error: (err as Error).message }, 500);

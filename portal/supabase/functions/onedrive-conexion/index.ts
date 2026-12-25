@@ -86,7 +86,7 @@ async function carpetasPlantilla(at: string, raiz: string, rel = "", out: string
   return out;
 }
 // El Excel interno del presupuesto (función presupuesto) no se muestra en el visor del cliente
-const esInterno = (n: string) => /PRESUPUESTO INTERNO/i.test(n || "");
+const esInterno = (n: string) => /PRESUPUESTO INTERNO/i.test(n || "") || (/\.xlsx$/i.test(n || "") && /PPTO/i.test(n || ""));   // el Excel interno del presupuesto (PPTO INTERNO, PPTO OBRA, PPTO DISEÑO) no lo ve el cliente
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",

@@ -2,6 +2,7 @@
 // Devuelve solo lo presupuestado por capítulo y por espacio (sin APU, sin precios unitarios, sin ejecutado ni observaciones),
 // leído del Excel interno de PRESUPUESTO. Solo responde cuando regenerativo ya publicó un PDF del presupuesto en esa carpeta
 // (…PRESUPUESTO POR CAPITULOS.pdf o …POR ESPACIOS.pdf): así el cliente nunca ve un borrador. Acceso: quien tenga rol en el encargo.
+// {tipo:'obra'|'diseno'}: PPTO OBRA (por defecto; también los PDF y el Excel con los nombres de antes) o PPTO DISEÑO.
 // Devuelve también la versión (nombre y fecha) del presupuesto publicado y del Excel REGCRO de la programación. {solo_version} no lee el Excel.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -62,11 +63,16 @@ Deno.serve(async (req) => {
       if (x) { programacion = { nombre: x.name.replace(/\.xlsx$/i, ""), fecha: x.lastModifiedDateTime, v: vTxt(verDe(x.name) || 1) }; break; }
     }
     if (e.modulo_presupuesto === false) return json({ publicado: false, programacion });
+    // PPTO DISEÑO o PPTO OBRA: sus PDF publicados y su Excel interno (el de obra también con los nombres de antes)
+    const diseno = b.tipo === "diseno";
+    const esDis = (n: string) => /PPTO DISE(Ñ|N)O/i.test(n);
+    const pdfDelTipo = (n: string) => /\.pdf$/i.test(n) && !/^ZL_/i.test(n) && (diseno ? esDis(n) : !esDis(n));
+    const xlsDelTipo = (n: string) => /\.xlsx$/i.test(n) && (diseno ? esDis(n) : /PRESUPUESTO INTERNO|PPTO INTERNO|PPTO OBRA/i.test(n) && !esDis(n));
     if (b.accion === "pres_versionar") {
       // Recién publicado desde el portal: al PDF sin versión en el nombre se le pone la siguiente (…_v02.pdf)
       if (!esAdmin && rol !== "equipo") return json({ error: "Sin acceso." }, 403);
       const vista = b.vista === "espacios" ? /POR ESPACIOS/i : /POR CAPITULOS/i;
-      const l = (await hijosDe(`${base}/PRESUPUESTO`)).filter((f: any) => f.file && /\.pdf$/i.test(f.name) && vista.test(f.name) && !/^ZL_/i.test(f.name));
+      const l = (await hijosDe(`${base}/PRESUPUESTO`)).filter((f: any) => f.file && pdfDelTipo(f.name) && vista.test(f.name));
       const sinV = l.filter((f: any) => !verDe(f.name)).sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1))[0];
       if (!sinV) return json({ ok: true });
       const sig = Math.max(0, ...l.map((f: any) => verDe(f.name))) + 1;
@@ -75,9 +81,9 @@ Deno.serve(async (req) => {
       return json({ ok: true, nombre: nuevo, v: vTxt(sig) });
     }
     const hijos = await hijosDe(`${base}/PRESUPUESTO`);
-    const pdfs = hijos.filter((f: any) => f.file && /PRESUPUESTO POR (CAPITULOS|ESPACIOS)([_\s-]v\d{1,3})?\.pdf$/i.test(f.name) && !/^ZL_/i.test(f.name))
+    const pdfs = hijos.filter((f: any) => f.file && pdfDelTipo(f.name) && /(PRESUPUESTO|PPTO OBRA|PPTO DISE(Ñ|N)O) POR (CAPITULOS|ESPACIOS)([_\s-]v\d{1,3})?\.pdf$/i.test(f.name))
       .sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1));
-    const xls = hijos.filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && /PRESUPUESTO INTERNO/i.test(f.name))
+    const xls = hijos.filter((f: any) => f.file && xlsDelTipo(f.name))
       .sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1))[0];
     if (!pdfs.length || !xls) return json({ publicado: false, programacion });
     // La versión que ve el cliente es el último PDF publicado. Sus cifras se guardan (ZL_PRESUPUESTO INTERNO_VERSION CLIENTE.json, oculto al cliente)
@@ -88,7 +94,7 @@ Deno.serve(async (req) => {
     const version = { nombre: ultimo.name.replace(/\.pdf$/i, ""), fecha: ultimo.lastModifiedDateTime, v: vTxt(verDe(ultimo.name) || (mismaVista.findIndex((f: any) => f.id === ultimo.id) + 1)) };
     const documentos = pdfs.map((f: any) => ({ nombre: f.name, fecha: f.lastModifiedDateTime, vista: /ESPACIOS/i.test(f.name) ? "espacios" : "capitulos" }));
     const excelCambio = new Date(xls.lastModifiedDateTime).getTime() > new Date(ultimo.lastModifiedDateTime).getTime() + 120000;
-    const SNAP = `${base}/PRESUPUESTO/ZL_PRESUPUESTO INTERNO_VERSION CLIENTE.json`;
+    const SNAP = `${base}/PRESUPUESTO/${diseno ? "ZL_PPTO DISEÑO_VERSION CLIENTE.json" : "ZL_PRESUPUESTO INTERNO_VERSION CLIENTE.json"}`;
     let snap: any = null;
     try { const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(SNAP)}:/content`, { headers: { Authorization: `Bearer ${at}` } }); if (r.ok) snap = await r.json(); } catch (_) { snap = null; }
     if (b.solo_version) return json({ publicado: true, version, programacion, documentos, excel_cambio: excelCambio, excel_fecha: xls.lastModifiedDateTime });

@@ -69,8 +69,10 @@ Deno.serve(async (req) => {
       const at = await acceso();
       const enc = (p: string) => p.split("/").map(encodeURIComponent).join("/");
       const G = async (ruta: string, q = "") => { const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${e.onedrive_carpeta}/${ruta}`)}${q}`, { headers: { Authorization: `Bearer ${at}` } }); return r.ok ? await r.json() : null; };
-      // ZL_ (obsoletos y temporales) y el Excel interno del presupuesto ("PRESUPUESTO INTERNO") no se muestran al cliente
-      const oculto = (n: string) => /^ZL_/i.test(n) || n.startsWith("~") || n.startsWith(".") || /PRESUPUESTO INTERNO/i.test(n);
+      // ZL_ (obsoletos y temporales), el Excel interno del presupuesto ("PRESUPUESTO INTERNO", "PPTO OBRA", "PPTO DISEÑO"), el Excel del cronograma (REGCRO, lleva
+      // la hoja DETALLE con observaciones) y los soportes de obra de cada actividad son internos: no se muestran al cliente
+      const oculto = (n: string) => /^ZL_/i.test(n) || n.startsWith("~") || n.startsWith(".") || /PRESUPUESTO INTERNO/i.test(n) || (/\.xlsx$/i.test(n) && /PPTO/i.test(n))
+        || /^SOPORTES DE OBRA$/i.test(n) || (/\.xlsx$/i.test(n) && (/^REGCRO_/i.test(n) || /CRONOGRAMA DE OBRA/i.test(n)));
       if (b.accion === "archivo") {
         const ruta = String(b.ruta || "");
         const partes = ruta.split("/");
