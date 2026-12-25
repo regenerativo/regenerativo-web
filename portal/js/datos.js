@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=350';
-import { clienteDemo } from './demo-finanzas.js?v=350';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=351';
+import { clienteDemo } from './demo-finanzas.js?v=351';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -384,6 +384,31 @@ export async function miembrosEncargo(encargoId) {
 }
 
 /** Quita una cuenta del portal (Ajustes → Usuarios). La función cuida que siempre quede una cuenta de Administración. */
+// Ajustes: estado de cada área, actividad, correos enviados, último ingreso y cuentas apagadas (solo administración)
+export async function panelAjustes() {
+  if (MODO_DEMO) {
+    const h = d => new Date(Date.now() - d * 864e5).toISOString();
+    return { cuentas: [{ id: 'u1', ultimo: h(0), apagada: false }],
+      actividad: [{ fecha: h(0), quien: 'Administración', tabla: 'encargos', accion: 'editar', encargo: '26  I  PROYECTO UNO' },
+        { fecha: h(1), quien: 'Administración', tabla: 'fin_movimientos', accion: 'crear', encargo: '26  I  PROYECTO DOS' },
+        { fecha: h(3), quien: 'Administración', tabla: 'propuestas', accion: 'editar', encargo: null }],
+      enviados: [{ fecha: h(2), asunto: 'REG  I  PROYECTO UNO  I  Cuenta de cobro de ejemplo', encargo: '26  I  PROYECTO UNO' }],
+      estado: { encargos: 2, accesos: 1, onedrive: null, por_confirmar: 2, enviados_30: 1, recibidos_30: 0, excel: 0, excel_ultimo: null, dispositivos: 0, propuestas_espera: 0 } };
+  }
+  const { data, error } = await (await cliente()).rpc('panel_ajustes');
+  if (error) throw enEspanol(error); return data;
+}
+// Encender o apagar una cuenta: apagada no puede entrar; no se borra nada
+export async function activarCuenta(usuarioId, activa) {
+  if (MODO_DEMO) throw new Error('Encender y apagar cuentas se activa cuando el portal esté conectado a la base de datos.');
+  const { data, error } = await (await funciones()).invoke('activar-cuenta', { body: { usuario_id: usuarioId, activa } });
+  if (error) {
+    let m = 'No se pudo cambiar la cuenta.';
+    try { m = (await error.context.json()).error || m; } catch (e) {}
+    throw new Error(m);
+  }
+  return data;
+}
 export async function quitarCuenta(usuarioId) {
   if (MODO_DEMO) throw new Error('Quitar cuentas se activa cuando el portal esté conectado a la base de datos.');
   const { data, error } = await (await funciones()).invoke('quitar-cuenta', { body: { usuario_id: usuarioId } });
@@ -654,7 +679,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=350')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=351')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
@@ -675,7 +700,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=350')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=351')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
