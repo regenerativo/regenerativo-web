@@ -4929,8 +4929,6 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .enc-mod > div { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .enc-mod b { font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
 .enc-mod .sub { font-size: 12px; }
-.enc-mod-ir { font: inherit; font-size: 12.5px; white-space: nowrap; color: inherit; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.enc-mod-ir[hidden] { display: none; }
 /* Todo lo que abre el drive (OneDrive): solo el ícono de folder */
 .acc-folder { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 10px; background: #F3F3F3; color: #1E221D; cursor: pointer; text-decoration: none; }
 .acc-folder svg { width: 15px; height: 15px; }
