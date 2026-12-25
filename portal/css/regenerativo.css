@@ -1941,14 +1941,6 @@ html.mov .lado a.activo::before {
   background: #1e221d;
   animation: reg-marca 0.5s var(--rebote) both;
 }
-html.mov .lado .cuenta {
-  transition: transform var(--t-medio) var(--rebote);
-}
-@media (hover: hover) {
-  html.mov .lado a:hover .cuenta {
-    transform: scale(1.15);
-  }
-}
 html.mov .modal-fondo {
   animation: reg-aparece 0.3s ease both;
   backdrop-filter: blur(6px);
@@ -4961,7 +4953,8 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .enc-mod > div { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .enc-mod b { font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
 .enc-mod .sub { font-size: 12px; }
-.enc-mod-ir { font-size: 12.5px; white-space: nowrap; color: inherit; }
+.enc-mod-ir { font: inherit; font-size: 12.5px; white-space: nowrap; color: inherit; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.enc-mod-ir[hidden] { display: none; }
 /* Interruptor pequeño para activar o desactivar un módulo */
 .enc-switch { flex: none; position: relative; width: 34px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 99px; background: #D6D6D6; cursor: pointer; transition: background .2s; }
 .enc-switch i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .2s; }
@@ -4980,8 +4973,6 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .fin-pleg[open] .fin-pleg-ico { transform: rotate(-135deg) translateY(-2px); }
 .fin-pleg[open] > summary { margin-bottom: 14px; }
 /* Folder Presupuesto / Programación del equipo: título y texto a la izquierda, acciones (crear Excel, abrir en OneDrive) a la derecha */
-.cli-docs-cab:has(> [data-carpeta-mod], > #ppto-crear) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; }
-.cli-docs-cab:has(> [data-carpeta-mod], > #ppto-crear) > :not(h3):not(p) { grid-row: 1 / span 2; }
 @media (max-width: 640px) { .enc-modulos { grid-template-columns: 1fr; } }
 .ppto .ej-kpis .kpi .va { overflow-wrap: anywhere; line-height: 1.15; }
 :root { --esperado: #D9D9D9; --t-sin: #E7DCE3; --t-ret: #800000; --t-cur: #00758F; --t-cret: #DFDF3F; --t-fant: #1E221D; --t-ftie: #00A3CB; --t-fret: #B36666; }
@@ -5762,23 +5753,6 @@ body:not(.ingreso) {
   font-size: 12px;
   color: var(--lv-gris);
 }
-.lv .lv-nav a.activo::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--lv-azul);
-  margin-left: auto;
-  flex: none;
-  animation: lv-pop 0.5s var(--lv-rebote) both;
-}
-.lv .lv-nav a .cuenta {
-  margin-left: auto;
-  font-size: 11px;
-  background: var(--lv-suave);
-  border-radius: 99px;
-  padding: 1px 8px;
-}
 .lv .lado .pie button {
   align-self: flex-start;
   font-size: 12px;
@@ -6352,9 +6326,6 @@ td .barra {
 .lv .lv-nav a:not(.activo) {
   color: rgba(30, 34, 29, 0.74);
 }
-.lv .lv-nav a .cuenta {
-  color: #5c5c5c;
-}
 .lv dl.datos {
   grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
 }
@@ -6508,9 +6479,6 @@ table.t-prop td:nth-child(2) {
 .lv .mk-mas:active { transform: scale(.88); }
 .lv .mk-tabs a:hover { color: var(--lv-gris); }
 .lv .mk-tabs a.activo { background: #fff; color: var(--lv-tinta); box-shadow: var(--lv-sombra); }
-.lado a.activo .cuenta {
-  background: #fff;
-}
 .lado a.activo .ico-menu {
   color: #1e221d;
 }
@@ -6679,7 +6647,6 @@ body.v-enc .lv .cont .lv-enc-fin.falta { color: #800000; }
 }
 .lv .cli-docs.plegado .cli-chev { transform: rotate(-90deg); }
 .lv .mon-col.t-ahorro .mon-pct { color: #77771a; }
-.lv .cli-acceso .cli-docs-cab [data-carpeta-mod] { flex: none; }
 body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px; min-height: 30px; }
 .lv .btn.mini.ico {
   padding: 7px;
@@ -6690,7 +6657,6 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
     font-size: 13px;
   }
 }
-.lv .cli-docs-cab .cli-n:not(:empty) { font-size: 13px; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; background: rgba(30, 34, 29, 0.06); display: inline-flex; align-items: center; justify-content: center; }
 .lv .cli-docs.plegado .cli-docs-l, .lv .cli-docs.plegado .cli-subir, .lv .cli-docs.plegado .cli-subir-ayuda, .lv .cli-docs.plegado #cli-aviso { display: none; }
 @media (max-width: 1023px) {
   .lv .lv-top .lv-buscar-top[data-buscar] { color: #fff; border: 0; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); animation: lv-giro 7s linear infinite; box-shadow: 0 4px 14px rgba(167, 139, 250, 0.4); position: relative; }
@@ -7166,9 +7132,6 @@ body.v-enc .lv .cont .lv-enc-serv { white-space: nowrap; overflow: hidden; text-
 body.v-enc .lv .cont .lv-enc-av { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; letter-spacing: .06em; text-transform: uppercase; color: #7A7A7A; }
 .lv .rh-fila.quitada .rh-txt b, .lv .rh-fila.quitada .rh-ini { color: var(--lv-gris, #999); }
 body.v-enc .lv .cont .lv-enc-pie { position: relative; display: flex; align-items: center; gap: 10px; }
-.lv .lv-nav a.activo .cuenta {
-  display: none;
-}
 @media (max-width: 1023px) {
   .lv .lv-top .lv-buscar-top[data-buscar] svg { position: relative; color: #fff; fill: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
 }
@@ -8525,7 +8488,6 @@ th {
 }
 .lv .visor-acc { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 .lv .visor-cab { flex-wrap: nowrap; align-items: flex-start; }
-.lv .visor-cab > [data-carpeta-mod] { flex: none; }
 .lv .visor-cab > .sub { margin: 0; }
 .lv .cli-acceso .cli-docs-cab { cursor: default; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .modal.buscador { width: min(640px, calc(100vw - 32px)); max-width: none; padding: 14px; }
@@ -8537,9 +8499,6 @@ th {
 }
 .od-cab > a.sub {
   flex: none;
-  margin-left: auto;
-}
-.lado a .cuenta {
   margin-left: auto;
 }
 .lv .lv-avisos-top, .lv .lv-avisos-arriba { position: relative; }
@@ -8809,11 +8768,6 @@ section.pend .pend-fila .pend-val { justify-self: end; }
   border-bottom: 1px solid var(--linea);
   white-space: pre-wrap;
 }
-.lado .cuenta {
-  border-radius: 99px;
-  text-align: center;
-  line-height: 18px;
-}
 .kpi .barra {
   margin-top: 8px;
 }
@@ -8848,13 +8802,6 @@ section.pend .pend-fila .pend-val { justify-self: end; }
   .kpi .va {
     white-space: normal;
   }
-}
-.lado .cuenta {
-  background: transparent;
-  color: #7A7A7A;
-  padding: 0;
-  min-width: 0;
-  font-size: 13px;
 }
 .lado .enc-nom {
   font-weight: 500;
@@ -10915,8 +10862,7 @@ th {
 .lv .vacio,
 .lv .hero-about { border-radius: var(--lv-r); }
 .lv .lv-lado { border-radius: calc(var(--lv-r) + 4px); }
-.lv .vacio { padding: 18px 20px; }
-.lv .cli-docs .vacio.en-folder { padding: 2px 0 14px; border: 0; background: none; box-shadow: none; }   /* «Iniciar cronograma» dentro del folder PROGRAMACIÓN */
+.lv .vacio { padding: 18px 20px; }   /* «Iniciar cronograma» dentro del folder PROGRAMACIÓN */
 .btn.mini {
   padding: 4px 12px;
 }

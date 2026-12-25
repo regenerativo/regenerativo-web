@@ -1,12 +1,12 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=340';
-import { cop, esc, fecha } from './formato.js?v=340';
-import { ico } from './iconos.js?v=340';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=340';
-import { datosGantt, conDetalle } from './modulos.js?v=340';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=340';
+import * as D from './datos.js?v=341';
+import { cop, esc, fecha } from './formato.js?v=341';
+import { ico } from './iconos.js?v=341';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=341';
+import { datosGantt, conDetalle } from './modulos.js?v=341';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=341';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -31,7 +31,7 @@ function selUnidad(l, valor, attrs, vacio = '—') {
 // Pestaña abierta por encargo: el refresco automático del portal vuelve a montar la vista y no debe devolverla a la general
 const PESTANA = new Map();
 
-export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
+export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () => {} }) {
   const { e, admin } = ctx;
   const tabs = document.createElement('div');
   tabs.className = 'lv-seg coord-tabs'; tabs.setAttribute('role', 'tablist');   // se pone en la página solo cuando hay Excel (antes quedaba un punto suelto)
@@ -56,30 +56,14 @@ export async function montarPresupuesto(ctx, el, { bajarBase64 }) {
 
   function pintar() {
     if (P?.archivo) { if (!tabs.isConnected) el.before(tabs); } else tabs.remove();
-    if (!P?.archivo) {
-      // Sin Excel de obra: un solo folder en la página (la carpeta PRESUPUESTO); la acción de crearlo va en su cabecera
-      const folder = document.querySelector('#cli-presupuesto');
-      if (folder) {
-        el.remove();
-        const cab = folder.querySelector('.cli-docs-cab');
-        if (cab && !cab.querySelector('#ppto-crear')) cab.insertAdjacentHTML('beforeend', '<button type="button" class="btn sec mini" id="ppto-crear">Crear el Excel del presupuesto de obra</button>');
-        const b = folder.querySelector('#ppto-crear');
-        if (b) b.onclick = ev => { ev.stopPropagation(); b.remove(); folder.before(el); cargar('pres_crear'); };
-        return;
-      }
-      el.innerHTML = `<div class="ppto-cab"><h3>Presupuesto de obra (Excel)</h3></div>
-        <p class="sub">Todavía no está el Excel del presupuesto de obra (REGPE). Se crea en la carpeta PRESUPUESTO desde la plantilla, con los datos del encargo ya puestos.</p>
-        <button type="button" class="btn" id="ppto-crear">Crear el Excel del presupuesto de obra</button>`;
-      $('#ppto-crear').onclick = () => cargar('pres_crear');
-      return;
-    }
+    alArchivo(P?.archivo || null);   // la barra del componente muestra si el Excel existe; su interruptor lo crea
+    if (!P?.archivo) { el.remove(); return; }
     const R = P.resumen || {}, d = P.datos || {};
     const aiu = (R.total || 0) - (R.capitulos || 0);
     const area = n(d.area);
     // Pestañas con la misma matriz que Coordinación: Presupuesto general · Por espacios · Por capítulos
-    const cuenta = { general: R.con_cantidad || 0, espacios: (P.espacios || []).filter(x => x.items > 0).length, capitulos: (P.capitulos || []).filter(x => x.items > 0).length, ejecutado: 0 };
     tabs.innerHTML = [['general', 'Presupuesto general', 'General'], ['espacios', 'Por espacios', 'Espacios'], ['capitulos', 'Por capítulos', 'Capítulos'], ['ejecutado', 'Estimado vs ejecutado', 'Ejecutado']]
-      .map(([k, t, c]) => `<button type="button" role="tab" data-tab="${k}" class="${k === pestana ? 'activo' : ''}" aria-selected="${k === pestana}"><span class="t-largo">${t}</span><span class="t-corto">${c}</span>${cuenta[k] ? ` <i>${cuenta[k]}</i>` : ''}</button>`).join('');
+      .map(([k, t, c]) => `<button type="button" role="tab" data-tab="${k}" class="${k === pestana ? 'activo' : ''}" aria-selected="${k === pestana}"><span class="t-largo">${t}</span><span class="t-corto">${c}</span></button>`).join('');
     const titulo = { general: 'Presupuesto general', espacios: 'Presupuesto por espacios', capitulos: 'Presupuesto por capítulos', ejecutado: 'Estimado vs ejecutado en obra', apu: 'Análisis de precios unitarios (APU)', datos: 'Datos y cierre' }[pestana];
     el.innerHTML = `<div class="ppto-cab"><div><h3>${titulo}</h3><span class="sub">${pestana === 'ejecutado' ? `Interno, el cliente no lo ve. Estimado y ejecutado viven en ${esc(P.archivo.nombre.replace(/\.xlsx$/i, ''))} (columnas P a V de la hoja PRESUPUESTO): se llena aquí o en el Excel.` : `${esc(P.archivo.nombre.replace(/\.xlsx$/i, ''))} · Excel interno, el cliente no lo ve`}</span></div>
         <div class="ppto-acc"><a class="btn mini sec" href="${esc(P.archivo.web)}" target="_blank" rel="noopener">Abrir en Excel ↗</a>

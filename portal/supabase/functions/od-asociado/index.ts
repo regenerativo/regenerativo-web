@@ -11,6 +11,7 @@
 // POST {accion:'obsoleto', encargo_id, ruta} → «Eliminar»: lo mueve a la carpeta de obsoletos del encargo (nunca se borra).
 //   Usa la carpeta de obsoletos que ya tenga el encargo (ZL_OBSOLETOS u otra con OBSOLETO en el nombre); si no hay, crea ZL_OBSOLETOS.
 // POST {accion:'eliminar_propuesta', propuesta_id} → (administración) quita la propuesta del portal y su carpeta pasa a obsoletos (no se borra).
+// POST {accion:'carpeta_modulo', encargo_id, modulo:'presupuesto'|'gantt'} → (administración) crea solo la carpeta del componente activado.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
@@ -241,6 +242,15 @@ async function eliminarPropuesta(at: string, propuestaId: string) {
   if (error) throw new Error(error.message);
   return { carpeta: movida, obsoletos };
 }
+// Componente activado en el Inicio del encargo: solo su carpeta (PRESUPUESTO o PROGRAMACIÓN). El Excel se crea desde adentro del componente.
+async function carpetaModulo(at: string, id: string, modulo: string) {
+  const base = await baseEncargo(id);
+  const nombres = modulo === "presupuesto" ? ["PRESUPUESTO"] : ["PROGRAMACIÓN", "PROGRAMACION"];
+  const ya = (await hijos(at, base)).find((x: any) => x.folder && nombres.includes(String(x.name).toUpperCase()));
+  if (ya) return { carpeta: ya.name, creada: false };
+  const n = await graph(at, `/me/drive/root:/${enc(base)}:/children`, { method: "POST", body: JSON.stringify({ name: nombres[0], folder: {}, "@microsoft.graph.conflictBehavior": "fail" }) });
+  return { carpeta: n.name, creada: true };
+}
 const codificar = (u: string) => "u!" + btoa(unescape(encodeURIComponent(u))).replace(/=+$/, "").replace(/\//g, "_").replace(/\+/g, "-");
 
 Deno.serve(async (req) => {
@@ -257,6 +267,7 @@ Deno.serve(async (req) => {
     if (!yo?.user) return json({ error: "Sesión no válida." }, 401);
     const { data: esAdmin } = servidor ? { data: !como } : await usuario.rpc("es_admin");
     if (b.accion === "eliminar_propuesta") { if (!esAdmin || servidor) return json({ error: "Solo administración." }, 403); return json(await eliminarPropuesta(await accesoGraph(), String(b.propuesta_id || ""))); }
+    if (b.accion === "carpeta_modulo") { if (!esAdmin || servidor) return json({ error: "Solo administración." }, 403); return json(await carpetaModulo(await accesoGraph(), String(b.encargo_id || ""), String(b.modulo || ""))); }
     if (b.accion === "buscar_archivos") { if (!esAdmin) return json({ error: "Solo administración." }, 403); return json(await buscarArchivos(await accesoGraph(), String(b.q || ""))); }
     if (b.accion === "enlace") {
       const url = String(b.url || "");

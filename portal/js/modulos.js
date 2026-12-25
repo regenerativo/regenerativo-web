@@ -1,9 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=340';
-import { descargarPDF } from './pdf.js?v=340';
-import { btnIco } from './iconos.js?v=340';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=340';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=340';
+import * as D from './datos.js?v=341';
+import { descargarPDF } from './pdf.js?v=341';
+import { btnIco } from './iconos.js?v=341';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=341';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=341';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -388,7 +388,7 @@ async function gantt(ctx) {
   const todo = !!ctx.editarTodo && !telefono, editable = (ctx.admin || ctx.rol === 'equipo') && !telefono;
   const interno = !ctx.esCliente && (ctx.admin || ctx.rol === 'equipo');   // el cliente no ve observaciones, soportes ni el detalle por actividad
   const nuevaTel = !!ctx.editarTodo && telefono;
-  const nueva = todo || nuevaTel ? `<button class="btn ${g.filas.length ? 'sec ' : ''}mini" id="g-nueva"${g.filas.length >= 15 ? ' disabled title="El Excel tiene 15 filas de actividades"' : ''}>${g.filas.length ? '+ Actividad' : 'Iniciar cronograma de obra'}</button>` : '';
+  const nueva = todo || nuevaTel ? `<button class="btn ${g.filas.length ? 'sec ' : ''}mini" id="g-nueva"${g.filas.length >= 15 ? ' disabled title="El Excel tiene 15 filas de actividades"' : ''}>+ Actividad</button>` : '';
   const estadoGuardar = '<span class="sub" id="g-guarda" aria-live="polite"></span>';
   if (!g.filas.length) return { html: todo || nuevaTel ? `<div class="vacio">Todavía no hay actividades en el cronograma de obra.<div style="margin-top:12px">${nueva}</div>${estadoGuardar}</div>` : vacioDoc(ctx, 'cronograma'), montar: () => montarGantt(ctx, g, telefono) };
   const { filas, corte } = g;
