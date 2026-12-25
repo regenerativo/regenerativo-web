@@ -1,12 +1,12 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=351';
-import { cop, esc, fecha } from './formato.js?v=351';
-import { ico } from './iconos.js?v=351';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=351';
-import { datosGantt, conDetalle } from './modulos.js?v=351';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=351';
+import * as D from './datos.js?v=352';
+import { cop, esc, fecha } from './formato.js?v=352';
+import { ico, btnIco } from './iconos.js?v=352';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=352';
+import { datosGantt, conDetalle } from './modulos.js?v=352';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=352';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -131,7 +131,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
         ${porCap.map(g => `<div class="pg-grupo" data-g="${esc(g.cap)}"><span>${esc(g.cap || 'Sin capítulo')}</span><span class="num">${cop(subCap(g.cap))}</span></div>${g.its.map(fila).join('')}`).join('')}
         ${nuevos.map((it, i) => `<div class="ppto-fila pg-fila nueva" data-nuevo="${i}"><span class="pg-cod">${esc(it.item)}</span><span class="ppto-it">${esc(apuDe(it.item)?.descripcion || 'Código sin APU: escribe descripción y precio en el Excel')}<span class="sub">${esc(it.espacio || 'General')} · nuevo, sin guardar</span></span>
           <span class="pg-u">${esc(apuDe(it.item)?.unidad || '—')}</span><span class="num">${num(it.cant)}</span><span class="num pg-vu">${cop(apuDe(it.item)?.costo)}</span><span class="num">${cop(n(it.cant) * (apuDe(it.item)?.costo || 0))}</span>
-          <span><button type="button" class="btn mini sec" data-quitar-nuevo="${i}">Quitar</button></span></div>`).join('')}
+          <span>${btnIco('borrar', 'Quitar', `data-quitar-nuevo="${i}"`)}</span></div>`).join('')}
         ${!filas.length && !nuevos.length ? '<p class="sub">Todavía no hay ítems. Agrega el primero aquí abajo.</p>' : ''}
       </div>`;
     const conTot = porCap.filter(g => g.cap && subCap(g.cap) > 0), maxC = Math.max(1, ...conTot.map(g => subCap(g.cap))), totC = conTot.reduce((t, g) => t + subCap(g.cap), 0) || 1;

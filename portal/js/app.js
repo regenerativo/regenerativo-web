@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=351';
-import * as M from './modulos.js?v=351';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=351';
-import { vistaPersonal } from './personal.js?v=351';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=351';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=351';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=351';
-import { leerPropuestaXml } from './leer-propuesta.js?v=351';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=351';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=351';
+import * as D from './datos.js?v=352';
+import * as M from './modulos.js?v=352';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=352';
+import { vistaPersonal } from './personal.js?v=352';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=352';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=352';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=352';
+import { leerPropuestaXml } from './leer-propuesta.js?v=352';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=352';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=352';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1053,7 +1053,7 @@ function itemComentario(c, admin) {
       ${c.autor_nombre === 'regenerativo' ? `<span class="lv-tipo">${admin ? 'Mensaje al cliente' : 'Mensaje de regenerativo'}</span>` : `<span class="lv-chip ${c.estado === 'abierto' ? 'por-iniciar' : 'en-curso'}"><i></i>${c.estado === 'abierto' ? 'Sin resolver' : 'Resuelto'}</span>
       <span class="lv-tipo">${c.tipo === 'duda' ? 'Duda' : 'Comentario'}</span>`}<time>${fechaHora(c.creado)}</time></div>
     <p class="lv-com-t">${esc(c.texto).replace(/\n/g, '<br>')}${c.editado ? ' <span class="sub">(editado)</span>' : ''}</p>
-    ${!admin && !c.respuesta && c.estado === 'abierto' && c.autor_nombre !== 'regenerativo' ? `<div class="lv-com-acc"><button type="button" class="btn sec mini" data-com-editar="${c.id}">Editar</button><button type="button" class="btn sec mini" data-com-borrar="${c.id}">Eliminar</button></div>` : ''}
+    ${!admin && !c.respuesta && c.estado === 'abierto' && c.autor_nombre !== 'regenerativo' ? `<div class="lv-com-acc">${btnIco('editar', 'Editar comentario', `data-com-editar="${c.id}"`)}${btnIco('borrar', 'Eliminar comentario', `data-com-borrar="${c.id}"`)}</div>` : ''}
     ${c.respuesta ? `<div class="lv-resp"><b>regenerativo</b>${c.respondido ? ` <time>${fechaHora(c.respondido)}</time>` : ''}<p>${esc(c.respuesta).replace(/\n/g, '<br>')}</p></div>` : ''}
     ${admin && c.estado === 'resuelto' && c.autor_nombre !== 'regenerativo' ? `<button type="button" class="btn sec mini lv-reabrir" data-id="${c.id}">Reabrir</button>` : ''}
     ${admin && c.estado === 'abierto' ? `<form class="lv-resp-f" data-id="${c.id}"><textarea name="respuesta" rows="2" placeholder="Responder al cliente…">${esc(c.respuesta || '')}</textarea>
@@ -1393,7 +1393,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=351');
+      const { descargarPDF } = await import('./pdf.js?v=352');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3058,7 +3058,7 @@ async function vistaAjustes(s, qs) {
     ${tile(est.accesos ? 'ok' : 'gris', 'Acceso de clientes', est.accesos ? pl(est.accesos, 'acceso activo', 'accesos activos') : 'Ningún acceso activo', '#/ajustes')}
     ${tile(od?.conectado ? 'ok' : 'mal', 'OneDrive', od?.conectado ? 'Conectado' : 'Sin conectar', '#/folders')}
     ${tile(est.por_confirmar ? 'ojo' : 'ok', 'Finanzas', est.por_confirmar ? pl(est.por_confirmar, 'movimiento por confirmar', 'movimientos por confirmar') : 'Todo confirmado', '#/finanzas')}
-    ${tile(est.enviados_30 || est.recibidos_30 ? 'ok' : 'gris', 'Correos', `${est.enviados_30} enviados y ${est.recibidos_30} recibidos en 30 días`, '#/encargos')}
+    ${tile(est.enviados_30 || est.recibidos_30 ? 'ok' : 'gris', 'Correos', `${pl(est.enviados_30, 'enviado', 'enviados')} y ${pl(est.recibidos_30, 'recibido', 'recibidos')} en 30 días`, '#/encargos')}
     ${tile(est.excel ? 'ok' : 'gris', 'Excel', est.excel ? `${pl(est.excel, 'archivo sincronizado', 'archivos sincronizados')} · ${hace(est.excel_ultimo)}` : 'Sin archivos sincronizados', '#/encargos')}
     ${tile(est.dispositivos ? 'ok' : 'ojo', 'Notificaciones', est.dispositivos ? `Llegan a ${pl(est.dispositivos, 'dispositivo', 'dispositivos')}` : 'Ningún dispositivo las recibe', '#/ajustes')}
     ${tile('ok', 'Propuestas', est.propuestas_espera ? pl(est.propuestas_espera, 'en espera', 'en espera') : 'Ninguna en espera', '#/propuestas')}</div>`;
@@ -3158,7 +3158,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=351'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=352'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3253,7 +3253,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=351'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=352'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

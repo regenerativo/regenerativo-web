@@ -1,10 +1,10 @@
 // Finanzas personales de Andrés: lo mismo que tenía en MONAI (categorías y etiquetas en inglés, como él las escribe),
 // con Movimientos y Rendimiento como las finanzas de regenerativo. Tres tipos: ingreso, gasto y ahorro (el ahorro no cuenta como gasto).
-import * as D from './datos.js?v=351';
-import { cop, fecha, iso, esc } from './formato.js?v=351';
-import { btnIco, ico } from './iconos.js?v=351';
-import { barras } from './finanzas.js?v=351';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=351';
+import * as D from './datos.js?v=352';
+import { cop, fecha, iso, esc } from './formato.js?v=352';
+import { btnIco, ico } from './iconos.js?v=352';
+import { barras } from './finanzas.js?v=352';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=352';
 
 const $ = (s, r = document) => r.querySelector(s);
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -98,7 +98,7 @@ export async function vistaPersonal(mesSel) {
       const sug = etis.map(t => t.nombre).filter(t => prefDe(c) && t.startsWith(prefDe(c)));
       return `<div class="per-acl-fila" data-acl="${x.id}"><span class="mov-ico per">${emoji(c)}</span><span class="mov-txt"><b>${esc(x.descripcion || '—')}</b><span class="sub">${conHora(x)} · ${esc(c?.nombre || 'Sin categoría')} · ${SIGNO[x.tipo]} ${cop(x.valor)}${rep ? ' · <b class="xxx">posible repetido</b>' : ''}</span>
         <span class="per-etis">${!(x.etiquetas || []).length ? sug.map(t => `<button type="button" class="per-eti-t" data-poner="${esc(t)}">#${esc(t)}</button>`).join('') : etiTxt(x.etiquetas)}</span></span>
-        <span class="per-acl-acc"><button type="button" class="btn sec mini" data-ok-acl>${rep ? 'Son distintos' : 'Así está bien'}</button><button type="button" class="btn sec mini" data-ed-acl>Editar</button></span></div>`; }).join('')}</div>${dudosos.length > 25 ? `<p class="sub">Y ${dudosos.length - 25} más: se van mostrando a medida que aclaras estos.</p>` : ''}` : ''}</section>` : '';
+        <span class="per-acl-acc"><button type="button" class="btn sec mini" data-ok-acl>${rep ? 'Son distintos' : 'Así está bien'}</button>${btnIco('editar', 'Editar movimiento', 'data-ed-acl')}</span></div>`; }).join('')}</div>${dudosos.length > 25 ? `<p class="sub">Y ${dudosos.length - 25} más: se van mostrando a medida que aclaras estos.</p>` : ''}` : ''}</section>` : '';
   const filtros = `<div class="mon-filtros">
       <label class="per-sel"><span>Año</span><select id="sel-anio" aria-label="Año">${anios.map(y => `<option value="${y}" ${y === a ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
       <label class="per-sel"><span>Mes</span><select id="sel-mes" aria-label="Mes"><option value="" ${modoAnio ? 'selected' : ''}>Todo el año</option>${MESES.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}" ${!modoAnio && i + 1 === m ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -392,7 +392,7 @@ function vistaPres({ movs, cats, fijos, pres, aj, notas, a, m, mes, modoAnio, su
       const est = p ? `<span class="etiqueta despego">Pagado ${fecha(p.fecha).slice(0, 5)}</span>` : !esMesHoy ? '<span class="etiqueta">Sin registrar</span>' : falta < 0 ? `<span class="etiqueta xxx">Venció el ${f.dia}</span>` : `<span class="etiqueta">Vence ${falta === 0 ? 'hoy' : `en ${falta} día${falta > 1 ? 's' : ''}`}</span>`;
       return `<div class="per-fijo${f.activo ? '' : ' inactivo'}"><span class="mov-ico per">${emoji(c)}</span><span class="mov-txt"><b>${esc(f.nombre)}</b><span class="sub">Día ${f.dia} · ${esc(c?.nombre || 'Sin categoría')}${f.etiqueta ? ' · #' + esc(f.etiqueta) : ''}</span></span>
         <span class="mov-der"><span class="mov-val gasto">${cop(f.valor)}</span>${est}</span>
-        <span class="per-acl-acc">${!p && f.activo ? `<button type="button" class="btn mini" data-pagar="${f.id}">Registrar pago</button>` : ''}<button type="button" class="btn sec mini" data-fijo-ed="${f.id}">Editar</button></span></div>`; }).join('')}</div>` : '<p class="sub">Agrega tus pagos fijos (arriendo, servicios, suscripciones, cuotas) para ver cada mes cuáles faltan y recibir el aviso antes de que venzan.</p>'}
+        <span class="per-acl-acc">${!p && f.activo ? `<button type="button" class="btn mini" data-pagar="${f.id}">Registrar pago</button>` : ''}${btnIco('editar', 'Editar pago fijo', `data-fijo-ed="${f.id}"`)}</span></div>`; }).join('')}</div>` : '<p class="sub">Agrega tus pagos fijos (arriendo, servicios, suscripciones, cuotas) para ver cada mes cuáles faltan y recibir el aviso antes de que venzan.</p>'}
     <button type="button" class="btn sec mini" id="fijo-nuevo"><span class="mas">+</span> Pago fijo</button></section>`;
   // Proyección del año: lo real de los meses que pasaron y lo esperado de los que faltan
   const hoyMes = iso(new Date()).slice(0, 7);
@@ -454,7 +454,7 @@ function notasHtml(notas) {
   const cuando = n => new Date(n.actualizado || n.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
   return `<section class="panel pp-notas"><div class="od-cab"><h3>Notas</h3><span class="sub">${notas.length || ''}</span></div>
     <form id="nota-nueva" class="pp-nota-nueva"><textarea name="texto" rows="2" placeholder="Escribe una nota del presupuesto: una idea, un recordatorio, una decisión…" required></textarea><button class="btn mini"><span class="mas">+</span> Agregar</button></form>
-    ${notas.map(n => `<div class="pp-nota" data-nota="${n.id}"><p>${esc(n.texto).replace(/\n/g, '<br>')}</p><span class="sub">${cuando(n)}</span><span class="per-acl-acc"><button type="button" class="btn sec mini" data-nota-ed>Editar</button><button type="button" class="btn sec mini" data-nota-borrar>Borrar</button></span></div>`).join('')}</section>`;
+    ${notas.map(n => `<div class="pp-nota" data-nota="${n.id}"><p>${esc(n.texto).replace(/\n/g, '<br>')}</p><span class="sub">${cuando(n)}</span><span class="per-acl-acc">${btnIco('editar', 'Editar nota', 'data-nota-ed')}${btnIco('borrar', 'Borrar nota', 'data-nota-borrar')}</span></div>`).join('')}</section>`;
 }
 function montarPres({ movs, cats, etis, proys, fijos, mes }, recargar) {
   const quieto = async fn => { const y = scrollY; await fn(); await recargar(); requestAnimationFrame(() => scrollTo(0, y)); };
@@ -464,7 +464,7 @@ function montarPres({ movs, cats, etis, proys, fijos, mes }, recargar) {
   const pu = $('#pp-umb'); if (pu) pu.onclick = () => modalAlertas(recargar);
   const nn = $('#nota-nueva'); if (nn) nn.onsubmit = ev => { ev.preventDefault(); const t = nn.texto.value.trim(); if (t) quieto(() => D.perGuardarNota({ texto: t })); };
   document.querySelectorAll('[data-nota]').forEach(d => {
-    d.querySelector('[data-nota-borrar]').onclick = ev => { const b = ev.target; if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = '¿Borrar?'; return; } quieto(() => D.perBorrarNota(d.dataset.nota)); };
+    d.querySelector('[data-nota-borrar]').onclick = async () => { if (!await confirmar('¿Borrar esta nota?', { ok: 'Borrar', peligro: true })) return; quieto(() => D.perBorrarNota(d.dataset.nota)); };
     d.querySelector('[data-nota-ed]').onclick = () => { const p = d.querySelector('p'); const txt = p.innerText;
       p.outerHTML = `<form class="pp-nota-nueva"><textarea name="texto" rows="3">${esc(txt)}</textarea><button class="btn mini">Guardar</button></form>`;
       const f = d.querySelector('form'); f.texto.focus(); f.onsubmit = ev => { ev.preventDefault(); const t = f.texto.value.trim(); if (t) quieto(() => D.perGuardarNota({ id: d.dataset.nota, texto: t })); }; };
