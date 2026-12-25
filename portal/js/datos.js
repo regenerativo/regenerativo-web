@@ -1,5 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=334';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=335';
+import { clienteDemo } from './demo-finanzas.js?v=335';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -30,7 +31,10 @@ let sb = null;
 const SIN_SERVIDOR = { invoke: async () => ({ data: null, error: Object.assign(new Error('En la demostración no se conecta con el servidor.'), { context: { json: async () => ({}) } }) }) };
 async function funciones() { return MODO_DEMO ? SIN_SERVIDOR : (await cliente()).functions; }
 
+let _demoC = null;
+const demoC = () => _demoC || (_demoC = clienteDemo({ encargos: () => leer().encargos, propuestas: () => leer().propuestas || [] }));
 async function cliente() {
+  if (MODO_DEMO) return demoC();   // la demostración nunca toca el servidor real
   if (!sb) {
     let mod;
     // Librería guardada en el mismo sitio (no depende de servidores externos); el CDN queda solo de respaldo
@@ -439,7 +443,7 @@ export async function despegarPropuesta(id) {
 function diasEntre(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
 
 // ================= Módulos del encargo =================
-async function q(fn) { if (MODO_DEMO) throw new Error('Este módulo funciona con la base de datos conectada.'); return fn(await cliente()); }
+async function q(fn) { return fn(await cliente()); }   // en la demostración, cliente() es el de datos de ejemplo (demo-finanzas.js)
 const ok = ({ data, error }) => { if (error) throw enEspanol(error); return data; };
 
 // Cuenta de cobro: se arma en el servidor con el membrete y queda en LEGALES/04 CUENTAS DE COBRO (Word y PDF)
@@ -532,7 +536,7 @@ const demoCliente = () => { try { return (JSON.parse(sessionStorage.getItem('reg
 export const miRol = encargoId => MODO_DEMO ? Promise.resolve(demoCliente() ? 'cliente' : 'admin') : q(c => c.rpc('rol_en_encargo', { p_encargo: encargoId })).then(ok);
 
 // ================= Finanzas (solo perfil de facturación) =================
-export const esFacturacion = () => MODO_DEMO ? Promise.resolve(false) : q(c => c.rpc('es_facturacion')).then(ok);
+export const esFacturacion = () => MODO_DEMO ? Promise.resolve(!demoCliente()) : q(c => c.rpc('es_facturacion')).then(ok);
 export const finCategorias = () => q(c => c.from('fin_categorias').select('*').eq('activa', true).order('tipo').order('orden')).then(ok);
 export const finMovimientos = () => q(c => c.from('fin_movimientos').select('*, categoria:fin_categorias(nombre,icono), encargo:encargos(codigo,nombre), persona:rh_personas(nombre,nombre_corto)').order('fecha', { ascending: false })).then(ok);
 export const finGuardarMovimiento = m => q(c => m.id ? c.from('fin_movimientos').update(m).eq('id', m.id) : c.from('fin_movimientos').insert(m)).then(ok);
@@ -633,7 +637,7 @@ export async function carpetaModulo(encargoId, modulo) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=334')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=335')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
     if (accion === 'pres_cliente') return { publicado: true, documentos: [{ nombre: 'PRESUPUESTO POR CAPITULOS_v01.pdf', vista: 'capitulos' }],
@@ -654,7 +658,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=334')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=335')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
