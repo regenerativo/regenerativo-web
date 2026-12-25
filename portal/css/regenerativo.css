@@ -4598,7 +4598,7 @@ html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center
   html.barra-lado .lv-toast { left: calc(50% - 44px); }
 }
 .lv-acc-card .acc-form, .lv-acc-card #paso1, .lv-acc-card #paso2 { display: flex; flex-direction: column; gap: 12px; }
-.lv .mk-tabs::-webkit-scrollbar { display: none; }
+.lv .seg-enlaces::-webkit-scrollbar { display: none; }
 .lv .mkp:hover { filter: brightness(1.05); }
 .lv .lv-orbe:hover { box-shadow: 0 14px 40px rgba(167, 139, 250, 0.55), 0 2px 8px rgba(30, 34, 29, 0.12); }
 body.vista-cliente .lv .main form, body.vista-cliente .lv .main input[type=file], body.vista-cliente .lv .main .cli-subir, body.vista-cliente .lv .main [data-com-editar], body.vista-cliente .lv .main [data-com-borrar] { pointer-events: none; opacity: 0.5; }
@@ -6436,8 +6436,8 @@ table.t-prop td:nth-child(2) {
 .lv .mk-metas .barra i { display: block; height: 100%; background: var(--lv-petroleo); border-radius: 99px; transition: width .6s var(--lv-ease); }
 .lv .mk-cont b { font-size: 22px; font-weight: 300; min-width: 54px; text-align: center; }
 .lv .mk-mas:active { transform: scale(.88); }
-.lv .mk-tabs a:hover { color: var(--lv-gris); }
-.lv .mk-tabs a.activo { background: #fff; color: var(--lv-tinta); box-shadow: var(--lv-sombra); }
+.lv .seg-enlaces a:hover { color: var(--lv-gris); }
+.lv .seg-enlaces a.activo { background: #fff; color: var(--lv-tinta); box-shadow: var(--lv-sombra); }
 .lado a.activo .ico-menu {
   color: #1e221d;
 }
@@ -7679,7 +7679,7 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
 .modal.dialogo input { min-height: 46px; font-size: 16px; margin: 4px 0 14px; }
 .lv .mk-area h3 { margin: 0 0 6px; }
 .lv .mk-txt p { margin: 4px 0 0; }
-.lv .mk-tabs a { white-space: nowrap; text-decoration: none; }
+.lv .seg-enlaces a { white-space: nowrap; text-decoration: none; }
 .lv .mkp-tx small { display: block; font-weight: 300; font-size: .75em; margin-top: 5px; opacity: .9; }
 .lv .mk-card p { margin: 6px 0 8px; }
 .lv .mk-card ul { margin: 8px 0 0; padding-left: 18px; }
@@ -8424,7 +8424,7 @@ th {
   .modal-fondo .pie-modal > .btn, .modal-fondo .pie-modal > button { flex: 1 1 auto; min-width: 0; }
   .modal-fondo .btn, .modal-fondo button.btn { text-align: center; justify-content: center; max-width: 100%; height: auto; min-height: 40px; line-height: 1.2; }
 }
-.lv .mk-tabs { margin: 0 0 22px; overflow-x: auto; scrollbar-width: none; }
+.lv .seg-enlaces { margin: 0 0 22px; overflow-x: auto; scrollbar-width: none; }
 .lv .mk-plan .panel { margin-bottom: 20px; }
 .lv .mk-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 20px; }
 @media (max-width: 1100px) { .lv .mk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -8482,7 +8482,7 @@ th {
 .lv .mk-cont small { font-size: 13px; color: var(--lv-gris); }
 .lv .mk-mas { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--lv-borde); background: #fff; font-size: 18px; cursor: pointer; transition: transform .2s var(--lv-rebote); }
 .lv .mk-puntos { margin: 8px 0 0; padding-left: 18px; }
-.lv .mk-tabs a { border-radius: 99px; padding: 8px 16px; font-size: 13px; color: rgba(30, 34, 29, 0.55); font-family: var(--t-texto); transition: background-color .35s var(--lv-resorte), box-shadow .35s var(--lv-resorte), color .2s; }
+.lv .seg-enlaces a { border-radius: 99px; padding: 8px 16px; font-size: 13px; color: rgba(30, 34, 29, 0.55); font-family: var(--t-texto); transition: background-color .35s var(--lv-resorte), box-shadow .35s var(--lv-resorte), color .2s; }
 .lado a.mod-vacio {
   color: #a8aca6;
 }
@@ -8496,7 +8496,7 @@ th {
 .lv .mk-prox { list-style: none; margin: 10px 0 0; padding: 0; }
 .lv .mk-prox .mkp { border-radius: 8px; }
 .lv .mk-prox .mkp-tx { font-size: 7px; }
-.lv .lv-seg.mk-tabs { display: flex; width: max-content; max-width: 100%; }
+.lv .lv-seg.seg-enlaces { display: flex; width: max-content; max-width: 100%; }
 @media (max-width: 1023px) { .lv .mk-tel { position: static; order: -1; } }
 @media (max-width: 1023px) { .lv .mk-tel { width: 100%; max-width: 460px; justify-self: center; } }
 .lv .lv-seg.coord-tabs { display: flex; width: max-content; max-width: 100%; margin: 0 0 18px; }
@@ -10848,7 +10848,7 @@ th {
   .modal-fondo .btn, .modal-fondo button.btn { white-space: normal; }
 }
 .lv .mk-kpis .va { font-size: clamp(30px, 3vw, 42px); }
-.lv .lv-seg.mk-tabs { flex-wrap: nowrap; border-radius: 99px; }
+.lv .lv-seg.seg-enlaces { flex-wrap: nowrap; border-radius: 99px; }
 .lv .mk-check.hecho span { color: var(--lv-gris); }
 .lv .lv-seg.coord-tabs { flex-wrap: nowrap; border-radius: 99px; }
 .btn.mini.ico {

@@ -1,9 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=363';
-import { descargarPDF } from './pdf.js?v=363';
-import { btnIco, enlaceFolder } from './iconos.js?v=363';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=363';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=363';
+import * as D from './datos.js?v=364';
+import { descargarPDF } from './pdf.js?v=364';
+import { btnIco, enlaceFolder } from './iconos.js?v=364';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=364';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=364';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -758,5 +758,5 @@ export async function vistaBase(admin, pestaña = 'apu') {
       buscarEnPantalla('los APU', () => l.map(a => ({ titulo: `${a.codigo} ${a.descripcion || ''}`, sub: [a.actividad, a.unidad].filter(Boolean).join(' · '), ir: () => modalApu(a.id) })));
     } };
 }
-const tabs = act => `<div class="filtros"><a class="btn ${act === 'apu' ? '' : 'sec'} mini" href="#/base-precios">APU</a><a class="btn ${act === 'insumos' ? '' : 'sec'} mini" href="#/base-precios/insumos">Insumos</a></div>`;
+const tabs = act => `<nav class="lv-seg seg-enlaces" aria-label="Base de precios"><a href="#/base-precios" class="${act === 'apu' ? 'activo' : ''}">APU</a><a href="#/base-precios/insumos" class="${act === 'insumos' ? 'activo' : ''}">Insumos</a></nav>`;
 

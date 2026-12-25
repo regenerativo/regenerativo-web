@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=363';
-import * as M from './modulos.js?v=363';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=363';
-import { vistaPersonal } from './personal.js?v=363';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=363';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=363';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=363';
-import { leerPropuestaXml } from './leer-propuesta.js?v=363';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=363';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=363';
+import * as D from './datos.js?v=364';
+import * as M from './modulos.js?v=364';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=364';
+import { vistaPersonal } from './personal.js?v=364';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=364';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=364';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=364';
+import { leerPropuestaXml } from './leer-propuesta.js?v=364';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=364';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=364';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1421,7 +1421,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=363');
+      const { descargarPDF } = await import('./pdf.js?v=364');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2964,7 +2964,9 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
     pon('bajar', !!f.dataset.bajable, 'data-bajar');
     pon('mover', !principal, 'data-od-mover'); pon('renombrar', !principal, 'data-od-renombrar'); pon('obsoleto', !principal && !esObsoletosOd(r), 'data-od-obsoleto');
     if (!b.querySelector('[data-b="limpiar"]')) b.insertAdjacentHTML('beforeend', btnIco('x', 'Quitar la selección', 'data-b="limpiar"'));
-    b.querySelector('.od-sel').textContent = principal ? 'Carpeta principal: no se mueve, renombra ni elimina desde el portal' : r.split('/').pop();
+    const sel = b.querySelector('.od-sel');
+    sel.textContent = principal ? 'Carpeta principal protegida' : r.split('/').pop();
+    sel.title = principal ? 'Las carpetas principales no se mueven, renombran ni eliminan desde el portal' : r.split('/').pop();
   }
   async function abrir(f) {
     if (!f.dataset.abre) return;
@@ -3146,7 +3148,8 @@ async function vistaAjustes(s, qs) {
   // ── Gestionar ──
   const tUsuarios = () => `<table class="t-compacta t-ajustes t-usuarios"><thead><tr><th>Nombre</th><th>Rol</th><th class="col-opc">Encargos</th><th class="col-opc">Último ingreso</th><th class="aj-c">Activo</th><th></th></tr></thead>
     <tbody>${us.map(u => { const c = cuenta[u.id], on = !c?.apagada, rol = u.roles[0] || u.encargos[0]?.rol;
-      return `<tr${on ? '' : ' class="apagada"'}><td><b>${esc(u.nombre || u.email)}</b>${u.nombre ? `<div class="sub">${esc(u.email || '')}</div>` : ''}</td>
+      const tecnica = (u.email || '').endsWith('@clientes.portal.regenerativo.co');   // cuenta de acceso por nombre del encargo: el correo interno no le dice nada a nadie
+      return `<tr${on ? '' : ' class="apagada"'}><td><b>${esc(u.nombre || (tecnica ? 'Acceso de cliente' : u.email))}</b>${u.nombre && !tecnica ? `<div class="sub">${esc(u.email || '')}</div>` : ''}</td>
       <td>${rol ? `<span class="etiqueta">${ROL[rol] || esc(rol)}</span>` : '—'}</td>
       <td class="col-opc sub">${u.roles.includes('admin') ? 'Todos' : u.encargos.map(x => esc(x.nombre)).join(', ') || '—'}</td>
       <td class="col-opc sub">${pa ? hace(c?.ultimo) : '—'}</td>
@@ -3288,7 +3291,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=363'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=364'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3383,7 +3386,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=363'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=364'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3497,7 +3500,7 @@ function modalUsuario(u, encs = []) {
 // ---------------- Marketing: ideas de mejora para la web, se aprueban o descartan ----------------
 const EST_IDEA = { pendiente: 'Por decidir', aprobada: 'Aprobada', hecha: 'Hecha', descartada: 'Descartada' };
 let mkFiltro = 'pendiente';
-const mkTabs = act => `<nav class="lv-seg mk-tabs" aria-label="Marketing">${MK_TABS.map(([k, t]) => `<a href="#/marketing/${k}" class="${act === k ? 'activo' : ''}">${t}</a>`).join('')}</nav>`;
+const mkTabs = act => `<nav class="lv-seg seg-enlaces" aria-label="Marketing">${MK_TABS.map(([k, t]) => `<a href="#/marketing/${k}" class="${act === k ? 'activo' : ''}">${t}</a>`).join('')}</nav>`;
 let mkPlan = null;
 async function vistaMarketing(s, tab) {
   tab = MK_TABS.some(([k]) => k === tab) ? tab : 'resumen';
