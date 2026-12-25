@@ -2813,18 +2813,6 @@ html.mov body .lv .lv-lado {
   stroke: var(--lv-azul);
 }
 @media (min-width: 1024px) {
-  html.menu-arriba body .lv .lado {
-    opacity: 0;
-    pointer-events: none;
-  }
-  html.menu-arriba body .lv .main {
-    margin-left: 0;
-  }
-  html.menu-arriba body .lv .lv-arriba {
-    transform: none;
-    opacity: 1;
-    height: auto;
-  }
   .lv-isla {
     display: flex;
     align-items: center;
@@ -7339,6 +7327,19 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
   }
   .lv .lv-arriba > * {
     pointer-events: auto;
+  }
+  /* Menú arriba: el lateral se esconde y aparece la barra de arriba (vivían en otra capa y perdían; quedaba sin menú) */
+  html.menu-arriba body .lv .lado {
+    opacity: 0;
+    pointer-events: none;
+  }
+  html.menu-arriba body .lv .main {
+    margin-left: 0;
+  }
+  html.menu-arriba body .lv .lv-arriba {
+    transform: none;
+    opacity: 1;
+    height: auto;
   }
 }
 @media (max-width: 1023px) {
