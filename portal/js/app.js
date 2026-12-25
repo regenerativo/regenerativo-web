@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=341';
-import * as M from './modulos.js?v=341';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=341';
-import { vistaPersonal } from './personal.js?v=341';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=341';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=341';
-import { ico, icoMenu, btnIco, enlaceIco } from './iconos.js?v=341';
-import { leerPropuestaXml } from './leer-propuesta.js?v=341';
-import { montarPresupuesto } from './presupuesto.js?v=341';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=341';
+import * as D from './datos.js?v=342';
+import * as M from './modulos.js?v=342';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=342';
+import { vistaPersonal } from './personal.js?v=342';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=342';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=342';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=342';
+import { leerPropuestaXml } from './leer-propuesta.js?v=342';
+import { montarPresupuesto } from './presupuesto.js?v=342';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=342';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1375,7 +1375,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=341');
+      const { descargarPDF } = await import('./pdf.js?v=342');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctx).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1767,11 +1767,12 @@ async function vistaEncargos(s) {
     const tarjeta = (e, i) => {
       const lugar = e.cliente?.ciudad || e.ciudad || '', sv = servTxt(e), [tc, tl, tp, tw] = estadoT(e);
       return `<a class="lv-card lv-enc t-${tc}" href="#/${D.slugEncargo(e)}" style="--i:${i}">
-        <div class="lv-enc-cab"><span class="lv-enc-chips">${chip(e)}${e.dudas ? `<span class="lv-chip duda" title="Comentarios del cliente sin resolver"><i></i>${e.dudas} sin resolver</span>` : ''}</span>${admin && webCarpeta(e) ? `<span class="lv-od" role="button" tabindex="0" data-od="${esc(webCarpeta(e))}" title="Abrir folder en OneDrive" aria-label="Abrir folder en OneDrive">${ico('carpeta')}</span>` : ''}</div>
+        <div class="lv-enc-cab"><span class="lv-enc-chips">${chip(e)}${e.dudas ? `<span class="lv-chip duda" title="Comentarios del cliente sin resolver"><i></i>${e.dudas} sin resolver</span>` : ''}</span>${admin && webCarpeta(e) ? `<span class="acc-folder" role="button" tabindex="0" data-od="${esc(webCarpeta(e))}" title="Abrir en OneDrive" aria-label="Abrir en OneDrive">${ico('carpeta')}</span>` : ''}</div>
         <h2 title="${esc(e.nombre)}">${esc(e.nombre)}</h2>
-        <p class="lv-enc-sub" title="Inicio → entrega">${lugar ? esc(lugar) + ' · ' : ''}${e.inicio ? fecha(e.inicio) : 'Sin inicio'} → <span class="lv-fecha${tc === 'ven' ? ' falta' : ''}">${e.fin ? fecha(e.fin) : 'sin entrega'}</span></p>
+        <p class="lv-enc-sub" title="${esc(lugar)}">${esc(lugar) || 'Sin ubicación'}</p>
         <p class="lv-enc-serv" title="${esc(sv)}">${esc(sv) || 'Sin servicio'}</p>
-        <div class="lv-enc-tiempo"><div class="lv-enc-av"><span>${tl}</span><b>${tp}</b></div><span class="lv-pill grande"><i style="width:${tw}%"></i></span></div>
+        <div class="lv-enc-tiempo"><div class="lv-enc-av"><span>${tl}</span><b>${tp}</b></div><span class="lv-pill grande"><i style="width:${tw}%"></i></span>
+          <p class="lv-enc-fechas" title="Inicio → entrega">${e.inicio ? fecha(e.inicio) : 'Sin inicio'} → <span class="lv-fecha${tc === 'ven' ? ' falta' : ''}">${e.fin ? fecha(e.fin) : 'sin entrega'}</span></p></div>
         <div class="lv-enc-pie"><span class="lv-ava" title="${esc(e.cliente?.nombre || '')}">${ini(e.cliente?.nombre) || '·'}</span><span class="lv-enc-cli" title="${esc(e.cliente?.nombre || '')}">${esc(e.cliente?.nombre || 'Sin cliente')}</span></div>
       </a>`; };
     let n = 0;
@@ -2405,13 +2406,13 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   // Folder del componente: las filas de su carpeta (cada subcarpeta se abre con su flecha). El cliente ve además el título.
   const listaCarpeta = mod => `<section class="panel cli-docs" id="cli-${mod}">${interno ? '' : `<div class="cli-docs-cab"><h3>${mod === 'gantt' ? 'Programación' : 'Presupuesto'}</h3><p class="sub">Documentos para ver y descargar.</p></div>`}<div class="cli-docs-l">${cargandoCli('Cargando documentos…')}</div></section>`;
   // Barra del componente (equipo): un interruptor que crea el Excel (o lo pasa a obsoletos) y, cuando existe, «Carpeta →» arriba a la derecha
-  const barraComp = mod => `<section class="enc-mod comp-barra" id="comp-${mod}"><div><b>${mod === 'gantt' ? 'Cronograma de obra' : 'Presupuesto de obra'}</b><span class="sub">Leyendo…</span></div><button type="button" class="enc-mod-ir" data-comp-carpeta hidden>Carpeta →</button>${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="false" aria-label="Crear o quitar el Excel" data-comp="${mod}" disabled><i></i></button>` : ''}</section>`;
+  const barraComp = mod => `<section class="enc-mod comp-barra" id="comp-${mod}"><div><b>${mod === 'gantt' ? 'Cronograma de obra' : 'Presupuesto de obra'}</b><span class="sub">Leyendo…</span></div>${btnFolder('data-comp-carpeta hidden aria-expanded="false"', 'Ver el folder del componente')}${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="false" aria-label="Crear o quitar el Excel" data-comp="${mod}" disabled><i></i></button>` : ''}</section>`;
   const estadoComp = (mod, a) => {   // a: el Excel del componente ({ nombre, ruta }) o null si no existe
     const bar = $(`#comp-${mod}`), fol = $(`#cli-${mod}`); if (!bar) return;
     bar.classList.toggle('on', !!a);
     bar.querySelector('.sub').textContent = a ? (a.nombre ? a.nombre.replace(/\.[^.]+$/, '') : 'Activo') : 'Sin crear · actívalo para crear el Excel';
     const bc = bar.querySelector('[data-comp-carpeta]'); bc.hidden = !a; if (fol) fol.hidden = !!a;
-    bc.onclick = () => { if (fol) { fol.hidden = !fol.hidden; bc.textContent = fol.hidden ? 'Carpeta →' : 'Cerrar carpeta'; if (!fol.hidden) fol.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } };
+    bc.onclick = () => { if (fol) { fol.hidden = !fol.hidden; bc.setAttribute('aria-expanded', String(!fol.hidden)); if (!fol.hidden) fol.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } };
     const sw = bar.querySelector('[data-comp]'); if (!sw) return;
     sw.disabled = false; sw.setAttribute('aria-checked', String(!!a));
     sw.onclick = async () => {
@@ -2686,7 +2687,7 @@ const MAX_DESCARGA = 25e6;
 
 async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = false, legales = false, nuevo = false, subir = false } = {}) {
   const op = { titulo, envios, legales, nuevo, subir };
-  const cab = (extra = '', abrir = '') => `<div class="od-cab"><h3>${titulo}</h3><span class="sub">${extra}</span>${nuevo ? '<button class="btn mini" id="doc-nuevo"><span class="mas">+</span> Nuevo<span class="cc-largo"> documento</span></button>' : ''}${subir ? `<button type="button" class="btn mini" data-od-subir title="Subir archivos a Enviados">${ico('subir')} Subir</button><input type="file" multiple hidden data-od-arch aria-hidden="true" tabindex="-1">` : ''}${abrir ? enlaceIco('abrir', 'Abrir folder en OneDrive', esc(abrir)) : ''}</div>`;
+  const cab = (extra = '', abrir = '') => `<div class="od-cab"><h3>${titulo}</h3><span class="sub">${extra}</span>${nuevo ? '<button class="btn mini" id="doc-nuevo"><span class="mas">+</span> Nuevo<span class="cc-largo"> documento</span></button>' : ''}${subir ? `<button type="button" class="btn mini" data-od-subir title="Subir archivos a Enviados">${ico('subir')} Subir</button><input type="file" multiple hidden data-od-arch aria-hidden="true" tabindex="-1">` : ''}${abrir ? enlaceFolder(esc(abrir)) : ''}</div>`;
   const conNuevo = () => {
     const b = el.querySelector('#doc-nuevo'); if (b) b.onclick = () => modalNuevoDoc(e, () => { try { Object.keys(localStorage).filter(k => k.startsWith(`reg-od-${e ? e.id : 'reg'}`)).forEach(k => localStorage.removeItem(k)); } catch (_) {} panelOneDrive(el, e, grupos, op); setTimeout(() => { if (el.isConnected && !document.querySelector('.modal-fondo')) panelOneDrive(el, e, grupos, op); }, 5000); });
     // Subir a Enviados (administración y asociado): el cliente lo ve en Documentos y le llega el aviso por correo en la siguiente hora
@@ -2734,7 +2735,9 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
     if (/OBSOLETO/.test(n)) return 5; if (/^\d{2}[\s_]/.test(n)) return 2; return 3; };
   const anioReg = x => Number((x.nombre || '').match(/^(\d{2})[\s_]/)?.[1] || 0);
   const porReg = (a, b) => grupoReg(a) - grupoReg(b) || anioReg(b) - anioReg(a) || a.nombre.localeCompare(b.nombre, 'es', { numeric: true });
-  const ordenar = l => envios ? [...l].sort(porLlegada) : e ? l : [...l].sort(porReg);  // Enviados y Recibidos: lo más reciente arriba, por fecha de llegada
+  // En el folder del encargo, las carpetas cuyo nombre empieza por REG van primero (los documentos importantes del proyecto)
+  const porEncargo = (a, b) => Number(b.carpeta) - Number(a.carpeta) || Number(b.carpeta && /^REG/i.test(b.nombre)) - Number(a.carpeta && /^REG/i.test(a.nombre)) || a.nombre.localeCompare(b.nombre, 'es', { numeric: true });
+  const ordenar = l => envios ? [...l].sort(porLlegada) : [...l].sort(e ? porEncargo : porReg);  // Enviados y Recibidos: lo más reciente arriba, por fecha de llegada
   // Legales y los REG de Coordinación: cada Word dice si su PDF está al día (el PDF se rehace solo cada hora, o ya con «Actualizar PDF»)
   const estadoPdf = (x, r, items) => {
     if (x.carpeta || !/\.docx$/i.test(x.nombre) || /XXXX/.test(x.nombre)) return '';
@@ -2756,7 +2759,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
       <span class="od-ico">${ico(x.carpeta ? 'carpeta' : 'archivo')}</span>
       <span class="od-nom" title="${esc(x.nombre)}">${esc(nom)}</span>
       <span class="od-meta">${meta}${estadoPdf(x, r, items)}</span>
-      <span class="od-acc">${enlaceIco('abrir', 'Abrir en OneDrive', esc(x.web))}${x.pdf ? bajarF : !x.carpeta && (x.tamano || 0) < MAX_DESCARGA ? btnIco('descargar', 'Descargar', `data-bajar="${esc(r)}"`) : ''}${e ? accionesOd(r, x.carpeta, rPdf) : ''}</span>
+      <span class="od-acc">${enlaceFolder(esc(x.web))}${x.pdf ? bajarF : !x.carpeta && (x.tamano || 0) < MAX_DESCARGA ? btnIco('descargar', 'Descargar', `data-bajar="${esc(r)}"`) : ''}${e ? accionesOd(r, x.carpeta, rPdf) : ''}</span>
     </div>${x.carpeta ? '<div class="od-hijos" hidden></div>' : ''}`;
   };
   // Word y su PDF (mismo nombre) son el mismo documento: una sola fila con los dos formatos para descargar
@@ -2770,7 +2773,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   const totalN = bloques.reduce((a, b) => a + juntar(items(b)).length, 0);
   const uno = bloques.length === 1;
   el.innerHTML = cab(`${totalN} elemento${totalN === 1 ? '' : 's'}${uno && bloques[0].ruta ? ' · ' + esc(bloques[0].ruta.split('/').pop()) : ''}`, uno ? bloques[0].web : '') +
-    bloques.map(b => (uno ? '' : `<div class="od-grupo">${esc(b.ruta.split('/').pop())}${enlaceIco('abrir', 'Abrir folder en OneDrive', esc(b.web))}</div>`) +
+    bloques.map(b => (uno ? '' : `<div class="od-grupo">${esc(b.ruta.split('/').pop())}${enlaceFolder(esc(b.web))}</div>`) +
       (items(b).length ? `<div class="od-lista">${filas(items(b), b.ruta, 0)}</div>` : '<p class="sub od-vacia">Carpeta vacía.</p>')).join('');
   conNuevo();
   };
@@ -2965,7 +2968,6 @@ async function vistaAjustes(s, qs) {
     </section>
     <section class="panel"><div class="od-cab"><h3>Clientes</h3><span class="sub">${clis.length} · ahora están en Recursos, junto a personas y proveedores</span><a class="btn mini sec" href="#/recursos/clientes" style="margin-left:auto">Ver clientes</a></div></section>
     <section class="panel"><div class="od-cab"><h3>Base de precios</h3><span class="sub">APU e insumos comunes a todos los encargos</span><a class="btn mini sec" href="#/base-precios" style="margin-left:auto">Abrir</a></div></section>
-    <section class="panel" id="datos-reg"><div class="od-cab"><h3>Cuentas de cobro</h3><span class="sub">El número del RUT, la cuenta de ahorros y el titular ya están dentro del documento de la cuenta de cobro. El correo que le llega al cliente con cada cuenta de cobro nueva lleva anexos REG_RUT_REGENERATIVO.pdf y REG_CUENTA BANCOLOMBIA.pdf de REG  I  LEGALES</span></div></section>
     <section class="panel"><div class="od-cab"><h3>Festivos</h3><span class="sub">Colombia · cuentan para los días de trabajo de los encargos</span></div>
       <div id="calendario"></div>
       ${D.MODO_DEMO ? '<button class="btn sec mini" id="reiniciar" style="margin-top:12px">Reiniciar datos de ejemplo</button>' : ''}</section>`;
@@ -3068,7 +3070,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=341'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=342'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3234,7 +3236,7 @@ async function vistaIdeas(s) {
 // ---------------- Recursos ----------------
 // Por ahora solo nombres. Es la lista que se elige en cada pago de Nómina y honorarios (Finanzas).
 // Quitar a alguien que ya tiene pagos lo saca de la lista sin borrarlo: su nombre se queda en esos pagos.
-const RH_TIPOS = { empleado: 'Empleado', contratista: 'Contratista', proveedor: 'Proveedor' };
+const RH_TIPOS = { asociado: 'Asociado', empleado: 'Empleado', contratista: 'Contratista', proveedor: 'Proveedor' };
 // Recursos: un solo directorio. Pestaña Personas y proveedores (pagos de Finanzas) y pestaña Clientes (ficha única del cliente).
 const rhTabs = act => `<nav class="lv-seg mk-tabs" aria-label="Recursos">${[['personas', 'Personas y proveedores', '#/recursos'], ['clientes', 'Clientes', '#/recursos/clientes']].map(([k, t, h]) => `<a href="${h}" class="${act === k ? 'activo' : ''}">${t}</a>`).join('')}</nav>`;
 async function vistaClientes(s) {
@@ -3243,8 +3245,8 @@ async function vistaClientes(s) {
     <p class="sub rh-intro">Cada cliente se escribe una sola vez. La propuesta, el encargo, los contratos, las cuentas de cobro y los avisos por correo toman sus datos de aquí. El documento es opcional.</p>
     <section class="panel">
 <div class="od-cab"><h3>Clientes</h3><span class="sub">${clis.length} · la misma ficha en propuestas, encargos, contratos y cuentas de cobro</span><button type="button" class="btn mini sec" id="cli-nuevo" style="margin-left:auto">+ Nuevo cliente</button></div>
-      <div class="tabla-cont"><table class="t-compacta t-ajustes"><thead><tr><th>Cliente</th><th class="col-opc">Documento</th><th class="col-opc">Correo</th><th class="col-opc">Teléfono</th><th></th></tr></thead>
-      <tbody>${clis.map(c => `<tr><td><b>${esc(c.nombre)}</b><div class="sub">${c.tipo === 'empresa' ? 'Empresa' : 'Persona'}${c.representante ? ' · ' + esc(c.representante) : ''}</div></td>
+      <div class="tabla-cont"><table class="t-compacta t-ajustes t-una-linea"><thead><tr><th>Cliente</th><th class="col-opc">Documento</th><th class="col-opc">Correo</th><th class="col-opc">Teléfono</th><th></th></tr></thead>
+      <tbody>${clis.map(c => `<tr><td title="${esc(c.nombre)}"><b>${esc(c.nombre)}</b> <span class="sub">· ${c.tipo === 'empresa' ? 'Empresa' : 'Persona'}${c.representante ? ' · ' + esc(c.representante) : ''}</span></td>
         <td class="col-opc">${c.documento ? esc((c.tipo_documento ? c.tipo_documento + ' ' : '') + c.documento) : '<span class="sub">Sin documento</span>'}</td>
         <td class="col-opc">${c.email ? esc(c.email) : '<span class="xxx">Sin correo</span>'}</td>
         <td class="col-opc">${esc(c.telefono || '—')}</td>
@@ -3273,7 +3275,7 @@ async function vistaRecursoHumano(s) {
   const html = `${rhTabs('personas')}<p class="sub rh-intro">Las personas y empresas de esta lista son las que eliges en cada pago de Nómina y honorarios o de Proveedores, en Finanzas. Si quitas a alguien que ya tiene pagos, su nombre se queda en esos pagos.</p>
     <section class="panel rh"><div class="rh-cab"><h3>Personas y proveedores</h3>
       <div class="rh-botones"><label class="btn sec" id="rh-rut-l">${ico('subir')}Ingresar desde RUT<input type="file" id="rh-rut" accept="application/pdf,.pdf" hidden></label><button type="button" class="btn" id="rh-nueva"><span class="mas">+</span> Agregar</button></div></div>
-      ${activas.length ? ['empleado', 'contratista', 'proveedor'].map(grupo).join('') : '<p class="sub">Todavía no hay nadie en la lista.</p>'}
+      ${activas.length ? ['asociado', 'empleado', 'contratista', 'proveedor'].map(grupo).join('') : '<p class="sub">Todavía no hay nadie en la lista.</p>'}
     </section>
     ${quitadas.length ? `<section class="panel rh"><h3>Quitadas de la lista</h3><p class="sub">No aparecen al registrar pagos nuevos.</p><ul class="rh-lista">${quitadas.map(p => fila(p, true)).join('')}</ul></section>` : ''}`;
   marco(s, { titulo: 'Recursos', ruta: 'Portal', activo: 'rrhh', eyebrow: `Equipo · ${activas.length} en la lista`, html });
@@ -3283,7 +3285,7 @@ async function vistaRecursoHumano(s) {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const l = $('#rh-rut-l'); l.classList.add('cargando');
     let datos = {}, aviso = '';
-    try { const { leerRut } = await import('./rut.js?v=341'); datos = await leerRut(a); }
+    try { const { leerRut } = await import('./rut.js?v=342'); datos = await leerRut(a); }
     catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
     l.classList.remove('cargando');
     const n = Object.keys(datos).length;
@@ -3361,7 +3363,7 @@ async function vistaPropuestas(s) {
     <div id="tabla"></div>`;
   let est = '';
   marco(s, { titulo: 'Propuestas', ruta: 'Portal', activo: 'propuestas', html, eyebrow: 'Propuestas preliminares',
-    acciones: '<button class="btn" id="nueva"><span class="mas">+</span> Nueva propuesta</button>' });
+    acciones: btnFolder('id="prop-folder"', 'Abrir el folder de propuestas en OneDrive') + '<button class="btn" id="nueva"><span class="mas">+</span> Nueva propuesta</button>' });
   const pintar = () => {
     const f = lista.filter(p => !est || p.estado === est);
     $('#tabla').innerHTML = f.length ? `
@@ -3441,6 +3443,10 @@ async function vistaPropuestas(s) {
   document.querySelectorAll('#seg button').forEach(b => b.onclick = () => { est = b.dataset.f; document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('activo', x === b)); pintar(); });
   pintar();
   $('#nueva').onclick = () => modalPropuesta();
+  // FOLDER: la carpeta REG  I  PROPUESTAS en OneDrive
+  $('#prop-folder').onclick = async ev => { const b = ev.currentTarget, w = ventanaEspera('OneDrive'); b.disabled = true;
+    try { const r = await D.onedrive('explorar_reg', { ruta: 'REG  I  GESTION INTEGRAL/REG  I  PROPUESTAS' }); if (w && !w.closed) w.location.href = r.web; else location.href = r.web; }
+    catch (err) { if (w && !w.closed) w.close(); alert(msg(err)); } finally { b.disabled = false; } };
 }
 
 function quedan(fechaEnvio) {
@@ -3576,7 +3582,7 @@ async function modalPropuesta(p = null) {
     const pintarDocs = lista => {
       docs.innerHTML = `<h3 style="margin:8px 0 6px">Documentos de la propuesta</h3>
         <div class="od-lista prop-docs">${lista.map((a, i) => `<div class="od-fila"><div class="od-nom"><b>${esc(a.nombre)}</b><span class="sub">${tipo(a.nombre)}</span></div>
-          <div class="od-acc">${a.web ? enlaceIco('abrir', 'Abrir en OneDrive', esc(a.web)) : ''}${btnIco('descargar', 'Descargar ' + tipo(a.nombre), `data-bajar="${i}"`)}</div></div>`).join('')}</div>
+          <div class="od-acc">${a.web ? enlaceFolder(esc(a.web)) : ''}${btnIco('descargar', 'Descargar ' + tipo(a.nombre), `data-bajar="${i}"`)}</div></div>`).join('')}</div>
         <p class="sub" id="sinc" style="margin-top:8px"></p>`;
       const bajar = async (b, pdf) => {
         const a = lista[b.dataset.bajar ?? b.dataset.pdf]; const t = b.innerHTML; b.disabled = true; b.textContent = '…';

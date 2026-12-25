@@ -1,9 +1,9 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=341';
-import { cop, fecha, iso, esc } from './formato.js?v=341';
-import { btnIco, ico } from './iconos.js?v=341';
-import { leerMonai } from './monai.js?v=341';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=341';
+import * as D from './datos.js?v=342';
+import { cop, fecha, iso, esc } from './formato.js?v=342';
+import { btnIco, ico } from './iconos.js?v=342';
+import { leerMonai } from './monai.js?v=342';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=342';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -106,7 +106,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=341');
+  const { descargarPDF } = await import('./pdf.js?v=342');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -455,7 +455,7 @@ export function modalMov(m, cats, encargos, recargar, alCancelar, op = {}) {
     const op = l.filter(p => p.activa || p.id === m.persona_id);
     if (m.persona_id && !op.some(p => p.id === m.persona_id)) op.push({ id: m.persona_id, nombre: m.persona?.nombre || 'Persona quitada', nombre_corto: m.persona?.nombre_corto, tipo: 'empleado' });
     const opc = p => `<option value="${p.id}" ${p.id === m.persona_id ? 'selected' : ''}>${esc(p.nombre_corto || p.nombre)}${p.activa === false ? ' (quitada de la lista)' : ''}</option>`;
-    const GR = [['empleado', 'Empleados'], ['contratista', 'Contratistas'], ['proveedor', 'Proveedores']];
+    const GR = [['asociado', 'Asociados'], ['empleado', 'Empleados'], ['contratista', 'Contratistas'], ['proveedor', 'Proveedores']];
     f.persona_id.innerHTML = '<option value="">Sin asignar</option>' + GR.map(([t, g]) => { const l = op.filter(p => (p.tipo || 'empleado') === t); return l.length ? `<optgroup label="${g}">${l.map(opc).join('')}</optgroup>` : ''; }).join('');
   }).catch(() => { if (m.persona_id) f.persona_id.innerHTML = `<option value="">Sin asignar</option><option value="${m.persona_id}" selected>${esc(nomPer(m) || 'Persona')}</option>`; });
   if (f.categoria_id) { f.categoria_id.onchange = () => { pintarSubs(false); verPersona(); }; pintarSubs(true); verPersona(); }
@@ -636,7 +636,7 @@ function rendimiento({ movs, cats, porEnc, a, m, mes, suma }) {
     <section class="panel"><h3>Gasto por categoría</h3><p class="sub">${MESES[m - 1]} contra el mes anterior</p>
       ${filasCat.length ? `<ul class="rend-cat">${filasCat.map(f => `<li><span class="rend-cn">${esc(f.n)}</span><span class="rend-b"><i style="width:${f.v / maxCat * 100}%"></i><s style="width:${f.p / maxCat * 100}%"></s></span><span class="rend-v">${cop(f.v)}${f.p ? `<em class="${f.v > f.p ? 'sube' : 'baja'}">${f.v > f.p ? '▲' : '▼'} ${Math.abs(pct(f.v - f.p, f.p))} %</em>` : ''}</span></li>`).join('')}</ul>` : '<p class="sub">Sin gastos este mes.</p>'}</section>
     <section class="panel"><h3>Encargos</h3><p class="sub">Lo recibido menos lo gastado en cada uno</p>
-      ${encs.length ? `<ul class="rend-enc">${encs.map(r => `<li><b>${esc(r.n)}</b><span class="sub">Recibido ${cop(r.rec)} · gastos ${cop(r.g)}${r.pc ? ` · por cobrar ${cop(r.pc)}` : ''}</span><span class="rend-u ${r.u < 0 ? 'neg' : ''}">${cop(r.u)}</span></li>`).join('')}</ul>` : '<p class="sub">Sin encargos con movimientos.</p>'}</section>
+      ${encs.length ? `<ul class="rend-enc">${encs.map(r => `<li><b title="${esc(r.n)}">${esc(r.n)}</b><span class="sub" title="Recibido ${cop(r.rec)} · gastos ${cop(r.g)}${r.pc ? ` · por cobrar ${cop(r.pc)}` : ''}">Recibido ${cop(r.rec)} · gastos ${cop(r.g)}${r.pc ? ` · por cobrar ${cop(r.pc)}` : ''}</span><span class="rend-u ${r.u < 0 ? 'neg' : ''}">${cop(r.u)}</span></li>`).join('')}</ul>` : '<p class="sub">Sin encargos con movimientos.</p>'}</section>
   </div>
   <section class="panel"><h3>Historial de cambios</h3><p class="sub">Quién creó, confirmó, editó o eliminó cada movimiento</p><div id="rend-hist"><p class="sub">Cargando…</p></div></section>`;
 }

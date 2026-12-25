@@ -59,4 +59,7 @@ export const icoMenu = n => M[n] ? `<svg class="ico-menu im-${n}" viewBox="0 0 2
 export const ico = n => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
 // Botón de solo ícono: texto como título (tooltip) y etiqueta accesible
 export const btnIco = (n, titulo, attrs = '', cls = 'sec') => `<button type="button" class="btn ${cls} mini ico" title="${titulo}" aria-label="${titulo}" ${attrs}>${ico(n)}</button>`;
-export const enlaceIco = (n, titulo, href, cls = 'sec') => `<a class="btn ${cls} mini ico" title="${titulo}" aria-label="${titulo}" href="${href}" target="_blank" rel="noopener">${ico(n)}</a>`;
+// Todo lo que abre el drive (OneDrive) lleva solo el ícono de folder, sin texto ni nombre de carpeta (Andrés, 25 dic 2026).
+// La flecha queda para abrir algo dentro del portal.
+export const enlaceFolder = (href, titulo = 'Abrir en OneDrive') => `<a class="acc-folder" href="${href}" target="_blank" rel="noopener" title="${titulo}" aria-label="${titulo}">${ico('carpeta')}</a>`;
+export const btnFolder = (attrs = '', titulo = 'Abrir el folder') => `<button type="button" class="acc-folder" title="${titulo}" aria-label="${titulo}" ${attrs}>${ico('carpeta')}</button>`;

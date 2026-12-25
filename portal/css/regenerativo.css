@@ -2603,29 +2603,6 @@ html.mov .lv-col-b i.gas {
 .lv-enc-fin.falta {
   color: var(--lv-vino);
 }
-.lv-od {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 12px;
-  background: var(--lv-suave);
-  color: var(--lv-tinta);
-  transition:
-    transform 0.4s var(--lv-rebote),
-    background-color 0.2s;
-}
-.lv-od svg {
-  width: 16px;
-  height: 16px;
-}
-@media (hover: hover) {
-  .lv-od:hover {
-    background: var(--lv-crema);
-    transform: scale(1.08) rotate(-6deg);
-  }
-}
 .lv-chip {
   display: inline-flex;
   align-items: center;
@@ -3682,7 +3659,6 @@ html.mov .lv-acc-card {
   }
 }
 .lv-doc-ico,
-.lv-od svg,
 .lv-flecha svg,
 .lv-link svg {
   transition: transform 0.5s var(--lv-rebote);
@@ -4955,6 +4931,11 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .enc-mod .sub { font-size: 12px; }
 .enc-mod-ir { font: inherit; font-size: 12.5px; white-space: nowrap; color: inherit; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .enc-mod-ir[hidden] { display: none; }
+/* Todo lo que abre el drive (OneDrive): solo el ícono de folder */
+.acc-folder { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 10px; background: #F3F3F3; color: #1E221D; cursor: pointer; text-decoration: none; }
+.acc-folder svg { width: 15px; height: 15px; }
+.acc-folder:hover, .acc-folder[aria-expanded="true"] { background: #E6E6E6; }
+.acc-folder[hidden] { display: none; }
 /* Interruptor pequeño para activar o desactivar un módulo */
 .enc-switch { flex: none; position: relative; width: 34px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 99px; background: #D6D6D6; cursor: pointer; transition: background .2s; }
 .enc-switch i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .2s; }
@@ -5119,7 +5100,6 @@ body.v-enc .lv .cont .lv-enc.t-nada .lv-enc-av b, body.v-enc .lv .cont .lv-enc.t
 body.v-enc .lv .cont .lv-enc-tiempo { margin-bottom: 14px; }
 body.v-enc .lv .cont .lv-enc-pie::before { content: ""; position: absolute; left: 0; right: 0; top: 0; border-top: 1px solid #EDEDED; }
 body.v-enc .lv .cont .lv-enc .lv-ava { width: 28px; height: 28px; font-size: 10.5px; border: 0; background: #F3EFE6; }
-body.v-enc .lv .cont .lv-enc .lv-od { width: 30px; height: 30px; border-radius: 10px; }
 @media (min-width: 701px) {
   .ppto .pg-items .ppto-fila.pg-fila { align-items: center; }
 }
@@ -6416,6 +6396,7 @@ table.t-prop td:nth-child(2) {
 .lv .rend-v em.baja { color: #00708b; }
 .lv .rend-enc li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); }
 .lv .rend-enc li .sub { grid-column: 1; }
+.lv .rend-enc li b, .lv .rend-enc li .sub { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* una sola línea; el texto completo al pasar el mouse */
 .lv .cont.lv-entra { animation: lv-entra 0.35s ease both; }
 @media (prefers-reduced-motion: reduce) { .lv .cont.lv-entra { animation: none; } }
 @media (max-width: 640px) { .lv #mk-seg { flex-wrap: wrap; overflow: visible; border-radius: 22px; } }
@@ -8515,9 +8496,12 @@ th {
   .lv .lv-top .logo-reg { min-width: 0; }
   .lv .lv-top .lv-buscar-top, .lv .lv-top .lv-claude-top { width: 32px; height: 32px; margin-left: 2px; flex: none; }
 }
-.mov-txt b, .lv .lv-enc-cli { overflow: hidden;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere;
-}
+/* Una sola línea con puntos suspensivos; el valor queda al final de la misma fila (Andrés, 25 dic 2026) */
+.mov-txt b, .mov-txt .sub, .lv .lv-enc-cli { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Tablas de una sola línea (Recursos › Clientes): cada celda corta con puntos suspensivos */
+.lv table.t-una-linea { table-layout: fixed; width: 100%; }
+.lv table.t-una-linea td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv table.t-una-linea th:last-child, .lv table.t-una-linea td:last-child { width: 52px; }
 .lv .av-prefs .lv-checks { display: flex; flex-direction: column; gap: 0; }
 @media (max-width: 420px) {
   .modal-fondo .pie-modal { display: flex; gap: 8px; }
@@ -10239,6 +10223,7 @@ body.v-enc .lv .cont .lv-check { font-size: 13px; }
 }
 body.v-enc .lv .cont .lv-enc { display: flex; padding: 14px 16px 12px; border: 1px solid #E6E6E6; border-radius: 14px; box-shadow: none; background: #fff; }
 body.v-enc .lv .cont .lv-enc-sub { margin: 3px 0 0; font-size: 12px; }
+.lv .lv-enc .lv-enc-fechas { margin: 8px 0 0; font-size: 12px; line-height: 1.3; color: #7A7A7A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* inicio → entrega, debajo del tiempo transcurrido */
 body.v-enc .lv .cont .lv-enc-serv { margin: 12px 0 0; font-size: 12.5px; line-height: 1.4; color: rgba(30, 34, 29, 0.78); max-width: none; }
 @media (hover: hover) {
   .lv .lv-seg button.activo:hover {
@@ -10832,9 +10817,6 @@ th {
 }
 @media (max-width: 360px) {
   .lv .lv-tabs-in { padding: 4px; }
-}
-.mov-txt b, .lv .lv-enc-cli {
-  white-space: normal; text-overflow: clip;
 }
 @media (max-width: 420px) {
   .modal-fondo .modal { padding-left: 20px; padding-right: 20px; }
