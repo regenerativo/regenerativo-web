@@ -1,12 +1,12 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=357';
-import { cop, esc, fecha } from './formato.js?v=357';
-import { ico, btnIco } from './iconos.js?v=357';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=357';
-import { datosGantt, conDetalle } from './modulos.js?v=357';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=357';
+import * as D from './datos.js?v=358';
+import { cop, esc, fecha } from './formato.js?v=358';
+import { ico, btnIco } from './iconos.js?v=358';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=358';
+import { datosGantt, conDetalle } from './modulos.js?v=358';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=358';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -31,8 +31,9 @@ function selUnidad(l, valor, attrs, vacio = '—') {
 // Pestaña abierta por encargo: el refresco automático del portal vuelve a montar la vista y no debe devolverla a la general
 const PESTANA = new Map();
 
-export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () => {} }) {
+export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () => {}, tipo = 'obra' }) {
   const { e, admin } = ctx;
+  const T = tipo === 'diseno' ? 'diseno' : 'obra', NOM = T === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA';   // dos presupuestos por encargo, cada uno con su Excel
   const tabs = document.createElement('div');
   tabs.className = 'lv-seg coord-tabs'; tabs.setAttribute('role', 'tablist');   // se pone en la página solo cuando hay Excel (antes quedaba un punto suelto)
   let P = null, pestana = PESTANA.get(e.id) || 'general', capApu = '', uniApu = '';
@@ -42,14 +43,14 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
   const sucio = () => pend.size > 0 || nuevos.length > 0;
 
   const cargar = async (accion = 'pres_leer') => {
-    el.innerHTML = `<div class="ppto-cab"><h3>Presupuesto de obra (Excel)</h3></div>${cargando(accion === 'pres_crear' ? 'Creando el Excel del presupuesto desde la plantilla…' : 'Leyendo el Excel del presupuesto…')}`;
-    try { P = await D.presupuesto(accion, { encargo_id: e.id }); pend.clear(); nuevos.length = 0; pintar(); }
-    catch (err) { el.innerHTML = `<div class="ppto-cab"><h3>Presupuesto de obra (Excel)</h3></div><div class="error-cli" role="alert"><p class="sub">No se pudo leer el presupuesto: ${esc(msg(err))}</p><button type="button" class="btn sec mini" id="ppto-reint">Reintentar</button></div>`; $('#ppto-reint').onclick = () => cargar(); }
+    el.innerHTML = `<div class="ppto-cab"><h3>${NOM} (Excel)</h3></div>${cargando(accion === 'pres_crear' ? 'Creando el Excel del presupuesto desde la plantilla…' : 'Leyendo el Excel del presupuesto…')}`;
+    try { P = await D.presupuesto(accion, { encargo_id: e.id, tipo: T }); pend.clear(); nuevos.length = 0; pintar(); }
+    catch (err) { el.innerHTML = `<div class="ppto-cab"><h3>${NOM} (Excel)</h3></div><div class="error-cli" role="alert"><p class="sub">No se pudo leer el presupuesto: ${esc(msg(err))}</p><button type="button" class="btn sec mini" id="ppto-reint">Reintentar</button></div>`; $('#ppto-reint').onclick = () => cargar(); }
   };
   const $ = s => el.querySelector(s);
   const guardar = async (cuerpo, boton, aviso = 'Guardado en el Excel.') => {
     const t = boton?.innerHTML; if (boton) { boton.disabled = true; boton.textContent = 'Guardando en el Excel…'; }
-    try { P = await D.presupuesto('pres_guardar', { encargo_id: e.id, ...cuerpo }); pend.clear(); nuevos.length = 0; pintar(); avisar(aviso); return true; }
+    try { P = await D.presupuesto('pres_guardar', { encargo_id: e.id, tipo: T, ...cuerpo }); pend.clear(); nuevos.length = 0; pintar(); avisar(aviso); return true; }
     catch (err) { if (boton) { boton.disabled = false; boton.innerHTML = t; } alert('No se pudo guardar: ' + msg(err)); return false; }
   };
   const avisar = t => { const a = $('.ppto-aviso'); if (a) { a.textContent = t; setTimeout(() => { if (a.textContent === t) a.textContent = ''; }, 5000); } };
@@ -91,7 +92,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
   // PDF para descargar (la publicación al cliente va en el botón «Publicar al cliente» de la barra del componente)
   async function pdf(b) {
     const t = b.innerHTML; b.disabled = true; b.textContent = 'Armando PDF…';
-    try { const r = await D.presupuesto('pres_pdf', { encargo_id: e.id, vista: b.dataset.pdf, publicar: false }); bajarBase64(r.base64, r.nombre); avisar(`Listo: ${r.nombre}.`); }
+    try { const r = await D.presupuesto('pres_pdf', { encargo_id: e.id, tipo: T, vista: b.dataset.pdf, publicar: false }); bajarBase64(r.base64, r.nombre); avisar(`Listo: ${r.nombre}.`); }
     catch (err) { alert('No se pudo armar el PDF: ' + msg(err)); }
     b.disabled = false; b.innerHTML = t;
   }
@@ -394,16 +395,16 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
 
 // ---- Publicar al cliente (barra del componente): estado y publicación ----
 // Estado: versión publicada (v01, v02… del último PDF en PRESUPUESTO), su fecha y si el Excel cambió después.
-export const estadoPublicacion = e => D.presupuesto('pres_cliente', { encargo_id: e.id, solo_version: true });
+export const estadoPublicacion = (e, tipo = 'obra') => D.presupuesto('pres_cliente', { encargo_id: e.id, tipo, solo_version: true });
 // Publica: deja en PRESUPUESTO el PDF de la vista elegida (por capítulos o por espacios) con la versión siguiente y guarda las cifras
 // de esa versión para la vista del cliente. Los datos que siguen como en la plantilla ([CORREO · TELÉFONO]…) se dejan vacíos antes.
-export async function publicarPresupuesto(e, vista) {
-  const P = await D.presupuesto('pres_leer', { encargo_id: e.id });
+export async function publicarPresupuesto(e, vista, tipo = 'obra') {
+  const P = await D.presupuesto('pres_leer', { encargo_id: e.id, tipo });
   const marcas = Object.entries(P?.datos || {}).filter(([, v]) => /^\s*\[[^\]]*\]\s*$/.test(String(v ?? '')));
-  if (marcas.length) await D.presupuesto('pres_guardar', { encargo_id: e.id, datos: Object.fromEntries(marcas.map(([k]) => [k, ''])) });
-  const r = await D.presupuesto('pres_pdf', { encargo_id: e.id, vista, publicar: true });
+  if (marcas.length) await D.presupuesto('pres_guardar', { encargo_id: e.id, tipo, datos: Object.fromEntries(marcas.map(([k]) => [k, ''])) });
+  const r = await D.presupuesto('pres_pdf', { encargo_id: e.id, tipo, vista, publicar: true });
   if (!r.publicado) throw new Error('El PDF no quedó en la carpeta PRESUPUESTO.');
-  let v = ''; try { v = (await D.presupuesto('pres_versionar', { encargo_id: e.id, vista }))?.v || ''; } catch (_) { v = ''; }
-  await D.presupuesto('pres_cliente', { encargo_id: e.id }).catch(() => {});
+  let v = ''; try { v = (await D.presupuesto('pres_versionar', { encargo_id: e.id, tipo, vista }))?.v || ''; } catch (_) { v = ''; }
+  await D.presupuesto('pres_cliente', { encargo_id: e.id, tipo }).catch(() => {});
   return { nombre: r.nombre, v };
 }
