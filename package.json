@@ -1,0 +1,16 @@
+{
+  "name": "regenerativo-web",
+  "private": true,
+  "description": "Web y portal de regenerativo: sitio estático en GitHub Pages con Supabase como backend. Este package.json solo agrega herramientas de desarrollo y pruebas; no cambia lo que se publica.",
+  "scripts": {
+    "servidor": "node herramientas-dev/servidor.mjs",
+    "pruebas": "playwright test",
+    "pruebas:rapidas": "playwright test --project=\"Laptop 14\" --project=\"iPhone 15\"",
+    "pruebas:referencia": "playwright test --update-snapshots",
+    "informe": "playwright show-report pruebas/informe-html",
+    "estilos": "node portal/herramientas/revisar-estilos.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}
