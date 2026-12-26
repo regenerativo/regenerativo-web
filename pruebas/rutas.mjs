@@ -8,6 +8,10 @@ export const RUTAS = [
   { id: 'web-encargos', titulo: 'Web · Encargos', url: '/encargos' },
   { id: 'web-encargo', titulo: 'Web · Un encargo (Ciento dos)', url: '/encargos/ciento-dos.html' },
   { id: 'web-contacto', titulo: 'Web · Contacto', url: '/contacto' },
+  { id: 'web-encargo-aira', titulo: 'Web · Encargo Studio Aira Ultra', url: '/encargos/studio-aira-ultra.html' },
+  { id: 'web-encargo-thub', titulo: 'Web · Encargo T-Hub', url: '/encargos/t-hub.html' },
+  { id: 'web-encargo-topara', titulo: 'Web · Encargo Topara Concept Store', url: '/encargos/topara-concept-store.html' },
+  { id: 'web-encargo-totto', titulo: 'Web · Encargo Totto Topara Flagship', url: '/encargos/totto-topara-flagship-store.html' },
   // Portal como equipo
   ...[['inicio', '#/', 'Inicio'], ['encargos', '#/encargos', 'Encargos'], ['propuestas', '#/propuestas', 'Propuestas'], ['finanzas', '#/finanzas', 'Finanzas'],
     ['personal', '#/personal', 'Finanzas personales'], ['marketing', '#/marketing', 'Marketing'], ['ajustes', '#/ajustes', 'Ajustes'], ['base-precios', '#/base-precios', 'Base de precios'],

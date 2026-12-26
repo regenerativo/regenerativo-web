@@ -58,6 +58,8 @@ async function medir(page, tactil) {
 for (const ruta of RUTAS) {
   test(ruta.titulo, async ({ page }, info) => {
     const d = info.project.metadata;
+    // SALTAR_HECHOS=1: retoma una corrida que se cortó (salta las pantallas que ya tienen su medición guardada)
+    if (process.env.SALTAR_HECHOS) { const { existsSync } = await import('node:fs'); test.skip(existsSync(`pruebas/capturas/${d.nombre.replace(/[^\w-]+/g, '_')}/${ruta.id}.json`), 'ya medida'); }
     const consola = [], recursos = [];
     page.on('pageerror', e => consola.push(`Error de página: ${e.message}`));
     page.on('console', m => { if (m.type() === 'error') consola.push(m.text()); });

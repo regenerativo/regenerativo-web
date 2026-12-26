@@ -9,7 +9,7 @@ async function aLaVista(page, locator) {
     if (!(await el.isVisible())) continue;
     await el.scrollIntoViewIfNeeded().catch(() => {});
     const caja = await el.boundingBox(); const vp = page.viewportSize();
-    if (caja && caja.x >= 0 && caja.x + caja.width <= vp.width + 1 && caja.y >= 0 && caja.y + caja.height <= vp.height + 1) return el;
+    if (caja && caja.x >= 0 && caja.x + caja.width <= vp.width + 1 && caja.y + caja.height / 2 >= 0 && caja.y + caja.height / 2 <= vp.height) return el;   // su centro a la vista (una tarjeta puede ser más alta que un celular acostado)
   }
   throw new Error('No hay ninguno a la vista');
 }
@@ -74,7 +74,7 @@ test('Finanzas personales pasa sola al año nuevo (2 de enero de 2027)', async (
 test('Finanzas en celular: cada encargo ocupa dos renglones y la gráfica se lee por mes', async ({ page }) => {
   test.skip((page.viewportSize()?.width || 2000) > 600, 'solo celular');
   await page.goto('/portal/?demo=equipo&quieto#/finanzas', { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1200);
+  await page.waitForSelector('.panel-anio .graf', { timeout: 15000 });
   const r = await page.evaluate(() => {
     const filas = [...document.querySelectorAll('table.t-encfin tbody tr:not(.total)')].map(tr => {
       const tds = [...tr.children].filter(td => getComputedStyle(td).display !== 'none');
