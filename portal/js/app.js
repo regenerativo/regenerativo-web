@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=372';
-import * as M from './modulos.js?v=372';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=372';
-import { vistaPersonal } from './personal.js?v=372';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=372';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=372';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=372';
-import { leerPropuestaXml } from './leer-propuesta.js?v=372';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=372';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=372';
+import * as D from './datos.js?v=373';
+import * as M from './modulos.js?v=373';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=373';
+import { vistaPersonal } from './personal.js?v=373';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=373';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=373';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=373';
+import { leerPropuestaXml } from './leer-propuesta.js?v=373';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=373';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=373';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1420,7 +1420,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=372');
+      const { descargarPDF } = await import('./pdf.js?v=373');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2232,7 +2232,8 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (esCliente && k === 'enviados') nom = 'Documentos';
     if (esCliente && k === 'presupuesto' && modOn(e, 'gantt')) nom = 'Presupuesto y programación';
     const c = SIN_CONTEO.includes(k) || (esCliente && (k === 'enviados' || k === 'legales')) ? null : n(k);
-    return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === menuSec ? 'activo' : ''} ${c === 0 && k !== 'finanzas' && !(esCliente && (k === 'presupuesto' || k === 'gantt')) ? 'mod-vacio' : ''}">${icoMenu(k)}<span>${nom}</span></a>`;   // solo el nombre: sin contadores (Andrés, 25 dic 2026)
+    const vacio = c === 0 && k !== 'finanzas' && !(esCliente && (k === 'presupuesto' || k === 'gantt'));
+    return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === menuSec ? 'activo' : ''} ${vacio ? 'mod-vacio' : ''}"${vacio ? ' title="Todavía sin documentos"' : ''}>${icoMenu(k)}<span>${nom}</span></a>`;   // solo el nombre: sin contadores (Andrés, 25 dic 2026)
   }).join('');
   const coordTabs = () => {
     const vis = COORD.filter(([c]) => visible(c));
@@ -2814,7 +2815,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   const op = { titulo, envios, legales, nuevo, subir, accion };
   // Barra de lo seleccionado (Andrés, 25 dic 2026): un clic selecciona la fila; arriba quedan Abrir en OneDrive, Descargar, Mover, Renombrar y Eliminar
   // Sin selección, el ícono de folder abre en OneDrive la carpeta que se está viendo
-  const barra = raiz => `<span class="od-barra" role="toolbar" aria-label="Acciones de lo seleccionado"><span class="od-sel" aria-live="polite"></span>${btnIco('carpeta', 'Abrir en OneDrive', raiz ? `data-b="web" data-raiz="${esc(raiz)}" data-web="${esc(raiz)}"` : 'data-b="web" disabled')}${btnIco('descargar', 'Descargar', 'data-b="bajar" disabled')}${btnIco('mover', 'Mover a otra carpeta', 'data-b="mover" disabled')}${btnIco('editar', 'Renombrar', 'data-b="renombrar" disabled')}${btnIco('borrar', 'Eliminar (va a obsoletos)', 'data-b="obsoleto" disabled')}</span>`;
+  const barra = raiz => `<span class="od-barra" role="toolbar" aria-label="Acciones de lo seleccionado"><span class="od-sel" aria-live="polite"></span>${btnIco('carpeta', 'Abrir en OneDrive', raiz ? `data-b="web" data-raiz="${esc(raiz)}" data-web="${esc(raiz)}"` : 'data-b="web" disabled')}<span class="od-div" aria-hidden="true"></span>${btnIco('descargar', 'Descargar', 'data-b="bajar" disabled')}${btnIco('mover', 'Mover a otra carpeta', 'data-b="mover" disabled')}${btnIco('editar', 'Renombrar', 'data-b="renombrar" disabled')}${btnIco('borrar', 'Eliminar (va a obsoletos)', 'data-b="obsoleto" disabled')}</span>`;
   // Con la carpeta vacía (o mientras lee) no hay nada que seleccionar: solo el folder para abrirla en OneDrive
   const cab = (extra = '', abrir = '', conBarra = false) => `<div class="od-cab"><h3>${titulo}</h3><span class="sub">${extra}</span>${accion}${conBarra ? barra(abrir) : abrir ? enlaceFolder(esc(abrir)) : ''}${nuevo ? '<button class="btn mini" id="doc-nuevo" title="Nuevo documento"><span class="mas">+</span> Documento</button>' : ''}${subir ? `<button type="button" class="btn mini" data-od-subir title="Subir archivos a Enviados">${ico('subir')} Subir</button><input type="file" multiple hidden data-od-arch aria-hidden="true" tabindex="-1">` : ''}</div>`;
   const conNuevo = () => {
@@ -2903,7 +2904,7 @@ async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = fals
   const items = b => { const l = Array.isArray(b.items) ? b.items : []; return b.soloArchivos ? l.filter(x => !x.carpeta) : l; };
   const uno = bloques.length === 1;
   el.innerHTML = cab('', uno ? bloques[0].web : '', bloques.some(b => items(b).length)) +
-    bloques.map(b => (uno ? '' : `<div class="od-grupo">${esc(b.ruta.split('/').pop())}${enlaceFolder(esc(b.web))}</div>`) +
+    bloques.map(b => (uno ? '' : `<div class="od-grupo">${esc(b.ruta.split('/').pop())}${enlaceFolder(esc(b.web), 'Abrir en OneDrive', 'plano')}</div>`) +
       (items(b).length ? `<div class="od-lista">${filas(items(b), b.ruta, 0)}</div>` : '<p class="sub od-vacia">Carpeta vacía.</p>')).join('');
   conNuevo();
   };
@@ -3291,7 +3292,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=372'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=373'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3386,7 +3387,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=372'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=373'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

@@ -65,5 +65,5 @@ export const ico = n => `<svg viewBox="0 0 24 24" width="17" height="17" fill="n
 export const btnIco = (n, titulo, attrs = '', cls = 'sec') => `<button type="button" class="btn ${cls} mini ico" title="${titulo}" aria-label="${titulo}" ${attrs}>${ico(n)}</button>`;
 // Todo lo que abre el drive (OneDrive) lleva solo el ícono de folder, sin texto ni nombre de carpeta (Andrés, 25 dic 2026).
 // La flecha queda para abrir algo dentro del portal.
-export const enlaceFolder = (href, titulo = 'Abrir en OneDrive') => `<a class="acc-folder" href="${href}" target="_blank" rel="noopener" title="${titulo}" aria-label="${titulo}">${ico('carpeta')}</a>`;
+export const enlaceFolder = (href, titulo = 'Abrir en OneDrive', cls = '') => `<a class="acc-folder${cls ? ' ' + cls : ''}" href="${href}" target="_blank" rel="noopener" title="${titulo}" aria-label="${titulo}">${ico('carpeta')}</a>`;
 export const btnFolder = (attrs = '', titulo = 'Abrir el folder') => `<button type="button" class="acc-folder" title="${titulo}" aria-label="${titulo}" ${attrs}>${ico('carpeta')}</button>`;

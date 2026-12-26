@@ -4899,6 +4899,8 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .acc-folder svg { width: 15px; height: 15px; }
 .acc-folder:hover, .acc-folder[aria-expanded="true"] { background: #E6E6E6; }
 .acc-folder[hidden] { display: none; }
+.acc-folder.plano { width: 26px; height: 26px; border-radius: 8px; background: none; color: #7A7A7A; }   /* junto al nombre de una carpeta: solo el ícono, como los de las filas */
+.acc-folder.plano:hover { background: var(--suave); color: #1E221D; }
 /* Publicar al cliente (barra de Presupuesto y Programación): estado de la versión que ve el cliente y el botón */
 .comp-pub { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 10px; }
 .comp-pub[hidden] { display: none; }
@@ -6799,8 +6801,13 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
 }
 .od-acc {
   display: flex;
+  justify-content: flex-end;
   gap: 4px;
   flex-wrap: nowrap;
+}
+@media (min-width: 601px) {
+  /* Si alguna fila del bloque trae Word y PDF, todas reservan ese ancho: fecha y acciones quedan en las mismas columnas */
+  :has(> .od-lista .od-fmt) > .od-lista .od-acc { min-width: 138px; }
 }
 .od-grupo {
   display: flex;
@@ -7122,8 +7129,7 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
   top: 0;
   height: 42px;
   border-radius: 14px;
-  background: #fff;
-  box-shadow: var(--lv-sombra);
+  background: rgba(243, 239, 230, 0.9);   /* el mismo tono de las pestañas del portal: sobre el menú blanco se ve como selección */
   transition:
     transform 0.55s var(--lv-resorte),
     height 0.55s var(--lv-resorte),
@@ -8520,6 +8526,8 @@ th {
   margin-left: auto;
   min-width: 0;
 }
+/* «Abrir en OneDrive» abre la carpeta (o lo seleccionado); la línea lo separa de las acciones que piden seleccionar algo */
+.od-div { width: 1px; height: 18px; background: #d9d9d9; margin: 0 4px; flex: none; }
 .od-barra .btn.mini.ico:disabled {
   opacity: 0.35;
   cursor: default;
@@ -10283,7 +10291,7 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
   .lv .cont,
   .lv .titulo-pag,
   .lv .remate {
-    padding-right: 88px;
+    padding-right: 108px;   /* botón de 52 px a 18 px del borde, más su halo: 38 px libres hasta la tarjeta */
   }
 }
 .lv .lv-card,
@@ -10435,13 +10443,16 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
 .lv .lv-web,
 .lv .lv-salir {
   display: flex;
-  padding: 0 0 0 2px;
+  padding: 0;
   border: 0;
   background: none;
   font-size: 14.25px;
   font-weight: 400;
   color: #1e221d;
   text-decoration: none;
+}
+.lv .lv-lado > .lv-web {
+  padding-left: 12px;   /* el ícono empieza donde empieza el texto del menú */
 }
 .lv .lv-web,
 .lv .lv-salir {
@@ -10516,7 +10527,7 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
 }
 .lv .lado .pie {
   margin-top: 12px;
-  padding: 0 6px;
+  padding: 0 6px 0 12px;   /* correo y «Cerrar sesión» empiezan donde empieza el texto del menú */
 }
 .lv .lado .grupo {
   padding: 16px 12px 6px;
