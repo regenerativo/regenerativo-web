@@ -1,9 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=370';
-import { descargarPDF } from './pdf.js?v=370';
-import { btnIco, enlaceFolder } from './iconos.js?v=370';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=370';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=370';
+import * as D from './datos.js?v=371';
+import { descargarPDF } from './pdf.js?v=371';
+import { btnIco, enlaceFolder } from './iconos.js?v=371';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=371';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=371';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -444,7 +444,7 @@ async function gantt(ctx) {
       <span class="cr-av"><b>${pct(f.avance)}</b><small>de ${pct(f.esperado)}${d ? ` · <span class="cr-dif ${d < 0 ? 'mal' : 'bien'}">${d > 0 ? '+' : ''}${d} pts</span>` : ''}</small></span>
       <span class="cr-st">${chipT(f.estado)}</span></div>`; };
   const lista = `<div class="cr-cab"><b>Actividades</b><span class="sub">${interno ? 'toca una actividad para ver su detalle · en el cronograma se resalta' : 'avance de cada actividad al corte'}</span></div>
-    <div class="cr-filtros">${filtro('est', 'Estado', Object.entries(ESTADOS_TAREA).filter(([k]) => cuentaT[k]).map(([k, t]) => [k, `${t} (${cuentaT[k]})`]))}
+    <div class="cr-filtros">${filtro('est', 'Estado', Object.entries(ESTADOS_TAREA).filter(([k]) => cuentaT[k]).map(([k, t]) => [k, t]))}
       ${resps.length > 1 ? filtro('resp', 'Responsable', resps.map(r => [r.id, r.nombre])) : ''}${caps.length ? filtro('cap', 'Capítulo', caps.map(c => [c, c])) : ''}<span class="cr-cuenta"></span></div>
     <div class="cr-tabla"><div class="cr-thead"><span>N°</span><span>Actividad</span><span>Avance</span><span>Estado</span></div>
       <div class="cr-cuerpo">${filas.map(filaAct).join('')}</div></div>`;
