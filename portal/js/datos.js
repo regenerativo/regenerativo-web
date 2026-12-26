@@ -339,6 +339,24 @@ export async function crearEncargo(e) {
   return data;
 }
 
+// Confirma la contraseña del administrador sin tocar la sesión abierta: se prueba en un cliente aparte que no guarda nada
+// y se cierra solo localmente (cerrar en todas partes sacaría también la sesión del portal y su segundo paso).
+export async function verificarClave(email, clave) {
+  if (!clave) return false;
+  if (MODO_DEMO) return true;
+  const { createClient } = await import('./lib/supabase-2.119.0.esm.js');
+  const aparte = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'reg-verificar-clave' } });
+  const { error } = await aparte.auth.signInWithPassword({ email, password: clave });
+  if (!error) await aparte.auth.signOut({ scope: 'local' }).catch(() => {});
+  return !error;
+}
+// Eliminar un encargo (solo administración, con su contraseña): se borra con lo suyo (cuentas de cobro, cronogramas,
+// comentarios…); los movimientos de finanzas quedan en regenerativo (general) y los archivos de OneDrive no se tocan.
+export async function eliminarEncargo(id) {
+  if (MODO_DEMO) { const d = leer(); d.encargos = d.encargos.filter(x => x.id !== id); guardar(d); return; }
+  const { error } = await (await cliente()).from('encargos').delete().eq('id', id);
+  if (error) throw enEspanol(error);
+}
 export async function actualizarEncargo(id, cambios) {
   if (MODO_DEMO) { const d = leer(); const e = d.encargos.find(x => x.id === id); Object.assign(e, cambios); guardar(d); return e; }
   const { data, error } = await (await cliente()).from('encargos').update(cambios).eq('id', id).select().single();

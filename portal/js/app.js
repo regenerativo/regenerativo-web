@@ -373,6 +373,28 @@ new MutationObserver(cambios => {
   }
 }).observe(document.body, { childList: true });
 window.confirmar = (m, o) => dialogo(m, o);
+// Borrados que no se pueden deshacer: piden la contraseña del administrador (Andrés, 26 dic 2026). La escribe él; nunca se guarda.
+function pedirClaveAdmin(titulo, detalle, ok = 'Eliminar') {
+  return new Promise(async listo => {
+    const correoSesion = (await D.sesion().catch(() => null))?.email || '';
+    const fondo = document.createElement('div'); fondo.className = 'modal-fondo dialogo-fondo';
+    fondo.innerHTML = `<form class="modal dialogo" role="dialog" aria-modal="true" autocomplete="on"><h2>${esc(titulo)}</h2><p class="sutil">${esc(detalle)}</p>
+      <input type="email" name="username" autocomplete="username" value="${esc(correoSesion)}" hidden>
+      <label>Contraseña del administrador</label><input type="password" name="clave" autocomplete="current-password" required>
+      <div class="aviso" id="aviso-clave"></div>
+      <div class="pie-modal"><button type="button" class="btn sec" id="cancelar">Cancelar</button><button class="btn peligro" type="submit">${esc(ok)}</button></div></form>`;
+    document.body.appendChild(fondo);
+    const f = fondo.querySelector('form'), salir = v => { fondo.remove(); listo(v); };
+    fondo.querySelector('#cancelar').onclick = () => salir(false);
+    f.clave.focus();
+    f.onsubmit = async ev => {
+      ev.preventDefault(); const b = f.querySelector('[type=submit]'); b.disabled = true;
+      const bien = await D.verificarClave(correoSesion, f.clave.value).catch(() => false);
+      if (bien) return salir(true);
+      b.disabled = false; f.clave.value = ''; fondo.querySelector('#aviso-clave').textContent = 'La contraseña no es correcta.'; f.clave.focus();
+    };
+  });
+}
 window.preguntar = (m, o = {}) => dialogo(m, { ...o, campo: true });
 
 // Mensajes de Supabase en español
@@ -2502,7 +2524,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const montarFolderComp = mod => { const d = $(`#cli-${mod}`); if (!d) return; let listo = false;
     d.addEventListener('toggle', () => { if (!d.open) $(`#od-${mod}`)?.limpiarSel?.(); if (d.open && !listo) { listo = true; panelOneDrive($(`#od-${mod}`), e, FUENTES[mod], { titulo: '' }); } }); };
   // Nombre de cada componente: PPTO DISEÑO / PPTO OBRA y CRONOGRAMA DE DISEÑO / CRONOGRAMA DE OBRA
-  const nomComp = (mod, tipo) => mod === 'gantt' ? (tipo === 'diseno' ? 'CRONOGRAMA DE DISEÑO' : 'CRONOGRAMA DE OBRA') : (tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA');
+  const nomComp = (mod, tipo) => mod === 'gantt' ? (tipo === 'diseno' ? 'CRO DISEÑO' : 'CRO OBRA') : (tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA');   // nombres cortos (Andrés, 26 dic 2026)
   const barraComp = (mod, tipo = 'obra') => `<section class="enc-mod comp-barra" id="comp-${mod}-${tipo}" data-tipo="${tipo}"><div class="comp-tit"><b>${nomComp(mod, tipo)}</b><span class="sub">Leyendo…</span></div>${interno ? `<span class="comp-pub" hidden><span class="comp-pub-est" data-pub-est></span><button type="button" class="btn mini" data-publicar>Publicar al cliente</button></span>` : ''}${btnFolder('data-comp-carpeta hidden aria-expanded="false"', 'Ver el folder del componente')}${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="false" aria-label="Crear o quitar el Excel" data-comp="${mod}" disabled><i></i></button>` : ''}</section>`;
   const estadoComp = (mod, a, tipo = 'obra') => {   // a: el Excel del componente ({ nombre, ruta }) o null si no existe
     const bar = $(`#comp-${mod}-${tipo}`), fol = $(`#cli-${mod}`); if (!bar) return;
@@ -2520,8 +2542,8 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         try {
           // Nombre del documento que ve el cliente + versión + fecha de publicación (Andrés, 25 dic 2026: «que yo también lo vea»)
           const linea = (doc, v, f, extra = '') => `<b class="comp-pub-doc" title="${esc(doc)}">${esc(doc)}</b><span class="comp-pub-v">${esc(v)}</span><span>Publicado ${fecha(String(f).slice(0, 10))}${extra}</span>`;
-          if (mod === 'gantt') { const r = await D.ganttPublicado(e.id, tipo); est.innerHTML = r ? linea(tipo === 'diseno' ? 'Cronograma de diseño' : 'Cronograma de obra', `v${String(r.version).padStart(2, '0')}`, r.publicado_en || r.corte, r.corte ? ` · corte ${fecha(String(r.corte).slice(0, 10))}` : '') : 'No publicado'; }
-          else { const V = await estadoPublicacion(e, tipo); est.innerHTML = V?.publicado ? linea(V.version.nombre, V.version.v, V.version.fecha, V.excel_cambio ? ' · el Excel cambió después' : '') : 'No publicado'; }
+          if (mod === 'gantt') { const r = await D.ganttPublicado(e.id, tipo); est.innerHTML = r ? linea(nomComp(mod, tipo), `v${String(r.version).padStart(2, '0')}`, r.publicado_en || r.corte, r.corte ? ` · corte ${fecha(String(r.corte).slice(0, 10))}` : '') : 'No publicado'; }
+          else { const V = await estadoPublicacion(e, tipo); est.innerHTML = V?.publicado ? linea(nomComp(mod, tipo), V.version.v, V.version.fecha, V.excel_cambio ? ' · el Excel cambió después' : '') : 'No publicado'; }
         } catch (_) { est.textContent = ''; }
         bar.classList.toggle('publicado', !!est.querySelector('.comp-pub-doc'));   // publicado: el nombre del Excel ya está en la tarjeta de versión de abajo, la barra muestra solo lo que ve el cliente
       };
@@ -2541,7 +2563,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         pb.disabled = true; pb.textContent = 'Publicando…';
         try {
           const r = mod === 'gantt' ? await M.publicarGanttCliente({ ...ctx, ganttTipo: tipo }) : await publicarPresupuesto(e, vista, tipo);
-          alert(mod === 'gantt' ? `${tipo === 'diseno' ? 'Cronograma de diseño' : 'Cronograma de obra'} publicado como v${String(r.version).padStart(2, '0')}.` : `${nomComp(mod, tipo)} publicado${r.v ? ' como ' + r.v : ''}: ${r.nombre}.`);
+          alert(mod === 'gantt' ? `${nomComp(mod, tipo)} publicado como v${String(r.version).padStart(2, '0')}.` : `${nomComp(mod, tipo)} publicado${r.v ? ' como ' + r.v : ''}: ${r.nombre}.`);
           await pintarEst();
         } catch (err) { alert('No se pudo publicar: ' + msg(err)); }
         pb.disabled = false; pb.textContent = 'Publicar al cliente'; revisarVacio();
@@ -3082,12 +3104,19 @@ function modalAjustesEncargo(e, prop) {
           <div class="aviso" id="aviso-inv"></div>
           </div></div>
         </section>
-      </div></div>`;
+      </div>
+      <section class="panel aj-sec aj-peligro"><div class="aj-sec-cab"><h3>Eliminar encargo</h3><span class="sub">Se borra del portal con sus cuentas de cobro, cronogramas, presupuestos y comentarios. Los movimientos de finanzas pasan a regenerativo (general) y los archivos de OneDrive no se tocan. Pide tu contraseña.</span></div>
+        <button type="button" class="btn sec peligro" id="aj-eliminar">${ico('borrar')}Eliminar encargo</button></section>
+      </div>`;
     fondo.innerHTML = html; document.body.appendChild(fondo);
     fondo.onclick = ev => { if (ev.target === fondo) cerrar(); };
     $f('#aj-cerrar').onclick = cerrar;
     $f('#editar').onclick = () => { cerrar(); modalEncargo(e); };
     $f('#aj-valor').onclick = () => { cerrar(); modalValores(e, prop, ir); };
+    $f('#aj-eliminar').onclick = async () => {
+      if (!await pedirClaveAdmin(`¿Eliminar ${e.nombre}?`, 'No se puede deshacer. Escribe tu contraseña para confirmar.')) return;
+      try { await D.eliminarEncargo(e.id); cerrar(); location.hash = '#/encargos'; } catch (err) { dialogo('No se pudo eliminar el encargo\n\n' + msg(err), { ok: 'Entendido' }); }
+    };
     $f('#guardar-correo').onclick = async () => {
       const v = $f('#correo-aviso').value.split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
       const mal = v.filter(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
@@ -3726,7 +3755,9 @@ async function vistaPropuestas(s) {
         await despegarYAbrir(p, () => { p.estado = 'despego'; p.fecha_decision = hoy; if ($('#tabla')) pintar(); }); return;
       }
       if (acc === 'eliminar') {
-        if (!await confirmar(`¿Eliminar la propuesta ${p.codigo} · ${p.nombre}?\n\nSe quita del portal y su carpeta de OneDrive no se borra: pasa a la carpeta de obsoletos.`, { ok: 'Eliminar', peligro: true })) return;
+        const conEnc = p.encargo_id ? ' También se elimina su encargo, con sus cuentas de cobro y cronogramas; los movimientos de finanzas pasan a regenerativo (general).' : '';
+        if (!await pedirClaveAdmin(`¿Eliminar la propuesta ${p.codigo} · ${p.nombre}?`, `Se quita del portal y su carpeta de OneDrive pasa a obsoletos.${conEnc} Escribe tu contraseña para confirmar.`)) return;
+        if (p.encargo_id) await D.eliminarEncargo(p.encargo_id);
         const r = await D.odAccion('eliminar_propuesta', { propuesta_id: p.id });
         alert(r.carpeta ? `Propuesta eliminada.\nSu carpeta pasó a obsoletos: ${r.obsoletos}` : 'Propuesta eliminada. No tenía carpeta en OneDrive.');
         ir(); return;
@@ -3767,8 +3798,8 @@ function accionesPropuesta(p) {
   const del = b('eliminar', 'borrar', 'Eliminar', 'sec peligro');
   if (p.estado === 'borrador') return ed + b('enviar', 'enviar', 'Marcar enviada') + del;
   if (p.estado === 'en_espera') return ed + b('despego', 'check', 'Despegó', 'ok') + b('no', 'x', 'No despegó') + del;
-  if (p.estado === 'despego') return ed + b('ver', 'ver', 'Ver encargo') + b('cancelar', 'x', 'Cancelar', 'sec peligro');
-  if (p.encargo_id) return b('ver', 'ver', 'Ver encargo') + b('reactivar', 'reabrir', 'Reactivar');   // despegó y luego se canceló
+  if (p.estado === 'despego') return ed + b('ver', 'ver', 'Ver encargo') + b('cancelar', 'x', 'Cancelar', 'sec peligro') + del;
+  if (p.encargo_id) return b('ver', 'ver', 'Ver encargo') + b('reactivar', 'reabrir', 'Reactivar') + del;   // despegó y luego se canceló
   return b('reabrir', 'reabrir', 'Reabrir') + del;
 }
 
