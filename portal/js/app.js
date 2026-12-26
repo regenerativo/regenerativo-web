@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=376';
-import * as M from './modulos.js?v=376';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=376';
-import { vistaPersonal } from './personal.js?v=376';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=376';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=376';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=376';
-import { leerPropuestaXml } from './leer-propuesta.js?v=376';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=376';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=376';
+import * as D from './datos.js?v=377';
+import * as M from './modulos.js?v=377';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=377';
+import { vistaPersonal } from './personal.js?v=377';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=377';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=377';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=377';
+import { leerPropuestaXml } from './leer-propuesta.js?v=377';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=377';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=377';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1420,7 +1420,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=376');
+      const { descargarPDF } = await import('./pdf.js?v=377');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1641,6 +1641,9 @@ function avisoCrono(r) {
   if (c.length) alert(`Guardado. En el Excel alguien había cambiado lo mismo que tú, y se dejó lo del Excel:\n\n${c.slice(0, 6).map(x => `• ${x.actividad} · ${x.campo}: Excel ${x.excel || 'vacío'} · portal ${x.portal || 'vacío'}`).join('\n')}${c.length > 6 ? `\n… y ${c.length - 6} más` : ''}`);
   return r;
 }
+// Nombre comparable entre el Excel y Recursos: sin tildes, sin título («Arq.») y sin espacios de más
+const claveNombre = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^\s*arq\.?\s+/i, '').replace(/\s+/g, ' ').trim().toLowerCase();
+const CRONO_CAMBIO = { fn: null };   // la barra del cronograma vuelve a mirar si hay actividades cuando el cronograma cambia
 async function programacionExcel(ctx, pintar, alArchivo = () => {}) {
   const tipo = ctx.ganttTipo === 'diseno' ? 'diseno' : 'obra';   // CRONOGRAMA DE DISEÑO o CRONOGRAMA DE OBRA
   // Equipo: ve y edita el Gantt del portal (cada cambio se pasa al Excel). La lectura del Excel la hace administración.
@@ -1648,7 +1651,7 @@ async function programacionExcel(ctx, pintar, alArchivo = () => {}) {
   pintar('<section class="panel visor" id="visor"><p class="sub">Leyendo el cronograma de la carpeta PROGRAMACIÓN…</p></section><div id="g-web"></div>');
   const el = $('#visor');
   // Cada cambio en el portal se escribe en el Excel antes de volver a pintar (así el Excel y el portal quedan iguales)
-  const alGuardar = async () => { const r = await D.onedrive('gantt_excel', { encargo_id: ctx.e.id, crear: true, tipo }); if (!r?.archivo) throw new Error('No se pudo escribir en el Excel.'); avisoCrono(r); };
+  const alGuardar = async () => { const r = await D.onedrive('gantt_excel', { encargo_id: ctx.e.id, crear: true, tipo }); if (!r?.archivo) throw new Error('No se pudo escribir en el Excel.'); avisoCrono(r); CRONO_CAMBIO.fn?.(); };
   const pintarGantt = async (cab, nota = '') => {
     const v = await M.VISTAS.gantt({ ...ctx, editarTodo: true, alGuardar });
     const g = $('#g-web'); if (!el.isConnected || !g) return;   // ya se pasó a otra página mientras cargaba
@@ -1679,9 +1682,12 @@ async function programacionExcel(ctx, pintar, alArchivo = () => {}) {
   // Responsables del Excel → encargo
   let resp = ctx.e.responsables || [];
   if (x.responsables) {
-    const firmaR = l => l.map(q => `${q.nombre}|${q.cargo || ''}`).join('¦');
-    if (firmaR(x.responsables) !== firmaR(resp)) {
-      try { await D.guardarResponsables(ctx.e.id, x.responsables.map(q => { const v = resp.find(r => r.nombre === q.nombre); return v ? { ...q, id: v.id, email: v.email || null } : q; })); resp = await D.responsablesEncargo(ctx.e.id); ctx.e.responsables = resp; cambio = true; } catch (_) { /* sigue */ }
+    // Solo personas de Recursos: un nombre del Excel que no esté en Recursos no se toma
+    const personas = await D.rhPersonas().catch(() => []);
+    const deRecursos = x.responsables.map(q => { const p = personas.find(y => claveNombre(y.nombre) === claveNombre(q.nombre)); return p && { ...q, nombre: p.nombre, persona_id: p.id }; }).filter(Boolean);
+    const firmaR = l => l.map(q => `${q.persona_id || q.nombre}|${q.cargo || ''}`).join('¦');
+    if (deRecursos.length && firmaR(deRecursos) !== firmaR(resp)) {
+      try { await D.guardarResponsables(ctx.e.id, deRecursos.map(q => { const v = resp.find(r => r.persona_id === q.persona_id); return v ? { ...q, id: v.id, email: v.email || null } : q; })); resp = await D.responsablesEncargo(ctx.e.id); ctx.e.responsables = resp; cambio = true; } catch (_) { /* sigue */ }
     }
   }
   // Actividades del Excel → portal (si cambiaron). Lo que el Excel no trae (fechas reales, avance) se conserva del portal.
@@ -2482,7 +2488,15 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         } catch (_) { est.textContent = ''; }
         bar.classList.toggle('publicado', !!est.querySelector('.comp-pub-doc'));   // publicado: el nombre del Excel ya está en la tarjeta de versión de abajo, la barra muestra solo lo que ve el cliente
       };
-      if (a && !D.MODO_DEMO) pintarEst(); else est.textContent = a ? 'No publicado' : '';
+      // Un documento vacío no se publica: cronograma sin actividades o presupuesto sin ítems con cantidad
+      const vacioTxt = mod === 'gantt' ? 'Sin actividades para publicar' : 'Sin ítems con cantidad para publicar';
+      const revisarVacio = async () => {
+        const v = mod === 'gantt' ? !(await D.ganttTareas(e.id, tipo).catch(() => [1])).length : !!a?.vacio;
+        pb.disabled = v; pb.title = v ? vacioTxt : '';
+        if (v && !bar.classList.contains('publicado')) est.textContent = vacioTxt;
+      };
+      if (a && !D.MODO_DEMO) pintarEst().then(revisarVacio); else { est.textContent = a ? 'No publicado' : ''; if (a) revisarVacio(); }
+      if (mod === 'gantt') CRONO_CAMBIO.fn = () => { if (bar.isConnected) revisarVacio(); };
       pb.onclick = async () => {
         let vista = null;
         if (mod === 'presupuesto') { vista = await dialogo(`Publicar el ${nomComp(mod, tipo)} al cliente` + '\n\nSe deja el PDF en la carpeta PRESUPUESTO con la versión siguiente y el cliente lo ve en su portal. Elige cómo se organiza el PDF.', { ok: 'Publicar', opciones: [['capitulos', 'Por capítulos'], ['espacios', 'Por espacios']], valor: 'capitulos' }); if (!vista) return; }
@@ -2493,7 +2507,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
           alert(mod === 'gantt' ? `${tipo === 'diseno' ? 'Cronograma de diseño' : 'Cronograma de obra'} publicado como v${String(r.version).padStart(2, '0')}.` : `${nomComp(mod, tipo)} publicado${r.v ? ' como ' + r.v : ''}: ${r.nombre}.`);
           await pintarEst();
         } catch (err) { alert('No se pudo publicar: ' + msg(err)); }
-        pb.disabled = false; pb.textContent = 'Publicar al cliente';
+        pb.disabled = false; pb.textContent = 'Publicar al cliente'; revisarVacio();
       };
     }
     bc.onclick = () => { if (fol) { fol.hidden = false; if ('open' in fol) fol.open = true; fol.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
@@ -2545,7 +2559,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     await Promise.all(['diseno', 'obra'].map(async t => { arch[t] = (await D.presupuesto('pres_archivo', { encargo_id: e.id, tipo: t }).catch(() => null))?.archivo || null; }));
     const recordado = PPTO_SEL.get(e.id);
     const sel = arch[recordado] ? recordado : arch.obra ? 'obra' : arch.diseno ? 'diseno' : 'obra';
-    const aRuta = a => a && { nombre: a.nombre, ruta: `PRESUPUESTO/${a.nombre}` };
+    const aRuta = a => a && { nombre: a.nombre, ruta: `PRESUPUESTO/${a.nombre}`, vacio: !!a.vacio };
     ['diseno', 'obra'].forEach(t => {
       if (t !== sel) estadoComp('presupuesto', aRuta(arch[t]), t);
       const b = $(`#comp-presupuesto-${t}`); b.classList.toggle('sel', t === sel && !!arch[t]);
@@ -3007,7 +3021,8 @@ function modalAjustesEncargo(e, prop) {
           <div class="tabla-cont"><table class="t-compacta aj-recursos"><thead><tr><th class="aj-n">N°</th><th>Nombre</th><th>Cargo</th><th>Correo (opcional)</th><th>Portal</th><th class="aj-x"></th></tr></thead>
           <tbody id="resp"></tbody></table></div>
           <p class="sub" id="otros-acceso"></p>
-          <div class="aj-campo"><select id="de-recursos" aria-label="Agregar desde Recursos"><option value="">Agregar desde Recursos…</option></select><button type="button" class="btn sec" id="agregar">+ Nuevo</button><button type="button" class="btn" id="guardar-resp">Guardar</button></div>
+          <div class="aj-campo"><select id="de-recursos" aria-label="Agregar desde Recursos"><option value="">Agregar desde Recursos…</option></select><button type="button" class="btn" id="guardar-resp">Guardar</button></div>
+          <p class="sub">Los responsables salen de Recursos. Para sumar a alguien nuevo, agrégalo primero en Recursos.</p>
           <div class="aviso" id="aviso-resp"></div>
         </section>
         <section class="panel aj-sec" style="grid-column:1 / -1">
@@ -3052,7 +3067,7 @@ function modalAjustesEncargo(e, prop) {
     const pintar = () => {
       $f('#resp').innerHTML = resp.length ? resp.map((r, i) => `<tr>
         <td>${i + 1}</td>
-        <td><input data-i="${i}" data-k="nombre" value="${esc(r.nombre || '')}" placeholder="Nombre"></td>
+        <td>${r.persona_id ? `<span class="aj-val">${esc(r.nombre || '')}</span>` : `<span class="aj-val">${esc(r.nombre || '')}</span> <span class="etiqueta">No está en Recursos</span>`}</td>
         <td><input data-i="${i}" data-k="cargo" value="${esc(r.cargo || '')}" placeholder="Cargo"></td>
         <td><input data-i="${i}" data-k="email" type="email" value="${esc(r.email || '')}" placeholder="correo@…"></td>
         <td>${conAcceso(r) ? '<span class="etiqueta despego">Con acceso</span>' : r.email ? `<button type="button" class="btn mini sec" data-inv="${i}">Invitar</button>` : '<span class="sub">—</span>'}</td>
@@ -3073,23 +3088,23 @@ function modalAjustesEncargo(e, prop) {
       });
       // Quien tiene acceso pero no está en la lista (por ejemplo, invitado antes)
       const fuera = miembros.filter(m => m.rol === 'equipo' && !resp.some(r => (r.email || '').trim().toLowerCase() === m.email));
-      $f('#otros-acceso').innerHTML = fuera.length ? 'También tienen acceso: ' + fuera.map(m => esc(m.nombre || m.email)).join(', ') + '. <a href="#" id="sumar-otros">Agregarlos a la lista</a>' : '';
-      const so = $f('#sumar-otros'); if (so) so.onclick = ev => { ev.preventDefault(); fuera.forEach(m => resp.push({ nombre: m.nombre || m.email, cargo: '', email: m.email })); pintar(); };
+      $f('#otros-acceso').innerHTML = fuera.length ? 'También tienen acceso: ' + fuera.map(m => esc(m.nombre || m.email)).join(', ') + '.' : '';
     };
     const guardar = async () => {
-      await D.guardarResponsables(e.id, resp.filter(r => (r.nombre || '').trim()).map(r => ({ ...r, email: (r.email || '').trim().toLowerCase() || null })));
+      const fuera = resp.filter(r => !r.persona_id);
+      if (fuera.length) throw new Error(`${fuera.map(r => r.nombre || 'Un responsable').join(', ')} no está en Recursos: quítalo de la lista y agrégalo desde Recursos.`);
+      await D.guardarResponsables(e.id, resp.map(r => ({ ...r, email: (r.email || '').trim().toLowerCase() || null })));
       if (!D.MODO_DEMO) resp = (await D.responsablesEncargo(e.id)).map(r => ({ ...r }));
     };
     pintar();
     D.miembrosEncargo(e.id).then(m => { miembros = m; pintar(); }).catch(() => {});
-    $f('#agregar').onclick = () => { resp.push({ nombre: '', cargo: '', email: '' }); pintar(); };
     // Agregar desde la lista de Recursos (equipo, contratistas, proveedores, asociados): nombre, tipo como cargo y correo
     const TIPO_RH = { empleado: 'Equipo', contratista: 'Contratista', proveedor: 'Proveedor', asociado: 'Asociado' };
     D.rhPersonas().then(l => { const sel = $f('#de-recursos'); if (!sel) return; const act = l.filter(x => x.activa !== false);
       sel.innerHTML = `<option value="">Agregar desde Recursos…</option>${act.map(x => `<option value="${x.id}">${esc(x.nombre)}${x.tipo ? ' · ' + (TIPO_RH[x.tipo] || x.tipo) : ''}</option>`).join('')}`;
       sel.onchange = () => { const x = act.find(y => y.id === sel.value); sel.value = ''; if (!x) return;
-        if (resp.some(r => (r.nombre || '').trim().toLowerCase() === x.nombre.trim().toLowerCase())) { $f('#aviso-resp').textContent = `${x.nombre} ya está en la lista.`; return; }
-        resp.push({ nombre: x.nombre, cargo: TIPO_RH[x.tipo] || '', email: x.correo || '' }); pintar(); };
+        if (resp.some(r => r.persona_id === x.id)) { $f('#aviso-resp').textContent = `${x.nombre} ya está en la lista.`; return; }
+        resp.push({ persona_id: x.id, nombre: x.nombre, cargo: TIPO_RH[x.tipo] || '', email: x.correo || '' }); pintar(); };
     }).catch(() => {});
 
     $f('#guardar-resp').onclick = async () => {
@@ -3292,7 +3307,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=376'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=377'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3387,7 +3402,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=376'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=377'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3853,7 +3868,7 @@ async function modalPropuesta(p = null) {
     else {
       docs.innerHTML = '<p class="sub">Buscando documentos en OneDrive…</p>';
       D.onedrive('archivos_propuesta', { propuesta_id: p.id })
-        .then(r => { pintarDocs(r.archivos?.length ? r.archivos : [{ nombre: p.archivo_nombre, web: p.archivo_web }]); sincronizarDesdeWord(); })
+        .then(r => { pintarDocs(r.archivos?.length ? r.archivos : [{ nombre: p.archivo_nombre, web: p.archivo_web }]); if (!p.encargo_id) sincronizarDesdeWord(); })
         .catch(err => { docs.innerHTML = `<p class="sub">No se pudieron leer los documentos: ${esc(msg(err))}</p>`; });
     }
   }

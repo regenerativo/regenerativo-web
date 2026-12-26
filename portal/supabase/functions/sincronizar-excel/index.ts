@@ -9,6 +9,8 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 const json = (c: unknown, s = 200) => new Response(JSON.stringify(c), { status: s, headers: { "Content-Type": "application/json" } });
 const enc = (p: string) => p.split("/").map(encodeURIComponent).join("/");
 const CARPETAS = ["PROGRAMACIÓN", "PROGRAMACION"];
+// Nombre comparable: sin tildes, sin título («Arq.») y sin espacios de más
+const claveNombre = (n: string) => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^\s*arq\.?\s+/i, "").replace(/\s+/g, " ").trim().toLowerCase();
 const DIAS: Record<string, string> = { "lunes a viernes": "lv", "lunes a sábado": "ls", "lunes a sabado": "ls", "todos los días": "todos", "todos los dias": "todos" };
 
 async function acceso() {
@@ -48,13 +50,18 @@ async function leerGantt(at: string, e: any, item: any, seco = false, tipo = "ob
     if (Object.keys(up).length) { if (!seco) await admin.from("encargos").update(up).eq("id", e.id); cambios.push("fechas del encargo " + JSON.stringify(up)); }
   }
   // Responsables (número = fila)
-  const { data: rs } = await admin.from("encargo_responsables").select("id,numero,nombre,cargo").eq("encargo_id", e.id);
+  // Solo personas de Recursos (Andrés, 26 dic 2026): un nombre del Excel que no esté en Recursos no se toma
+  const { data: rs } = await admin.from("encargo_responsables").select("id,numero,nombre,cargo,persona_id").eq("encargo_id", e.id);
+  const { data: personas } = await admin.from("rh_personas").select("id,nombre,correo");
+  const persona = (n: string) => (personas || []).find((p: any) => claveNombre(p.nombre) === claveNombre(n));
   const porNum = new Map((rs || []).map((r: any) => [r.numero, r]));
   for (let i = 0; i < (resp || []).length; i++) {
-    const nombre = txt(resp![i][0]), cargo = txt(resp![i][1]); if (!nombre) continue;
-    const r: any = porNum.get(i + 1);
-    if (!r) { if (seco) { cambios.push(`responsable nuevo ${nombre}`); continue; } const { data } = await admin.from("encargo_responsables").insert({ encargo_id: e.id, numero: i + 1, nombre, cargo }).select("id,numero,nombre,cargo").single(); if (data) porNum.set(i + 1, data); cambios.push(`responsable ${nombre}`); }
-    else if (r.nombre !== nombre || (r.cargo || "") !== cargo) { if (!seco) await admin.from("encargo_responsables").update({ nombre, cargo }).eq("id", r.id); cambios.push(`responsable ${nombre}`); }
+    const escrito = txt(resp![i][0]), cargo = txt(resp![i][1]); if (!escrito) continue;
+    const p: any = persona(escrito);
+    if (!p) { cambios.push(`responsable fuera de Recursos, no se tomó: ${escrito}`); continue; }
+    const nombre = p.nombre, r: any = porNum.get(i + 1);
+    if (!r) { if (seco) { cambios.push(`responsable nuevo ${nombre}`); continue; } const { data } = await admin.from("encargo_responsables").insert({ encargo_id: e.id, numero: i + 1, persona_id: p.id, nombre, cargo, email: p.correo ? String(p.correo).toLowerCase() : null }).select("id,numero,nombre,cargo,persona_id").single(); if (data) porNum.set(i + 1, data); cambios.push(`responsable ${nombre}`); }
+    else if (r.persona_id !== p.id || r.nombre !== nombre || (r.cargo || "") !== cargo) { if (!seco) await admin.from("encargo_responsables").update({ persona_id: p.id, nombre, cargo }).eq("id", r.id); cambios.push(`responsable ${nombre}`); }
   }
   // Actividades (fila i = actividad i del portal, en orden)
   const { data: ts } = await admin.from("gantt_tareas").select("*").eq("encargo_id", e.id).eq("tipo", tipo).order("orden");

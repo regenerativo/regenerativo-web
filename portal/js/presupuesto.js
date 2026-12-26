@@ -1,12 +1,12 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=376';
-import { cop, esc, fecha } from './formato.js?v=376';
-import { ico, btnIco } from './iconos.js?v=376';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=376';
-import { datosGantt, conDetalle } from './modulos.js?v=376';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=376';
+import * as D from './datos.js?v=377';
+import { cop, esc, fecha } from './formato.js?v=377';
+import { ico, btnIco } from './iconos.js?v=377';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=377';
+import { datosGantt, conDetalle } from './modulos.js?v=377';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=377';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -57,9 +57,10 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
 
   function pintar() {
     if (P?.archivo) { if (!tabs.isConnected) el.before(tabs); } else tabs.remove();
-    alArchivo(P?.archivo || null);   // la barra del componente muestra si el Excel existe; su interruptor lo crea
+    const R = P?.resumen || {}, d = P?.datos || {};
+    const vacio = !(n(R.con_cantidad) > 0) && !(n(R.total) > 0);   // Excel sin ítems con cantidad: no se muestran totales en 0 ni se publica
+    alArchivo(P?.archivo ? { ...P.archivo, vacio } : null);   // la barra del componente muestra si el Excel existe; su interruptor lo crea
     if (!P?.archivo) { el.remove(); return; }
-    const R = P.resumen || {}, d = P.datos || {};
     const aiu = (R.total || 0) - (R.capitulos || 0);
     const area = n(d.area);
     // Pestañas con la misma matriz que Coordinación: Presupuesto general · Por espacios · Por capítulos
@@ -70,7 +71,8 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
         <div class="ppto-acc"><a class="acc-folder" href="${esc(P.archivo.web)}" target="_blank" rel="noopener" title="Abrir en Excel" aria-label="Abrir en Excel">${ico('excel')}</a>
           <button type="button" class="btn mini sec ${pestana === 'apu' ? 'activo' : ''}" data-tab="apu">APU</button>
           <button type="button" class="btn mini sec ${pestana === 'datos' ? 'activo' : ''}" data-tab="datos">Datos y porcentajes</button></div></div>
-      ${!['apu', 'datos', 'ejecutado'].includes(pestana) ? `<div class="kpis ppto-kpis">
+      ${!['apu', 'datos', 'ejecutado'].includes(pestana) && vacio ? '<p class="sub ppto-vacio">Este Excel todavía no tiene ítems con cantidad. Escribe el código, el espacio y la cantidad aquí o en el Excel, y los totales aparecen solos.</p>' : ''}
+      ${!['apu', 'datos', 'ejecutado'].includes(pestana) && !vacio ? `<div class="kpis ppto-kpis">
         <div class="kpi"><div class="et">Total capítulos</div><div class="va">${cop(R.capitulos)}</div><div class="su">Directos ${cop(R.directos)} · indirectos ${cop(R.indirectos)}</div></div>
         <div class="kpi"><div class="et" title="Administración, utilidad e IVA">Adm., utilidad e IVA</div><div class="va">${cop(aiu)}</div><div class="su">${pctTxt(d.administracion)} · ${pctTxt(d.utilidad)} · IVA ${pctTxt(d.iva)} de la utilidad</div></div>
         <div class="kpi"><div class="et">Total del encargo</div><div class="va">${cop(R.total)}</div><div class="su">${R.con_cantidad || 0} ítem${R.con_cantidad === 1 ? '' : 's'} con cantidad</div></div>
