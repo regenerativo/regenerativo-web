@@ -118,7 +118,8 @@
 .portada-bajar-texto {
   position: absolute;
   left: clamp(20px, 3.3vw, 48px);
-  bottom: 48px;
+  bottom: 43px;
+  padding-block: 5px;   /* área de toque de 24 px; el texto queda donde estaba */
   font-size: 14.25px;
   color: #1e221d;
 }
@@ -534,6 +535,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  padding-block: 3px;   /* área de toque de 26 px sin mover el logo */
+  margin-block: -3px;
 }
 .encargos-encabezado {
   max-width: 1344px;

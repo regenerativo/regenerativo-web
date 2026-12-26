@@ -7,8 +7,9 @@ async function aLaVista(page, locator) {
   for (let i = 0; i < n; i++) {
     const el = locator.nth(i);
     if (!(await el.isVisible())) continue;
+    await el.scrollIntoViewIfNeeded().catch(() => {});
     const caja = await el.boundingBox(); const vp = page.viewportSize();
-    if (caja && caja.x >= 0 && caja.x + caja.width <= vp.width + 1) return el;
+    if (caja && caja.x >= 0 && caja.x + caja.width <= vp.width + 1 && caja.y >= 0 && caja.y + caja.height <= vp.height + 1) return el;
   }
   throw new Error('No hay ninguno a la vista');
 }

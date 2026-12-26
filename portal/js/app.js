@@ -328,14 +328,47 @@ async function activarAvisos(a) {
 }
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-buscar]'); if (!b) return; ev.preventDefault(); abrirBuscador(); });
 document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k' && document.querySelector('[data-buscar]')) { ev.preventDefault(); abrirBuscador(); } });
-// Escape cierra la ventana que esté encima (usa su propio botón Cancelar/Cerrar, para que limpie lo suyo)
+// Celular y tablet: al bajar, las barras se recogen para dar espacio; al subir (o al tocar la barra recogida) vuelven
+{ let yAntes = scrollY;
+  addEventListener('scroll', () => {
+    const y = scrollY, d = y - yAntes; if (Math.abs(d) < 6) return;
+    document.documentElement.classList.toggle('bajando', d > 0 && y > 80 && !document.querySelector('.modal-fondo'));
+    yAntes = y;
+  }, { passive: true });
+  document.addEventListener('click', ev => { if (document.documentElement.classList.contains('bajando') && ev.target.closest?.('.lv-tabs-in')) { ev.preventDefault(); ev.stopPropagation(); document.documentElement.classList.remove('bajando'); } }, true);
+}
+// Pestañas que no caben: se marca que siguen a la derecha y la abierta queda a la vista
+function marcarPestanas() {
+  document.querySelectorAll('.lv-seg').forEach(seg => {
+    const mas = seg.scrollWidth > seg.clientWidth + 1; seg.classList.toggle('con-mas', mas);
+    if (!mas || seg.dataset.oye) return; seg.dataset.oye = '1';
+    const fin = () => seg.classList.toggle('al-final', seg.scrollLeft + seg.clientWidth >= seg.scrollWidth - 2); fin();
+    seg.addEventListener('scroll', fin, { passive: true });
+    const a = seg.querySelector('.activo'); if (a) seg.scrollLeft = Math.max(0, a.offsetLeft - (seg.clientWidth - a.offsetWidth) / 2);
+  });
+}
+{ let pend = 0; new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; marcarPestanas(); }); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', marcarPestanas); }
+// Cerrar la ventana que esté encima: usa su propio botón Cancelar/Cerrar, para que limpie lo suyo
+function cerrarVentana(top) {
+  const b = [...top.querySelectorAll('button:not(.modal-x), a')].find(x => /^(cancelar|cerrar|volver)$/i.test((x.getAttribute('aria-label') || x.title || x.textContent || '').trim()) || /(cerrar|cancelar)$/i.test(x.id || ''));
+  if (b) b.click(); else top.remove();
+}
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape' || ev.defaultPrevented) return;
   const fondos = [...document.querySelectorAll('.modal-fondo')]; const top = fondos[fondos.length - 1]; if (!top) return;
-  const b = [...top.querySelectorAll('button, a')].find(x => /^(cancelar|cerrar|volver)$/i.test((x.getAttribute('aria-label') || x.title || x.textContent || '').trim()) || /(cerrar|cancelar)$/i.test(x.id || ''));
-  ev.preventDefault();
-  if (b) b.click(); else top.remove();
+  ev.preventDefault(); cerrarVentana(top);
 });
+// Toda ventana trae arriba a la derecha una equis que siempre queda a la vista (en celular el Cancelar de abajo puede quedar lejos)
+const X_VENTANA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+new MutationObserver(cambios => {
+  for (const c of cambios) for (const n of c.addedNodes) {
+    if (!(n instanceof HTMLElement) || !n.classList.contains('modal-fondo') || n.classList.contains('buscador-fondo')) continue;
+    const m = n.querySelector('.modal'); if (!m || m.querySelector('.modal-x')) continue;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'modal-x'; x.setAttribute('aria-label', 'Cerrar ventana'); x.title = 'Cerrar'; x.innerHTML = X_VENTANA;
+    x.addEventListener('click', ev => { ev.preventDefault(); cerrarVentana(n); });
+    m.prepend(x);
+  }
+}).observe(document.body, { childList: true });
 window.confirmar = (m, o) => dialogo(m, o);
 window.preguntar = (m, o = {}) => dialogo(m, { ...o, campo: true });
 
@@ -646,7 +679,8 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
     const y = scrollY;
     ['.titulo-pag', '.cont'].forEach(sel => { const a = mainV.querySelector(sel), b = mainN.querySelector(sel); if (a && b && a.innerHTML !== b.innerHTML) { a.classList.add('sin-entrada'); a.innerHTML = b.innerHTML; } });   // al refrescar no se repite la entrada (si no, la página se ve en blanco un instante)
     const navV = lvViejo.querySelector('.lv-lado > .lv-nav'), navN = t.querySelector('.lv-lado > .lv-nav');
-    if (navV && navN && navV.innerHTML !== navN.innerHTML) { navV.innerHTML = navN.innerHTML; armarTabs(); pintarIsla(); moverIndicador(); }
+    if (navV && navN && navV.innerHTML !== navN.innerHTML) { navV.innerHTML = navN.innerHTML; pintarIsla(); moverIndicador(); }
+    armarTabs();   // la barra de abajo se rehace siempre: la opción marcada es la página abierta, aunque el menú lateral no cambie
     if (!otraPagina || Math.abs(scrollY - y) > 2) scrollTo(0, y);
     return;
   }

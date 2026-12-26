@@ -27,8 +27,9 @@ createServer(async (req, res) => {
   let archivo = join(RAIZ, ruta);
   try {
     let st = await stat(archivo).catch(() => null);
+    const pedido = archivo;
     if (st?.isDirectory()) { archivo = join(archivo, 'index.html'); st = await stat(archivo).catch(() => null); }
-    if (!st && !extname(archivo)) { archivo += '.html'; st = await stat(archivo).catch(() => null); }   // como GitHub Pages: /encargos → encargos.html
+    if (!st && !extname(pedido)) { archivo = pedido + '.html'; st = await stat(archivo).catch(() => null); }   // como GitHub Pages: /encargos → encargos.html, aunque exista la carpeta encargos/   // como GitHub Pages: /encargos → encargos.html
     if (!st) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(await readFile(join(RAIZ, '404.html')).catch(() => 'No existe')); return; }
     let cuerpo = await readFile(archivo);
     const tipo = TIPOS[extname(archivo).toLowerCase()] || 'application/octet-stream';

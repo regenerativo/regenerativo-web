@@ -1,0 +1,87 @@
+// Reglas de consistencia del portal que Andrés pidió (26 dic 2026). Cada una se mide; nada se da por bueno a ojo.
+import { test, expect } from '@playwright/test';
+import { RUTAS } from './rutas.mjs';
+
+const portal = RUTAS.filter(r => r.url.includes('demo=equipo'));
+const preparar = async page => {
+  await page.clock.install({ time: new Date('2026-12-26T10:00:00-05:00') });
+  await page.addInitScript(() => { try { localStorage.setItem('reg-quieto', '1'); } catch (_) {} });
+};
+const abrir = async (page, url) => { await preparar(page); await page.goto(url, { waitUntil: 'networkidle' }); await page.waitForTimeout(1200); };
+
+for (const ruta of portal) {
+  test(`Cabecera y pestañas · ${ruta.titulo}`, async ({ page }) => {
+    await abrir(page, ruta.url);
+    const r = await page.evaluate(() => {
+      const vw = document.documentElement.clientWidth;
+      const vis = el => { const s = getComputedStyle(el), b = el.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0; };
+      const out = { vw, cab: null, pestanas: [] };
+      const tp = document.querySelector('.lv .titulo-pag'), h1 = tp?.querySelector('h1'), ac = tp?.querySelector('.acciones');
+      if (tp && h1 && ac && ac.children.length && vis(ac)) {
+        const t = tp.getBoundingClientRect(), pr = parseFloat(getComputedStyle(tp).paddingRight), h = h1.getBoundingClientRect();
+        const kids = [...ac.children].filter(vis).map(k => k.getBoundingClientRect());
+        if (kids.length) {
+          const a = { left: Math.min(...kids.map(k => k.left)), right: Math.max(...kids.map(k => k.right)), top: Math.min(...kids.map(k => k.top)), bottom: Math.max(...kids.map(k => k.bottom)) };
+          out.cab = { finContenido: Math.round(t.right - pr), finAcciones: Math.round(a.right), mismaFila: a.top < h.bottom && a.bottom > h.top, centroH1: Math.round((h.top + h.bottom) / 2), centroAcc: Math.round((a.top + a.bottom) / 2) };
+        }
+      }
+      document.querySelectorAll('.lv .cont .lv-seg, .lv .titulo-pag .lv-seg').forEach(seg => {
+        if (!vis(seg)) return;
+        const hijos = [...seg.children].filter(k => vis(k) && !/ind/.test(k.className));
+        const filas = new Set(hijos.map(k => Math.round(k.getBoundingClientRect().top))).size;
+        const b = seg.getBoundingClientRect();
+        out.pestanas.push({ texto: hijos.map(k => k.textContent.trim()).join(' | ').slice(0, 80), filas, sale: Math.round(b.right - vw), desplaza: seg.scrollWidth > seg.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(seg).overflowX) });
+      });
+      return out;
+    });
+    if (r.cab) {
+      expect.soft(Math.abs(r.cab.finAcciones - r.cab.finContenido), `los botones de la cabecera van pegados a la derecha (${JSON.stringify(r.cab)})`).toBeLessThanOrEqual(2);
+      if (r.cab.mismaFila) expect.soft(Math.abs(r.cab.centroAcc - r.cab.centroH1), `los botones quedan centrados con el título (${JSON.stringify(r.cab)})`).toBeLessThanOrEqual(6);
+    }
+    for (const p of r.pestanas) {
+      expect.soft(p.filas, `pestañas en un solo renglón: ${p.texto}`).toBe(1);
+      expect.soft(p.sale <= 0, `pestañas sin salirse de la pantalla (o con desplazamiento): ${p.texto}`).toBeTruthy();
+    }
+  });
+}
+
+const encargo = portal.filter(r => r.url.includes('#/proyecto'));
+for (const ruta of encargo) {
+  test(`Menú marca la página abierta · ${ruta.titulo}`, async ({ page }) => {
+    await abrir(page, ruta.url);
+    const r = await page.evaluate(() => {
+      const vis = el => { const b = el.getBoundingClientRect(), s = getComputedStyle(el); return s.display !== 'none' && b.width > 0 && b.height > 0 && b.right > 0 && b.left < innerWidth && b.top < innerHeight && b.bottom > 0; };
+      const menus = [document.querySelector('.lv-tabs-in'), document.querySelector('.lv-lado .lv-nav'), document.querySelector('#lv-isla')].filter(m => m && vis(m));
+      const h = location.hash.split('?')[0];
+      return menus.map(m => ({ activos: [...m.querySelectorAll(':scope > a.activo, :scope > button.activo, :scope a.activo')].filter(vis).map(a => a.getAttribute('href') || a.textContent.trim()), h }));
+    });
+    for (const m of r) {
+      expect.soft(m.activos.length, `una sola opción marcada en el menú (${JSON.stringify(m)})`).toBeLessThanOrEqual(1);
+      if (m.activos.length === 1 && m.activos[0].startsWith('#')) expect.soft(m.h.startsWith(m.activos[0]), `la opción marcada es la página abierta (${JSON.stringify(m)})`).toBeTruthy();
+    }
+  });
+}
+
+test('Barras de celular: se esconden al bajar y vuelven al subir, sin franja de contenido encima', async ({ page }) => {
+  test.skip((page.viewportSize()?.width || 2000) > 1023, 'solo celular y tablet');
+  await abrir(page, '/portal/?demo=equipo&quieto#/finanzas');
+  const medir = () => page.evaluate(() => {
+    const top = document.querySelector('.lv .lv-top')?.getBoundingClientRect(), tabs = document.querySelector('.lv .lv-tabs-in')?.getBoundingClientRect();
+    // Lo que hay entre el borde de la pantalla y la barra: debe ser una capa blanca encima del contenido
+    const capa = getComputedStyle(document.querySelector('.lv'), '::before');
+    const tapa = capa.content !== 'none' && capa.position === 'fixed' && Number(capa.zIndex) > 0 && parseFloat(capa.height) >= (top ? top.top : 0);
+    return { topAbajo: top && Math.round(top.bottom), topArriba: top && Math.round(top.top), anchoTabs: tabs && Math.round(tabs.width), vw: innerWidth, franja: !tapa, desplazado: Math.round(scrollY), bajando: document.documentElement.classList.contains('bajando') };
+  });
+  await page.mouse.move(200, 400);
+  for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(80); }
+  await page.waitForTimeout(700);
+  const bajando = await medir();
+  expect.soft(bajando.topAbajo, `la barra de arriba se esconde al bajar (${JSON.stringify(bajando)})`).toBeLessThanOrEqual(0);
+  expect.soft(bajando.anchoTabs, `la barra de abajo se encoge al bajar (${JSON.stringify(bajando)})`).toBeLessThanOrEqual(bajando.vw * 0.5);
+  for (let i = 0; i < 2; i++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(80); }
+  await page.waitForTimeout(700);
+  const subiendo = await medir();
+  expect.soft(subiendo.topArriba, `la barra de arriba vuelve al subir (${JSON.stringify(subiendo)})`).toBeGreaterThanOrEqual(0);
+  expect.soft(subiendo.anchoTabs, `la barra de abajo vuelve a su tamaño (${JSON.stringify(subiendo)})`).toBeGreaterThan(subiendo.vw * 0.6);
+  expect.soft(subiendo.franja, `no se ve contenido por encima de la barra de arriba (${JSON.stringify(subiendo)})`).toBeFalsy();
+});

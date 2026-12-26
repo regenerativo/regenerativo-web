@@ -269,6 +269,24 @@ th.num {
 .modal h2 {
   margin-bottom: 6px;
 }
+/* Equis de cerrar: arriba a la derecha de toda ventana, pegada al borde aunque el contenido se desplace */
+.modal-x {
+  position: sticky;
+  top: 0;
+  float: right;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -8px -8px 0 12px;
+  padding: 0;
+  border: 1px solid #e6e6e6;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--negro);
+  cursor: pointer;
+}
 .modal .pie-modal {
   display: flex;
   justify-content: flex-end;
@@ -2518,6 +2536,15 @@ html.mov .lv-col-b i.gas {
 .lv-seg::-webkit-scrollbar {
   display: none;
 }
+/* Si no caben, se insinúa que siguen a la derecha (la clase la pone app.js al medir) */
+.lv-seg.con-mas {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.lv-seg.con-mas.al-final {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
 .lv-enc-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4397,7 +4424,6 @@ body.ingreso .lv-claude {
 @media (max-width: 640px) { .per-diezmo .dos-kpi { grid-template-columns: 1fr; } }
 .mov-ico.ahorro { color: #77771a; }
 .mc-ico.ahorro { color: #77771a; }
-.per-vistas { flex-wrap: wrap; }
 .pp-res { display: grid; grid-template-columns: minmax(110px, 200px) minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px dotted #bfbfbf; }
 .pp-res:last-of-type { border-bottom: 0; }
 .pp-t { font-size: 14px; }
@@ -5742,9 +5768,6 @@ body:not(.ingreso) {
 .lv .titulo-pag h1 {
   margin: 0;
   text-wrap: balance;
-}
-.lv .titulo-pag > div:first-child {
-  min-width: 0;
 }
 .lv .titulo-pag p {
   display: none;
@@ -7147,11 +7170,34 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
 .lv .titulo-pag {
   width: 100%;
   margin: 0 auto;
-  display: flex;
-  gap: 20px;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 20px;
+  align-items: center;
+}
+/* La ceja y el título se ubican en la grilla para que los botones se centren con el título, no con la ceja */
+.lv .titulo-pag > div:first-child {
+  display: contents;
+}
+.lv .titulo-pag > div:first-child > * {
+  grid-column: 1;
+}
+.lv .titulo-pag .acciones {
+  grid-column: 2;
+  grid-row: 1;
+  margin-bottom: 14px;   /* el mismo espacio que deja el título debajo: así quedan centrados con él */
+}
+.lv .titulo-pag:has(.lv-ceja) .acciones {
+  grid-row: 2;
+}
+/* Celular: los botones bajan a su propio renglón, siempre a la derecha, igual en todas las páginas */
+@media (max-width: 600px) {
+  .lv .titulo-pag .acciones,
+  .lv .titulo-pag:has(.lv-ceja) .acciones {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    margin: 2px 0 0;
+  }
 }
 .lv .lv-ceja {
   display: flex;
@@ -7235,6 +7281,51 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
     bottom: 0;
     z-index: 45;
     padding: 0 12px max(env(safe-area-inset-bottom), 10px);
+  }
+  /* Franja sobre la barra de arriba: el contenido que pasa por detrás no se asoma entre el borde de la pantalla y la barra */
+  .lv::before {
+    content: '';
+    position: fixed;
+    z-index: 29;
+    inset: 0 0 auto;
+    height: calc(max(env(safe-area-inset-top), 12px) + 28px);
+    background: linear-gradient(180deg, #fff 45%, rgba(255, 255, 255, 0));
+    pointer-events: none;
+    transition: transform 0.35s var(--lv-ease), opacity 0.35s;
+  }
+  /* Al bajar, las barras dan espacio: la de arriba se va y la de abajo se recoge a la izquierda con solo la opción abierta */
+  .lv .lv-top {
+    transition: transform 0.35s var(--lv-ease), opacity 0.35s;
+  }
+  html.bajando .lv .lv-top {
+    transform: translateY(calc(-100% - max(env(safe-area-inset-top), 12px) - 8px));
+    opacity: 0;
+    pointer-events: none;
+  }
+  html.bajando .lv::before {
+    transform: translateY(-40%);
+  }
+  html.bajando .lv .lv-tabs {
+    pointer-events: none;
+  }
+  html.bajando .lv .lv-tabs-in {
+    width: max-content;
+    margin-left: 0;
+    pointer-events: auto;
+  }
+  html.bajando .lv .lv-tabs-in > .activo,
+  html.bajando .lv .lv-tabs-in:not(:has(> .activo)) > #abrir-menu {
+    display: flex;
+    flex: none;
+    width: 52px;
+    height: 44px;
+    justify-content: center;
+  }
+  html.bajando .lv .lv-tabs-in:has(> .activo) > :not(.activo),
+  html.bajando .lv .lv-tabs-in:not(:has(> .activo)) > a,
+  html.bajando .lv .lv-tabs-in > .lv-tab-ind,
+  html.bajando .lv .lv-tabs-in > * > span {
+    display: none;
   }
   .lv .lado {
     max-height: 84dvh;
@@ -7734,6 +7825,8 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
 }
 .lv .kpi .va {
   line-height: 1.05;
@@ -8116,7 +8209,6 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
   .lv .bento-kpis .lv-card * { min-width: 0; overflow-wrap: anywhere; }
   .lv .kpi { min-width: 0; }
   .lv .kpi .va { overflow-wrap: anywhere; }
-  .lv .lv-seg { flex-wrap: wrap; }
   .lv .panel .btn { white-space: normal; text-align: center; }
 }
 @media (max-width: 600px) {
@@ -10229,7 +10321,7 @@ body.v-enc .lv .cont .lv-enc-cab { position: static; margin: 0; }
 }
 .gantt.g-pct .g-esp { background: #CDD0CC; }
 .cr-kpis .kpi .va.cr-res { font-size: 15px; line-height: 1.25; } .cr-kpis .kpi .va.cr-res b { font-size: 30px; }
-body.v-enc .lv .titulo-pag .lv-ceja { font-size: 10.5px; letter-spacing: 0.14em; }
+body.v-enc .lv .titulo-pag .lv-ceja { font-size: 11px; letter-spacing: 0.14em; }
 body.v-enc .lv .cont .sub, body.v-enc .lv .cont p.sub { font-size: 12px; line-height: 1.5; }
 body.v-enc .lv .cont .lv-cuenta { font-size: 11.5px; }
 body.v-enc .lv .cont .btn, .modal .btn { font-size: 13px; font-weight: 500; min-height: 34px; padding: 6px 14px; letter-spacing: 0; }
@@ -10349,7 +10441,8 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
   letter-spacing: -0.01em;
   line-height: 1;
   color: #1e221d;
-  padding: 0;
+  padding: 3px 0;   /* área de toque de 25 px sin mover el logo (el margen negativo devuelve el espacio) */
+  margin-block: -3px;
   background: none;
   text-decoration: none;
   display: inline-block;
@@ -10675,9 +10768,6 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
 }
 @media (max-width: 400px) {
   .lv .kpi .va { font-size: 19px; }
-}
-@media (max-width: 400px) {
-  .lv .lv-seg { overflow: visible; }
 }
 @media (max-width: 600px) {
   .lv .od-cab > .sub { margin-left: 0; }

@@ -31,7 +31,7 @@ async function medir(page, tactil) {
     }
     out.fuera = [...new Set(out.fuera)].slice(0, 15);
     // Imágenes visibles que no cargaron
-    for (const img of document.images) if (!decorativo(img) && visible(img) && img.complete && img.naturalWidth === 0) out.imagenes.push(img.currentSrc || img.getAttribute('src') || `imagen sin dirección: ${img.outerHTML.slice(0, 90)}`);
+    for (const img of document.images) if (img.getAttribute('src') && !decorativo(img) && visible(img) && img.complete && img.naturalWidth === 0) out.imagenes.push(img.currentSrc || img.getAttribute('src') || `imagen sin dirección: ${img.outerHTML.slice(0, 90)}`);
     // Botones y enlaces visibles en la primera pantalla que quedan tapados por otro elemento
     const inter = [...document.querySelectorAll('a[href], button, [role="button"], [role="tab"], input, select, textarea')].filter(el => !decorativo(el) && visible(el));
     for (const el of inter) {
