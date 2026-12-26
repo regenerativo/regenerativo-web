@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=366';
-import * as M from './modulos.js?v=366';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=366';
-import { vistaPersonal } from './personal.js?v=366';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=366';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=366';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=366';
-import { leerPropuestaXml } from './leer-propuesta.js?v=366';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=366';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=366';
+import * as D from './datos.js?v=367';
+import * as M from './modulos.js?v=367';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=367';
+import { vistaPersonal } from './personal.js?v=367';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=367';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=367';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=367';
+import { leerPropuestaXml } from './leer-propuesta.js?v=367';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=367';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=367';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -861,7 +861,7 @@ function vistaAcceso() {
   $('#f').onsubmit = async e => {
     e.preventDefault();
     if (btn.disabled) return;
-    const usuario = u.value.trim(), clave = c.value;
+    const usuario = u.value.trim(), clave = c.value.trim();
     if (!usuario) { u.focus(); return; }
     if (!clave) { c.focus(); return; }
     const txt = btn.innerHTML; btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = 'Ingresando…'; $('#aviso').textContent = '';
@@ -1421,7 +1421,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=366');
+      const { descargarPDF } = await import('./pdf.js?v=367');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3019,7 +3019,7 @@ function modalAjustesEncargo(e, prop) {
             <div class="aj-fila"><span class="aj-et">Contraseña</span><span class="aj-val">${e.acceso_clave ? `<span id="acc-c" class="clave-vis">${esc(e.acceso_clave)}</span>` : e.cliente_usuario_id ? '<span class="sub">Asignada antes; cámbiala para verla aquí</span>' : '—'}</span>${e.acceso_clave ? btnIco('copiar', 'Copiar contraseña', 'data-copiar="acc-c"') : ''}</div>
           </div>
           ${e.cliente_usuario_id && e.acceso_clave ? `<div class="aj-acc"><button type="button" class="btn mini sec" id="copiar-todo">${ico('copiar')}<span>Copiar acceso completo</span></button><a class="btn mini sec" id="compartir-correo" href="mailto:${esc(e.cliente?.email || '')}?subject=${encodeURIComponent('Tu acceso al portal de ' + e.nombre)}&body=${encodeURIComponent(`Hola${e.cliente?.nombre ? ' ' + e.cliente.nombre : ''},\n\nYa puedes ver tu encargo en el portal de regenerativo:\nhttps://regenerativo.co/portal/\n\nEntra en la pestaña Clientes con:\nNombre del encargo: ${e.nombre}\nContraseña: ${e.acceso_clave}\n\nUn abrazo,\nregenerativo`)}">${ico('correo')}<span>Compartir por correo</span></a></div>` : ''}
-          <div class="aj-campo"><input id="clave-cliente" type="text" autocomplete="off" minlength="8" placeholder="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'}" title="Mínimo 8 caracteres" aria-label="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'}"><button class="btn" id="asignar-clave">${e.cliente_usuario_id ? 'Cambiar' : 'Asignar'}</button>${e.cliente_usuario_id ? '<button class="btn sec" id="quitar-clave">Quitar acceso</button>' : ''}</div>
+          <div class="aj-campo"><input id="clave-cliente" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8" placeholder="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'}" title="Mínimo 8 caracteres" aria-label="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'}"><button class="btn" id="asignar-clave">${e.cliente_usuario_id ? 'Cambiar' : 'Asignar'}</button>${e.cliente_usuario_id ? '<button class="btn sec" id="quitar-clave">Quitar acceso</button>' : ''}</div>
           <div class="aviso" id="aviso-cli"></div>
           </div><div>
           <div class="aj-et-campo">Correo para avisos <span class="sub">Documentos nuevos y respuestas. Varios, separados por coma.</span></div>
@@ -3097,7 +3097,7 @@ function modalAjustesEncargo(e, prop) {
       catch (err) { $f('#aviso-resp').textContent = msg(err); }
     };
     $f('#asignar-clave').onclick = async () => {
-      const clave = $f('#clave-cliente').value;
+      const clave = $f('#clave-cliente').value.trim();   // sin espacios sobrantes ni mayúscula automática: lo que se asigna es lo que el cliente escribe al entrar
       if (clave.length < 8) { $f('#aviso-cli').textContent = 'La contraseña debe tener al menos 8 caracteres.'; return; }
       try { await D.asignarAccesoCliente(e.id, clave); recargar(); }
       catch (err) { $f('#aviso-cli').textContent = msg(err); }
@@ -3292,7 +3292,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=366'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=367'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3387,7 +3387,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=366'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=367'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
