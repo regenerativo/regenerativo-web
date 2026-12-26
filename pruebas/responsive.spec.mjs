@@ -39,7 +39,10 @@ async function medir(page, tactil) {
       if (x < 0 || y < 0 || x > vw || y > vh) continue;
       const arriba = document.elementFromPoint(x, y);
       if (arriba && arriba !== el && !el.contains(arriba) && !arriba.contains(el) && !arriba.closest('label')?.contains(el)) out.tapados.push(`${desc(el)} «${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}» bajo ${desc(arriba)}`);
-      if (tactil && (r.width < 24 || r.height < 24) && !el.matches('input[type=checkbox], input[type=radio]')) out.toqueChico.push(`${desc(el)} «${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}» ${Math.round(r.width)}×${Math.round(r.height)}`);
+      // Zona de toque: cuenta lo que de verdad recibe el dedo (un área ampliada con ::before también vale), probando 12 px arriba y abajo del centro
+      const recibe = (px, py) => { const t = document.elementFromPoint(px, py); return !!t && (t === el || el.contains(t)); };
+      const altoReal = r.height >= 24 || (recibe(x, y - 12) && recibe(x, y + 11.5)), anchoReal = r.width >= 24 || (recibe(x - 12, y) && recibe(x + 11.5, y));
+      if (tactil && !(altoReal && anchoReal) && !el.matches('input[type=checkbox], input[type=radio]')) out.toqueChico.push(`${desc(el)} «${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}» ${Math.round(r.width)}×${Math.round(r.height)}`);
     }
     out.tapados = out.tapados.slice(0, 15); out.toqueChico = [...new Set(out.toqueChico)].slice(0, 15);
     // Tamaño de letra más pequeño de los textos visibles
