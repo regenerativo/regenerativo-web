@@ -27,6 +27,7 @@ export function fechaCodigo(f) {
 
 export function pct(x) {
   if (x === null || x === undefined || isNaN(x)) return '—';
+  if (x > 0 && x < 0.005) return '<1%';   // algo que existe no se muestra como 0 %
   return Math.round(x * 100) + '%';
 }
 
