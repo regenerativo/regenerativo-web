@@ -100,3 +100,24 @@ for (const ruta of portal.filter(r => /carpetas|folders/.test(r.url))) {
     }
   });
 }
+
+// Unanimidad (Andrés, 26 dic 2026): la misma pieza mide y se ve igual en todas las páginas del portal
+test('Unanimidad: título, ceja, botones de cabecera y pestañas iguales en todas las páginas', async ({ page }) => {
+  test.setTimeout(240000);
+  const firmas = {};
+  for (const ruta of portal.filter(r => !r.url.includes('demo=cliente'))) {
+    await abrir(page, ruta.url);
+    const f = await page.evaluate(() => {
+      const vis = el => el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
+      const st = (el, ...p) => vis(el) ? p.map(k => k === 'h' ? Math.round(el.getBoundingClientRect().height) : getComputedStyle(el)[k]).join(' ') : null;
+      return {
+        'título': st(document.querySelector('.titulo-pag h1'), 'fontSize', 'fontWeight'),
+        'ceja': st(document.querySelector('.titulo-pag .lv-ceja'), 'fontSize', 'letterSpacing'),
+        'botón de ícono en cabecera': st(document.querySelector('.titulo-pag .acciones .btn.ico, .titulo-pag .acciones .btn.mini.ico'), 'h', 'borderRadius'),
+        'pestaña': st(document.querySelector('.cont .lv-seg > button, .cont .lv-seg > a'), 'h', 'fontSize'),
+      };
+    });
+    for (const [k, v] of Object.entries(f)) if (v) (firmas[k] ||= {})[v] = [...((firmas[k] || {})[v] || []), ruta.titulo.split('·').pop().trim()];
+  }
+  for (const [k, vals] of Object.entries(firmas)) expect.soft(Object.keys(vals).length, `${k}: una sola medida en todo el portal (${JSON.stringify(vals)})`).toBe(1);
+});

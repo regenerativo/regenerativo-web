@@ -337,6 +337,21 @@ document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && e
   }, { passive: true });
   document.addEventListener('click', ev => { if (document.documentElement.classList.contains('bajando') && ev.target.closest?.('.lv-tabs-in')) { ev.preventDefault(); ev.stopPropagation(); document.documentElement.classList.remove('bajando'); } }, true);
 }
+// Fechas en día/mes/año en todo el portal: el campo de fecha del navegador sigue su idioma (en inglés sale 12/26/2026);
+// encima se muestra la fecha como la escribe Andrés y el calendario sigue abriéndose igual
+function fechasLatinas(raiz = document) {
+  raiz.querySelectorAll('input[type="date"]:not([data-fl])').forEach(inp => {
+    if (inp.hidden || inp.closest('label.fecha-envio, .lv-fecha')) { inp.dataset.fl = '0'; return; }   // los que ya muestran su propia fecha
+    inp.dataset.fl = '1';
+    const caja = document.createElement('span'); caja.className = 'fecha-l';
+    const txt = document.createElement('span'); txt.className = 'fecha-txt'; txt.setAttribute('aria-hidden', 'true');
+    inp.replaceWith(caja); caja.append(inp, txt);
+    const pinta = () => { const v = inp.value; txt.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : ''; };
+    pinta(); inp.addEventListener('input', pinta); inp.addEventListener('change', pinta);
+    const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');   // si el código cambia la fecha, el texto también
+    Object.defineProperty(inp, 'value', { get() { return d.get.call(this); }, set(v) { d.set.call(this, v); pinta(); }, configurable: true });
+  });
+}
 // Pestañas que no caben: se marca que siguen a la derecha y la abierta queda a la vista
 function marcarPestanas() {
   document.querySelectorAll('.lv-seg').forEach(seg => {
@@ -348,12 +363,12 @@ function marcarPestanas() {
   });
 }
 // Solo cuando llegan pestañas nuevas (no en cada cambio de la página: medir en cada cuadro de una animación la volvería lenta)
-{ let pend = 0; const nuevas = cs => cs.some(c => [...c.addedNodes].some(n => n.nodeType === 1 && (n.matches('.lv-seg') || n.querySelector('.lv-seg'))));
-  new MutationObserver(cs => { if (pend || !nuevas(cs)) return; pend = setTimeout(() => { pend = 0; marcarPestanas(); }, 120); }).observe(document.body, { childList: true, subtree: true });
+{ let pend = 0; const nuevas = cs => cs.some(c => [...c.addedNodes].some(n => n.nodeType === 1 && (n.matches('.lv-seg, input[type="date"]') || n.querySelector('.lv-seg, input[type="date"]'))));
+  new MutationObserver(cs => { if (pend || !nuevas(cs)) return; pend = setTimeout(() => { pend = 0; marcarPestanas(); fechasLatinas(); }, 0); }).observe(document.body, { childList: true, subtree: true });
   addEventListener('resize', () => { clearTimeout(pend); pend = setTimeout(() => { pend = 0; marcarPestanas(); }, 200); }); }
 // Cerrar la ventana que esté encima: usa su propio botón Cancelar/Cerrar, para que limpie lo suyo
 function cerrarVentana(top) {
-  const b = [...top.querySelectorAll('button:not(.modal-x), a')].find(x => /^(cancelar|cerrar|volver)$/i.test((x.getAttribute('aria-label') || x.title || x.textContent || '').trim()) || /(cerrar|cancelar)$/i.test(x.id || ''));
+  const b = [...top.querySelectorAll('button, a')].find(x => /^(cancelar|cerrar|volver)$/i.test((x.getAttribute('aria-label') || x.title || x.textContent || '').trim()) || /(cerrar|cancelar)$/i.test(x.id || ''));
   if (b) b.click(); else top.remove();
 }
 document.addEventListener('keydown', ev => {
@@ -361,15 +376,15 @@ document.addEventListener('keydown', ev => {
   const fondos = [...document.querySelectorAll('.modal-fondo')]; const top = fondos[fondos.length - 1]; if (!top) return;
   ev.preventDefault(); cerrarVentana(top);
 });
-// Toda ventana trae arriba a la derecha una equis que siempre queda a la vista (en celular el Cancelar de abajo puede quedar lejos)
-const X_VENTANA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+// Toda ventana se cierra tocando afuera (y con Esc), igual en todo el portal; sin equis en la esquina (Andrés, 26 dic 2026).
+// Solo cuenta un toque que empieza y termina en el fondo: arrastrar desde un campo hasta afuera no cierra la ventana.
 new MutationObserver(cambios => {
   for (const c of cambios) for (const n of c.addedNodes) {
-    if (!(n instanceof HTMLElement) || !n.classList.contains('modal-fondo') || n.classList.contains('buscador-fondo')) continue;
-    const m = n.querySelector('.modal'); if (!m || m.querySelector('.modal-x, [aria-label="Cerrar"], [id$="cerrar"]:not(#cancelar)')) continue;   // si ya trae su propia equis, no se agrega otra
-    const x = document.createElement('button'); x.type = 'button'; x.className = 'modal-x'; x.setAttribute('aria-label', 'Cerrar ventana'); x.title = 'Cerrar'; x.innerHTML = X_VENTANA;
-    x.addEventListener('click', ev => { ev.preventDefault(); cerrarVentana(n); });
-    m.prepend(x);
+    if (!(n instanceof HTMLElement) || !n.classList.contains('modal-fondo') || n.dataset.tocaFuera) continue;
+    n.dataset.tocaFuera = '1';
+    let desdeFondo = false;
+    n.addEventListener('pointerdown', ev => { desdeFondo = ev.target === n || ev.target.classList?.contains('bus-envoltura'); });
+    n.addEventListener('click', ev => { if (desdeFondo && (ev.target === n || ev.target.classList?.contains('bus-envoltura'))) { ev.stopImmediatePropagation(); cerrarVentana(n); } desdeFondo = false; }, true);
   }
 }).observe(document.body, { childList: true });
 window.confirmar = (m, o) => dialogo(m, o);
@@ -3069,7 +3084,7 @@ function modalAjustesEncargo(e, prop) {
     addEventListener('hashchange', cerrar);   // al cambiar de página se cierra
     const recargar = () => { cerrar(); ir(); };
     const html = `<div class="modal ancho modal-ajustes" role="dialog" aria-label="Ajustes del encargo">
-      <div class="aj-cab"><div><h2>Ajustes del encargo</h2><p class="sub">${esc(e.nombre)}</p></div>${btnIco('x', 'Cerrar', 'id="aj-cerrar"')}</div>
+      <div class="aj-cab"><div><h2>Ajustes del encargo</h2><p class="sub">${esc(e.nombre)}</p></div></div>
       <div class="aj-rapidos">
         <button type="button" class="aj-rap" id="editar"><span>${ico('editar')}</span><b>Datos generales</b><small>Nombre, cliente, servicios, etapa, alcance, fechas y días de trabajo</small></button>
         <button type="button" class="aj-rap" id="aj-valor"><span>${ico('tabla')}</span><b>Valor del encargo</b><small>Valor, adicionales e ingresos</small></button>
@@ -3110,7 +3125,6 @@ function modalAjustesEncargo(e, prop) {
       </div>`;
     fondo.innerHTML = html; document.body.appendChild(fondo);
     fondo.onclick = ev => { if (ev.target === fondo) cerrar(); };
-    $f('#aj-cerrar').onclick = cerrar;
     $f('#editar').onclick = () => { cerrar(); modalEncargo(e); };
     $f('#aj-valor').onclick = () => { cerrar(); modalValores(e, prop, ir); };
     $f('#aj-eliminar').onclick = async () => {
@@ -3266,7 +3280,7 @@ async function vistaAjustes(s, qs) {
   const cuerpoTab = t => t === 'usuarios' ? tUsuarios() : t === 'clientes' ? tClientes() : t === 'asociado' ? tPersonas(t) + tCuentasAsoc() : tPersonas(t);
   const accTab = t => t === 'usuarios' ? '<button type="button" class="btn mini" data-aj-nuevo>+ Nuevo usuario</button>'
     : t === 'clientes' ? '<button type="button" class="btn mini" data-aj-nuevo>+ Nuevo cliente</button>'
-    : `<label class="btn sec mini ico" id="rh-rut-l" title="Ingresar desde el RUT (PDF)" aria-label="Ingresar desde el RUT (PDF)">${ico('subir')}<input type="file" id="rh-rut" accept="application/pdf,.pdf" hidden></label><button type="button" class="btn mini" data-aj-nuevo>+ Nuevo</button>`;
+    : `<label class="btn sec mini" id="rh-rut-l" title="Elige el PDF del RUT y la ficha se llena sola">${ico('subir')}Crear desde el RUT<input type="file" id="rh-rut" accept="application/pdf,.pdf" hidden></label><button type="button" class="btn mini" data-aj-nuevo>+ Nuevo</button>`;   // con texto: el ícono solo no decía qué hacía (Andrés, 26 dic 2026)
 
   // ── Estado del sistema: se calcula al abrir la página ──
   const tile = (tono, nom, txt, href) => `<a class="aj-est ${tono}" href="${href}"><b><span class="punto"></span>${nom}</b><span class="sub">${txt}</span></a>`;
@@ -3446,7 +3460,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
   const v = k => esc(c?.[k] || (k === 'nombre' ? nombreInicial : ''));
   fondo.innerHTML = `<form class="modal" id="fcli"><h2>${c ? 'Cliente' : 'Nuevo cliente'}</h2>
     <p class="sub">Se escribe una sola vez y lo usan la propuesta, el encargo, los contratos y las cuentas de cobro. El documento es opcional: si tiene RUT puedes leerlo, si no, basta con el número o dejarlo vacío.</p>
-    <label class="btn sec mini" id="cli-rut-l" style="margin:4px 0 12px;display:inline-flex">${ico('subir')}Ingresar desde RUT (opcional)<input type="file" id="cli-rut" accept="application/pdf,.pdf" hidden></label>
+    <label class="btn sec mini" id="cli-rut-l" style="margin:4px 0 12px;display:inline-flex">${ico('subir')}Crear desde el RUT<input type="file" id="cli-rut" accept="application/pdf,.pdf" hidden></label>
     <div class="grilla-form">
       <div class="ancho"><label>Nombre o razón social</label><input name="nombre" required value="${v('nombre')}"></div>
       <div><label>Tipo</label><select name="tipo"><option value="persona"${c?.tipo !== 'empresa' ? ' selected' : ''}>Persona</option><option value="empresa"${c?.tipo === 'empresa' ? ' selected' : ''}>Empresa</option></select></div>

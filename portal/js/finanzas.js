@@ -342,7 +342,7 @@ export async function vistaFinanzas(mesSel, listaSel) {
     // Engranaje de la cabecera: presupuesto del mes, categorías e importación de MONAI
     const bg = $('#fin-ajustes'); if (bg) bg.onclick = () => {
       const f = document.createElement('div'); f.className = 'modal-fondo';
-      f.innerHTML = `<div class="modal modal-opciones" role="dialog" aria-label="Ajustes de finanzas"><div class="aj-cab"><div><h2>Ajustes de finanzas</h2><p class="sub">${esc(mesTxt)}</p></div>${btnIco('x', 'Cerrar', 'data-cerrar')}</div>
+      f.innerHTML = `<div class="modal modal-opciones" role="dialog" aria-label="Ajustes de finanzas"><div class="aj-cab"><div><h2>Ajustes de finanzas</h2><p class="sub">${esc(mesTxt)}</p></div></div>
         <div class="aj-rapidos">
           <button type="button" class="aj-rap" data-op="pres"><span>${ico('tabla')}</span><b>Presupuesto del mes</b><small>Cuánto se planea gastar en cada categoría</small></button>
           <button type="button" class="aj-rap" data-op="cats"><span>${ico('editar')}</span><b>Categorías</b><small>Nombres y subcategorías de ingresos y gastos</small></button>

@@ -14,6 +14,17 @@ async function aLaVista(page, locator) {
   throw new Error('No hay ninguno a la vista');
 }
 
+// Toca el fondo de la ventana (arriba a la izquierda, fuera de la ventana) y comprueba que se cierre
+async function tocarAfuera(page) {
+  const ventana = page.locator('.modal-fondo .modal').last();
+  await expect(ventana).toBeVisible();
+  const caja = await ventana.boundingBox();
+  const y = Math.max(4, Math.round(caja.y / 2)), x = caja.y > 8 ? Math.round(page.viewportSize().width / 2) : 4;
+  expect(caja.y > 8 || caja.x > 8, 'queda espacio afuera de la ventana para tocar').toBeTruthy();
+  await page.mouse.click(caja.y > 8 ? x : Math.max(2, Math.round(caja.x / 2)), caja.y > 8 ? y : Math.round(caja.y + caja.height / 2));
+  await expect(page.locator('.modal-fondo')).toHaveCount(0);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-26T10:00:00-05:00'));
   await page.addInitScript(() => { try { localStorage.setItem('reg-quieto', '1'); } catch (e) {} });
@@ -29,31 +40,29 @@ test('Navegación: llegar a Encargos y abrir un encargo desde el menú', async (
   await expect(page.locator('h1').filter({ visible: true }).first()).toBeVisible();
 });
 
-test('Ventana «Nuevo gasto»: se abre y se puede cerrar', async ({ page }) => {
+test('Ventana «Nuevo gasto»: se abre y se cierra tocando afuera', async ({ page }) => {
   await page.goto('/portal/?demo=equipo&quieto#/finanzas', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1200);
   await (await aLaVista(page, page.getByRole('button', { name: /gasto/i }))).click();
-  const ventana = page.locator('.modal, [role="dialog"]').filter({ visible: true }).first();
-  await expect(ventana).toBeVisible();
-  const cerrar = ventana.getByRole('button', { name: /cerrar|cancelar/i }).filter({ visible: true }).first();
-  await expect(cerrar, 'la ventana debe tener a la vista un botón para cerrarla').toBeVisible();
-  await expect(cerrar, 'el botón de cerrar debe quedar dentro de la pantalla').toBeInViewport();
-  await cerrar.click();
-  await expect(ventana).toBeHidden();
+  await tocarAfuera(page);
 });
 
-test('Ventana «Nueva propuesta»: se abre y se puede cerrar', async ({ page }) => {
+test('Ventana «Nueva propuesta»: se abre y se cierra tocando afuera; campos iguales', async ({ page }) => {
   await page.goto('/portal/?demo=equipo&quieto#/propuestas', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1200);
   await (await aLaVista(page, page.getByRole('button', { name: /nueva propuesta/i }))).click();
-  const ventana = page.locator('.modal, [role="dialog"]').filter({ visible: true }).first();
-  await expect(ventana).toBeVisible();
-  const cerrar = ventana.getByRole('button', { name: /cerrar|cancelar/i }).filter({ visible: true }).first();
-  await expect(cerrar, 'la ventana debe tener a la vista un botón para cerrarla').toBeVisible();
-  await cerrar.click();
-  await expect(ventana).toBeHidden();
+  const r = await page.evaluate(() => {
+    const m = document.querySelector('.modal'), alto = el => Math.round(el.getBoundingClientRect().height);
+    const inp = m.querySelector('input[name="codigo"]'), sel = m.querySelector('select'), fec = m.querySelector('input[type="date"]');
+    const chips = [...m.querySelectorAll('.lv-checks > .lv-check')], filas = new Set(chips.map(c => Math.round(c.getBoundingClientRect().top))).size;
+    return { inp: inp && alto(inp), sel: sel && alto(sel), apariencia: sel && getComputedStyle(sel).appearance, fecha: fec?.closest('.fecha-l')?.querySelector('.fecha-txt')?.textContent, filas, ancho: innerWidth };
+  });
+  expect.soft(r.apariencia, 'el selector no usa el recuadro del navegador').toBe('none');
+  if (r.inp && r.sel) expect.soft(Math.abs(r.inp - r.sel), `selector y campo de texto miden igual (${JSON.stringify(r)})`).toBeLessThanOrEqual(2);
+  if (r.fecha) expect.soft(r.fecha, 'la fecha se ve como día/mes/año').toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+  if (r.ancho >= 1024) expect.soft(r.filas, `servicios en un renglón en escritorio (${JSON.stringify(r)})`).toBe(1);
+  await tocarAfuera(page);
 });
-
 test('Pestañas de Finanzas personales: caben en una línea o se desplazan', async ({ page }) => {
   await page.goto('/portal/?demo=equipo&quieto#/personal', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1200);
@@ -86,4 +95,16 @@ test('Finanzas en celular: cada encargo ocupa dos renglones y la gráfica se lee
   for (const n of r.filas) expect.soft(n, 'renglones por encargo').toBeLessThanOrEqual(2);
   expect.soft(r.lista, 'la gráfica muestra un renglón por mes').toBeGreaterThanOrEqual(6);
   expect.soft(r.area, 'las columnas verticales no se muestran en celular').toBe('none');
+});
+
+test('Eliminar una propuesta pide la contraseña del administrador', async ({ page }) => {
+  await page.goto('/portal/?demo=equipo&quieto#/propuestas', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1200);
+  const borrar = page.locator('[data-acc="eliminar"]');
+  test.skip(!(await borrar.count()), 'la demostración no trae propuestas');
+  await (await aLaVista(page, borrar)).click();
+  const clave = page.locator('.modal input[type="password"]');
+  await expect(clave, 'la ventana pide la contraseña').toBeVisible();
+  await page.locator('.modal #cancelar').click();
+  await expect(clave).toBeHidden();
 });

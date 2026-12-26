@@ -300,7 +300,7 @@ export function modalMov(m, cats, etis, recargar, proys = []) {
 // ── Engranaje: alertas, categorías y etiquetas ──
 function ajustes(cats, etis, movs, mesTxt, recargar) {
   const f = document.createElement('div'); f.className = 'modal-fondo';
-  f.innerHTML = `<div class="modal modal-opciones" role="dialog" aria-label="Ajustes de finanzas personales"><div class="aj-cab"><div><h2>Ajustes</h2><p class="sub">${esc(mesTxt)}</p></div>${btnIco('x', 'Cerrar', 'data-cerrar')}</div>
+  f.innerHTML = `<div class="modal modal-opciones" role="dialog" aria-label="Ajustes de finanzas personales"><div class="aj-cab"><div><h2>Ajustes</h2><p class="sub">${esc(mesTxt)}</p></div></div>
     <div class="aj-rapidos">
       <button type="button" class="aj-rap" data-op="alertas"><span>${ico('enviar')}</span><b>Alertas al correo</b><small>Avisos de presupuesto, pagos fijos y proyectos</small></button>
       <button type="button" class="aj-rap" data-op="cats"><span>${ico('editar')}</span><b>Categorías</b><small>Nombre, tipo y emoji</small></button>
