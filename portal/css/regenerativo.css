@@ -3986,10 +3986,6 @@ body.ingreso .lv-claude {
 .lv .lv-lado > .lv-nav::-webkit-scrollbar {
   display: none;
 }
-.lv .lv-lado > .lv-nav.desborda {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
-}
 @media (max-width: 560px) {
   .lv .kpis.kpis-3 > :nth-child(3):last-child {
     grid-column: 1/-1;
@@ -9733,12 +9729,6 @@ body.cargando .lv-acc-card {
   .lv .lv-lado > .lv-nav {
     flex: 0 0 auto;
     overflow: visible;
-  }
-}
-@media (max-width: 1023px) {
-  .lv .lv-lado > .lv-nav.desborda {
-    -webkit-mask-image: none;
-    mask-image: none;
   }
 }
 @media (max-width: 1023px) {

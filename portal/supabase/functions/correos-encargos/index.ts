@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
     for (const e of encs || []) { if (!e.cliente_id || !e.cliente?.email) continue; (porCliente.get(e.cliente_id) || porCliente.set(e.cliente_id, []).get(e.cliente_id)!).push(e); }
     let nuevos = 0, revisados = 0;
     for (const lista of porCliente.values()) {
-      const correos = String(lista[0].cliente.email).split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(x => /@/.test(x));
+      const correos = String(lista[0].cliente.email).split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(x => /@/.test(x) && !/@regenerativo\.co$/i.test(x));   // un correo del equipo en la ficha del cliente traería todo el buzón a la vista del cliente
       const vistos = new Map<string, any>();
       for (const c of correos) {
         let url = `/me/messages?$search=${encodeURIComponent(`"participants:${c}"`)}&$select=id,internetMessageId,subject,bodyPreview,from,toRecipients,ccRecipients,receivedDateTime,sentDateTime,webLink,hasAttachments,parentFolderId,isDraft&$top=50`;
