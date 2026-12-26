@@ -4922,6 +4922,8 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .comp-pub-v { flex: none; padding: 2px 9px; border-radius: 99px; background: #00758F; color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .02em; }
 @media (max-width: 600px) {
   .comp-barra { flex-wrap: wrap; }
+  .comp-barra > .comp-tit { flex-wrap: wrap; row-gap: 2px; }   /* el estado baja debajo del nombre en vez de cortarse */
+  .comp-barra > .comp-tit .sub { white-space: normal; flex-basis: 100%; }
   .comp-pub { order: 3; flex-basis: 100%; justify-content: space-between; }
 }
 /* Interruptor pequeño para activar o desactivar un módulo */
@@ -8119,6 +8121,7 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
 }
 @media (max-width: 600px) {
   .lv .od-cab { flex-wrap: wrap; row-gap: 4px; }
+  .lv .od-cab > h3:has(~ .od-barra) { flex-basis: 100%; }
   .lv .od-cab > .sub { flex-basis: 100%; order: 3; }
 }
 @media (max-width: 320px) {
@@ -8386,7 +8389,7 @@ th {
 .od-meta .pdf-estado.no { color: #a0662a; border-color: #e2c49f; }
 .modal .cc-nota { margin: 10px 0 0; font-size: 12px; }
 @media (max-width: 600px) {
-  .od-meta .pdf-estado { margin-left: 0; margin-top: 4px; }
+  .od-meta .pdf-estado { display: table; margin: 4px 0 0; }   /* en su propia línea, debajo de la fecha */
 }
 .lv .visor-acc { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 .lv .visor-cab { flex-wrap: nowrap; align-items: flex-start; }
@@ -8560,7 +8563,7 @@ th {
   transform: rotate(-135deg) translateY(-2px);
 }
 @media (max-width: 600px) {
-  .od-barra { width: 100%; margin-left: 0; }
+  .od-barra { flex: 1 1 auto; margin-left: 0; }   /* debajo del título, con «+ Documento» en la misma línea */
   .od-sel { flex: 1; max-width: none; }
 }
 .lv .lv-orbe .lv-orbe-luz { position: absolute; inset: -6px; border-radius: 50%; background: inherit; filter: blur(14px); opacity: 0.55; z-index: -1; }
@@ -8698,9 +8701,6 @@ section.pend .pend-fila .pend-val { justify-self: end; }
   min-width: 0;
 }
 .modal-fondo .pie-modal > .btn, .modal-fondo .pie-modal > button { flex-shrink: 0; max-width: 100%; }
-@media (max-width: 1023px) {
-  .lv .remate { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-}
 
 
 .lado .pie {
@@ -9874,6 +9874,7 @@ body.v-enc .lv .cont h2 { font-size: 22px; }
 }
 @media (max-width: 640px) {
   body.v-enc .lv .cont .kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+  body.v-enc .lv .cont .kpis > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }   /* un indicador suelto ocupa la fila entera */
 }
 @media (max-width: 640px) {
   body.v-enc .lv .cont dl.datos { display: block; }
@@ -9963,6 +9964,9 @@ body.v-enc .lv .btn.mini.ico svg { width: 17px; height: 17px; display: block; }
 }
 .lv .remate {
   padding: 56px clamp(16px, 3.4vw, 48px) 32px;
+}
+@media (max-width: 1023px) {
+  .lv .remate { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* el pie queda por encima de la barra inferior */
 }
 .cr-guardar .cr-pill input { border: 0; padding: 2px 4px; min-height: 0; background: transparent; box-shadow: none; }
 input:not([type="checkbox"]):not([type="radio"]),
