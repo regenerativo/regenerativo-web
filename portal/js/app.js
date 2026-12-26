@@ -363,7 +363,7 @@ const X_VENTANA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 new MutationObserver(cambios => {
   for (const c of cambios) for (const n of c.addedNodes) {
     if (!(n instanceof HTMLElement) || !n.classList.contains('modal-fondo') || n.classList.contains('buscador-fondo')) continue;
-    const m = n.querySelector('.modal'); if (!m || m.querySelector('.modal-x')) continue;
+    const m = n.querySelector('.modal'); if (!m || m.querySelector('.modal-x, [aria-label="Cerrar"], [id$="cerrar"]:not(#cancelar)')) continue;   // si ya trae su propia equis, no se agrega otra
     const x = document.createElement('button'); x.type = 'button'; x.className = 'modal-x'; x.setAttribute('aria-label', 'Cerrar ventana'); x.title = 'Cerrar'; x.innerHTML = X_VENTANA;
     x.addEventListener('click', ev => { ev.preventDefault(); cerrarVentana(n); });
     m.prepend(x);

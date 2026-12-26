@@ -83,6 +83,7 @@ for (const ruta of RUTAS) {
     expect.soft(consola, 'errores de consola').toEqual([]);
     expect.soft(propios, 'recursos propios que fallaron').toEqual([]);
     // Regresión visual: la primera pantalla contra su captura de referencia aprobada
-    await expect.soft(page).toHaveScreenshot(`${ruta.id}.png`);
+    // SIN_COMPARAR=1: se miden las páginas sin comparar píxeles (útil cuando el lote cambia a propósito algo que se ve en todas las pantallas)
+    if (!process.env.SIN_COMPARAR) await expect.soft(page).toHaveScreenshot(`${ruta.id}.png`);
   });
 }
