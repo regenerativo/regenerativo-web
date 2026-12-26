@@ -7078,7 +7078,7 @@ body.v-enc .lv .cont .lv-enc-sub { white-space: nowrap; overflow: hidden; text-o
 body.v-enc .lv .cont .lv-enc-serv { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.v-enc .lv .cont .lv-enc-av { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; letter-spacing: .06em; text-transform: uppercase; color: #7A7A7A; }
 .lv .rh-fila.quitada .rh-txt b, .lv .rh-fila.quitada .rh-ini { color: var(--lv-gris, #999); }
-body.v-enc .lv .cont .lv-enc-pie { position: relative; display: flex; align-items: center; gap: 10px; }
+body.v-enc .lv .cont .lv-enc-pie { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; }   /* con o sin avatar, el pie mide lo mismo */
 @media (max-width: 1023px) {
   .lv .lv-top .lv-buscar-top[data-buscar] svg { position: relative; color: #fff; fill: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
 }
