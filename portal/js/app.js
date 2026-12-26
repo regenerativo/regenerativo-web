@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=373';
-import * as M from './modulos.js?v=373';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=373';
-import { vistaPersonal } from './personal.js?v=373';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=373';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=373';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=373';
-import { leerPropuestaXml } from './leer-propuesta.js?v=373';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=373';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=373';
+import * as D from './datos.js?v=374';
+import * as M from './modulos.js?v=374';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=374';
+import { vistaPersonal } from './personal.js?v=374';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=374';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=374';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=374';
+import { leerPropuestaXml } from './leer-propuesta.js?v=374';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=374';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=374';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1420,7 +1420,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=373');
+      const { descargarPDF } = await import('./pdf.js?v=374');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2317,7 +2317,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
           </ul></section>` : '';
       const htmlCli = `
         <div class="kpis ${conAvance ? 'kpis-2' : 'kpis-1'}">
-          ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), total ? `${Math.max(0, total - hechos)} días de trabajo restantes` : (e.inicio ? `Desde el ${fecha(e.inicio)}` : 'Te avisamos la fecha de inicio'), t || 0)}
+          ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), e.estado === 'finalizado' && e.fin ? `Entregado el ${fecha(e.fin)}` : total ? `${Math.max(0, total - hechos)} días de trabajo restantes` : (e.inicio ? `Desde el ${fecha(e.inicio)}` : 'Te avisamos la fecha de inicio'), t || 0)}
           ${conAvance ? kpi('Avance de la obra', pct(g.realTotal), `Esperado a la fecha ${pct(g.esperadoTotal)}`, g.realTotal) : ''}
         </div>
         ${panelPagos}
@@ -2349,7 +2349,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
         ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : V ? (valor.adic.length ? `${prop ? 'Propuesta' : 'Valor acordado'} + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : prop ? 'Propuesta aprobada' : 'Valor acordado') : 'Falta el valor del encargo', undefined, admin && !V && !sinCosto ? kpiBoton('valor', 'Agregar valor') : '')}
         ${s.facturacion ? kpi('Recibido', cop(rec), V ? `${pct(rec / V)} del valor` : 'Ingresos registrados', V ? Math.min(1, rec / V) : undefined) : ''}
         ${s.facturacion ? kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? (sinCosto ? 'Sin costo' : 'Se calcula cuando tenga valor') : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido') : ''}
-        ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), total ? `${Math.max(0, total - hechos)} días de trabajo restantes${e.tiene_obra && g?.filas.length ? ' · avance real ' + pct(g.realTotal) : ''}` : (e.inicio ? `Desde el ${fecha(e.inicio)} · falta la fecha de entrega` : 'Faltan las fechas de inicio y entrega'), t || 0,
+        ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), e.estado === 'finalizado' && e.fin ? `Entregado el ${fecha(e.fin)}` : total ? `${Math.max(0, total - hechos)} días de trabajo restantes${e.tiene_obra && g?.filas.length ? ' · avance real ' + pct(g.realTotal) : ''}` : (e.inicio ? `Desde el ${fecha(e.inicio)} · falta la fecha de entrega` : 'Faltan las fechas de inicio y entrega'), t || 0,
           admin && e.estado === 'activo' && !total ? (!e.inicio ? kpiBoton('inicio', 'Inicio') : '') + (!e.fin ? kpiBoton('fin', 'Entrega') : '') : '')}
       </div>
       ${filaAcc}
@@ -3292,7 +3292,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=373'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=374'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3387,7 +3387,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=373'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=374'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3807,7 +3807,7 @@ async function modalPropuesta(p = null) {
     <h2>${p ? 'Propuesta preliminar' : 'Nueva propuesta preliminar'}</h2>
     <p class="sub">Sube la propuesta en Word aquí o déjala en su carpeta de OneDrive (REG  I  PROPUESTAS): el portal toma solo sus datos (encargo, cliente, áreas, categoría, valor y fecha). Lo que cambies aquí se escribe en el Word y en su PDF. Si el cliente acepta, se crea el encargo con el código de proyecto.</p>
     <div id="docs"></div>
-    <label for="word">${p?.archivo_nombre ? 'Reemplazar propuesta económica (Word .docx)' : 'Propuesta económica (Word .docx)'}</label><input id="word" type="file" accept=".docx">
+    <label for="word">${p?.archivo_nombre ? 'Reemplazar propuesta económica (Word .docx)' : 'Propuesta económica (Word .docx)'}</label><label class="btn sec mini sop-subir" id="word-l">${ico('subir')}<span id="word-n">Elegir el Word</span><input id="word" type="file" accept=".docx" hidden></label>
     <div class="aviso" id="aviso-word" style="color:var(--tinta2)">${p?.archivo_nombre ? '' : 'El Word es opcional: puedes llenar y editar los datos aquí; el documento se carga cuando esté listo (o te lo carga Claude).'}</div>
     <fieldset id="datos" style="border:0;padding:0;margin:0;min-width:0">
     <div class="grilla-form">
@@ -3884,6 +3884,7 @@ async function modalPropuesta(p = null) {
   let archivoWord = null, clienteNuevo = '', leido = null;
   $('#word', fondo).onchange = async ev => {
     const a = ev.target.files[0]; if (!a) return;
+    $('#word-n', fondo).textContent = a.name;
     const av = $('#aviso-word', fondo); av.style.color = ''; av.textContent = 'Leyendo la propuesta…';
     try {
       const r = await leerPropuestaWord(a); archivoWord = a; leido = r;

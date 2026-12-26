@@ -9155,8 +9155,7 @@ select {
 .tarjeta-doc,
 .soportes,
 .modulo,
-.aviso-ej,
-.sop-subir {
+.aviso-ej {
   border-radius: 3px;
 }
 .kpi,
