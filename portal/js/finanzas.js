@@ -1,9 +1,9 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=374';
-import { cop, fecha, iso, esc } from './formato.js?v=374';
-import { btnIco, ico } from './iconos.js?v=374';
-import { leerMonai } from './monai.js?v=374';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=374';
+import * as D from './datos.js?v=375';
+import { cop, fecha, iso, esc } from './formato.js?v=375';
+import { btnIco, ico } from './iconos.js?v=375';
+import { leerMonai } from './monai.js?v=375';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=375';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -106,7 +106,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=374');
+  const { descargarPDF } = await import('./pdf.js?v=375');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');

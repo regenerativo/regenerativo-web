@@ -4534,7 +4534,7 @@ body.navegando .lv .main::after { content: ""; position: fixed; left: 50%; top: 
 .kpi .kpi-acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .kpi .kpi-acc .btn { white-space: normal; max-width: 100%; text-align: left; line-height: 1.25; }
 .kpi .kpi-acc .btn::before { content: "+ "; }
-.lv-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #00758F; color: #fff; font-size: 11px; font-style: normal; font-weight: 500; line-height: 1; margin-left: auto; }
+.lv-badge { display: inline-block; width: 8px; height: 8px; padding: 0; border-radius: 99px; background: #00758F; color: transparent; font-size: 0; font-style: normal; margin-left: auto; overflow: hidden; }   /* solo un punto: sin números en el menú (el número queda para lectores de pantalla) */
 .lv-badge[hidden] { display: none; }
 html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center; justify-content: center; margin-right: 8px; }
 .avisos-lista ul { list-style: none; margin: 0; padding: 0; }
