@@ -4365,6 +4365,7 @@ body.ingreso .lv-claude {
 .lv td.prop-nombre { cursor: pointer; }
 .lv .panel.od:empty, .lv .panel.visor:empty { min-height: 120px; }
 .lv .cli-docs.plegado .cli-docs-cab p.sub { display: none; }
+.lv .cli-docs.plegado .cli-docs-cab, .lv .cli-docs.plegado .cli-docs-cab h3 { margin-bottom: 0; }   /* plegada: el título queda centrado en su tarjeta */
 .tabla-gantt input.g-nom { width: 200px; padding: 5px 8px; }
 .tabla-gantt select { padding: 5px 6px; width: 150px; }
 .g-borrar { border: 0; background: none; color: var(--gris); font-size: 18px; line-height: 1; padding: 4px 8px; cursor: pointer; border-radius: 6px; }
