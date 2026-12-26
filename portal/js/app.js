@@ -347,7 +347,10 @@ function marcarPestanas() {
     const a = seg.querySelector('.activo'); if (a) seg.scrollLeft = Math.max(0, a.offsetLeft - (seg.clientWidth - a.offsetWidth) / 2);
   });
 }
-{ let pend = 0; new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; marcarPestanas(); }); }).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', marcarPestanas); }
+// Solo cuando llegan pestañas nuevas (no en cada cambio de la página: medir en cada cuadro de una animación la volvería lenta)
+{ let pend = 0; const nuevas = cs => cs.some(c => [...c.addedNodes].some(n => n.nodeType === 1 && (n.matches('.lv-seg') || n.querySelector('.lv-seg'))));
+  new MutationObserver(cs => { if (pend || !nuevas(cs)) return; pend = setTimeout(() => { pend = 0; marcarPestanas(); }, 120); }).observe(document.body, { childList: true, subtree: true });
+  addEventListener('resize', () => { clearTimeout(pend); pend = setTimeout(() => { pend = 0; marcarPestanas(); }, 200); }); }
 // Cerrar la ventana que esté encima: usa su propio botón Cancelar/Cerrar, para que limpie lo suyo
 function cerrarVentana(top) {
   const b = [...top.querySelectorAll('button:not(.modal-x), a')].find(x => /^(cancelar|cerrar|volver)$/i.test((x.getAttribute('aria-label') || x.title || x.textContent || '').trim()) || /(cerrar|cancelar)$/i.test(x.id || ''));
