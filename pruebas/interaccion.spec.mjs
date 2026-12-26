@@ -63,3 +63,27 @@ test('Pestañas de Finanzas personales: caben en una línea o se desplazan', asy
   }));
   for (const t of info) expect.soft(t.renglones === 1 || t.desplaza, `una barra de pestañas se parte en ${t.renglones} renglones`).toBeTruthy();
 });
+
+test('Finanzas personales pasa sola al año nuevo (2 de enero de 2027)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-02T10:00:00-05:00'));
+  await page.goto('/portal/?demo=equipo&quieto#/personal', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1200);
+  await expect(page.locator('.titulo-pag .lv-ceja')).toContainText(/enero de 2027/i);
+});
+
+test('Finanzas en celular: cada encargo ocupa dos renglones y la gráfica se lee por mes', async ({ page }) => {
+  test.skip((page.viewportSize()?.width || 2000) > 600, 'solo celular');
+  await page.goto('/portal/?demo=equipo&quieto#/finanzas', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => {
+    const filas = [...document.querySelectorAll('table.t-encfin tbody tr:not(.total)')].map(tr => {
+      const tds = [...tr.children].filter(td => getComputedStyle(td).display !== 'none');
+      return new Set(tds.map(td => Math.round(td.getBoundingClientRect().top))).size;
+    });
+    const lista = document.querySelector('.panel-anio .graf-lista'), area = document.querySelector('.panel-anio .graf-area');
+    return { filas, lista: lista && getComputedStyle(lista).display !== 'none' ? lista.children.length : 0, area: area ? getComputedStyle(area).display : 'none' };
+  });
+  for (const n of r.filas) expect.soft(n, 'renglones por encargo').toBeLessThanOrEqual(2);
+  expect.soft(r.lista, 'la gráfica muestra un renglón por mes').toBeGreaterThanOrEqual(6);
+  expect.soft(r.area, 'las columnas verticales no se muestran en celular').toBe('none');
+});

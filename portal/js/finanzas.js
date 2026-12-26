@@ -410,7 +410,11 @@ export function barras(serie, nomGas = 'Gastos') {
           <div class="g-mes"><span class="gm-l">${MESES[mm - 1].slice(0, 3)}</span><span class="gm-c">${MESES[mm - 1][0].toUpperCase()}</span></div></div>`;
       }).join('')}</div>
       <div id="tip-fin" class="tip-fin"></div>
-    </div></div>`;
+    </div>
+    <ul class="graf-lista" aria-label="Ingresos y ${esc(nomGas.toLowerCase())} por mes">${serie.map(s => {   // celular: un renglón por mes con barras horizontales, que sí se leen en pantalla angosta
+      const [y, mm] = s.k.split('-').map(Number), bal = s.ing - s.gas;
+      return `<li><span class="gl-mes">${MESES[mm - 1].slice(0, 3)}</span><span class="gl-barras"><i style="width:${s.ing / max * 100}%;background:${C_ING}"></i><i style="width:${s.gas / max * 100}%;background:${C_GAS}"></i></span><span class="gl-bal ${bal < 0 ? 'neg' : ''}">${s.ing || s.gas ? (bal < 0 ? '−' : '') + compacto(Math.abs(bal)) : '·'}</span></li>`;
+    }).join('')}</ul></div>`;
 }
 
 export function modalMov(m, cats, encargos, recargar, alCancelar, op = {}) {

@@ -552,7 +552,7 @@ async function irSeguro() {
       finAntes = pedido;
       const v = await vistaFinanzas(p[1], p[2]);
       if (location.hash !== pedido) return;   // si ya se pidió otro mes, esta respuesta vieja no se pinta
-      marco(s, { titulo: 'Finanzas', ruta: 'Portal · solo perfil de facturación', activo: 'finanzas', html: v.html, acciones: v.rend ? '' : `<span class="fin-vista ${v.vista.cls}" title="${esc(v.vista.titulo)}">${esc(v.vista.txt)}</span>` + btnIco('descargar', 'Descargar informe del periodo (PDF)', 'id="fin-informe"') + btnIco('ajustes', 'Ajustes de finanzas', 'id="fin-ajustes"'), eyebrow: v.eyebrow });
+      marco(s, { titulo: 'Finanzas', ruta: 'Portal · solo perfil de facturación', activo: 'finanzas', html: v.html, acciones: v.rend ? '' : `<span class="fin-vista ${v.vista.cls}" title="${esc(v.vista.titulo)}">${esc(v.vista.txt)}</span>` + btnIco('archivo', 'Informe del mes en PDF', 'id="fin-informe"') + btnIco('ajustes', 'Ajustes de finanzas', 'id="fin-ajustes"'), eyebrow: v.eyebrow });
       v.montar(ir);
       const bi = $('#fin-informe'); if (bi) bi.onclick = async () => { bi.disabled = true; bi.classList.add('ocupado'); try { await informeFinanzas(p[1]); } catch (err) { alert('No se pudo generar el informe: ' + msg(err)); } bi.disabled = false; bi.classList.remove('ocupado'); };
       return;
@@ -572,7 +572,7 @@ async function irSeguro() {
     if ((p[0] === 'recursos' || p[0] === 'recurso-humano') && s.admin) { _ajTab = p[1] === 'clientes' ? 'clientes' : 'equipo'; history.replaceState(null, '', '#/ajustes'); return await vistaAjustes(s, null); }
     if (p[0] === 'folders' && s.admin) {
       marco(s, { titulo: 'Folders', ruta: 'Folders', activo: 'folders', html: '<section class="panel od" id="od"></section>', eyebrow: 'OneDrive · REG', bajada: 'Toda la carpeta REG de OneDrive: encargos, gestión integral y librerías.' });
-      return panelOneDrive($('#od'), null, [['']], { titulo: 'REG' });
+      return panelOneDrive($('#od'), null, [['']], { titulo: 'Todas las carpetas' });
     }
     return marco(s, { titulo: 'Página no encontrada', html: `<div class="vacio">Esta página no existe. <a href="#/">Volver a los encargos</a></div>` });
   } catch (err) {
@@ -2679,7 +2679,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
 
 // ---------------- Trazabilidad del cliente: PDF armado con lo registrado en el portal (siempre al día) ----------------
 // Ingresos y costos de inversión (honorarios de las propuestas + adicionales) de TODOS los encargos del mismo cliente.
-const panelTrazabilidad = e => `<section class="panel traz"><div class="od-cab"><h3>Trazabilidad</h3><button type="button" class="btn sec mini" data-traz title="Ingresos y adicionales de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}; el PDF queda en LEGALES / 02 ADENDAS y se rehace solo">Descargar PDF</button></div>
+const panelTrazabilidad = e => `<section class="panel traz"><div class="od-cab"><h3>Trazabilidad</h3><span class="sub">Un PDF con los ingresos y adicionales de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}</span><button type="button" class="btn sec mini" data-traz title="Ingresos y adicionales de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}; el PDF queda en LEGALES / 02 ADENDAS y se rehace solo">Descargar PDF</button></div>
   <p class="aviso traz-aviso" role="status">${e.trazabilidad_error ? esc('La última vez que se rehízo sola (' + fechaHora(e.trazabilidad_en) + ') falló: ' + e.trazabilidad_error) : ''}</p></section>`;
 function armarTrazabilidad(e) {
   document.querySelectorAll('[data-traz]').forEach(b => b.onclick = async () => {

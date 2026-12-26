@@ -85,3 +85,18 @@ test('Barras de celular: se esconden al bajar y vuelven al subir, sin franja de 
   expect.soft(subiendo.anchoTabs, `la barra de abajo vuelve a su tamaño (${JSON.stringify(subiendo)})`).toBeGreaterThan(subiendo.vw * 0.6);
   expect.soft(subiendo.franja, `no se ve contenido por encima de la barra de arriba (${JSON.stringify(subiendo)})`).toBeFalsy();
 });
+
+for (const ruta of portal.filter(r => /carpetas|folders/.test(r.url))) {
+  test(`Carpetas: los íconos van a la derecha, junto al título si caben · ${ruta.titulo}`, async ({ page }) => {
+    await abrir(page, ruta.url);
+    const r = await page.evaluate(() => [...document.querySelectorAll('.od-cab')].filter(c => c.querySelector('.od-barra')).map(c => {
+      const h = c.querySelector('h3').getBoundingClientRect(), b = c.querySelector('.od-barra').getBoundingClientRect(), cc = c.getBoundingClientRect();
+      const cabe = h.width + b.width + 10 <= cc.width;
+      return { cabe, mismaFila: b.top < h.bottom && b.bottom > h.top, derecha: Math.round(cc.right - b.right) };
+    }));
+    for (const x of r) {
+      expect.soft(x.derecha, `íconos pegados a la derecha (${JSON.stringify(x)})`).toBeLessThanOrEqual(2);
+      if (x.cabe) expect.soft(x.mismaFila, `íconos en el renglón del título (${JSON.stringify(x)})`).toBeTruthy();
+    }
+  });
+}
