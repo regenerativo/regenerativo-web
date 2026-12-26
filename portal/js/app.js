@@ -1,13 +1,13 @@
-import * as D from './datos.js?v=369';
-import * as M from './modulos.js?v=369';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=369';
-import { vistaPersonal } from './personal.js?v=369';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=369';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=369';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=369';
-import { leerPropuestaXml } from './leer-propuesta.js?v=369';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=369';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=369';
+import * as D from './datos.js?v=370';
+import * as M from './modulos.js?v=370';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=370';
+import { vistaPersonal } from './personal.js?v=370';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=370';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=370';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=370';
+import { leerPropuestaXml } from './leer-propuesta.js?v=370';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=370';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=370';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1283,7 +1283,7 @@ const accionesOd = (r, carpeta = false, par = '') => { if (!r || (carpeta && !r.
   return btnIco('mover', 'Mover a otra carpeta', `data-od-mover="${esc(r)}"${p}`) + btnIco('editar', 'Renombrar', `data-od-renombrar="${esc(r)}"${p}`) +
     (esObsoletosOd(r) ? '' : btnIco('borrar', 'Eliminar (va a obsoletos)', `data-od-obsoleto="${esc(r)}"${p}`)); };
 // Devuelve true si el clic era una de estas acciones; «listo» vuelve a leer la carpeta cuando OneDrive ya cambió
-// Sin encargo (menú Folders): las mismas acciones sobre la carpeta REG; eliminar manda a REG  I  OBSOLETOS de REG  I  GESTION INTEGRAL.
+// Sin encargo (menú Folders): las mismas acciones sobre la carpeta REG; eliminar manda a REG  I  OBSOLETOS (raíz de REG).
 async function accionOd(ev, e, listo) {
   const b = ev.target.closest('[data-od-mover], [data-od-renombrar], [data-od-obsoleto]'); if (!b) return false;
   ev.preventDefault(); ev.stopPropagation();
@@ -1310,7 +1310,7 @@ ${ext ? `La extensión ${ext} se conserva.` : 'Nombre nuevo de la carpeta.'}`, {
     if (nuevo) await hacer(ambos('renombrar', { nombre: nuevo }, { nombre: nuevo.replace(/\.[A-Za-z0-9]{1,6}$/, '') + '.pdf' }));
   } else if (await dialogo(`¿Eliminar «${nombre}»?
 
-${e ? 'No se borra: pasa a la carpeta de obsoletos del encargo en OneDrive, de donde se puede recuperar.' : 'No se borra: pasa a REG  I  OBSOLETOS (en REG  I  GESTION INTEGRAL), de donde se puede recuperar.'}`, { ok: 'Eliminar', peligro: true }))
+${e ? 'No se borra: pasa a la carpeta de obsoletos del encargo en OneDrive, de donde se puede recuperar.' : 'No se borra: pasa a REG  I  OBSOLETOS, de donde se puede recuperar.'}`, { ok: 'Eliminar', peligro: true }))
     await hacer(ambos('obsoleto'), x => x.creada ? `Listo. El encargo no tenía carpeta de obsoletos: se creó «${x.obsoletos}» y ahí quedó.` : '');
   return true;
 }
@@ -1420,7 +1420,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=369');
+      const { descargarPDF } = await import('./pdf.js?v=370');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3291,7 +3291,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=369'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=370'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3386,7 +3386,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=369'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=370'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

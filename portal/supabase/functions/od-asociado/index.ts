@@ -11,7 +11,7 @@
 // POST {accion:'obsoleto', encargo_id, ruta} → «Eliminar»: lo mueve a la carpeta de obsoletos del encargo (nunca se borra).
 //   Usa la carpeta de obsoletos que ya tenga el encargo (ZL_OBSOLETOS u otra con OBSOLETO en el nombre); si no hay, crea ZL_OBSOLETOS.
 // Menú Folders (administración; rutas relativas a REG): 'reg_carpetas' {ruta}, 'reg_mover' {ruta, destino}, 'reg_renombrar' {ruta, nombre},
-//   'reg_obsoleto' {ruta} → a REG  I  OBSOLETOS de REG  I  GESTION INTEGRAL (nunca se borra; las carpetas principales de REG no se tocan).
+//   'reg_obsoleto' {ruta} → a REG  I  OBSOLETOS (raíz de REG) (nunca se borra; las carpetas principales de REG no se tocan).
 // POST {accion:'eliminar_propuesta', propuesta_id} → (administración) quita la propuesta del portal y su carpeta pasa a obsoletos (no se borra).
 // POST {accion:'carpeta_modulo', encargo_id, modulo:'presupuesto'|'gantt'} → (administración) crea solo la carpeta del componente activado.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -160,6 +160,14 @@ async function buscarArchivos(at: string, q: string) {
 // ---------- Mover, renombrar y obsoletos ----------
 const OBSOLETOS = "ZL_OBSOLETOS";   // mismo nombre que la plantilla de carpetas del encargo (REG_TEM DOCUMENTAL)
 const esObsoletos = (n: string) => /OBSOLETO/i.test(n);
+// Primera carpeta de obsoletos que exista, buscando en el orden dado; REG  I  OBSOLETOS vive en la raíz de REG, junto a REG  I  GESTION INTEGRAL.
+async function obsoletosEn(at: string, padres: string[]): Promise<string | null> {
+  for (const padre of padres) {
+    const o = (await hijos(at, padre).catch(() => [])).find((x: any) => x.folder && esObsoletos(x.name));
+    if (o) return `${padre}/${o.name}`;
+  }
+  return null;
+}
 async function carpetaObsoletos(at: string, base: string, crear: boolean) {
   const raiz = await hijos(at, base);
   const ya = raiz.find((x: any) => x.folder && esObsoletos(x.name));
@@ -220,7 +228,7 @@ async function aObsoletos(at: string, id: string, ruta: string) {
 // ---------- Menú Folders (toda la carpeta REG, solo administración) ----------
 // Las rutas son relativas a REG. Las carpetas principales de REG (los encargos y REG  I  GESTION INTEGRAL) no se mueven,
 // renombran ni eliminan desde aquí; mover solo dentro de la misma carpeta principal; eliminar = pasar a REG  I  OBSOLETOS
-// (la carpeta de obsoletos de REG  I  GESTION INTEGRAL, que ya existe: no se crea ninguna).
+// (REG  I  OBSOLETOS, que ya existe en la raíz de REG: no se crea ninguna).
 const REG = "REG", GESTION = "REG  I  GESTION INTEGRAL";
 async function itemReg(at: string, ruta: string) {
   rutaSegura(ruta);
@@ -262,14 +270,14 @@ async function renombrarReg(at: string, ruta: string, nombre: string) {
 async function aObsoletosReg(at: string, ruta: string) {
   if (ruta.split("/").some((x) => esObsoletos(x))) throw new Error("Ya está en obsoletos.");
   const it = await itemReg(at, ruta);
-  const o = (await hijos(at, `${REG}/${GESTION}`)).find((x: any) => x.folder && esObsoletos(x.name));
-  if (!o) throw new Error("No encontré REG  I  OBSOLETOS en REG  I  GESTION INTEGRAL: no se eliminó nada.");
-  const r = await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ parentReference: { path: `/drive/root:/${REG}/${GESTION}/${o.name}` } }) });
-  return { ok: true, nombre: r.name, obsoletos: o.name };
+  const o = await obsoletosEn(at, [`${REG}/${GESTION}`, REG]);
+  if (!o) throw new Error("No encontré REG  I  OBSOLETOS: no se eliminó nada.");
+  const r = await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ parentReference: { path: `/drive/root:/${o}` } }) });
+  return { ok: true, nombre: r.name, obsoletos: o.split("/").pop() };
 }
 // Propuesta eliminada: su carpeta no se borra, pasa a obsoletos (Andrés, 25 dic 2026). Solo una carpeta propia de la propuesta
 // (dentro de REG  I  PROPUESTAS y con nombre que empieza por su código). Obsoletos: la que tenga REG  I  PROPUESTAS; si no, la de
-// REG  I  GESTION INTEGRAL (REG  I  OBSOLETOS). No se crea ninguna carpeta de obsoletos nueva.
+// REG (REG  I  OBSOLETOS). No se crea ninguna carpeta de obsoletos nueva.
 const PROPUESTAS = "REG/REG  I  GESTION INTEGRAL/REG  I  PROPUESTAS";
 async function eliminarPropuesta(at: string, propuestaId: string) {
   const { data: p } = await admin.from("propuestas").select("id,codigo,nombre,encargo_id,archivo_ruta").eq("id", propuestaId).single();
@@ -281,11 +289,8 @@ async function eliminarPropuesta(at: string, propuestaId: string) {
   if (carpeta.startsWith(PROPUESTAS + "/") && carpeta.split("/").length === PROPUESTAS.split("/").length + 1 && nombre.toUpperCase().startsWith(p.codigo.toUpperCase())) {
     const it = await graph(at, `/me/drive/root:/${enc(carpeta)}?$select=id`).catch(() => null);
     if (it) {
-      const buscar = async (padre: string) => (await hijos(at, padre)).find((x: any) => x.folder && esObsoletos(x.name));
-      const gestion = PROPUESTAS.split("/").slice(0, -1).join("/");
-      const o = await buscar(PROPUESTAS); obsoletos = o ? `${PROPUESTAS}/${o.name}` : null;
-      if (!obsoletos) { const g = await buscar(gestion); obsoletos = g ? `${gestion}/${g.name}` : null; }
-      if (!obsoletos) throw new Error("No encontré la carpeta de obsoletos en REG  I  GESTION INTEGRAL: la propuesta no se eliminó.");
+      obsoletos = await obsoletosEn(at, [PROPUESTAS, `${REG}/${GESTION}`, REG]);
+      if (!obsoletos) throw new Error("No encontré REG  I  OBSOLETOS: la propuesta no se eliminó.");
       await graph(at, `/me/drive/items/${it.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ parentReference: { path: `/drive/root:/${obsoletos}` } }) });
       movida = carpeta;
     }
