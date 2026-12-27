@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=380';
-import { clienteDemo } from './demo-finanzas.js?v=380';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=381';
+import { clienteDemo } from './demo-finanzas.js?v=381';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -428,6 +428,12 @@ export async function panelAjustes() {
   const { data, error } = await (await cliente()).rpc('panel_ajustes');
   if (error) throw enEspanol(error); return data;
 }
+// Últimos correos del buzón de regenerativo (enviados y recibidos, también los de propuestas), leídos en vivo de Outlook
+export async function ultimosCorreos() {
+  if (MODO_DEMO) return [{ direccion: 'enviado', asunto: 'REG  I  PROYECTO UNO  I  Propuesta económica', fecha: new Date().toISOString(), con: 'Cliente de ejemplo' }];
+  const { data, error } = await (await funciones()).invoke('correos-encargos', { body: { accion: 'ultimos' } });
+  if (error) throw error; return data?.correos || [];
+}
 // Encender o apagar una cuenta: apagada no puede entrar; no se borra nada
 export async function activarCuenta(usuarioId, activa) {
   if (MODO_DEMO) throw new Error('Encender y apagar cuentas se activa cuando el portal esté conectado a la base de datos.');
@@ -710,7 +716,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=380')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=381')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (extra.tipo === 'diseno' && ['pres_leer', 'pres_archivo', 'pres_cliente'].includes(accion)) return accion === 'pres_cliente' ? { publicado: false } : { archivo: null };   // en la demostración solo hay PPTO OBRA
     if (accion === 'pres_archivo') return { archivo: P.archivo };
@@ -733,7 +739,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=380')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=381')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

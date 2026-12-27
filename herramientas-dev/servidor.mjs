@@ -39,7 +39,7 @@ createServer(async (req, res) => {
 }).listen(PUERTO, () => console.log(`Servidor local: http://localhost:${PUERTO}/  ·  portal: http://localhost:${PUERTO}/portal/?demo=equipo`));
 
 let espera = null;
-watch(RAIZ, { recursive: true }, (_e, nombre) => {
+if (!SIN_RECARGA) try { watch(RAIZ, { recursive: true }, (_e, nombre) => {
   if (!nombre || /^(\.git|node_modules|pruebas)[\\/]/.test(nombre)) return;
   clearTimeout(espera); espera = setTimeout(() => { for (const c of clientes) c.write('data: cambio\n\n'); }, 150);
-});
+}).on('error', () => {}); } catch (_) { /* sin recarga automática si el sistema no deja vigilar */ }

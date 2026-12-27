@@ -1,9 +1,9 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=380';
-import { cop, fecha, iso, esc } from './formato.js?v=380';
-import { btnIco, ico } from './iconos.js?v=380';
-import { leerMonai } from './monai.js?v=380';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=380';
+import * as D from './datos.js?v=381';
+import { cop, fecha, iso, esc } from './formato.js?v=381';
+import { btnIco, ico } from './iconos.js?v=381';
+import { leerMonai } from './monai.js?v=381';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=381';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -106,7 +106,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=380');
+  const { descargarPDF } = await import('./pdf.js?v=381');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -230,6 +230,7 @@ export async function vistaFinanzas(mesSel, listaSel) {
         <div class="pend-sel">
           <select data-f="tipo"><option value="gasto" ${x.tipo === 'gasto' ? 'selected' : ''}>Gasto de la empresa</option><option value="ingreso" ${x.tipo === 'ingreso' ? 'selected' : ''}>Ingreso</option><option value="ahorro" ${x.tipo === 'ahorro' ? 'selected' : ''}>Ahorro</option><option value="socio" ${x.tipo === 'socio' ? 'selected' : ''}>Personal / socio (no cuenta)</option></select>
           <select data-f="categoria_id">${opsCat(cats, x.tipo, x.categoria_id)}</select>
+          <select data-f="persona_id" aria-label="A quién se le pagó" ${esNomina(cats.find(c => c.id === x.categoria_id)?.nombre) ? '' : 'hidden'}><option value="">¿A quién se le pagó?</option></select>
           <select data-f="encargo_id"><option value="">Regenerativo (general)</option>${encargos.map(e => `<option value="${e.id}" ${e.id === x.encargo_id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>
         </div>
         <div class="pend-acc">${btnIco('check', 'Confirmar', 'data-ok', '')}${btnIco('x', 'Descartar (no es un movimiento real)', 'data-no')}</div>
@@ -287,13 +288,13 @@ export async function vistaFinanzas(mesSel, listaSel) {
       <section class="panel panel-anio"><div class="od-cab"><h3>Ingresos y egresos</h3><span class="graf-vistas" role="group" aria-label="Periodo"><button type="button" class="chip-f${GRAF.vista === 'anio' ? ' on' : ''}" data-graf="anio">Año ${a}</button><button type="button" class="chip-f${GRAF.vista === 'seis' ? ' on' : ''}" data-graf="seis">6 meses</button></span></div>
         ${GRAF.vista === 'anio' ? barras(serieAnio, 'Egresos') + tablaAnio : barras(serie)}</section>
       <section class="panel"><h3>Por cobrar</h3><div class="cifra-grande" data-contado="1">${cop(porCobrar)}</div><p class="sub">${porEnc.filter(r => r.porCobrar > 0).length} encargos con saldo · valor de propuestas y adicionales menos lo recibido</p>
-        <div class="lista-filas">${porEnc.filter(r => r.esperado && !r.pagado && !r.saldado).map(r => `<button class="mov-fila" data-lista="${r.e.id}"><span class="mov-txt"><b>${esc(r.e.nombre)}</b><span class="barra"><i style="width:${Math.min(100, r.recibido / r.esperado * 100)}%"></i></span></span><span class="mov-val">${cop(r.porCobrar)}</span></button>`).join('')}</div>
+        <div class="lista-filas">${porEnc.filter(r => r.esperado && !r.pagado && !r.saldado).map(r => `<button class="mov-fila cobro" data-lista="${r.e.id}"><span class="mov-txt"><b>${esc(r.e.nombre)}</b></span><span class="mov-val">${cop(r.porCobrar)}</span><span class="barra" title="Recibido ${Math.round(r.recibido / r.esperado * 100)} %"><i style="width:${Math.min(100, r.recibido / r.esperado * 100)}%"></i></span></button>`).join('')}</div>
       </section>
     </div>
     <section class="panel"><h3>Encargos</h3>
       ${porEnc.length ? `<div class="tabla-cont"><table class="t-compacta t-encfin"><thead><tr><th>Encargo</th><th class="num">Valor</th><th class="num">Recibido</th><th class="num">Por cobrar</th><th class="num col-opc">Gastos</th><th class="col-opc">Pago</th></tr></thead><tbody>
-      ${porEnc.map(r => `<tr class="clic" data-ir-enc="${D.slugEncargo(r.e)}" title="Abrir las finanzas de ${esc(r.e.nombre)}"><td><b>${esc(r.e.nombre)}</b>${r.adic ? `<div class="sub">Incluye ${cop(r.adic)} en adicionales</div>` : ''}${r.pagado || r.cancelado || !r.esperado ? '' : `<div class="solo-movil"><button type="button" class="btn mini pago-tog${r.saldado ? ' on' : ''}" data-pagado="${r.e.id}">${r.saldado ? '✓ Saldado' : 'Dar por saldado'}</button></div>`}</td><td class="num" data-l="Valor"><button type="button" class="valor-ed" data-valor="${r.e.id}" title="Editar valor, adicionales e ingresos">${r.esperado || (r.e.valor_base != null && Number(r.e.valor_base) === 0) ? cop(r.esperado) : 'Escribir valor'}<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg></button></td><td class="num" data-l="Recibido">${cop(r.recibido)}</td><td class="num" data-l="Por cobrar">${r.cancelado ? '<span class="sub">Cancelado</span>' : r.pagado ? '<span class="etiqueta despego">Pagado</span>' : r.saldado ? `<span class="etiqueta saldado" title="Se dio por saldado a mano: faltan ${cop(r.esperado - r.recibido)} por registrar como ingreso">Saldado sin abono registrado</span>` : cop(r.porCobrar)}</td><td class="num col-opc">${cop(r.gastos)}</td><td class="col-opc">${r.cancelado ? '<span class="sub">Cancelado</span>' : !r.esperado ? '<span class="sub">Sin costo</span>' : r.pagado ? '<span class="sub">Cobrado completo</span>' : `<button type="button" class="btn mini pago-tog${r.saldado ? ' on' : ''}" data-pagado="${r.e.id}" title="${r.saldado ? 'Quitar la marca: vuelve a contar lo que falta por cobrar' : 'Dar por saldado sin registrar ingreso (por ejemplo, un pago que no pasó por las cuentas). No crea un ingreso.'}">${r.saldado ? '✓ Saldado' : 'Dar por saldado'}</button>`}</td></tr>`).join('')}
-      <tr class="total"><td>Total</td><td class="num" data-l="Valor">${cop(porEnc.reduce((a, r) => a + r.esperado, 0))}</td><td class="num" data-l="Recibido">${cop(porEnc.reduce((a, r) => a + r.recibido, 0))}</td><td class="num" data-l="Por cobrar">${cop(porCobrar)}</td><td class="num col-opc">${cop(porEnc.reduce((a, r) => a + r.gastos, 0))}</td><td class="col-opc"></td></tr>
+      ${porEnc.map(r => `<tr class="clic" data-ir-enc="${D.slugEncargo(r.e)}" title="Abrir las finanzas de ${esc(r.e.nombre)}"><td><b>${esc(r.e.nombre)}</b>${r.adic ? `<div class="sub">Incluye ${cop(r.adic)} en adicionales</div>` : ''}${r.pagado || r.cancelado || !r.esperado ? '' : `<div class="solo-movil"><button type="button" class="btn mini pago-tog${r.saldado ? ' on' : ''}" data-pagado="${r.e.id}">${r.saldado ? '✓ Saldado' : 'Dar por saldado'}</button></div>`}</td><td class="num" data-l="Valor"><button type="button" class="valor-ed" data-valor="${r.e.id}" title="Editar valor, adicionales e ingresos">${r.esperado || (r.e.valor_base != null && Number(r.e.valor_base) === 0) ? cop(r.esperado).replace(' COP', '<span class="u-cop"> COP</span>') : 'Escribir valor'}<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg></button></td><td class="num" data-l="Recibido">${cop(r.recibido).replace(' COP', '<span class="u-cop"> COP</span>')}</td><td class="num" data-l="Por cobrar">${r.cancelado ? '<span class="sub">Cancelado</span>' : r.pagado ? '<span class="etiqueta despego">Pagado</span>' : r.saldado ? `<span class="etiqueta saldado" title="Se dio por saldado a mano: faltan ${cop(r.esperado - r.recibido)} por registrar como ingreso">Saldado sin abono registrado</span>` : cop(r.porCobrar).replace(' COP', '<span class="u-cop"> COP</span>')}</td><td class="num col-opc">${cop(r.gastos)}</td><td class="col-opc">${r.cancelado ? '<span class="sub">Cancelado</span>' : !r.esperado ? '<span class="sub">Sin costo</span>' : r.pagado ? '<span class="sub">Cobrado completo</span>' : `<button type="button" class="btn mini pago-tog${r.saldado ? ' on' : ''}" data-pagado="${r.e.id}" title="${r.saldado ? 'Quitar la marca: vuelve a contar lo que falta por cobrar' : 'Dar por saldado sin registrar ingreso (por ejemplo, un pago que no pasó por las cuentas). No crea un ingreso.'}">${r.saldado ? '✓ Saldado' : 'Dar por saldado'}</button>`}</td></tr>`).join('')}
+      <tr class="total"><td>Total</td><td class="num" data-l="Valor">${cop(porEnc.reduce((a, r) => a + r.esperado, 0)).replace(' COP', '<span class="u-cop"> COP</span>')}</td><td class="num" data-l="Recibido">${cop(porEnc.reduce((a, r) => a + r.recibido, 0)).replace(' COP', '<span class="u-cop"> COP</span>')}</td><td class="num" data-l="Por cobrar">${cop(porCobrar).replace(' COP', '<span class="u-cop"> COP</span>')}</td><td class="num col-opc">${cop(porEnc.reduce((a, r) => a + r.gastos, 0))}</td><td class="col-opc"></td></tr>
       </tbody></table></div>` : '<p class="sub">Sin encargos.</p>'}
     </section>
 `;
@@ -323,16 +324,24 @@ export async function vistaFinanzas(mesSel, listaSel) {
       // los totales y gráficas se recalculan cuando dejas de confirmar un momento, sin mover la página
       clearTimeout(tPend); tPend = setTimeout(async () => { if (document.querySelector('.modal-fondo') || document.activeElement?.closest?.('.pend-fila')) return; const y = scrollY; await recargar(); scrollTo(0, y); }, 2500);
     };
+    const personasPend = document.querySelector('[data-pend]') ? D.rhPersonas() : Promise.resolve([]);
     document.querySelectorAll('[data-pend]').forEach(fila => {
       const sel = n => fila.querySelector(`[data-f="${n}"]`);
-      sel('tipo').onchange = () => { sel('categoria_id').innerHTML = opsCat(cats, sel('tipo').value); sel('categoria_id').disabled = sel('tipo').value === 'socio'; };
-      sel('categoria_id').onchange = () => sel('categoria_id').classList.remove('falta');
+      sel('tipo').onchange = () => { sel('categoria_id').innerHTML = opsCat(cats, sel('tipo').value); sel('categoria_id').disabled = sel('tipo').value === 'socio'; verPer(); };
+      // Nómina y honorarios o Proveedores: se elige a quién se le pagó (personas de Recursos), además del encargo
+      const verPer = () => { const c = cats.find(k => k.id === sel('categoria_id').value); sel('persona_id').hidden = sel('tipo').value === 'socio' || !esNomina(c?.nombre); };
+      sel('categoria_id').onchange = () => { sel('categoria_id').classList.remove('falta'); verPer(); };
+      const ponerPersonas = l => { const x = pend.find(y => y.id === fila.dataset.pend) || {};
+        const GR = [['asociado', 'Asociados'], ['empleado', 'Empleados'], ['contratista', 'Contratistas'], ['proveedor', 'Proveedores']];
+        sel('persona_id').innerHTML = '<option value="">¿A quién se le pagó?</option>' + GR.map(([t, g]) => { const ls = l.filter(p => (p.tipo || 'empleado') === t && (p.activa || p.id === x.persona_id)); return ls.length ? `<optgroup label="${g}">${ls.map(p => `<option value="${p.id}" ${p.id === x.persona_id ? 'selected' : ''}>${esc(p.nombre_corto || p.nombre)}</option>`).join('')}</optgroup>` : ''; }).join(''); };
+      personasPend.then(ponerPersonas).catch(() => {});
       sel('categoria_id').disabled = sel('tipo').value === 'socio';
       fila.querySelector('[data-ok]').onclick = async () => {
         const t = sel('tipo').value;
         if (t !== 'socio' && !sel('categoria_id').value) { sel('categoria_id').classList.add('falta'); sel('categoria_id').focus(); return; }
         fila.querySelectorAll('button').forEach(b => b.disabled = true);
         await D.finGuardarMovimiento({ id: fila.dataset.pend, estado: 'confirmado', tipo: t, categoria_id: t === 'socio' ? null : sel('categoria_id').value || null, encargo_id: sel('encargo_id').value || null,
+          ...(!sel('persona_id').hidden && sel('persona_id').value ? { persona_id: sel('persona_id').value } : {}),
           ...(() => { const x = pend.find(y => y.id === fila.dataset.pend) || {}; return (sel('categoria_id').value || null) !== (x.categoria_id || null) ? { subcategoria: null } : x.sugerido ? { subcategoria: x.subcategoria || null } : {}; })() });   // si cambió la categoría, la subcategoría vieja ya no aplica
         salir(fila);
       };

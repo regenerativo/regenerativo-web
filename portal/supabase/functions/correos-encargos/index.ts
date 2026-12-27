@@ -29,9 +29,32 @@ async function g(at: string, url: string) {
   return d;
 }
 
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+
+// Últimos correos del buzón (Andrés, 26 dic 2026): para «Últimos enviados» en Ajustes, enviados y recibidos, también los de
+// propuestas. Solo administración; se leen en vivo de Outlook y no se guardan en ninguna tabla.
+async function ultimos(req: Request) {
+  const usuario = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data: esAdmin } = await usuario.rpc("es_admin");
+  if (!esAdmin) return new Response(JSON.stringify({ error: "Solo administración." }), { status: 403, headers: { ...CORS, "Content-Type": "application/json" } });
+  const at = await token();
+  const sel = "$select=subject,from,toRecipients,sentDateTime,receivedDateTime&$orderby=";
+  const [env, rec] = await Promise.all([
+    g(at, `/me/mailFolders/sentitems/messages?${sel}sentDateTime desc&$top=12`),
+    g(at, `/me/mailFolders/inbox/messages?${sel}receivedDateTime desc&$top=12`),
+  ]);
+  const fila = (m: any, direccion: string) => ({ direccion, asunto: m.subject || "", fecha: direccion === "enviado" ? m.sentDateTime : m.receivedDateTime,
+    con: direccion === "enviado" ? (m.toRecipients || []).map((x: any) => x.emailAddress?.name || x.emailAddress?.address).filter(Boolean).join(", ") : (m.from?.emailAddress?.name || m.from?.emailAddress?.address || "") });
+  const lista = [...(env.value || []).map((m: any) => fila(m, "enviado")), ...(rec.value || []).map((m: any) => fila(m, "recibido"))]
+    .filter(x => !esAviso(x.asunto)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 12);
+  return new Response(JSON.stringify({ correos: lista }), { headers: { ...CORS, "Content-Type": "application/json" } });
+}
+
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
   const b = await req.json().catch(() => ({}));
+  if (b.accion === "ultimos") { try { return await ultimos(req); } catch (e) { return new Response(JSON.stringify({ error: String((e as Error)?.message || e) }), { status: 500, headers: { ...CORS, "Content-Type": "application/json" } }); } }
   const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
   if (!k?.refresh_token || b.clave !== k.refresh_token) return json({ error: "Sin acceso." }, 403);
   try {

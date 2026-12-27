@@ -15,7 +15,7 @@ function semilla() {
   const fc = [
     cat('Honorarios de diseño', 'ingreso', 'diseno', 1), cat('Obra', 'ingreso', 'obra', 2),
     cat('Software y licencias', 'gasto', 'software', 3, 600000, ['Revit', 'Adobe']), cat('Transporte', 'gasto', 'transporte', 4, 300000),
-    cat('Pagos al equipo', 'gasto', 'equipo', 5, 4000000), cat('Materiales de ejemplo', 'gasto', 'materiales', 6),
+    cat('Nómina y honorarios', 'gasto', 'equipo', 5, 4000000), cat('Materiales de ejemplo', 'gasto', 'materiales', 6),
     cat('Reserva', 'ahorro', 'ahorro', 7, 1000000),
   ];
   const rh = [

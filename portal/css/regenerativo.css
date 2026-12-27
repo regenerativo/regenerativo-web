@@ -4334,11 +4334,6 @@ body.ingreso .lv-claude {
   .panel-anio .graf-cols {
     left: 30px;
   }
-  .t-anio th,
-  .t-anio td {
-    padding-left: 6px;
-    padding-right: 6px;
-  }
 }
 .t-anio .m-corto {
   display: none;
@@ -4386,6 +4381,7 @@ body.ingreso .lv-claude {
 .pend-sel select.falta { border-color: #8B1A1A; box-shadow: 0 0 0 2px rgba(139,26,26,.18); }
 @media (max-width: 600px) {
   .lv table.t-encfin td[data-l]::before { content: attr(data-l); font-size: 11px; font-weight: 400; color: var(--lv-gris, #8a8a8a); }
+  .lv table.t-encfin .u-cop { display: none; }   /* en celular las cifras van sin «COP» (todo está en pesos, como dice el total de arriba), así las de millones no se enciman */
 }
 .lv-toast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 200; max-width: min(520px, calc(100vw - 32px)); padding: 14px 20px; border-radius: 16px; background: #1e221d; color: #fff; font-family: var(--t-texto, 'Stolzl'), sans-serif; font-size: 14.5px; line-height: 1.45; white-space: pre-line; box-shadow: 0 18px 40px -16px rgba(30, 34, 29, 0.55); animation: lv-toast-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); cursor: pointer; transition: opacity 0.5s ease, transform 0.5s ease; }
 .lv-toast.fuera { opacity: 0; transform: translate(-50%, 12px); }
@@ -5000,7 +4996,7 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .pg-cod, .cli-docs-cab { padding-block: 4px; margin-block: -4px; }
 /* Celular acostado: la barra de abajo muestra solo los íconos, para no tapar el contenido en pantallas bajas */
 @media (max-width: 1023px) and (orientation: landscape) and (max-height: 520px) {
-  .lv .lv-tabs-in > a > span, .lv .lv-tabs-in > button > span { display: none; }
+  .lv .lv-tabs-in > a > span, .lv .lv-tabs-in > button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* el nombre se oculta a la vista pero sigue siendo el nombre del botón para el lector de pantalla */
   .lv .lv-tabs-in > a, .lv .lv-tabs-in > button { min-height: 40px; justify-content: center; }
 }
 .enc-switch i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .2s; }
@@ -6387,22 +6383,13 @@ td .barra {
   .panel-anio .g-par span {
     width: 6px;
   }
-  .t-anio th,
-  .t-anio td {
-    padding: 9px 4px;
-    font-size: 12.5px;
-  }
-  .t-anio th:nth-child(4),
-  .t-anio td:nth-child(4) {
-    display: none;
-  }
 }
 @media (max-width: 600px) {
   .lv table.t-encfin thead { display: none; }
   .lv table.t-encfin, .lv table.t-encfin tbody { display: block; width: 100%; }
   /* Cada encargo en dos renglones: el nombre, y debajo valor, recibido y por cobrar lado a lado (antes eran cuatro renglones) */
   .lv table.t-encfin tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; padding: 12px 4px; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); }
-  .lv table.t-encfin td { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; font-size: 13px; }
+  .lv table.t-encfin td { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; font-size: clamp(12px, 3.4vw, 13px); }
   .lv table.t-encfin td:first-child { display: block; grid-column: 1 / -1; margin-bottom: 2px; font-size: inherit; }
   .lv table.t-encfin td[data-l="Por cobrar"] { font-weight: 500; }
   .lv table.t-encfin td.col-opc { display: none; }
@@ -6795,6 +6782,7 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
 .vacio {
   padding: 16px 0;
 }
+.vacio a { display: inline-block; padding-block: 4px; margin-block: -4px; }   /* zona de toque de 24 px en el enlace de volver */
 .datos {
   grid-template-columns: 150px 1fr;
   gap: 6px 14px;
@@ -7040,8 +7028,11 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
   font: inherit;
   color: inherit;
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: 0;   /* con esquinas redondeadas la línea punteada de abajo se curvaba y no se leía como separador */
 }
+/* Por cobrar: nombre y saldo arriba, y la barra de lo recibido de lado a lado (todas del mismo largo) */
+.mov-fila.cobro { flex-wrap: wrap; row-gap: 8px; }
+.mov-fila.cobro .barra { flex: 1 0 100%; order: 3; }
 .mov-ico {
   width: 34px;
   height: 34px;
@@ -11088,6 +11079,13 @@ section.pend .pend-fila .pend-acc { grid-area: acc; }
 section.pend .pend-fila { grid-template-columns: minmax(0, 1fr) 136px; grid-template-areas: "txt val" "sel acc"; gap: 8px 14px; padding: 14px 0; }
 @media (max-width: 760px) { section.pend .pend-fila { grid-template-areas: "txt val" "sel sel" "acc acc"; } }
 .mon-pills .pill-ing, .mon-pills .pill-gas, .mon-pills .pill-aho { border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; line-height: 1.2; border: 0; }
+/* Tabla de meses (Finanzas y Finanzas personales) en celular: cuatro columnas que caben sin cortarse; el ahorro se ve en la lista de arriba */
+@media (max-width: 700px) {
+  .lv .t-anio th,
+  .lv .t-anio td { padding: 9px 4px; font-size: 12.5px; }
+  .lv .t-anio th:nth-child(4),
+  .lv .t-anio td:nth-child(4) { display: none; }
+}
 }
 label:where(:not(.btn)) {
   margin: 14px 0 2px !important;
