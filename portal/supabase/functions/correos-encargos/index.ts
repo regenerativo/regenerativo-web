@@ -50,10 +50,78 @@ async function ultimos(req: Request) {
   return new Response(JSON.stringify({ correos: lista }), { headers: { ...CORS, "Content-Type": "application/json" } });
 }
 
+// Correos de una propuesta (Andrés, 27 dic 2026): trazabilidad de la etapa de propuesta, leída en vivo de Outlook y sin guardar nada.
+// Asunto que él usa: «REG  I  NOMBRE DEL PROYECTO  I  REGPE_26XXX v01 · texto». Cuenta un correo si el asunto trae el código REGPE de la
+// propuesta (o su número, p. ej. SCREG_26019) o, si no, el nombre del proyecto entre los separadores «I» (sin distinguir mayúsculas,
+// espacios dobles ni tildes). Enviados y recibidos, también respuestas y reenvíos (RE:, RV:, FW:). Solo administración.
+const sinPrefijo = (s: string) => norm(s).replace(/^((RE|RV|FW|FWD|TR|AW|WG)\s*:\s*)+/g, "");
+function asuntoDePropuesta(asunto: string, p: any) {
+  const a = sinPrefijo(asunto), num = String(p.codigo || "").match(/(\d{5})\s*$/)?.[1];
+  if (p.codigo && a.includes(norm(p.codigo))) return true;
+  if (num && new RegExp(`(^|[^0-9])(REGPE|SCREG|SC|REG)[_ ]?${num}([^0-9]|$)`).test(a)) return true;
+  const nom = norm(p.nombre).replace(/^\d{2}\s+I\s+/, "");
+  if (!nom) return false;
+  // Nombre entre separadores «I» (o «|»): el segmento es el nombre, o uno empieza por el otro en palabra completa
+  const seg = a.split(/\s+[I|]\s+/).map(x => x.trim()).filter(Boolean);
+  return seg.slice(0, 3).some(x => x === nom || (x.length >= 6 && (nom.startsWith(x + " ") || x.startsWith(nom + " "))));
+}
+async function leerPropuestas(req: Request, ids: string[]) {
+  const usuario = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data: esAdmin } = await usuario.rpc("es_admin");
+  if (!esAdmin) return null;
+  const { data } = await admin.from("propuestas").select("id,codigo,nombre,estado,creado,fecha_envio,fecha_decision").in("id", ids.slice(0, 60));
+  return data || [];
+}
+async function correosDePropuesta(at: string, p: any, conAdjuntos: boolean) {
+  const nom = norm(p.nombre).replace(/^\d{2}\s+I\s+/, "");
+  const num = String(p.codigo || "").match(/(\d{5})\s*$/)?.[1];
+  const sel = "$select=id,subject,from,toRecipients,sentDateTime,receivedDateTime,webLink,hasAttachments,parentFolderId,isDraft&$top=50";
+  const busq = [p.codigo && `"${p.codigo}"`, num && `"${num}"`, nom && `"subject:${nom.split(" ").slice(0, 2).join(" ")}"`].filter(Boolean) as string[];
+  const fuera = new Set<string>();
+  for (const f of ["deleteditems", "junkemail", "drafts"]) { try { fuera.add((await g(at, `/me/mailFolders/${f}?$select=id`)).id); } catch (_) { /* sin carpeta */ } }
+  let enviados = "";
+  try { enviados = (await g(at, `/me/mailFolders/sentitems?$select=id`)).id; } catch (_) { /* sin carpeta */ }
+  const vistos = new Map<string, any>();
+  for (const q of busq) {
+    const d = await g(at, `/me/messages?$search=${encodeURIComponent(q)}&${sel}`).catch(() => ({ value: [] }));
+    for (const m of d.value || []) if (!vistos.has(m.id)) vistos.set(m.id, m);
+  }
+  // Etapa de propuesta: desde un mes antes de crearla o enviarla; si ya despegó, hasta la fecha de decisión
+  const ini = [p.creado, p.fecha_envio].filter(Boolean).map((x: string) => new Date(x).getTime()).sort((a, b) => a - b)[0];
+  const desde = ini ? ini - 30 * 86400000 : 0;
+  const hasta = p.estado === "despego" && p.fecha_decision ? new Date(p.fecha_decision).getTime() + 86400000 : Infinity;
+  const lista = [...vistos.values()].filter(m => !m.isDraft && !fuera.has(m.parentFolderId) && !esAviso(m.subject) && !/^RESUMEN DEL /.test(norm(m.subject)) && asuntoDePropuesta(m.subject || "", p))
+    .map(m => {
+      const de = (m.from?.emailAddress?.address || "").toLowerCase();
+      const env = m.parentFolderId === enviados || /@regenerativo\.co$/.test(de);
+      return { id: m.id, direccion: env ? "enviado" : "recibido", asunto: m.subject || "", fecha: env ? (m.sentDateTime || m.receivedDateTime) : m.receivedDateTime,
+        con: env ? (m.toRecipients || []).map((x: any) => x.emailAddress?.name || x.emailAddress?.address).filter(Boolean).join(", ") : (m.from?.emailAddress?.name || de),
+        web: m.webLink, adjuntos: m.hasAttachments ? [] as string[] : null };
+    })
+    .filter(m => { const t = new Date(m.fecha).getTime(); return t >= desde && t <= hasta; })
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  if (conAdjuntos) await Promise.all(lista.filter(m => m.adjuntos).slice(0, 20).map(async m => {
+    try { m.adjuntos = ((await g(at, `/me/messages/${m.id}/attachments?$select=name,isInline`)).value || []).filter((x: any) => !x.isInline).map((x: any) => x.name); } catch (_) { /* sin adjuntos legibles */ }
+  }));
+  return lista.map(({ id: _id, ...m }) => m);
+}
+async function propuestaCorreos(req: Request, b: any) {
+  const r = (c: unknown, st = 200) => new Response(JSON.stringify(c), { status: st, headers: { ...CORS, "Content-Type": "application/json" } });
+  const props = await leerPropuestas(req, b.accion === "propuesta" ? [b.propuesta_id] : (b.ids || []));
+  if (!props) return r({ error: "Solo administración." }, 403);
+  const at = await token();
+  if (b.accion === "propuesta") return r({ correos: props[0] ? await correosDePropuesta(at, props[0], true) : [] });
+  const conteos: Record<string, number> = {};
+  const cola = [...props];
+  await Promise.all([0, 1, 2].map(async () => { for (let p = cola.shift(); p; p = cola.shift()) conteos[p.id] = (await correosDePropuesta(at, p, false).catch(() => [])).length; }));
+  return r({ conteos });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
   const b = await req.json().catch(() => ({}));
+  if (b.accion === "propuesta" || b.accion === "propuestas") { try { return await propuestaCorreos(req, b); } catch (e) { return new Response(JSON.stringify({ error: String((e as Error)?.message || e) }), { status: 500, headers: { ...CORS, "Content-Type": "application/json" } }); } }
   if (b.accion === "ultimos") { try { return await ultimos(req); } catch (e) { return new Response(JSON.stringify({ error: String((e as Error)?.message || e) }), { status: 500, headers: { ...CORS, "Content-Type": "application/json" } }); } }
   const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
   if (!k?.refresh_token || b.clave !== k.refresh_token) return json({ error: "Sin acceso." }, 403);

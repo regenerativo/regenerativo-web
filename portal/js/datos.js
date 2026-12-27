@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=381';
-import { clienteDemo } from './demo-finanzas.js?v=381';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=382';
+import { clienteDemo } from './demo-finanzas.js?v=382';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -434,6 +434,21 @@ export async function ultimosCorreos() {
   const { data, error } = await (await funciones()).invoke('correos-encargos', { body: { accion: 'ultimos' } });
   if (error) throw error; return data?.correos || [];
 }
+// Correos de cada propuesta (etapa de propuesta), leídos en vivo de Outlook por el asunto «REG  I  NOMBRE  I  REGPE_26XXX v01 · …»
+const correosDemo = id => { const hoy = Date.now(), d = n => new Date(hoy - n * 86400000).toISOString();
+  return id === 'p1' ? [] : [{ direccion: 'recibido', asunto: 'RE: REG  I  PROYECTO DE EJEMPLO  I  REGPE_99002 v02 · Ajustes a la propuesta', fecha: d(2), con: 'Cliente de ejemplo', adjuntos: null },
+    { direccion: 'enviado', asunto: 'REG  I  PROYECTO DE EJEMPLO  I  REGPE_99002 v02 · Propuesta económica con ajustes', fecha: d(4), con: 'Cliente de ejemplo', adjuntos: ['REGPE_99002_PROYECTO DE EJEMPLO_v02.pdf'] },
+    { direccion: 'enviado', asunto: 'REG  I  PROYECTO DE EJEMPLO  I  REGPE_99002 v01 · Propuesta económica', fecha: d(9), con: 'Cliente de ejemplo', adjuntos: ['REGPE_99002_PROYECTO DE EJEMPLO_v01.pdf'] }]; };
+export async function correosPropuesta(propuestaId) {
+  if (MODO_DEMO) return correosDemo(propuestaId);
+  const { data, error } = await (await funciones()).invoke('correos-encargos', { body: { accion: 'propuesta', propuesta_id: propuestaId } });
+  if (error) throw error; return data?.correos || [];
+}
+export async function conteoCorreosPropuestas(ids) {
+  if (MODO_DEMO) return Object.fromEntries(ids.map(id => [id, correosDemo(id).length]));
+  const { data, error } = await (await funciones()).invoke('correos-encargos', { body: { accion: 'propuestas', ids } });
+  if (error) throw error; return data?.conteos || {};
+}
 // Encender o apagar una cuenta: apagada no puede entrar; no se borra nada
 export async function activarCuenta(usuarioId, activa) {
   if (MODO_DEMO) throw new Error('Encender y apagar cuentas se activa cuando el portal esté conectado a la base de datos.');
@@ -615,7 +630,7 @@ export const miRol = encargoId => MODO_DEMO ? Promise.resolve(demoCliente() ? 'c
 export const esFacturacion = () => MODO_DEMO ? Promise.resolve(!demoCliente()) : q(c => c.rpc('es_facturacion')).then(ok);
 export const finCategorias = () => q(c => c.from('fin_categorias').select('*').eq('activa', true).order('tipo').order('orden')).then(ok);
 export const finMovimientos = () => q(c => c.from('fin_movimientos').select('*, categoria:fin_categorias(nombre,icono), encargo:encargos(codigo,nombre), persona:rh_personas(nombre,nombre_corto)').order('fecha', { ascending: false })).then(ok);
-export const finGuardarMovimiento = m => q(c => m.id ? c.from('fin_movimientos').update(m).eq('id', m.id) : c.from('fin_movimientos').insert(m)).then(ok);
+export const finGuardarMovimiento = m => q(c => (m.id ? c.from('fin_movimientos').update(m).eq('id', m.id) : c.from('fin_movimientos').insert(m)).select('id,fecha').maybeSingle()).then(ok);   // devuelve el id: el ingreso puede pagar una cuota
 export const finBorrarMovimiento = id => q(c => c.from('fin_movimientos').delete().eq('id', id)).then(ok);
 export const finBorrarEjemplos = () => q(c => c.from('fin_movimientos').delete().eq('ejemplo', true)).then(ok);
 export const finActualizarCategoria = (id, cambios) => q(c => c.from('fin_categorias').update(cambios).eq('id', id)).then(ok);
@@ -716,7 +731,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=381')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=382')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (extra.tipo === 'diseno' && ['pres_leer', 'pres_archivo', 'pres_cliente'].includes(accion)) return accion === 'pres_cliente' ? { publicado: false } : { archivo: null };   // en la demostración solo hay PPTO OBRA
     if (accion === 'pres_archivo') return { archivo: P.archivo };
@@ -739,7 +754,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=381')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=382')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
@@ -937,6 +952,11 @@ export const adicionalesEncargo = encargoId => q(c => c.from('encargo_adicionale
 export const adicionalesTodos = () => q(c => c.from('encargo_adicionales').select('*')).then(ok);
 export const guardarAdicional = a => q(c => a.id ? c.from('encargo_adicionales').update(a).eq('id', a.id) : c.from('encargo_adicionales').insert(a)).then(ok);
 export const borrarAdicional = id => q(c => c.from('encargo_adicionales').delete().eq('id', id)).then(ok);
+// Plan de pagos del encargo (tabla encargo_cuotas, 27 dic 2026): solo organizativo, se marca pagada al registrar el ingreso
+export const cuotasEncargo = encargoId => q(c => c.from('encargo_cuotas').select('*').eq('encargo_id', encargoId).order('orden')).then(ok).catch(() => []);
+export const cuotasTodas = () => q(c => c.from('encargo_cuotas').select('*')).then(ok).catch(() => []);
+export const guardarCuota = f => q(c => f.id ? c.from('encargo_cuotas').update(f).eq('id', f.id) : c.from('encargo_cuotas').insert(f)).then(ok);
+export const borrarCuota = id => q(c => c.from('encargo_cuotas').delete().eq('id', id)).then(ok);
 export const finTodasCategorias = () => q(c => c.from('fin_categorias').select('*').order('tipo').order('orden')).then(ok);
 export const finCrearCategoria = cat => q(c => c.from('fin_categorias').insert(cat)).then(ok);
 // MONAI: vista previa (aplicar = false) o importación (true) de la exportación CSV

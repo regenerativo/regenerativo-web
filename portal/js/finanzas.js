@@ -1,9 +1,10 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=381';
-import { cop, fecha, iso, esc } from './formato.js?v=381';
-import { btnIco, ico } from './iconos.js?v=381';
-import { leerMonai } from './monai.js?v=381';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=381';
+import * as D from './datos.js?v=382';
+import { cop, fecha, iso, esc } from './formato.js?v=382';
+import { btnIco, ico } from './iconos.js?v=382';
+import { leerMonai } from './monai.js?v=382';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=382';
+import { asociarIngreso, opcionCuota, cuotaDeIngreso } from './cuotas.js?v=382';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -106,7 +107,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=381');
+  const { descargarPDF } = await import('./pdf.js?v=382');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -441,6 +442,8 @@ export function modalMov(m, cats, encargos, recargar, alCancelar, op = {}) {
         <p class="sub" style="margin:4px 0 0">${m.tipo === 'ahorro' ? 'Normalmente el ahorro es de regenerativo (general).' : m.tipo === 'gasto' ? 'Si el gasto es de un proyecto, elígelo: se descuenta de ese encargo y aparece en su módulo de Finanzas.' : 'Si el ingreso es de un proyecto, elígelo: cuenta como abono de ese encargo.'}</p></div>`}
       ${m.tipo === 'socio' ? '' : `<div class="ancho campo-persona" hidden><label>Persona</label><select name="persona_id"><option value="">Sin asignar</option></select>
         <p class="sub" style="margin:4px 0 0">A quién se le pagó. La lista se edita en Recursos.</p></div>`}
+      ${m.tipo === 'ingreso' ? `<div class="ancho campo-cuota" hidden><label for="mv-cuota">Cuota que paga</label><select name="cuota" id="mv-cuota"><option value="">Ninguna</option></select>
+        <p class="sub" style="margin:4px 0 0">Del plan de pagos del encargo. Si el ingreso completa la cuota, queda pagada; si es una parte, queda abonada.</p></div>` : ''}
       <div class="ancho"><label>Concepto</label><input name="descripcion" value="${esc(m.descripcion || '')}" placeholder="${m.tipo === 'ingreso' ? 'Pago 60 % al iniciar' : 'Taxi visita de obra'}"></div>
       <div><label>Medio de pago</label><input name="medio" list="medios" value="${esc(m.medio || '')}" placeholder="Transferencia, efectivo…"><datalist id="medios"><option value="Transferencia"><option value="Efectivo"><option value="Consignación"><option value="Tarjeta"><option value="Nequi"><option value="Daviplata"></datalist></div>
     </div>
@@ -473,6 +476,21 @@ export function modalMov(m, cats, encargos, recargar, alCancelar, op = {}) {
   }).catch(() => { if (m.persona_id) f.persona_id.innerHTML = `<option value="">Sin asignar</option><option value="${m.persona_id}" selected>${esc(nomPer(m) || 'Persona')}</option>`; });
   if (f.categoria_id) { f.categoria_id.onchange = () => { pintarSubs(false); verPersona(); }; pintarSubs(true); verPersona(); }
   f.valor.oninput = () => { const n = f.valor.value.replace(/\D/g, ''); f.valor.value = n ? Number(n).toLocaleString('es-CO').replace(/,/g, '.') : ''; };
+  // Cuota que paga (plan de pagos, 27 dic 2026): solo si el ingreso pertenece a un encargo; nada se marca solo
+  let planMov = null;
+  const pintarCuotas = async () => {
+    const caja = $('.campo-cuota', fondo); if (!caja) return;
+    const enc = f.encargo_id?.value; planMov = null; caja.hidden = true;
+    if (!enc || !window.regPlanEncargo) return;
+    try { planMov = await window.regPlanEncargo(enc); } catch (_) { return; }
+    if (!planMov || f.encargo_id?.value !== enc) return;
+    const actual = cuotaDeIngreso(planMov, m.id);
+    const opc = planMov.cuotas.filter(c => c.valor && (!c.pagada || c.codigo === actual));
+    if (!opc.length) return;
+    f.cuota.innerHTML = '<option value="">Ninguna</option>' + opc.map(c => `<option value="${esc(c.codigo)}" ${c.codigo === actual ? 'selected' : ''}>${esc(opcionCuota(c))}</option>`).join('');
+    caja.hidden = false;
+  };
+  if (f.cuota) D.esAdmin().then(a => { if (!a) return; pintarCuotas(); f.encargo_id?.addEventListener('change', pintarCuotas); }).catch(() => {});   // el plan lo lleva administración
   $('#cancelar', fondo).onclick = () => { fondo.remove(); alCancelar?.(); };
   if (m.id) {
     const pintar = async () => {
@@ -498,7 +516,14 @@ export function modalMov(m, cats, encargos, recargar, alCancelar, op = {}) {
     if (sub || m.subcategoria) reg.subcategoria = sub || null;   // solo si hay subcategoría (columna nueva)
     const per = f.persona_id && esNomina(nomCatSel()) ? (v.persona_id || null) : null;
     if (per || m.persona_id) reg.persona_id = per;   // al salir de Nómina y honorarios o Proveedores el pago queda sin persona
-    try { await D.finGuardarMovimiento(reg); fondo.remove(); recargar(); } catch (err) { $('#aviso', fondo).textContent = err.message; }
+    try {
+      const g = await D.finGuardarMovimiento(reg);
+      // El ingreso queda como abono de la cuota elegida (con su valor y fecha de hoy en el registro); si cambia de cuota, la anterior se suelta
+      const antes = cuotaDeIngreso(planMov, m.id);
+      if (m.id && m.encargo_id && m.encargo_id !== reg.encargo_id) await asociarIngreso(m.encargo_id, { guardado: true, cuotas: [] }, '', { id: m.id }).catch(() => {});   // pasó a otro encargo: se suelta del plan anterior
+      if (planMov && reg.encargo_id && (v.cuota || antes)) await asociarIngreso(reg.encargo_id, planMov, v.cuota || '', { id: g?.id || m.id, fecha: reg.fecha, valor: reg.valor });
+      fondo.remove(); recargar();
+    } catch (err) { $('#aviso', fondo).textContent = err.message; }
   };
 }
 

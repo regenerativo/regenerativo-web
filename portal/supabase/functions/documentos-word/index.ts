@@ -2,6 +2,7 @@
 // Se empiezan en el portal (Word desde la plantilla) y se terminan a mano en el archivo; el PDF se rehace solo.
 //   {accion:'plantillas'}                              → plantillas de contrato de REG  I  GESTION DOCUMENTAL/CONTRATOS
 //   {accion:'crear', encargo_id, tipo, plantilla}      → contrato o facturación: Word nuevo desde CONTRATOS en su carpeta de LEGALES
+//        (contratos internos REGSB, REGPS y REGJV → ADMIN _ ASOCIADOS en la raíz del encargo, que el cliente no ve)
 //        (plantilla REGXX_: se llama REGXX_CÓDIGO_NOMBRE, con los datos del encargo, y espera a no tener [CAMPOS] para sacar PDF)
 //   {accion:'crear', encargo_id, tipo, asunto?, subtipo?} → adenda, acta, informe o carta: Word desde la plantilla de REG  I  GESTION DOCUMENTAL
 //        con sus [CAMPOS] llenos con los datos del encargo (lo que no se sabe queda entre corchetes para terminarlo a mano)
@@ -31,6 +32,10 @@ const CARPETAS: Record<string, { nombre: string; carpetas: string[] }> = {
   acta: { nombre: "ACTA DE ENTREGA", carpetas: ["LEGALES/03 ACTAS DE ENTREGA", "LEGALES/04 ACTAS DE ENTREGA"] },
   facturacion: { nombre: "FACTURA", carpetas: ["LEGALES/05 FACTURACION"] },
 };
+// Contratos internos (contratista, prestación de servicios, joint venture): van a ADMIN _ ASOCIADOS, afuera de LEGALES y de todo lo
+// que ve el cliente (Andrés, 27 dic 2026). El cliente no la ve ni recibe avisos de ella.
+const ADMIN_ASOCIADOS = "ADMIN _ ASOCIADOS";
+const INTERNOS = /^REG(SB|PS|JV)$/;
 // Documentos con plantilla nueva: carpeta (la primera que exista) y prefijo del nombre
 const NUEVOS: Record<string, { carpetas: string[]; prefijo: string }> = {
   adenda: { carpetas: ["LEGALES/02 ADENDAS"], prefijo: "REGAD" },
@@ -212,7 +217,7 @@ async function revisar() {
     }
   };
   const { data: encs } = await admin.from("encargos").select("id,nombre,onedrive_carpeta").not("onedrive_carpeta", "is", null);
-  for (const e of encs || []) { await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/LEGALES`, 2); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ ADMIN`, 2); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ OBRA/00 INFORMES OBRA`, 1); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ TÉCNICA/00 INFORMES TÉCNICOS`, 1); }
+  for (const e of encs || []) { await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/LEGALES`, 2); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ ADMIN`, 2); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/${ADMIN_ASOCIADOS}`, 1); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ OBRA/00 INFORMES OBRA`, 1); await procesar(e.id, e.nombre, `${e.onedrive_carpeta}/COOR _ TÉCNICA/00 INFORMES TÉCNICOS`, 1); }
   // Propuestas preliminares que todavía no despegan (su carpeta en REG  I  PROPUESTAS)
   const { data: props } = await admin.from("propuestas").select("codigo,nombre,archivo_ruta,encargo_id").not("archivo_ruta", "is", null);
   for (const p of props || []) { const c = String(p.archivo_ruta).split("/").slice(0, -1).join("/"); if (c.startsWith(PROPUESTAS + "/")) await procesar(p.encargo_id, p.codigo, c, 1); }
@@ -396,8 +401,9 @@ Deno.serve(async (req) => {
       const t = CARPETAS[b.tipo]; if (!t) return json({ error: "Tipo de documento no válido." }, 400);
       const plantilla = String(b.plantilla || ""); if (!plantilla || plantilla.includes("/")) return json({ error: "Elige una plantilla." }, 400);
       const { e, base } = await baseEncargo(b.encargo_id);
-      let carpeta = t.carpetas[0];
-      for (const c of t.carpetas) if (await GJ(at, `/me/drive/root:/${enc(`${base}/${c}`)}?$select=id`)) { carpeta = c; break; }
+      const interno = INTERNOS.test((plantilla.match(/^(REG[A-Z]{2})_/i) || [])[1]?.toUpperCase() || "");
+      let carpeta = interno ? ADMIN_ASOCIADOS : t.carpetas[0];
+      if (!interno) for (const c of t.carpetas) if (await GJ(at, `/me/drive/root:/${enc(`${base}/${c}`)}?$select=id`)) { carpeta = c; break; }
       await asegurarCarpeta(at, `${base}/${carpeta}`);
       const ya = ((await hijos(at, `${base}/${carpeta}`)) || []).map((x) => x.name.toUpperCase());
       const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).replaceAll("-", " ");

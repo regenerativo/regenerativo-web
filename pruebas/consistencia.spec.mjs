@@ -62,26 +62,40 @@ for (const ruta of encargo) {
   });
 }
 
-test('Barras de celular: se esconden al bajar y vuelven al subir, sin franja de contenido encima', async ({ page }) => {
+// Barras por dispositivo (propuesta de Figma aprobada, 27 dic 2026): en celular, al bajar, la barra de arriba se vuelve una burbuja
+// centrada y la de abajo se recoge en una burbuja con la lupa; al subir vuelven a su tamaño. En iPad el riel lateral queda fijo.
+test('Barras por dispositivo: celular en burbujas al bajar y de vuelta al subir; riel fijo en iPad; sin franja de contenido encima', async ({ page }) => {
   test.skip((page.viewportSize()?.width || 2000) > 1023, 'solo celular y tablet');
   await abrir(page, '/portal/?demo=equipo&quieto#/finanzas');
   const medir = () => page.evaluate(() => {
-    const top = document.querySelector('.lv .lv-top')?.getBoundingClientRect(), tabs = document.querySelector('.lv .lv-tabs-in')?.getBoundingClientRect();
-    // Lo que hay entre el borde de la pantalla y la barra: debe ser una capa blanca encima del contenido
+    const vis = el => el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
+    const top = document.querySelector('.lv .lv-top')?.getBoundingClientRect(), tabsEl = document.querySelector('.lv .lv-tabs-in'), riel = document.querySelector('.lv .lv-riel');
+    const tabs = vis(tabsEl) ? tabsEl.getBoundingClientRect() : null, r = vis(riel) ? riel.getBoundingClientRect() : null;
+    // Lo que hay entre el borde de la pantalla y la barra: debe ser una capa blanca encima del contenido, o una barra opaca flotante
     const capa = getComputedStyle(document.querySelector('.lv'), '::before');
     const tapa = capa.content !== 'none' && capa.position === 'fixed' && Number(capa.zIndex) > 0 && parseFloat(capa.height) >= (top ? top.top : 0);
-    return { topAbajo: top && Math.round(top.bottom), topArriba: top && Math.round(top.top), anchoTabs: tabs && Math.round(tabs.width), vw: innerWidth, franja: !tapa, desplazado: Math.round(scrollY), bajando: document.documentElement.classList.contains('bajando') };
+    return { topAlto: top && Math.round(top.height), topAncho: top && Math.round(top.width), topArriba: top && Math.round(top.top), anchoTabs: tabs && Math.round(tabs.width),
+      riel: r && { izq: Math.round(r.left), arriba: Math.round(r.top), alto: Math.round(r.height) }, vw: innerWidth, vh: innerHeight, franja: !tapa, desplazado: Math.round(scrollY), bajando: document.documentElement.classList.contains('bajando') };
   });
+  const antes = await medir();
   await page.mouse.move(200, 400);
   for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(80); }
   await page.waitForTimeout(700);
   const bajando = await medir();
-  expect.soft(bajando.topAbajo, `la barra de arriba se esconde al bajar (${JSON.stringify(bajando)})`).toBeLessThanOrEqual(0);
+  if (antes.riel) {   // iPad: el riel no se mueve ni se esconde
+    expect.soft(bajando.riel, `el riel sigue a la vista al bajar (${JSON.stringify(bajando)})`).toBeTruthy();
+    expect.soft(bajando.riel?.arriba, `el riel queda fijo (${JSON.stringify({ antes, bajando })})`).toBe(antes.riel.arriba);
+    expect.soft(bajando.riel?.alto, `el riel ocupa el alto de la pantalla (${JSON.stringify(bajando)})`).toBeGreaterThan(bajando.vh * 0.8);
+    return;
+  }
+  expect.soft(bajando.topAlto, `la barra de arriba se vuelve burbuja al bajar (${JSON.stringify(bajando)})`).toBeLessThanOrEqual(48);
+  expect.soft(bajando.topAncho, `la burbuja de arriba es angosta (${JSON.stringify(bajando)})`).toBeLessThanOrEqual(bajando.vw * 0.75);
   expect.soft(bajando.anchoTabs, `la barra de abajo se encoge al bajar (${JSON.stringify(bajando)})`).toBeLessThanOrEqual(bajando.vw * 0.5);
   for (let i = 0; i < 2; i++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(80); }
   await page.waitForTimeout(700);
   const subiendo = await medir();
   expect.soft(subiendo.topArriba, `la barra de arriba vuelve al subir (${JSON.stringify(subiendo)})`).toBeGreaterThanOrEqual(0);
+  expect.soft(subiendo.topAncho, `la barra de arriba vuelve a su ancho (${JSON.stringify(subiendo)})`).toBeGreaterThan(subiendo.vw * 0.8);
   expect.soft(subiendo.anchoTabs, `la barra de abajo vuelve a su tamaño (${JSON.stringify(subiendo)})`).toBeGreaterThan(subiendo.vw * 0.6);
   expect.soft(subiendo.franja, `no se ve contenido por encima de la barra de arriba (${JSON.stringify(subiendo)})`).toBeFalsy();
 });

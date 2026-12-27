@@ -104,7 +104,7 @@ export function clienteDemo(extra = {}) {
       then(ok, mal) { return Promise.resolve(correr()).then(ok, mal); },
     };
     function correr() {
-      if (tablaDe(t) === undefined) return err(NO_DISPONIBLE);
+      if (tablaDe(t) === undefined && t !== 'encargo_cuotas') return err(NO_DISPONIBLE);   // las cuotas son nuevas: una demo guardada antes no las trae
       if (t in extra && st.op !== 'select') return err(NO_DISPONIBLE);
       const d = leer(); const lista = t in extra ? tablaDe(t) : (d[t] = d[t] || []);
       const pasa = x => st.f.every(f => f(x));

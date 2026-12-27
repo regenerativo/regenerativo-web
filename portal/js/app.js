@@ -1,13 +1,14 @@
-import * as D from './datos.js?v=381';
-import * as M from './modulos.js?v=381';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=381';
-import { vistaPersonal } from './personal.js?v=381';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=381';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=381';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=381';
-import { leerPropuestaXml } from './leer-propuesta.js?v=381';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=381';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=381';
+import * as D from './datos.js?v=382';
+import * as M from './modulos.js?v=382';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=382';
+import { vistaPersonal } from './personal.js?v=382';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=382';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=382';
+import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=382';
+import { leerPropuestaXml } from './leer-propuesta.js?v=382';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=382';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=382';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota } from './cuotas.js?v=382';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -56,7 +57,8 @@ function ambitoBus() {
   return null;   // Inicio y lo demás: todo el portal
 }
 const PLURAL_BUS = { Movimiento: 'Movimientos', Archivo: 'Archivos de OneDrive' };
-const btnBuscarTop = () => `<button type="button" class="lv-buscar-top" data-buscar aria-label="Buscar" title="Buscar">${icoMenu('buscar')}</button>`;
+// Buscador de la barra de arriba: en celular es la lupa de colores en círculo; en iPad y escritorio, la misma lupa dentro de un campo con texto (y ⌘K en escritorio)
+const btnBuscarTop = () => `<button type="button" class="lv-buscar-top" data-buscar aria-label="Buscar" title="Buscar (Ctrl + K)"><span class="lv-lupa">${icoMenu('buscar')}</span><span class="lv-bus-txt">Buscar encargo, documento o cliente</span><kbd class="lv-bus-k">⌘K</kbd></button>`;
 const btnOrbe = () => `<button type="button" class="lv-orbe" data-buscar aria-label="Buscar en el portal" title="Buscar (Ctrl + K)"><span class="lv-orbe-luz" aria-hidden="true"></span>${icoMenu('buscar')}</button>`;
 // El cliente no tiene buscador general; en las pantallas con lista (presupuesto, programación) aparece el botón para buscar en ellas
 addEventListener('reg-buscar-pantalla', () => {
@@ -335,7 +337,9 @@ document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && e
     document.documentElement.classList.toggle('bajando', d > 0 && y > 80 && !document.querySelector('.modal-fondo'));
     yAntes = y;
   }, { passive: true });
-  document.addEventListener('click', ev => { if (document.documentElement.classList.contains('bajando') && ev.target.closest?.('.lv-tabs-in')) { ev.preventDefault(); ev.stopPropagation(); document.documentElement.classList.remove('bajando'); } }, true);
+  // Tocar la burbuja de abajo o la de arriba (celular) las devuelve a su tamaño en un solo movimiento
+  const celular = matchMedia('(max-width: 699px), (max-width: 1023px) and (max-height: 599px)');
+  document.addEventListener('click', ev => { if (document.documentElement.classList.contains('bajando') && (ev.target.closest?.('.lv-tabs-in') || (celular.matches && ev.target.closest?.('.lv-top')))) { ev.preventDefault(); ev.stopPropagation(); document.documentElement.classList.remove('bajando'); } }, true);
 }
 // Fechas en día/mes/año en todo el portal: el campo de fecha del navegador sigue su idioma (en inglés sale 12/26/2026);
 // encima se muestra la fecha como la escribe Andrés y el calendario sigue abriéndose igual
@@ -663,9 +667,11 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       ${enc ? `<a href="#/" class="lv-volver-top" aria-label="Volver al portal" title="Volver al portal"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l-6.5 6.5 6.5 6.5"/></svg></a>` : ''}
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
       <span class="lv-top-sub">${enc ? '' : 'Portal de encargos'}</span>
-      ${esCli ? '' : btnBuscarTop()}
-      ${esCli || enc ? '' : `<a class="lv-buscar-top lv-avisos-top" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
-      ${s.admin ? `<a class="lv-claude-top" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></a>` : ''}
+      <span class="lv-top-sec" aria-hidden="true">${esc(enc ? enc.nombre.replace(/^\s*\d{2}\s+I\s+/, '') : (titulo || h1 || ''))}</span>
+      ${esCli || enc?.cliente ? '' : btnBuscarTop()}
+      ${esCli || enc?.cliente ? '' : `<a class="lv-buscar-top lv-avisos-top" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
+      ${enc?.cliente ? `<a class="lv-escribir-top" href="${enc.href}/comentarios" title="Escribir a regenerativo" aria-label="Escribir a regenerativo">${icoMenu('comentarios')}<span>Escribir a regenerativo</span></a>` : ''}
+      ${s.admin ? `<a class="lv-claude-top" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude">${icoMenu('comentarios')}</a>` : ''}
     </header>
     <aside class="lado" id="lado"><div class="lv-lado">
       <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a><button type="button" class="lv-cambia" data-menu="arriba" title="Llevar el menú arriba" aria-label="Llevar el menú arriba"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button></div><span>Portal de encargos</span></div>
@@ -676,7 +682,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
         ${enlacesGen}
       </nav>
       <a class="lv-web" href="https://regenerativo.co/"><span class="lv-ico-l"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Volver a regenerativo.co</a>
-      ${s.admin ? `<a class="lv-web lv-claude-hoja" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener"><span class="lv-ico-l"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></span>Abrir Claude</a>` : ''}
+      ${s.admin ? `<a class="lv-web lv-claude-hoja" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener"><span class="lv-ico-l">${icoMenu('comentarios')}</span>Abrir Claude</a>` : ''}
       <div class="pie lv-pie-lado"><span class="pie-correo" title="${esc(s.email)}">${esCli ? 'Acceso de cliente' : esc(s.email)}</span><button id="salir" class="lv-salir"><span class="lv-ico-l"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Cerrar sesión</button></div>
     </div></aside>
     <header class="lv-arriba" id="lv-arriba">
@@ -701,12 +707,13 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       </footer>
     </div>
     <nav class="lv-tabs" id="lv-tabs" aria-label="Menú"></nav>
+    <nav class="lv-riel" id="lv-riel" aria-label="Menú"></nav>
     <div class="lv-velo" id="lv-velo"></div>
-    ${s.admin ? `<a class="lv-claude" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg><span>Claude</span></a>` : ''}
+    ${s.admin ? `<a class="lv-claude" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude">${icoMenu('comentarios')}<span>Claude</span></a>` : ''}
   </div>`;
   // Navegación fluida: si el menú es el mismo (misma sección del portal o del mismo encargo), solo cambia el contenido;
   // el menú, la barra de arriba y las pestañas se quedan quietos y el indicador se desliza a la opción nueva.
-  const firma = [s.email, enc ? 'encargo:' + enc.href : 'general:' + (enlacesGen.match(/href="[^"]*"/g) || []).join(',')].join('|');
+  const firma = [s.email, enc ? 'encargo:' + enc.href + (enc.cliente ? ':cliente' : '') : 'general:' + (enlacesGen.match(/href="[^"]*"/g) || []).join(',')].join('|');
   const lvViejo = raiz.querySelector(':scope > .lv');
   // Sección = la página sin el periodo ni el detalle (#/personal, #/finanzas, #/encargo/finanzas…)
   const seccion = h => { const q = (h || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean); return q[0] && !/^(personal|finanzas|marketing|propuestas|encargos|ajustes|folders|base-precios)$/.test(q[0]) ? q.slice(0, 2).join('/') : (q[0] || ''); };
@@ -732,6 +739,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
     const navV = lvViejo.querySelector('.lv-lado > .lv-nav'), navN = lvN.querySelector('.lv-lado > .lv-nav');
     if (navV && navN && navV.innerHTML !== navN.innerHTML) navV.innerHTML = navN.innerHTML;
     const subV = lvViejo.querySelector('.lv-top-sub'), subN = lvN.querySelector('.lv-top-sub'); if (subV && subN) subV.textContent = subN.textContent;
+    const secV = lvViejo.querySelector('.lv-top-sec'), secN = lvN.querySelector('.lv-top-sec'); if (secV && secN) secV.textContent = secN.textContent;
     armarTabs(); pintarIsla();
     lvViejo.querySelector('#lado')?.classList.remove('abierto'); lvViejo.querySelector('#lv-velo')?.classList.remove('si');
     moverIndicador();
@@ -810,8 +818,29 @@ function armarIsla() {
   const act = isla.querySelector('a.activo'); if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
+// Riel del iPad (vertical): isotipo arriba, «Portal» para volver si estamos en un encargo, las primeras opciones con ícono y nombre,
+// «Más» (abre el menú completo como hoja) y, al pie, Ajustes (equipo) o Salir (cliente). Es otra construcción, no la barra del celular estirada.
+function armarRiel() {
+  const riel = $('#lv-riel'), lado = $('#lado'), velo = $('#lv-velo'); if (!riel) return;
+  const nav = document.querySelector('.lv-lado > .lv-nav');
+  const volver = nav?.querySelector('a.volver');
+  const todos = [...(nav?.querySelectorAll('a:not(.volver):not(.enc-nom):not([data-buscar]):not([data-avisos])') || [])];
+  const aj = todos.find(a => a.getAttribute('href') === '#/ajustes');
+  const enl = todos.filter(a => a !== aj);
+  const prim = enl.slice(0, 5), resto = enl.filter(a => !prim.includes(a));
+  const op = a => `<a href="${a.getAttribute('href')}" class="${a.classList.contains('activo') ? 'activo' : ''}">${a.querySelector('svg')?.outerHTML || ''}<span>${esc((a.querySelector('span')?.textContent || a.textContent).trim().replace(/^Finanzas personales$/, 'Personal').replace(/^Coordinación$/, 'Coord.').replace(/^Presupuesto( y programación)?$/, 'Ppto.').replace(/^Propuestas$/, 'Propuest.').replace(/^Documentos$/, 'Docs.').replace(/^Comentarios$/, 'Coment.'))}</span></a>`;
+  const esCli = !!document.querySelector('.lv-pie-lado .pie-correo')?.textContent.includes('Acceso de cliente');
+  riel.innerHTML = `<a href="#/" class="lv-riel-iso" aria-label="regenerativo, inicio del portal"><img src="assets/isotipo.png" alt="" width="34" height="34"></a>
+    ${volver ? `<a href="${volver.getAttribute('href')}" class="lv-riel-volver">${icoMenu('volver')}<span>Portal</span></a><span class="lv-riel-sep" aria-hidden="true"></span>` : ''}
+    <div class="lv-riel-ops">${prim.map(op).join('')}${resto.length ? `<button type="button" class="lv-riel-mas${resto.some(a => a.classList.contains('activo')) ? ' activo' : ''}">${icoMenu('mas')}<span>Más</span></button>` : ''}</div>
+    <div class="lv-riel-pie">${aj ? op(aj) : ''}${esCli ? `<button type="button" class="lv-riel-salir">${icoMenu('salir')}<span>Salir</span></button>` : ''}</div>`;
+  riel.querySelector('.lv-riel-mas')?.addEventListener('click', e => { e.stopPropagation(); lado.classList.add('abierto'); velo.classList.add('si'); });
+  riel.querySelector('.lv-riel-salir')?.addEventListener('click', cerrarSesion);
+}
+
 // Menú inferior del celular: los 4 primeros del menú + "Más" (abre el menú completo como hoja)
 function armarTabs() {
+  armarRiel();
   const tabs = $('#lv-tabs'), lado = $('#lado'), velo = $('#lv-velo');
   // Menú lateral en pantallas bajas: si hay más opciones abajo, se insinúan con un desvanecido
   const navL = lado?.querySelector('.lv-nav');
@@ -821,8 +850,8 @@ function armarTabs() {
   const prim = com ? [...enl.filter(a => a !== com).slice(0, 3), com] : enl.slice(0, 4);
   const resto = enl.filter(a => !prim.includes(a));
   const masActivo = resto.some(a => a.classList.contains('activo'));   // dentro de un encargo el regreso va arriba: «Más» solo se marca si la pestaña abierta está en él
-  tabs.innerHTML = `<div class="lv-tabs-in"><span class="lv-tab-ind" aria-hidden="true"></span>${prim.map(a => `<a href="${a.getAttribute('href')}" class="${a.classList.contains('activo') ? 'activo' : ''}">${a.querySelector('svg')?.outerHTML || ''}<span>${(a.querySelector('span')?.textContent || a.textContent).trim().replace(/^Base de precios$/, 'Precios').replace(/^Actas e informes$/, 'Actas').replace(/^Documentos enviados$/, 'Enviados').replace(/^Propuesta preliminar$/, 'Preliminar').replace(/^Programación$/, 'Gantt').replace(/^Coordinación administrativa$/, 'Admin.').replace(/^Coordinación técnica$/, 'Técnica')}</span></a>`).join('')}
-    <button type="button" id="abrir-menu" class="${masActivo ? 'activo' : ''}"><svg class="ico-menu im-mas" viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg><span>Más</span></button></div>`;
+  tabs.innerHTML = `<div class="lv-tabs-in"><span class="lv-tab-ind" aria-hidden="true"></span>${prim.map(a => `<a href="${a.getAttribute('href')}" class="${a.classList.contains('activo') ? 'activo' : ''}">${a.querySelector('svg')?.outerHTML || ''}<span>${(a.querySelector('span')?.textContent || a.textContent).trim().replace(/^Base de precios$/, 'Precios').replace(/^Actas e informes$/, 'Actas').replace(/^Documentos enviados$/, 'Enviados').replace(/^Propuesta preliminar$/, 'Preliminar').replace(/^Programación$/, 'Gantt').replace(/^Coordinación administrativa$/, 'Admin.').replace(/^Coordinación técnica$/, 'Técnica').replace(/^Presupuesto y programación$/, 'Presupuesto')}</span></a>`).join('')}
+    <button type="button" id="abrir-menu" class="${masActivo ? 'activo' : ''}">${icoMenu('mas')}<span>Más</span></button></div>${document.querySelector('.lv-top [data-buscar]') ? `<button type="button" class="lv-tabs-lupa" data-buscar aria-label="Buscar" title="Buscar"><span class="lv-lupa">${icoMenu('buscar')}</span></button>` : ''}`;
   const cerrar = () => { lado.classList.remove('abierto'); velo.classList.remove('si'); };
   $('#abrir-menu').onclick = e => { e.stopPropagation(); lado.classList.add('abierto'); velo.classList.add('si'); };
   velo.onclick = cerrar;
@@ -1030,6 +1059,7 @@ async function vistaInicio(s) {
   const [festLista, lista, props, movs, honor, docs, coms, adicsMan, misRec] = await Promise.all([D.festivos(), D.encargos(), s.admin ? D.propuestas().catch(() => []) : [],
     s.facturacion ? D.finMovimientos().catch(() => []) : [], s.facturacion ? D.finPropuestasEncargos().catch(() => []) : [], s.facturacion ? D.finDocumentosCobro().catch(() => []) : [], s.admin ? D.comentariosAbiertos() : [],
     s.facturacion ? D.adicionalesTodos().catch(() => []) : [], s.soloFinanzas ? [] : D.recordatorios().catch(() => [])]);
+  const cuotasT = s.facturacion ? await D.cuotasTodas() : [];
   const fest = new Set(festLista.map(f => f.fecha));
   const hoy = iso(new Date()), mes = hoy.slice(0, 7);
   // Encargos vigentes: en curso y por iniciar (aprobados que aún no empiezan)
@@ -1046,21 +1076,24 @@ async function vistaInicio(s) {
   const porCobrar = lista.reduce((t, e) => t + cuentasEncargo(e, { props: honor, docs, adics: adicsMan, movs: ok }).porCobrar, 0);
   const enEspera = espera.reduce((a, p) => a + (Number(p.honorarios) || 0), 0);
   // Recordatorios: lo que pide una acción
-  const R = [];
+  // Lo que pide una acción hoy va solo en «Qué necesita hoy» (ficha 02) y no se repite aquí: movimientos del correo, propuestas con días
+  // para decidir, encargos sin fecha de entrega y encargos que pasaron su fecha de fin.
+  const R = [], hoyNec = [];
   const rec = (nivel, txt, sub, href) => R.push({ nivel, txt, sub, href });
-  if (pend.length) rec('alto', `${pend.length} movimiento${pend.length > 1 ? 's' : ''} del correo por aprobar`, 'No cuentan en finanzas hasta que los apruebes', '#/finanzas#por-confirmar');
+  const nec = (tono, icono, titulo, nota, ir) => hoyNec.push({ tono, icono, titulo, nota, ir });
+  if (pend.length && !s.facturacion) rec('alto', `${pend.length} movimiento${pend.length > 1 ? 's' : ''} del correo por aprobar`, 'No cuentan en finanzas hasta que los apruebes', '#/finanzas#por-confirmar');
   coms.forEach(c => rec('alto', `${c.tipo === 'duda' ? 'Duda' : 'Comentario'} de ${c.autor_nombre || 'cliente'} en ${(c.encargo?.nombre || '').replace(/^\d{2}\s+I\s+/, '')}`, c.texto.length > 70 ? c.texto.slice(0, 70) + '…' : c.texto, c.encargo ? `#/${D.slugEncargo(c.encargo)}/comentarios` : '#/encargos'));
   const diasEnv = p => p.fecha_envio ? Math.round((new Date(hoy) - new Date(p.fecha_envio)) / 86400000) : null;
   const viejas = espera.filter(p => diasEnv(p) > 30);
   if (viejas.length) rec('medio', `${viejas.length} propuesta${viejas.length > 1 ? 's' : ''} en espera hace más de un mes`, 'Actualiza si despegaron o no', '#/propuestas');
   espera.filter(p => !(diasEnv(p) > 30)).forEach(p => { const d = p.fecha_envio ? 30 - diasEnv(p) : null;
-    rec(d !== null && d <= 7 ? 'alto' : 'medio', `Hacer seguimiento a ${p.nombre}`, d !== null ? `${p.cliente?.nombre || 'Cliente'} · ${d > 0 ? d + ' días para decidir' : 'vence hoy'}` : `${p.cliente?.nombre || 'Cliente'} · falta la fecha de envío`, '#/propuestas'); });
+    nec(d !== null && d <= 7 ? 'vino' : 'gris', 'propuestas', `Hacer seguimiento a ${esc(p.nombre)}`, d !== null ? `${p.cliente?.nombre || 'Cliente'} · ${d > 0 ? d + ' días para decidir' : 'vence hoy'}` : `${p.cliente?.nombre || 'Cliente'} · falta la fecha de envío`, '#/propuestas'); });
   borrador.forEach(p => rec('medio', `Enviar la propuesta ${p.nombre}`, p.archivo_nombre ? 'Está en borrador' : 'Falta cargar el Word', '#/propuestas'));
   props.filter(p => p.estado !== 'borrador' && !p.fecha_envio && p.estado !== 'en_espera' && !(p.estado === 'despego' && !Number(p.honorarios))).forEach(p => rec('bajo', `Poner la fecha de envío de ${p.nombre}`, 'Propuestas preliminares', '#/propuestas'));
   activos.filter(e => !e.inicio).forEach(e => rec('medio', `Definir el inicio de ${e.nombre.replace(/^\d{2}\s+I\s+/, '')}`, 'Propuesta aprobada; el encargo aún no ha iniciado', `#/${D.slugEncargo(e)}`));
-  activos.filter(e => e.inicio && !e.fin).forEach(e => rec('bajo', `Agregar la fecha de entrega de ${e.nombre.replace(/^\d{2}\s+I\s+/, '')}`, 'El encargo está en curso; con la fecha de entrega se mide el tiempo', `#/${D.slugEncargo(e)}`));
+  activos.filter(e => e.inicio && !e.fin).forEach(e => nec('gris', 'programacion', `Agregar la fecha de entrega de ${esc(e.nombre.replace(/^\d{2}\s+I\s+/, ''))}`, 'El encargo está en curso; con la fecha de entrega se mide el tiempo', `#/${D.slugEncargo(e)}`));
   activos.filter(e => e.fin && e.fin >= hoy && e.fin.slice(0, 7) === mes).forEach(e => rec('medio', `${e.nombre.replace(/^\d{2}\s+I\s+/, '')} termina el ${fecha(e.fin)}`, 'Fecha de fin este mes', `#/${D.slugEncargo(e)}`));
-  activos.filter(e => e.fin && e.fin < hoy).forEach(e => rec('alto', `${e.nombre.replace(/^\d{2}\s+I\s+/, '')} pasó su fecha de fin`, `Terminaba el ${fecha(e.fin)}`, `#/${D.slugEncargo(e)}`));
+  activos.filter(e => e.fin && e.fin < hoy).forEach(e => nec('vino', 'programacion', `${esc(e.nombre.replace(/^\d{2}\s+I\s+/, ''))} pasó su fecha de fin`, `Terminaba el ${fecha(e.fin)}`, `#/${D.slugEncargo(e)}`));
   const prox = festLista.filter(f => f.fecha >= hoy).slice(0, 1)[0];
   // Recordatorio semanal fijo: comité regenerativo, todos los lunes a las 8:00 a. m. (hora local)
   const comite = (() => {
@@ -1088,9 +1121,34 @@ async function vistaInicio(s) {
   const logros = [activos.length ? `<li><b>${activos.length}</b> ${activos.length === 1 ? 'encargo que acompañamos' : 'encargos que acompañamos'} hoy</li>` : '',
     despegaron ? `<li><b>${despegaron}</b> ${despegaron === 1 ? 'propuesta despegó' : 'propuestas despegaron'} en ${anio}</li>` : '',
     terminados ? `<li><b>${terminados}</b> ${terminados === 1 ? 'encargo entregado' : 'encargos entregados'} en ${anio}</li>` : ''].join('');
+  // Qué necesita hoy (propuesta de Figma, 27 dic 2026): lo que pide una acción hoy, en filas; al resolverse, la fila desaparece.
+  // Cobro listo por encargo (del plan de pagos), movimientos del correo por aprobar y el comité cuando es hoy.
+  const necesita = [];
+  if (s.facturacion) lista.filter(e => e.estado === 'activo' && !e.pagado_total).forEach(e => {
+    const c = cuentasEncargo(e, { props: honor, docs, adics: adicsMan, movs: ok }); if (!c.porCobrar) return;
+    const prop = honor.find(p => p.encargo_id === e.id), dE = docs.filter(d => d.encargo_id === e.id), aE = adicsMan.filter(a => a.encargo_id === e.id);
+    const pl = planDeValor(valorEncargo(prop, dE, e, aE), cuotasT.filter(x => x.encargo_id === e.id), c.recibido);
+    if (pl.sigue) necesita.push(filaAccion({ tono: 'azul', icono: 'cuenta-de-cobro', titulo: `Cobrar ${/^A/.test(pl.sigue.codigo) ? 'el adicional ' + pl.sigue.codigo : 'la cuota ' + pl.sigue.codigo} de ${esc(e.nombre.replace(/^\d{2}\s+I\s+/, ''))}`, nota: `${esc(pl.sigue.hito || '')} · ${pl.sigue.abonado ? 'faltan ' + cop(pl.sigue.falta) : cop(pl.sigue.valor)}`, boton: 'Ver', attrs: `data-ir="#/${D.slugEncargo(e)}/finanzas"` }));
+  });
+  hoyNec.forEach(x => necesita.push(filaAccion({ tono: x.tono, icono: x.icono, titulo: x.titulo, nota: esc(x.nota), boton: 'Ver', attrs: `data-ir="${x.ir}"` })));
+  if (s.facturacion && pend.length) necesita.push(filaAccion({ tono: 'vino', icono: 'correo', titulo: `${pend.length} ${pend.length === 1 ? 'movimiento del correo' : 'movimientos del correo'} por confirmar`, nota: 'Llegaron por correo y esperan tu revisión', boton: 'Revisar', attrs: 'data-ir="#/finanzas"' }));
+  if (comite.hoy && !comite.festivo) necesita.push(filaAccion({ icono: 'reloj', titulo: 'Comité regenerativo hoy a las 8:00 a. m.', nota: 'Reunión semanal del equipo' }));
+  const MAX_CEL = 4;
+  const htmlNecesita = necesita.length ? `<section class="lv-card necesita"><div class="lv-card-cab acc-cab"><h3>Qué necesita hoy</h3><span class="sub">${necesita.length} ${necesita.length === 1 ? 'cosa' : 'cosas'}</span></div>
+      <ul class="acc-filas">${necesita.map((f, i) => i >= MAX_CEL ? f.replace('<li>', '<li class="acc-extra">') : f).join('')}</ul>
+      ${necesita.length > MAX_CEL ? `<button type="button" class="btn sec mini acc-mas" id="necesita-mas">Ver ${necesita.length - MAX_CEL} más</button>` : ''}</section>` : '';
   const html = `
     <div class="bento-hero">
       <div class="ini-col">
+      ${htmlNecesita}
+      <div class="bento-kpis">
+        <a class="lv-card lv-kpi" href="#/encargos"><span class="lv-ceja">Encargos vigentes</span><b class="lv-num">${activos.length}</b><span class="lv-kpi-su">${enCurso} en curso · ${activos.length - enCurso} por iniciar</span></a>
+        ${s.admin ? `<a class="lv-card lv-kpi" href="#/propuestas"><span class="lv-ceja">Propuestas por decidir</span><b class="lv-num">${espera.length}</b><span class="lv-kpi-su">en espera${enEspera ? ' · ' + cop(enEspera) : ''}</span></a>` : ''}
+        ${s.facturacion ? `<a class="lv-card lv-kpi" href="#/finanzas"><span class="lv-ceja"><i class="lv-punto ing"></i>Ingresos del mes</span><b class="lv-num med ing">${cop(ingM)}</b><span class="lv-pill"><i style="width:${Math.round(ingM / totM * 100)}%"></i></span></a>
+        <a class="lv-card lv-kpi" href="#/finanzas"><span class="lv-ceja"><i class="lv-punto gas"></i>Gastos del mes</span><b class="lv-num med gas">${cop(gasM)}</b><span class="lv-pill vino"><i style="width:${Math.round(gasM / totM * 100)}%"></i></span></a>` : ''}
+      </div>
+      </div>
+      <div class="ini-der">
       <section class="lv-card hero-about">
         ${anillos()}
         <div class="ini-in">
@@ -1101,13 +1159,6 @@ async function vistaInicio(s) {
           ${logros ? `<ul class="ini-logros">${logros}</ul>` : ''}
         </div>
       </section>
-      <div class="bento-kpis">
-        <a class="lv-card lv-kpi" href="#/encargos"><span class="lv-ceja">Encargos vigentes</span><b class="lv-num">${activos.length}</b><span class="lv-kpi-su">${enCurso} en curso · ${activos.length - enCurso} por iniciar</span></a>
-        ${s.admin ? `<a class="lv-card lv-kpi" href="#/propuestas"><span class="lv-ceja">Propuestas por decidir</span><b class="lv-num">${espera.length}</b><span class="lv-kpi-su">en espera${enEspera ? ' · ' + cop(enEspera) : ''}</span></a>` : ''}
-        ${s.facturacion ? `<a class="lv-card lv-kpi" href="#/finanzas"><span class="lv-ceja"><i class="lv-punto ing"></i>Ingresos del mes</span><b class="lv-num med ing">${cop(ingM)}</b><span class="lv-pill"><i style="width:${Math.round(ingM / totM * 100)}%"></i></span></a>
-        <a class="lv-card lv-kpi" href="#/finanzas"><span class="lv-ceja"><i class="lv-punto gas"></i>Gastos del mes</span><b class="lv-num med gas">${cop(gasM)}</b><span class="lv-pill vino"><i style="width:${Math.round(gasM / totM * 100)}%"></i></span></a>` : ''}
-      </div>
-      </div>
       <section class="lv-card lv-recs">
         <div class="lv-card-cab"><h3>Recordatorios</h3><span class="lv-cuenta">${R.length + misRec.length} pendiente${R.length + misRec.length === 1 ? '' : 's'}</span><button type="button" class="rec-mas" id="rec-nuevo" aria-label="Nuevo recordatorio" title="Nuevo recordatorio">+</button></div>
         <ul>
@@ -1117,14 +1168,17 @@ async function vistaInicio(s) {
           ${prox ? `<li><span class="lv-rec festivo"><span class="lv-punto lima"></span><span class="lv-rec-t">${prox.fecha === hoy ? `Hoy es festivo: ${esc(prox.nombre)}` : `Próximo festivo: ${fecha(prox.fecha)} — ${esc(prox.nombre)}`}</span></span></li>` : ''}
           </ul>
       </section>
-    </div>
-    ${s.facturacion ? `<section class="lv-card lv-pulso">
-      <div><span class="lv-ceja">Pulso del estudio · seis meses</span>
-        <p class="lv-pulso-dato">Por cobrar <b>${cop(porCobrar)}</b></p>
-        <a class="lv-link" href="#/finanzas">Ver finanzas ${ico('ver')}</a></div>
-      ${columnas(seis, 110)}
-    </section>` : ''}`;
+      ${s.facturacion ? `<section class="lv-card lv-pulso">
+        <div><span class="lv-ceja">Pulso del estudio · seis meses</span>
+          <p class="lv-pulso-dato">Por cobrar <b>${cop(porCobrar)}</b></p>
+          <a class="lv-link" href="#/finanzas">Ver finanzas ${ico('ver')}</a></div>
+        ${columnas(seis, 110)}
+      </section>` : ''}
+      </div>
+    </div>`;
   marco(s, { titulo: 'Inicio', ruta: 'Portal', activo: 'inicio', html, h1: `${saludo}, equipo.`, eyebrow: fechaLarga.charAt(0).toUpperCase() + fechaLarga.slice(1) });
+  document.querySelectorAll('.necesita [data-ir]').forEach(b => b.onclick = () => { location.hash = b.dataset.ir; });
+  const nm = $('#necesita-mas'); if (nm) nm.onclick = () => { nm.closest('.necesita').classList.add('todas'); nm.remove(); };
   const bn = $('#rec-nuevo'); if (bn) bn.onclick = () => modalRecordatorio();
   document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => modalRecordatorio(misRec.find(r => String(r.id) === b.dataset.rec)));
   document.querySelectorAll('[data-rec-hecho]').forEach(b => b.onclick = async () => { b.disabled = true; try { await D.cambiarRecordatorio(Number(b.dataset.recHecho), { hecho: true }); ir(); } catch (err) { b.disabled = false; alert(msg(err)); } });
@@ -1494,7 +1548,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=381');
+      const { descargarPDF } = await import('./pdf.js?v=382');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1866,10 +1920,19 @@ async function vistaEncargos(s) {
   if (!admin && lista.length === 1) { location.replace(`#/${D.slugEncargo(lista[0])}`); return; }
   const fest = new Set((await D.festivos()).map(f => f.fecha));
   const abiertos = admin ? await D.comentariosAbiertos() : [];
-  const conTiempo = lista.map(e => ({ ...e, tiempo: tiempoTranscurrido(e, fest), dudas: abiertos.filter(c => c.encargo?.id === e.id).length }));
+  // Cobro de cada encargo (propuesta de Figma, 27 dic 2026): lo que falta por cobrar y la cuota que sigue del plan de pagos (solo facturación)
+  const [honor, docsC, adicsC, movsC, cuotasC] = s.facturacion ? await Promise.all([D.finPropuestasEncargos().catch(() => []), D.finDocumentosCobro().catch(() => []), D.adicionalesTodos().catch(() => []), D.finMovimientos().catch(() => []), D.cuotasTodas()]) : [[], [], [], [], []];
+  const okC = movsC.filter(x => (x.estado || 'confirmado') === 'confirmado');
+  const cobroDe = e => {
+    if (!s.facturacion) return null;
+    const c = cuentasEncargo(e, { props: honor, docs: docsC, adics: adicsC, movs: okC }); if (!c.porCobrar) return null;
+    const pl = planDeValor(valorEncargo(honor.find(p => p.encargo_id === e.id), docsC.filter(d => d.encargo_id === e.id), e, adicsC.filter(a => a.encargo_id === e.id)), cuotasC.filter(x => x.encargo_id === e.id), c.recibido);
+    return { porCobrar: c.porCobrar, sigue: pl.sigue };
+  };
+  const conTiempo = lista.map(e => ({ ...e, tiempo: tiempoTranscurrido(e, fest), dudas: abiertos.filter(c => c.encargo?.id === e.id).length, cobro: cobroDe(e) }));
   const fase = faseEncargo;
-  const F = [['todos', 'Todos'], ['por-iniciar', 'Por iniciar'], ['en-curso', 'En curso'], ['pausado', 'Pausados'], ['finalizado', 'Finalizados'], ['cerrado', 'Cancelados']]
-    .map(([k, l]) => [k, l, k === 'todos' ? lista.length : conTiempo.filter(e => fase(e) === k).length]).filter(([k, , n]) => k === 'todos' || n);
+  const F = [['todos', 'Todos'], ['por-iniciar', 'Por iniciar'], ['en-curso', 'En curso'], ['pausado', 'Pausados'], ['finalizado', 'Finalizados'], ['cerrado', 'Cancelados'], ['cobro', 'Con cobro pendiente']]
+    .map(([k, l]) => [k, l, k === 'todos' ? lista.length : k === 'cobro' ? conTiempo.filter(e => e.cobro).length : conTiempo.filter(e => fase(e) === k).length]).filter(([k, , n]) => k === 'todos' || n);
   let filtro = 'todos';
   const html = `
     <div class="lv-filtros"><div class="lv-seg" id="seg">${F.map(([k, l, n]) => `<button type="button" data-f="${k}" class="${k === filtro ? 'activo' : ''}">${l}</button>`).join('')}</div></div>
@@ -1879,7 +1942,7 @@ async function vistaEncargos(s) {
   const ini = n => (n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   const chip = e => { const f = fase(e); return `<span class="lv-chip ${f}"><i></i>${ESTADOS_ENCARGO[e.estado] || 'Por iniciar'}</span>`; };
   const pintar = () => {
-    const f = conTiempo.filter(e => filtro === 'todos' || fase(e) === filtro);
+    const f = conTiempo.filter(e => filtro === 'todos' || (filtro === 'cobro' ? !!e.cobro : fase(e) === filtro));
     // Encargos agrupados por año, del más reciente al más viejo (año del nombre «26  I …», o del código REGPE_26…)
     const anioDe = e => { const m = (e.nombre || '').match(/^\s*(\d{2})\s+I\s/) || (e.codigo || '').match(/^[A-Z]+_(\d{2})/); return m ? 2000 + Number(m[1]) : Number((e.inicio || '').slice(0, 4)) || 0; };
     const anios = [...new Set(f.map(anioDe))].sort((a, b) => b - a);
@@ -1901,11 +1964,12 @@ async function vistaEncargos(s) {
     const tarjeta = (e, i) => {
       const lugar = e.cliente?.ciudad || e.ciudad || '', sv = servTxt(e), [tc, tl, tp, tw] = estadoT(e);
       return `<a class="lv-card lv-enc t-${tc}" href="#/${D.slugEncargo(e)}" style="--i:${i}">
-        <div class="lv-enc-cab"><span class="lv-enc-chips">${chip(e)}${e.dudas ? `<span class="lv-chip duda" title="Comentarios del cliente sin resolver"><i></i>${e.dudas} sin resolver</span>` : ''}</span>${admin && webCarpeta(e) ? `<span class="acc-folder" role="button" tabindex="0" data-od="${esc(webCarpeta(e))}" title="Abrir en OneDrive" aria-label="Abrir en OneDrive">${ico('carpeta')}</span>` : ''}</div>
+        <div class="lv-enc-cab"><span class="lv-enc-chips">${chip(e)}${['en-curso', 'por-iniciar'].includes(fase(e)) && !e.fin ? '<span class="lv-chip falta"><i></i>Falta fecha</span>' : ''}${e.dudas ? `<span class="lv-chip duda" title="Comentarios del cliente sin resolver"><i></i>${e.dudas} sin resolver</span>` : ''}</span>${admin && webCarpeta(e) ? `<span class="acc-folder" role="button" tabindex="0" data-od="${esc(webCarpeta(e))}" title="Abrir en OneDrive" aria-label="Abrir en OneDrive">${ico('carpeta')}</span>` : ''}</div>
         <h2 title="${esc(e.nombre)}">${esc(e.nombre)}</h2>
         <p class="lv-enc-sub" title="${esc(lugar)}">${esc(lugar) || 'Sin ubicación'}</p>
         <p class="lv-enc-serv" title="${esc(sv)}">${esc(sv) || 'Sin servicio'}</p>
         <div class="lv-enc-tiempo"><div class="lv-enc-av"><span>${tl}</span><b>${tp}</b></div><span class="lv-pill grande"><i style="width:${tw}%"></i></span>
+          ${e.cobro ? `<p class="lv-enc-cobro"><span>Por cobrar <b>${cop(e.cobro.porCobrar)}</b></span>${e.cobro.sigue ? `<span class="sub">Próxima: ${esc(nombreCuota(e.cobro.sigue))}${e.cobro.sigue.hito ? ' · ' + esc(e.cobro.sigue.hito) : ''}</span>` : ''}</p>` : ''}
           <p class="lv-enc-fechas" title="Inicio → entrega">${e.inicio ? fecha(e.inicio) : 'Sin inicio'} → <span class="lv-fecha${tc === 'ven' ? ' falta' : ''}">${e.fin ? fecha(e.fin) : 'sin entrega'}</span></p></div>
         <div class="lv-enc-pie">${e.cliente?.nombre ? `<span class="lv-ava" title="${esc(e.cliente.nombre)}">${ini(e.cliente.nombre)}</span><span class="lv-enc-cli" title="${esc(e.cliente.nombre)}">${esc(e.cliente.nombre)}</span>` : '<span class="lv-enc-cli sub">Sin cliente</span>'}</div>
       </a>`; };
@@ -2113,6 +2177,19 @@ function valorEncargo(prop, docs, e = {}, adics = []) {
   return { base, adic, sumaAdic, total: base + sumaAdic };
 }
 
+// Plan de pagos del encargo: cuotas base del valor acordado + cada adicional (manual o de adenda) como A1, A2…
+const planDeValor = (valor, cuotas, recibido = 0) => armarPlan(cuotas, valor, valor.adic.map(a => ({ id: a.id || null, descripcion: a.nombre || `Adicional ${a.numero}`, valor: a.valor })), recibido);
+// Fila de acción («Lo que sigue», «Qué necesita hoy», «Lo próximo»): una sola zona tocable; en celular la píldora pasa a flecha
+const filaAccion = ({ tono = 'gris', icono, titulo, nota = '', boton = '', attrs = '' }) => {
+  const tag = boton || attrs ? 'button type="button"' : 'div';
+  return `<li><${tag} class="acc-fila ${tono}" ${attrs}><span class="acc-ico">${icoMenu(icono)}</span><span><b>${titulo}</b>${nota ? `<span class="sub">${nota}</span>` : ''}</span>${boton ? `<span class="btn mini sec acc-btn">${boton}</span>` : ''}${boton || attrs ? `<span class="acc-ir">${icoMenu('siguiente')}</span>` : ''}</${tag.split(' ')[0]}></li>`;
+};
+// Para el formulario de ingresos (también desde Finanzas general): el plan del encargo elegido
+window.regPlanEncargo = async encargoId => {
+  const e = (await D.encargos()).find(x => x.id === encargoId); if (!e) return null;
+  const [docs, prop, adics, cuotas] = await Promise.all([D.docsEncargo(e.id).catch(() => []), D.propuestaDeEncargo(e.id).catch(() => null), D.adicionalesEncargo(e.id).catch(() => []), D.cuotasEncargo(e.id)]);
+  return planDeValor(valorEncargo(prop, docs, e, adics), cuotas);
+};
 const numCOP = v => Number(String(v || '').replace(/\D/g, '')) || 0;
 const fmtCOP = n => n ? Number(n).toLocaleString('es-CO').replace(/,/g, '.') : '';
 const hoyLocal = () => iso(new Date());   // hoy en la hora del equipo, no en hora universal
@@ -2263,6 +2340,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const pend = await D.pendientes(e.id).catch(() => []);
   const correos = await D.correosEncargo(e.id).catch(() => []);
   const adics = await D.adicionalesEncargo(e.id).catch(() => []);
+  const cuotas = await D.cuotasEncargo(e.id);
   const pagos = esCliente ? (await D.pagosEncargo(e.id).catch(() => [])) || [] : [];
   const movsOk = movs.filter(x => (x.estado || 'confirmado') === 'confirmado');
   const nTipo = t => docs.filter(d => d.tipo === t && (!esCliente || d.estado !== 'borrador')).length;
@@ -2325,7 +2403,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   };
   const nombreSec = seccion === 'legales' || seccion === 'enviados' || seccion === 'recibidos' ? 'Documentos' : (MODULOS.find(m => m[0] === seccion) || [, 'Inicio'])[1];
   const nombreSecCli = esCliente && seccion === 'presupuesto' && modOn(e, 'gantt') ? 'Presupuesto y programación' : null;
-  const encMarco = { nombre: e.nombre, href: base, volver: !esCliente };
+  const encMarco = { nombre: e.nombre, href: base, volver: !esCliente, cliente: esCliente };
   const pintar = (html, acciones = engranaje) => {
     if (coordSub) html = coordTabs() + (admin && !verCli ? `<div class="coord-acc"><button type="button" class="btn" id="coord-informe"><span class="mas">+</span> ${INFORME_DE[coordSub][1]}</button><span class="sub">Word con la plantilla de regenerativo, en ${INFORME_DE[coordSub][2]}</span></div>` : '') + html;
     if (verCli) html = `<div class="vista-cli-franja" role="status"><span>${ico('ojo')} Así ve el portal el cliente · solo para mirar</span><button type="button" class="btn mini" id="salir-vista-cli">Volver al proyecto</button></div>` + html;
@@ -2353,6 +2431,9 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const ctx = { e, s, admin, rol, esCliente, esEquipo, fest, base, sub, recargar: ir };
   const engranaje = admin && seccion === 'resumen' ? `<button type="button" class="btn sec mini ver-cli-btn" id="ver-cliente" title="Ver el encargo como lo ve el cliente">${ico('ojo')}<span>Ver como cliente</span></button>` + btnIco('ajustes', 'Ajustes del encargo', 'id="ajustes-enc"') : '';   // solo en el Resumen
   const valor = valorEncargo(prop, docs, e, adics);
+  // Lo recibido: el equipo lo lee de sus ingresos confirmados; el cliente, de sus abonos (misma cifra, otra fuente permitida)
+  const recibidoEnc = esCliente ? pagos.reduce((a, x) => a + Number(x.valor), 0) : movsOk.filter(x => x.tipo === 'ingreso').reduce((a, x) => a + Number(x.valor), 0);
+  const plan = planDeValor(valor, cuotas, recibidoEnc);
 
   if (seccion === 'resumen') {
     const t = tiempoTranscurrido(e, fest);
@@ -2395,20 +2476,63 @@ async function vistaExpediente(s, codigo, seccion, sub) {
             <li class="total">Pagado<b>${cop(pagado)}</b></li>
             ${V ? `<li class="total">Pendiente<b>${cop(pendiente)}</b></li>` : ''}
           </ul></section>` : '';
+      // Vista del cliente (propuesta de Figma, ficha 04): así va su encargo, lo próximo, pagos, documentos recientes y, al final, los detalles
+      const hoyC = iso(new Date());
+      const empezo = !!e.inicio && e.inicio <= hoyC && ['activo', 'finalizado'].includes(e.estado);
+      const acabo = e.estado === 'finalizado';
+      const paso = (nombre, estado, nota) => `<li class="ae-paso ${estado}"><span class="ae-marca" aria-hidden="true">${estado === 'hecho' ? ico('check') : ''}</span><span class="ae-t"><b>${nombre}</b><span class="sub">${nota}</span></span><span class="vh">${estado === 'hecho' ? 'Hecho' : estado === 'curso' ? 'En curso' : 'Previsto'}</span></li>`;
+      const fProp = prop?.fecha_decision || prop?.fecha_envio || prop?.fecha;
+      const asiVa = `<section class="panel asi-va"><div class="lv-card-cab"><h3>Así va su encargo</h3>${['pausado', 'cerrado'].includes(e.estado) ? `<span class="chip-est ${e.estado === 'cerrado' ? 'vino' : 'gris'}"><i></i>${esc(ESTADOS_ENCARGO[e.estado] || e.estado)}</span>` : ''}</div>
+        <ol class="ae-pasos">
+          ${paso('Propuesta aprobada', 'hecho', fProp ? fecha(fProp) : 'Aprobada')}
+          ${paso('Inicio', empezo || acabo ? 'hecho' : 'previsto', e.inicio ? fecha(e.inicio) : 'Fecha por definir')}
+          ${paso('Desarrollo', acabo ? 'hecho' : empezo ? 'curso' : 'previsto', acabo ? 'Terminado' : empezo ? (conAvance ? `Obra al ${pct(g.realTotal)} · tiempo ${t == null ? 'en curso' : pct(t)}` : t == null ? 'En curso' : `${pct(t)} del tiempo${total ? ` · ${Math.max(0, total - hechos)} días de trabajo restantes` : ''}`) : 'Por iniciar')}
+          ${paso('Entrega', acabo ? 'hecho' : 'previsto', acabo && e.fin ? `Entregado el ${fecha(e.fin)}` : e.fin ? `Prevista el ${fecha(e.fin)}` : 'Fecha por definir')}
+        </ol></section>`;
+      // Próximo pago: la cuota que sigue (si las cuotas aún no están ligadas a sus pagos, se cuenta lo abonado en orden)
+      // Próximo pago: la primera cuota que aún no tiene su ingreso asociado
+      const sigueCli = !V || pendiente <= 0 ? null : plan.sigue;
+      const loProximo = !acabo || sigueCli ? `<section class="panel lo-proximo"><div class="lv-card-cab"><h3>Lo próximo</h3></div><ul class="acc-filas">
+          ${!acabo ? filaAccion({ tono: 'azul', icono: 'programacion', titulo: e.fin ? `Entrega prevista el ${fecha(e.fin)}` : 'Fecha de entrega por definir', nota: 'Próxima entrega' }) : ''}
+          ${sigueCli ? filaAccion({ icono: 'cuenta-de-cobro', titulo: `${nombreCuota(sigueCli)} · ${sigueCli.abonado ? 'faltan ' + cop(sigueCli.falta) : cop(sigueCli.valor)}`, nota: `Próximo pago${sigueCli.hito ? ' · ' + esc(sigueCli.hito) : ''}` }) : ''}
+        </ul></section>` : '';
+      // Pagos por cuota (ficha 04): cada cuota con Pagada o Pendiente; debajo, los abonos recibidos
+      // Pagada solo cuando los ingresos asociados a mano completan la cuota; una parte la deja abonada. Lo recibido sin cuota suma en «Pagado» pero no marca cuotas
+      const chipCli = c => c.pagada ? '<span class="chip-est verde"><i></i>Pagada</span>' : c.abonado ? `<span class="chip-est azul"><i></i>Abonada · faltan ${cop(c.falta)}</span>` : '<span class="chip-est gris"><i></i>Pendiente</span>';
+      const panelPagosCuotas = V && plan.cuotas.some(c => c.valor) ? `<section class="panel pagos-cli"><div class="lv-card-cab"><h3>Pagos</h3><span class="lv-cuenta">${pendiente ? `${pct(Math.min(1, pagado / V))} pagado` : 'Al día'}</span></div>
+          <div class="barra-apilada"><i style="width:${Math.min(100, pagado / V * 100)}%;background:#0090B0"></i></div>
+          <ul class="leyenda-valor cuotas-cli">${plan.cuotas.filter(c => c.valor).map(c => `<li>${esc(nombreCuota(c))}${c.hito ? ` <span class="sub">· ${esc(c.hito)}</span>` : ''}<span class="cc-der">${chipCli(c)}<b>${cop(c.valor)}</b></span></li>`).join('')}
+            <li class="total">Valor del encargo<b>${cop(V)}</b></li></ul>
+          ${pagos.length ? `<h4 class="cc-abonos-t">Abonos recibidos</h4><ul class="leyenda-valor cc-abonos">${pagos.map(x => `<li><i style="background:#0090B0"></i>Abono del ${fecha(x.fecha)}<b>${cop(x.valor)}</b></li>`).join('')}</ul>` : ''}
+          <ul class="leyenda-valor"><li class="total">Pagado<b>${cop(pagado)}</b></li><li class="total">Pendiente<b>${cop(pendiente)}</b></li></ul></section>` : '';
+      const docsRecientes = `<section class="panel docs-recientes" id="docs-recientes" hidden><div class="lv-card-cab"><h3>Documentos recientes</h3><a class="lv-link" href="${base}/enviados">Ver todos ${ico('ver')}</a></div><div class="dr-l"></div></section>`;
       const htmlCli = `
-        <div class="kpis ${conAvance ? 'kpis-2' : 'kpis-1'}">
-          ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), e.estado === 'finalizado' && e.fin ? `Entregado el ${fecha(e.fin)}` : total ? `${Math.max(0, total - hechos)} días de trabajo restantes` : (e.inicio ? `Desde el ${fecha(e.inicio)}` : 'Te avisamos la fecha de inicio'), t || 0)}
-          ${conAvance ? kpi('Avance de la obra', pct(g.realTotal), `Esperado a la fecha ${pct(g.esperadoTotal)}`, g.realTotal) : ''}
-        </div>
-        ${panelPagos}
-        ${detallesEnc}
+        ${asiVa}
+        ${loProximo}
+        ${panelPagosCuotas || panelPagos}
+        ${docsRecientes}
         <section class="panel lv-duda">
           <div class="lv-card-cab"><h3>¿Tienes una duda?</h3><a class="lv-link" href="${base}/comentarios">Ver conversación ${ico('ver')}</a></div>
           <p class="sub">Escríbenos aquí: le llega al equipo de regenerativo y te respondemos en el portal.</p>
           ${formComentario()}
           ${coms.length ? `<ul class="lv-hilo corto">${coms.slice(0, 2).map(c => itemComentario(c, false)).join('')}</ul>` : ''}
         </section>
-        ${correos.length ? vistaCorreos(correos.slice(0, 10), false, e) + (correos.length > 10 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/correos">Ver todos los correos (${correos.length})</a></p>` : '') : ''}`;
+        ${correos.length ? vistaCorreos(correos.slice(0, 10), false, e) + (correos.length > 10 ? `<p class="sub res-hist-mas"><a class="lv-link" href="${base}/correos">Ver todos los correos (${correos.length})</a></p>` : '') : ''}
+        <details class="enc-pliegue det-cli"><summary>Detalles del encargo<span class="sub">cliente, servicios, fechas</span></summary>${detallesEnc}</details>`;
+      // Documentos recientes: los PDF de LEGALES y lo enviado, los 4 más nuevos (si no se pueden leer, la sección no aparece)
+      setTimeout(async () => {
+        const caja = $('#docs-recientes'); if (!caja) return;
+        try {
+          const [lg, en] = await Promise.all([D.onedrive('cli_legales', { encargo_id: e.id }).catch(() => null), D.onedrive('cli_enviados', { encargo_id: e.id }).catch(() => null)]);
+          const l = [...(lg?.secciones || []).flatMap(x => x.archivos || []), ...(en?.archivos || []).filter(a => !a.carpeta || a.nombre)].filter(a => a.ruta && a.nombre)
+            .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || ''))).slice(0, 4);
+          if (!l.length || !caja.isConnected) return;
+          caja.querySelector('.dr-l').innerHTML = listaPlanaCli(l, 'dr'); caja.hidden = false;
+          caja.querySelectorAll('[data-dr]').forEach(b => b.onclick = async () => { const a = l[+b.dataset.dr]; const t0 = b.innerHTML; b.disabled = true; b.textContent = '…';
+            try { const d = await conLimite(D.onedrive('cli_archivo', { encargo_id: e.id, ruta: a.ruta, pdf: !!b.dataset.pdf }), 60000); bajarBase64(d.base64, d.nombre); } catch (err) { alert('No se pudo descargar: ' + msg(err)); }
+            b.disabled = false; b.innerHTML = t0; });
+        } catch (_) { /* sin documentos recientes */ }
+      }, 0);
       pintar(htmlCli);
       return montarComentario(ctx);
     }
@@ -2422,17 +2546,28 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       <button type="button" class="btn sec" data-rapido="pendiente" aria-label="Agregar pendiente" title="Agregar pendiente">${ico('check')}<span class="txt">Pendiente</span></button>
       ${admin ? togMod('presupuesto', 'modulo_presupuesto', 'Presupuesto', 'Ppto') + togMod('gantt', 'modulo_programacion', 'Programación', 'Prog') : ''}
       ${webCarpeta(e) ? enlaceFolder(esc(webCarpeta(e)), 'Abrir el folder del proyecto en OneDrive') : ''}</div></section>` : '';
+    // Lo que sigue (propuesta de Figma, 27 dic 2026): la cuota lista para cobrar, los datos que saldrían como XXX en los documentos
+    // y los pendientes abiertos. Solo lo arma el portal con lo que ya sabe; al resolverse, la fila desaparece.
+    const faltan = admin ? [!e.cliente?.nombre && 'nombre del cliente', !e.cliente?.documento && !String(prop?.documento_cliente || '').replace(/x/gi, '').trim() && 'documento del cliente',
+      (!e.direccion || /^x+$/i.test(e.direccion)) && !prop?.ubicacion && 'dirección', !e.inicio && 'fecha de inicio', !e.fin && 'fecha de entrega'].filter(Boolean) : [];
+    const filasSigue = [
+      admin && s.facturacion && plan.sigue && V && rec < V && !e.pagado_total ? filaAccion({ tono: 'azul', icono: 'cuenta-de-cobro', titulo: `${nombreCuota(plan.sigue)} lista para cobrar`, nota: `${esc(plan.sigue.hito || '')} · ${plan.sigue.abonado ? 'faltan ' + cop(plan.sigue.falta) : cop(plan.sigue.valor)}`, boton: 'Cuenta de cobro', attrs: `data-cobrar="${esc(plan.sigue.codigo)}"` }) : '',
+      faltan.length ? filaAccion({ tono: 'vino', icono: 'alerta', titulo: 'Faltan datos que salen como XXX en los documentos', nota: 'Falta: ' + faltan.join(', '), boton: 'Completar', attrs: 'data-completar' }) : '',
+      ...pend.filter(p => !p.hecho).slice(0, 2).map(p => filaAccion({ icono: 'pendiente', titulo: esc(p.texto), nota: 'Pendiente del encargo', attrs: 'data-ir-pend' })),
+    ].filter(Boolean);
+    const loQueSigue = interno && filasSigue.length ? `<section class="panel lo-sigue"><div class="lv-card-cab acc-cab"><h3>Lo que sigue</h3><span class="sub">${filasSigue.length} ${filasSigue.length === 1 ? 'cosa' : 'cosas'}</span></div><ul class="acc-filas">${filasSigue.join('')}</ul></section>` : '';
     // KPI del inicio en filas parejas: 6 → 3 y 3, 5 → 3 y 2, 4 o menos en una fila (nunca uno solo abajo)
     const nKpi = 1 + (s.facturacion ? 2 : 0) + 1;
     const html = `
       <div class="kpis kpis-enc" style="--kpi-col:${nKpi <= 4 ? nKpi : 3}">
         ${kpi('Valor del encargo', V || (sinCosto) ? cop(V) : '—', sinCosto ? 'Proyecto propio, sin costo' : V ? (valor.adic.length ? `${prop ? 'Propuesta' : 'Valor acordado'} + ${valor.adic.length} adicional${valor.adic.length > 1 ? 'es' : ''}` : prop ? 'Propuesta aprobada' : 'Valor acordado') : 'Falta el valor del encargo', undefined, admin && !V && !sinCosto ? kpiBoton('valor', 'Agregar valor') : '')}
         ${s.facturacion ? kpi('Recibido', cop(rec), V ? `${pct(rec / V)} del valor` : 'Ingresos registrados', V ? Math.min(1, rec / V) : undefined) : ''}
-        ${s.facturacion ? kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? (sinCosto ? 'Sin costo' : 'Se calcula cuando tenga valor') : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido') : ''}
+        ${s.facturacion ? kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? (sinCosto ? 'Sin costo' : 'Se calcula cuando tenga valor') : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : plan.sigue ? `${nombreCuota(plan.sigue)} · ${plan.sigue.hito || ''}` : 'Valor menos lo recibido') : ''}
         ${kpi('Tiempo transcurrido', e.estado !== 'activo' ? (ESTADOS_ENCARGO[e.estado] || 'Por iniciar') : t == null ? 'En curso' : pct(t), e.estado === 'finalizado' && e.fin ? `Entregado el ${fecha(e.fin)}` : total ? `${Math.max(0, total - hechos)} días de trabajo restantes${e.tiene_obra && g?.filas.length ? ' · avance real ' + pct(g.realTotal) : ''}` : (e.inicio ? `Desde el ${fecha(e.inicio)} · falta la fecha de entrega` : 'Faltan las fechas de inicio y entrega'), t || 0,
           admin && e.estado === 'activo' && !total ? (!e.inicio ? kpiBoton('inicio', 'Inicio') : '') + (!e.fin ? kpiBoton('fin', 'Entrega') : '') : '')}
       </div>
       ${filaAcc}
+      ${loQueSigue}
       ${V || sinCosto || valor.adic.length || !interno ? `<div${interno ? '' : ' class="dos"'}>
         <section class="panel">
           <div class="panel-cab"><h3>Valor del encargo</h3>${admin ? btnIco('editar', 'Editar valor, adicionales e ingresos', 'id="editar-valor"') : ''}</div>
@@ -2459,6 +2594,9 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     } else pintar(html + detallesEnc);
     if (abrirAjustes) modalAjustesEncargo(e, prop);
     const bv = $('#editar-valor'); if (bv) bv.onclick = () => modalValores(e, prop, ir);
+    document.querySelectorAll('.lo-sigue [data-cobrar]').forEach(b => b.onclick = () => { const c = plan.cuotas.find(x => x.codigo === b.dataset.cobrar); if (c) modalCuentaCobro(e, c); });
+    document.querySelectorAll('.lo-sigue [data-completar]').forEach(b => b.onclick = () => modalAjustesEncargo(e, prop));
+    document.querySelectorAll('.lo-sigue [data-ir-pend]').forEach(b => b.onclick = () => { const p = $('#pendientes') || $('#comentarios'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     document.querySelectorAll('[data-rapido]').forEach(b => b.onclick = () => {
       if (b.dataset.rapido === 'informe') return modalInforme(e, null, () => { olvidarConteos(); });
       $('#seguimiento [data-seg="pend"]')?.click();   // «Pendiente» abre la pestaña Pendientes y lleva al campo
@@ -2515,10 +2653,34 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   if (seccion === 'historial' && interno) return pintar(vistaHistorial(await D.historialEncargo(e.id).catch(() => []), await D.finCategorias().catch(() => [])));
   if (seccion === 'enviados' && !interno) return enviadosCliente(ctx, pintar);
   if (seccion === 'recibidos' && !interno) { location.hash = base + '/enviados'; return; }   // el cliente ve lo recibido dentro de Documentos
-  if (seccion === 'finanzas' && (s.facturacion || esEquipo)) return finanzasEncargo(ctx, movsOk, valor, pintar);
+  if (seccion === 'finanzas' && (s.facturacion || esEquipo)) return finanzasEncargo(ctx, movsOk, valor, pintar, plan, prop);
   if ((seccion === 'obra' || seccion === 'tecnica') && interno) {
     pintar('<section class="panel od" id="od"></section>');
-    return panelOneDrive($('#od'), e, FUENTES[seccion], { titulo: seccion === 'obra' ? 'Informes y documentos de obra' : 'Informes y documentos técnicos' });
+    const od = $('#od');
+    // Subir foto (propuesta de Figma, 27 dic 2026): desde el celular, la cámara sube directo a COOR _ OBRA, en la carpeta del día
+    const foto = seccion === 'obra' && admin ? `<button type="button" class="btn mini" data-foto>${ico('subir')}<span>Subir foto</span></button><input type="file" accept="image/*" capture="environment" multiple hidden aria-hidden="true" tabindex="-1" data-foto-arch>` : '';
+    if (foto) {
+      od.addEventListener('click', ev => { if (ev.target.closest('[data-foto]')) od.querySelector('[data-foto-arch]')?.click(); });
+      od.addEventListener('change', async ev => {
+        const ia = ev.target.closest?.('[data-foto-arch]'); if (!ia) return;
+        const arch = [...ia.files]; ia.value = ''; if (!arch.length) return;
+        const b = od.querySelector('[data-foto]'); const t0 = b?.innerHTML; if (b) { b.disabled = true; b.textContent = 'Subiendo…'; }
+        const hoyB = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }), dia = hoyB.replaceAll('-', ' '), aa = hoyB.slice(2).replaceAll('-', '');
+        const hora = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Bogota', hour12: false }).replaceAll(':', '');
+        let ok = 0; const malos = [];
+        for (const [i, f] of arch.entries()) {
+          if (f.size > MAX_DESCARGA) { malos.push(`${f.name} (supera 25 MB)`); continue; }
+          const ext = (f.name.match(/\.[A-Za-z0-9]{2,5}$/) || ['.jpg'])[0].toLowerCase();
+          try { await conLimite(D.onedrive('subir', { encargo_id: e.id, carpeta: `COOR _ OBRA/${dia} _ FOTOS DE OBRA`, nombre: `${aa}_FOTO OBRA_${hora}${arch.length > 1 ? '_' + String(i + 1).padStart(2, '0') : ''}${ext}`, base64: await aBase64(f) }), 120000); ok++; }
+          catch (err) { malos.push(`${f.name}: ${msg(err)}`); }
+        }
+        olvidarConteos();
+        await panelOneDrive(od, e, FUENTES[seccion], { titulo: 'Informes y documentos de obra', accion: foto });
+        alert([ok ? `Listo: ${ok === 1 ? 'se subió 1 foto' : `se subieron ${ok} fotos`} a COOR _ OBRA / ${dia} _ FOTOS DE OBRA.` : '', malos.length ? `No se pudo subir ${malos.join(' · ')}` : ''].filter(Boolean).join(' '));
+        if (b && b.isConnected) { b.disabled = false; b.innerHTML = t0; }
+      });
+    }
+    return panelOneDrive(od, e, FUENTES[seccion], { titulo: seccion === 'obra' ? 'Informes y documentos de obra' : 'Informes y documentos técnicos', accion: foto });
   }
   if (seccion === 'resena') {
     pintar(htmlResena(coms));
@@ -2661,7 +2823,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
 }
 
 // ---------------- Finanzas del encargo ----------------
-async function finanzasEncargo(ctx, movs, valor, pintar) {
+async function finanzasEncargo(ctx, movs, valor, pintar, plan, prop) {
   const { e, admin } = ctx;
   const edita = admin || ctx.s.facturacion || ctx.esEquipo;   // el asociado administra las finanzas de ESTE encargo (nada general ni de otros)
   const opMov = ctx.esEquipo && !admin && !ctx.s.facturacion ? { encargoFijo: e } : undefined;
@@ -2685,11 +2847,12 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
   const html = `
     <div class="kpis">
       ${kpi('Recibido', cop(rec), V ? `${pct(rec / V)} de ${cop(V)}` : 'Ingresos del encargo', V ? Math.min(1, rec / V) : undefined)}
-      ${kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? '' : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : 'Valor menos lo recibido')}
+      ${kpi('Por cobrar', !V ? '—' : rec >= V ? cop(0) : e.pagado_total ? 'Saldado' : cop(V - rec), !V ? '' : rec < V && e.pagado_total ? 'Dado por saldado a mano, sin abono registrado' : plan?.sigue ? `${nombreCuota(plan.sigue)} · ${plan.sigue.hito || ''}` : 'Valor menos lo recibido')}
       ${kpi('Gastos del encargo', cop(gas), rec ? `${pct(gas / rec)} de lo recibido` : `${gass.length} gasto${gass.length === 1 ? '' : 's'}`, rec ? Math.min(1, gas / rec) : undefined)}
       ${kpi('Utilidad actual', cop(rec - gas), 'Lo recibido menos los gastos')}
       ${kpi('Utilidad estimada', V ? cop(V - gas) : '—', V ? 'Al final: valor del encargo menos los gastos de hoy' : 'Falta el valor del encargo')}
     </div>
+    ${plan && V ? panelPlan(plan, { admin, codigoProp: prop?.codigo }) : ''}
     ${ordenG.length ? `<section class="panel"><h3>Gastos por categoría</h3>
       <div class="gastos-cat">${ordenG.map(([c, g]) => `<div class="gc-fila"><div class="gc-cab"><span class="mov-ico gasto">${icoCatF(c)}</span><b>${esc(c)}</b><span class="num">${cop(g.total)}</span></div>
         <div class="gc-barra"><i style="width:${gas ? g.total / gas * 100 : 0}%"></i></div>
@@ -2704,6 +2867,9 @@ async function finanzasEncargo(ctx, movs, valor, pintar) {
   armarTrazabilidad(e);
   document.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = ev => { ev.preventDefault(); modalMov({ tipo: b.dataset.nuevo, fecha: iso(new Date()), encargo_id: e.id }, cats, encs, ir, undefined, opMov); });
   if (edita) document.querySelectorAll('[data-mov]').forEach(tr => tr.onclick = () => modalMov(movs.find(x => x.id === tr.dataset.mov), cats, encs, ir, undefined, opMov));
+  // Plan de pagos: «Cuenta de cobro» abre el flujo de siempre con el valor y el hito de la cuota; editar cambia % e hitos
+  document.querySelectorAll('[data-cobrar]').forEach(b => b.onclick = () => { const c = plan.cuotas.find(x => x.codigo === b.dataset.cobrar); if (c) modalCuentaCobro(e, c); });
+  const ppE = $('#pp-editar'); if (ppE) ppE.onclick = () => modalEditarPlan(e, plan, ir);
   // Cuentas de cobro en una sola sección: título · «+ Nueva cuenta de cobro» · folder, y la lista debajo (Andrés, 25 dic 2026)
   if (admin || ctx.esEquipo) {
     const od = $('#od');
@@ -2734,7 +2900,7 @@ async function descargarTrazabilidad(e) {
 }
 
 // ---------------- Cuenta de cobro: formulario corto; el documento se arma en el servidor ----------------
-async function modalCuentaCobro(e) {
+async function modalCuentaCobro(e, cuota = null) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal" id="fcc" style="max-width:560px"><h2>Nueva cuenta de cobro</h2><p class="sub" id="cc-sub">Cargando los datos del encargo…</p>
     <div class="campos-cc" hidden>
@@ -2770,6 +2936,8 @@ async function modalCuentaCobro(e) {
     $('#cc-sub', fondo).textContent = `Será la cuenta de cobro No. ${d.numero} de ${e.nombre}.`;
     ['documento', 'email', 'telefono', 'direccion'].forEach(k => { f[k].value = d.cliente?.[k] || ''; });
     $('.campos-cc', fondo).hidden = false; f.querySelector('[type=submit]').disabled = false; $('#cc-manual', fondo).disabled = false; f.concepto.focus();
+    // Desde el plan de pagos: el valor de la cuota (el concepto se ajusta solo con el %) y, si no hay concepto, el hito
+    if (cuota?.valor) { f.valor.value = String(cuota.falta || cuota.valor); f.valor.dispatchEvent(new Event('input')); if (!f.concepto.value.trim()) f.concepto.value = `${nombreCuota(cuota)}${cuota.pct != null ? ` (${Number(cuota.pct)} %)` : ''} del encargo ${e.nombre}: ${cuota.hito || ''}`; }
   } catch (err) { $('#cc-sub', fondo).textContent = msg(err); return; }
   const generar = async manual => {
     const valor = Number(f.valor.value.replace(/\D/g, ''));
@@ -2841,7 +3009,7 @@ const DOCS_NUEVOS = ['adenda', 'acta', 'informe', 'carta'];
 async function modalNuevoDoc(e, alCrear) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal" id="fnd" style="max-width:560px"><h2>Nuevo documento</h2>
-    <p class="sub">Se crea el Word en su carpeta desde la plantilla de regenerativo, con los datos del encargo ya puestos; lo que falte queda entre corchetes para terminarlo en Word. Cuando lo guardes completo, el portal arma el PDF con la letra de regenerativo (en máximo una hora); el cliente ve solo el PDF de LEGALES.</p>
+    <p class="sub">Se crea el Word en su carpeta desde la plantilla de regenerativo, con los datos del encargo ya puestos; lo que falte queda entre corchetes para terminarlo en Word. Cuando lo guardes completo, el portal arma el PDF con la letra de regenerativo (en máximo una hora); el cliente ve solo el PDF de LEGALES. Los contratos internos (contratista, prestación de servicios, joint venture) van a ADMIN _ ASOCIADOS, que el cliente no ve.</p>
     <label>Tipo<select name="tipo">${TIPOS_DOC.map(([k, n, , c]) => `<option value="${k}">${n} · ${c}</option>`).join('')}</select></label>
     <label class="nd-sub" hidden>Acta de<select name="subtipo"><option value="ENTREGA">Entrega</option><option value="INICIO">Inicio</option><option value="REUNIÓN">Reunión</option></select></label>
     <label class="nd-asunto" hidden><span></span><input name="asunto" maxlength="80"></label>
@@ -2897,6 +3065,7 @@ const fechaLlegada = x => /^X{4}/i.test(x.nombre || '') ? '' : fechaNombre(x.nom
 const porLlegada = (a, b) => fechaLlegada(b).localeCompare(fechaLlegada(a)) || (b.fecha || '').localeCompare(a.fecha || '') || a.nombre.localeCompare(b.nombre);
 const MAX_DESCARGA = 25e6;
 
+document.addEventListener('click', ev => { if (!ev.target.closest?.('.prop-menu')) document.querySelectorAll('.prop-menu[open]').forEach(d => d.removeAttribute('open')); });
 // Un clic fuera de un folder suelta lo seleccionado en él (como en un explorador de archivos); los diálogos no cuentan
 document.addEventListener('click', ev => { if (ev.target.closest?.('.modal-fondo, .modal')) return; document.querySelectorAll('.od').forEach(x => { if (x.limpiarSel && !x.contains(ev.target)) x.limpiarSel(); }); });
 async function panelOneDrive(el, e, grupos, { titulo = 'OneDrive', envios = false, legales = false, nuevo = false, subir = false, accion = '' } = {}) {
@@ -3392,7 +3561,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=381'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=382'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3487,7 +3656,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=381'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=382'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3725,17 +3894,19 @@ async function vistaPropuestas(s) {
       <div class="tabla-cont"><table class="t-prop">
         <thead><tr><th class="col-opc">Código</th><th>Propuesta</th><th class="col-opc">Cliente</th><th class="num col-opc">Honorarios</th><th class="col-opc">Enviada</th><th>Estado</th><th></th></tr></thead>
         <tbody>${f.map(p => `
-          <tr style="--acc-w:${((accionesPropuesta(p).match(/<(button|a) /g) || []).length) * 40 + 8}px">
+          <tr>
             <td class="sub col-opc">${esc(p.codigo)}</td>
             <td class="prop-nombre" data-abrir="${p.id}" title="Ver la descripción de la propuesta"><b>${esc(p.nombre)}</b><div class="sub">${servs(p).map(esc).join(' · ') || 'Sin servicio'}<span class="solo-movil"> · ${esc(p.codigo)}</span></div><div class="sub solo-movil">${esc(p.cliente?.nombre || 'Sin cliente')} · ${p.honorarios ? cop(p.honorarios) : 'Sin valor'} · ${p.fecha_envio ? 'Enviada ' + fecha(p.fecha_envio) : 'Sin fecha de envío'}</div></td>
             <td class="col-opc">${p.cliente?.nombre ? esc(p.cliente.nombre) : '<span class="sub">Sin cliente</span>'}</td>
             <td class="num col-opc">${p.honorarios ? cop(p.honorarios) : '—'}</td>
             <td class="col-opc">${`<label class="fecha-envio" title="Fecha de envío · clic para cambiarla">${p.fecha_envio ? fecha(p.fecha_envio) : '<span class="xxx">Sin fecha</span>'}${ico('editar')}<input type="date" data-fenvio="${p.id}" value="${p.fecha_envio || ''}" aria-label="Fecha de envío"></label>${p.estado === 'en_espera' && p.fecha_envio ? `<div class="sub">${quedan(p.fecha_envio)}</div>` : ''}`}</td>
-            <td><span class="etiqueta ${p.estado}">${D.ESTADOS_PROPUESTA[p.estado]}</span><div class="doc-estado revisando" data-docs="${p.id}">Revisando documentos…</div>${p.estado === 'no_despego' && p.motivo ? `<div class="sub">${esc(p.motivo)}</div>` : ''}</td>
+            <td><span class="etiqueta ${p.estado}">${D.ESTADOS_PROPUESTA[p.estado]}</span><div class="doc-estado revisando" data-docs="${p.id}">Revisando documentos…</div>${p.estado === 'no_despego' && p.motivo ? `<div class="sub">${esc(p.motivo)}</div>` : ''}${htmlCorreosProp(p)}</td>
             <td class="acciones-fila">${accionesPropuesta(p)}</td>
           </tr>`).join('')}</tbody></table></div>`
       : `<div class="vacio">${lista.length ? 'Ninguna propuesta coincide.' : 'Todavía no hay propuestas preliminares.'}</div>`;
-    document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => accion(b.dataset.acc, lista.find(p => p.id === b.dataset.id)));
+    document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { b.closest('details')?.removeAttribute('open'); accion(b.dataset.acc, lista.find(p => p.id === b.dataset.id)); });
+    // Un menú «Más acciones» a la vez: abrir uno cierra los demás; un toque fuera lo cierra
+    document.querySelectorAll('.prop-menu').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.prop-menu[open]').forEach(o => { if (o !== d) o.removeAttribute('open'); }); }));
     // Tocar el nombre de la propuesta abre su descripción (los mismos detalles del botón «Detalles»)
     document.querySelectorAll('[data-abrir]').forEach(td => td.onclick = () => modalPropuesta(lista.find(p => p.id === td.dataset.abrir)));
     // Documentos de cada propuesta (Word y PDF) leídos de su carpeta en OneDrive
@@ -3754,6 +3925,8 @@ async function vistaPropuestas(s) {
       try { const r = await D.onedrive('archivos_propuesta', { propuesta_id: el.dataset.docs }); try { sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), a: r.archivos })); } catch (_) {} pintarDocs(r.archivos); }
       catch (_) { el.className = 'doc-estado'; el.textContent = 'Documentos sin revisar'; }
     });
+    montarCorreosProp($('#tabla'), { alAbrir: id => modalPropuesta(lista.find(p => p.id === id), { correos: true }) });
+    contarCorreosProp($('#tabla'));
     document.querySelectorAll('.fecha-envio').forEach(l => l.onclick = () => { const i = l.querySelector('input'); try { i.showPicker(); } catch (_) { i.focus(); } });
     document.querySelectorAll('[data-fenvio]').forEach(inp => inp.onchange = async () => {
       try { await D.actualizarPropuesta(inp.dataset.fenvio, { fecha_envio: inp.value || null }); ir(); } catch (err) { alert(msg(err)); }
@@ -3762,6 +3935,10 @@ async function vistaPropuestas(s) {
   const accion = async (acc, p) => {
     try {
       const hoy = iso(new Date());
+      if (acc === 'seguimiento') {   // solo abre un correo en su app de correo para que él lo escriba y lo envíe; el portal no envía nada
+        const nom = String(p.nombre || '').replace(/^\d{2}\s+I\s+/, '').toUpperCase();
+        location.href = `mailto:${encodeURIComponent(p.cliente?.email || '')}?subject=${encodeURIComponent(`REG  I  ${nom}  I  Seguimiento a la propuesta económica`)}`; return;
+      }
       if (acc === 'enviar') await D.actualizarPropuesta(p.id, { estado: 'en_espera', fecha_envio: hoy });
       if (acc === 'no') {
         const motivo = await preguntar('¿Por qué no despegó?\n\nOpcional: escribe el motivo o deja el espacio vacío.', { ok: 'Guardar', opcional: true });
@@ -3806,20 +3983,65 @@ async function vistaPropuestas(s) {
     catch (err) { if (w && !w.closed) w.close(); alert(msg(err)); } finally { b.disabled = false; } };
 }
 
+// Correos de la propuesta (Andrés, 27 dic 2026): desplegable «Correos (N)» con la trazabilidad de la etapa de propuesta.
+// Solo antes de despegar; al nacer el encargo, sus correos siguen en el encargo. Se leen en vivo de Outlook y se guardan 10 minutos en la sesión.
+const conCorreosProp = p => p && p.estado !== 'despego';
+const htmlCorreosProp = (p, abierto = false) => conCorreosProp(p) ? `<details class="prop-correos" data-correos="${p.id}"${abierto ? ' open' : ''}>
+    <summary>${ico('correo')}<span>Correos</span><span class="pc-n" aria-label="cantidad de correos"></span></summary><div class="pc-l"><p class="sub">Buscando en Outlook…</p></div></details>` : '';
+const memoCorreos = (k, v) => { try { if (v === undefined) { const c = JSON.parse(sessionStorage.getItem(k)); return c && Date.now() - c.t < 600000 ? c.v : null; } sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch (_) { return null; } };
+function pintarListaCorreos(caja, cs) {
+  const hora = f => new Date(f).toLocaleString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+  caja.innerHTML = cs.length ? `<ul class="pc-filas">${cs.map(c => `<li class="pc-f ${c.direccion}">
+      <span class="pc-dir" title="${c.direccion === 'enviado' ? 'Enviado' : 'Recibido'}">${c.direccion === 'enviado' ? '↗' : '↙'}</span>
+      <span class="pc-t"><b>${esc(c.asunto || '(sin asunto)')}</b><span class="sub">${c.direccion === 'enviado' ? 'Enviado' : 'Recibido'} · ${esc(hora(c.fecha))}${c.con ? ` · ${esc(c.direccion === 'enviado' ? 'para ' : 'de ')}${esc(c.con.length > 60 ? c.con.slice(0, 60) + '…' : c.con)}` : ''}</span>
+        ${c.adjuntos?.length ? `<span class="pc-adj">${c.adjuntos.map(a => `<span class="pc-a">${ico('archivo')}${esc(a)}</span>`).join('')}</span>` : ''}</span>
+      ${c.web ? `<a class="acc-folder" href="${esc(c.web)}" target="_blank" rel="noopener" title="Abrir en Outlook" aria-label="Abrir en Outlook">${ico('ver')}</a>` : ''}</li>`).join('')}</ul>`
+    : '<p class="sub">Todavía no hay correos con el código ni el nombre de esta propuesta en el asunto. Formato: «REG  I  NOMBRE  I  REGPE_26XXX v01 · texto».</p>';
+}
+function montarCorreosProp(raiz, { alAbrir } = {}) {
+  raiz.querySelectorAll('details.prop-correos').forEach(d => {
+    const id = d.dataset.correos;
+    const cargar = async () => {
+      if (d.dataset.cargado) return; d.dataset.cargado = '1';
+      const k = 'reg-correos-' + id; let cs = memoCorreos(k);
+      try { if (!cs) { cs = await D.correosPropuesta(id); memoCorreos(k, cs); } pintarListaCorreos(d.querySelector('.pc-l'), cs); d.querySelector('.pc-n').textContent = `(${cs.length})`; }
+      catch (err) { delete d.dataset.cargado; d.querySelector('.pc-l').innerHTML = `<p class="sub">No se pudieron leer los correos: ${esc(msg(err))}</p>`; }
+    };
+    // En iPad y computador los correos se ven dentro del detalle de la propuesta; en el celular se despliegan en la misma tarjeta
+    d.querySelector('summary').addEventListener('click', ev => { if (alAbrir && innerWidth >= 700) { ev.preventDefault(); alAbrir(id); } });
+    d.addEventListener('toggle', () => { if (d.open) cargar(); });
+    if (d.open) cargar();
+  });
+}
+async function contarCorreosProp(raiz) {
+  const ds = [...raiz.querySelectorAll('details.prop-correos')]; if (!ds.length) return;
+  const ponerN = (d, n) => { const e = d.querySelector('.pc-n'); if (e && !d.dataset.cargado) e.textContent = `(${n})`; };
+  const faltan = [];
+  ds.forEach(d => { const n = memoCorreos('reg-correos-n-' + d.dataset.correos); n == null ? faltan.push(d) : ponerN(d, n); });
+  if (!faltan.length) return;
+  try { const c = await D.conteoCorreosPropuestas(faltan.map(d => d.dataset.correos));
+    faltan.forEach(d => { const n = c[d.dataset.correos] ?? 0; memoCorreos('reg-correos-n-' + d.dataset.correos, n); ponerN(d, n); }); }
+  catch (_) { faltan.forEach(d => ponerN(d, '…')); }
+}
+
 function quedan(fechaEnvio) {
   const d = 30 - Math.round((new Date() - new Date(fechaEnvio + 'T00:00:00')) / 86400000);
   return d > 0 ? `${d} días para decidir` : 'Vence hoy';
 }
 
 function accionesPropuesta(p) {
-  const b = (acc, icono, txt, cls = 'sec') => btnIco(icono, txt, `data-acc="${acc}" data-id="${p.id}"`, cls);
-  const ed = b('editar', 'detalles', 'Detalles');
-  const del = b('eliminar', 'borrar', 'Eliminar', 'sec peligro');
-  if (p.estado === 'borrador') return ed + b('enviar', 'enviar', 'Marcar enviada') + del;
-  if (p.estado === 'en_espera') return ed + b('despego', 'check', 'Despegó', 'ok') + b('no', 'x', 'No despegó') + del;
-  if (p.estado === 'despego') return ed + b('ver', 'ver', 'Ver encargo') + b('cancelar', 'x', 'Cancelar', 'sec peligro') + del;
-  if (p.encargo_id) return b('ver', 'ver', 'Ver encargo') + b('reactivar', 'reabrir', 'Reactivar') + del;   // despegó y luego se canceló
-  return b('reabrir', 'reabrir', 'Reabrir') + del;
+  // Un solo botón con nombre según el estado (propuesta de Figma, 27 dic 2026): «Marcar enviada», «Despegar», «Abrir encargo» o «Reabrir».
+  // Lo demás (Detalles, Seguimiento, No despegó, Cancelar, Eliminar) queda en el menú «Más acciones», también con nombre.
+  const prin = (acc, txt) => `<button type="button" class="btn mini prop-prin" data-acc="${acc}" data-id="${p.id}">${esc(txt)}</button>`;
+  const it = (acc, icono, txt, cls = '') => `<button type="button" class="prop-mi ${cls}" data-acc="${acc}" data-id="${p.id}">${ico(icono)}<span>${esc(txt)}</span></button>`;
+  const ed = it('editar', 'detalles', 'Detalles'), del = it('eliminar', 'borrar', 'Eliminar', 'peligro');
+  let principal, resto;
+  if (p.estado === 'borrador') { principal = prin('enviar', 'Marcar enviada'); resto = ed + del; }
+  else if (p.estado === 'en_espera') { principal = prin('despego', 'Despegar'); resto = it('seguimiento', 'correo', 'Seguimiento por correo') + ed + it('no', 'x', 'No despegó') + del; }
+  else if (p.estado === 'despego') { principal = prin('ver', 'Abrir encargo'); resto = ed + it('cancelar', 'x', 'Cancelar', 'peligro') + del; }
+  else if (p.encargo_id) { principal = prin('ver', 'Abrir encargo'); resto = it('reactivar', 'reabrir', 'Reactivar') + del; }   // despegó y luego se canceló
+  else { principal = prin('reabrir', 'Reabrir'); resto = del; }
+  return `${principal}<details class="prop-menu"><summary aria-label="Más acciones de ${esc(p.nombre)}" title="Más acciones">${icoMenu('mas')}</summary><div class="prop-menu-l" role="menu">${resto}</div></details>`;
 }
 
 // Campos de "Detalles técnicos del encargo" y "Proyecto" (igual que en el Word REGPE_2XXXX_PLANTILLA PROPUESTA)
@@ -3899,16 +4121,18 @@ async function escribirPropuestaWord(base64, valores) {
   return await zip.generateAsync({ type: 'base64' });
 }
 
-async function modalPropuesta(p = null) {
+async function modalPropuesta(p = null, { correos = false } = {}) {
   const [svc, cli] = await Promise.all([D.servicios(), D.clientes()]);
   const codigo = p?.codigo || await D.siguienteCodigo();
   const op = (l, sel) => l.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
   const fondo = document.createElement('div');
-  fondo.className = 'modal-fondo';
+  document.querySelectorAll('.modal-fondo.modal-lado').forEach(x => x.remove());   // en iPad se ve una propuesta a la vez, al lado de la lista
+  fondo.className = 'modal-fondo' + (p ? ' modal-lado' : '');
   fondo.innerHTML = `<form class="modal ancho" id="fp">
     <h2>${p ? 'Propuesta preliminar' : 'Nueva propuesta preliminar'}</h2>
     <p class="sub">Sube la propuesta en Word aquí o déjala en su carpeta de OneDrive (REG  I  PROPUESTAS): el portal toma solo sus datos (encargo, cliente, áreas, categoría, valor y fecha). Lo que cambies aquí se escribe en el Word y en su PDF. Si el cliente acepta, se crea el encargo con el código de proyecto.</p>
     <div id="docs"></div>
+    ${htmlCorreosProp(p, correos)}
     <label for="word">${p?.archivo_nombre ? 'Reemplazar propuesta económica (Word .docx)' : 'Propuesta económica (Word .docx)'}</label><label class="btn sec mini sop-subir" id="word-l">${ico('subir')}<span id="word-n">Elegir el Word</span><input id="word" type="file" accept=".docx" hidden></label>
     <div class="aviso" id="aviso-word" style="color:var(--tinta2)">${p?.archivo_nombre ? '' : 'El Word es opcional: puedes llenar y editar los datos aquí; el documento se carga cuando esté listo (o te lo carga Claude).'}</div>
     <fieldset id="datos" style="border:0;padding:0;margin:0;min-width:0">
@@ -3934,6 +4158,8 @@ async function modalPropuesta(p = null) {
   document.body.appendChild(fondo);
   const f = $('#fp', fondo);
   const docs = $('#docs', fondo);
+  montarCorreosProp(fondo); contarCorreosProp(fondo);
+  if (correos) setTimeout(() => $('.prop-correos', fondo)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 120);
   if (p?.archivo_nombre) {
     const tipo = n => /\.pdf$/i.test(n) ? 'PDF' : /\.xlsx?$/i.test(n) ? 'Excel' : 'Word';
     const pintarDocs = lista => {

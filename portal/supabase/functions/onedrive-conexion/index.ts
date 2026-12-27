@@ -60,6 +60,7 @@ const RAIZ = "REG";
 const PROPUESTAS = "REG/REG  I  GESTION INTEGRAL/REG  I  PROPUESTAS";
 // Plantilla de gestión documental de regenerativo (REG  I  GESTION INTEGRAL/REG  I  LIBRERIAS/REG_TEM DOCUMENTAL)
 const ESTRUCTURA = [
+  "ADMIN _ ASOCIADOS",   // contratos internos (contratistas, asociados, joint venture): el cliente no la ve (Andrés, 27 dic 2026)
   "COOR _ ADMIN", "COOR _ ADMIN/00 INFORMES ADMIN", "COOR _ OBRA", "COOR _ OBRA/00 INFORMES OBRA", "COOR _ OBRA/COOR _ PERSONAL",
   "COOR _ TÉCNICA", "COOR _ TÉCNICA/00 INFORMES TÉCNICOS", "COOR _ TÉCNICA/ARQ", "COOR _ TÉCNICA/MEP", "COOR _ TÉCNICA/STR",
   "DOC _ ENV", "DOC _ REC", "IMAGEN _ VISUAL",
@@ -155,6 +156,7 @@ async function despegar(at: string, encargoId: string) {
   try { const raiz = await raizPlantilla(at); const p = raiz ? await carpetasPlantilla(at, raiz) : []; if (p.length) estructura = p; } catch (_) { /* si no se lee la plantilla, se usa la lista fija */ }
   // PRESUPUESTO y PROGRAMACIÓN no se crean al despegar: se crean al activarlas en el Inicio del encargo (Andrés, 23 dic 2026)
   estructura = estructura.filter((r) => !/^(PRESUPUESTO|PROGRAMACI[OÓ]N)(\/|$)/i.test(r));
+  if (!estructura.includes("ADMIN _ ASOCIADOS")) estructura = ["ADMIN _ ASOCIADOS", ...estructura];   // siempre, aunque la plantilla viva no la tenga
   for (const sub of estructura) await asegurarCarpeta(at, `${base}/${sub}`);
   await admin.from("encargos").update({ onedrive_carpeta: base }).eq("id", e.id);
   // La propuesta aprobada se COPIA (el original queda en REG  I  PROPUESTAS):
@@ -365,11 +367,30 @@ async function recorrer(at: string, base: string, rel: string, prof: number, out
   }
   await Promise.all(subs);
 }
+// Carpeta con nombre viejo (propuesta de Figma «Vincular carpeta», 27 dic 2026): si ninguno de los nombres conocidos existe, cuenta
+// la carpeta del mismo nivel cuyo nombre lleva las mismas palabras (COORDINACION _ OBRA = COOR _ OBRA, 01. CONTRATOS = 01 CONTRATOS),
+// sin renombrarla en OneDrive. Solo es un respaldo: si existe el nombre de la plantilla, gana siempre ese.
+const SINONIMOS: Record<string, string> = { COORDINACION: "COOR", ADMINISTRATIVA: "ADMIN", ADMINISTRACION: "ADMIN", TECNICA: "TECNICA", TECNICO: "TECNICA", TECNICOS: "TECNICA", ENVIADOS: "ENV", RECIBIDOS: "REC", DOCUMENTOS: "DOC", PROGRAMACION: "PROGRAMACION", CRONOGRAMA: "PROGRAMACION" };
+const palabras = (n: string) => new Set(n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().split(/[^A-Z0-9]+/).filter((w) => w && !/^\d+$/.test(w)).map((w) => SINONIMOS[w] || w));
+async function carpetaParecida(at: string, base: string, ruta: string): Promise<string | null> {
+  const partes = ruta.split("/"); const nombre = partes.pop()!; const padre = partes.join("/");
+  const quiere = palabras(nombre); if (!quiere.size) return null;
+  let l: any[]; try { l = await hijos(at, padre ? `${base}/${padre}` : base); } catch (_) { return null; }
+  const x = (l || []).find((h: any) => h.folder && !/^ZL_|OBSOLETO/i.test(h.name) && [...quiere].every((w) => palabras(h.name).has(w)));
+  return x ? (padre ? `${padre}/${x.name}` : x.name) : null;
+}
 async function archivosEncargo(at: string, encargoId: string, fuentes: Fuente[] | string) {
   const base = await baseEncargo(encargoId);
   const grupos: Fuente[] = typeof fuentes === "string" ? [[fuentes]] : fuentes;
-  // cada grupo a la vez; dentro del grupo, la primera carpeta que exista (la carpeta y su contenido se piden juntos)
+  // cada grupo a la vez; dentro del grupo, la primera carpeta que exista (la carpeta y su contenido se piden juntos);
+  // si no existe ninguna, la del mismo nivel con las mismas palabras en el nombre
   const leerGrupo = async (g: Fuente) => {
+    const r = await leerCands(g);
+    if (r) return r;
+    const [r0, p0] = g[0].split("#"); const par = await carpetaParecida(at, base, rutaSegura(r0));
+    return par ? leerCands([p0 ? `${par}#${p0}` : par]) : null;
+  };
+  const leerCands = async (g: Fuente) => {
     for (const cand of g) {
       const [ruta, p] = cand.split("#"); rutaSegura(ruta);
       let it, l; try { [it, l] = await Promise.all([graph(at, `/me/drive/root:/${enc(`${base}/${ruta}`)}?$select=webUrl,folder`), hijos(at, `${base}/${ruta}`)]); } catch (_) { continue; }
@@ -388,13 +409,15 @@ async function archivosEncargo(at: string, encargoId: string, fuentes: Fuente[] 
 // Cuántos archivos tiene cada módulo (para mostrar solo los módulos con datos)
 async function conteosEncargo(at: string, encargoId: string, modulos: Record<string, Fuente[]>) {
   const base = await baseEncargo(encargoId);
-  const contarGrupo = async (g: Fuente) => {
+  const contarGrupo = async (g: Fuente): Promise<number> => {
     for (const cand of g) {
       const [ruta, p] = cand.split("#");
       let it; try { it = await graph(at, `/me/drive/root:/${enc(`${base}/${ruta}`)}?$select=folder`); } catch (_) { continue; }
       return p === "0" ? (await hijos(at, `${base}/${ruta}`)).filter((x: any) => x.file).length : (it.folder?.childCount || 0);
     }
-    return 0;
+    const [r0, p0] = g[0].split("#"); const par = await carpetaParecida(at, base, r0);   // carpeta con nombre viejo
+    if (!par) return 0;
+    try { const it = await graph(at, `/me/drive/root:/${enc(`${base}/${par}`)}?$select=folder`); return p0 === "0" ? (await hijos(at, `${base}/${par}`)).filter((x: any) => x.file).length : (it.folder?.childCount || 0); } catch (_) { return 0; }
   };
   const pares = await Promise.all(Object.entries(modulos).map(async ([m, grupos]) => [m, (await Promise.all(grupos.map(contarGrupo))).reduce((a, b) => a + b, 0)] as const));
   return Object.fromEntries(pares);

@@ -1,9 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=381';
-import { descargarPDF } from './pdf.js?v=381';
-import { btnIco, enlaceFolder } from './iconos.js?v=381';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=381';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=381';
+import * as D from './datos.js?v=382';
+import { descargarPDF } from './pdf.js?v=382';
+import { btnIco, enlaceFolder } from './iconos.js?v=382';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=382';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=382';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -434,6 +434,8 @@ async function gantt(ctx) {
     ${ctx.esCliente ? '' : `<div class="kpi"><div class="et">Por resolver</div><div class="va cr-res${porResolver ? '' : ' cero'}"><b>${porResolver}</b> actividad${porResolver === 1 ? '' : 'es'}</div><div class="su">${cuentaT.retrasada} sin empezar a tiempo · ${cuentaT.en_curso_retraso} en curso con retraso</div></div>`}</div>`;
   // ---- Lista de actividades (izquierda) ----
   const chipT = k => `<span class="chip-t t-${k}"><i></i>${ESTADOS_TAREA[k]}</span>`;
+  // Celular (propuesta de Figma, 27 dic 2026): en la visita se cambia el avance de cada actividad desde la lista; el resto, en iPad o computador
+  const avTel = telefono && (ctx.admin || ctx.rol === 'equipo') && !ctx.esCliente;
   const resps = [...new Map(filas.filter(f => f.resp).map(f => [f.resp.id, f.resp])).values()];
   const caps = [...new Set(filas.map(f => f.capitulo).filter(Boolean))];
   const filtro = (k, et, ops) => `<label class="cr-pill"><span>${et}</span><select data-cr-f="${k}"><option value="">Todos</option>${ops.map(([v, t]) => `<option value="${esc(v)}"${crEstado.f[k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
@@ -441,7 +443,7 @@ async function gantt(ctx) {
     return `<div class="cr-fila" data-id="${f.id}" data-est="${f.estado}"${interno ? ' role="button" tabindex="0"' : ''}>
       <span class="cr-n">${f.n}</span>
       <span class="cr-nom">${esc(f.nombre)}<small>${[`fin ${fecha(f.finEsp).slice(0, 5)}`, f.capitulo ? esc(f.capitulo) : '', f.resp ? esc(f.resp.nombre) : ''].filter(Boolean).join(' · ')}${interno && f.det.observacion ? ' · <em>con observación</em>' : ''}</small></span>
-      <span class="cr-av"><b>${pct(f.avance)}</b><small>de ${pct(f.esperado)}${d ? ` · <span class="cr-dif ${d < 0 ? 'mal' : 'bien'}">${d > 0 ? '+' : ''}${d} pts</span>` : ''}</small></span>
+      <span class="cr-av">${avTel ? `<label class="cr-av-ed"><span class="vh">Avance de ${esc(f.nombre)}</span><input type="number" inputmode="numeric" min="0" max="100" step="5" data-av="${f.id}" value="${Math.round(f.avance * 100)}"><i>%</i></label>` : `<b>${pct(f.avance)}</b>`}<small>de ${pct(f.esperado)}${d ? ` · <span class="cr-dif ${d < 0 ? 'mal' : 'bien'}">${d > 0 ? '+' : ''}${d} pts</span>` : ''}</small></span>
       <span class="cr-st">${chipT(f.estado)}</span></div>`; };
   const lista = `<div class="cr-cab"><b>Actividades</b><span class="sub">${interno ? 'toca una actividad para ver su detalle · en el cronograma se resalta' : 'avance de cada actividad al corte'}</span></div>
     <div class="cr-filtros">${filtro('est', 'Estado', Object.entries(ESTADOS_TAREA).filter(([k]) => cuentaT[k]).map(([k, t]) => [k, t]))}
@@ -483,7 +485,7 @@ async function gantt(ctx) {
       ${todo ? `<td><button class="g-borrar" data-borrar="${f.id}" title="Quitar actividad" aria-label="Quitar ${esc(f.nombre)}">×</button></td>` : ''}</tr>`).join('')}
     </tbody></table></div>`;
   const cuerpoXls = () => `<h1>Cronograma ${esc(ctx.e.nombre)}</h1>${tabla.replace(/<select[\s\S]*?<\/select>/g, '').replace(/<a class="btn mini sec"[^>]*>Agregar<\/a>/g, '—').replace(/<button[^>]*>×<\/button>/g, '').replace(/<input[^>]*value="([^"]*)"[^>]*>%?/g, '$1')}`;
-  const ayuda = telefono && (ctx.admin || ctx.rol === 'equipo') ? '<span class="solo-ver">Solo visualización</span> Para editar, abre el portal en iPad o computador.' : todo ? 'Edita aquí cualquier dato; se guarda también en el Excel del encargo.' : editable ? 'Escribe aquí las fechas reales y el avance; el estado, el peso y los totales se calculan solos.' : '';
+  const ayuda = telefono && (ctx.admin || ctx.rol === 'equipo') ? 'En el celular cambias el avance de cada actividad en la lista de arriba; fechas y responsables se editan en iPad o computador.' : todo ? 'Edita aquí cualquier dato; se guarda también en el Excel del encargo.' : editable ? 'Escribe aquí las fechas reales y el avance; el estado, el peso y los totales se calculan solos.' : '';
   const edicion = interno ? `<section class="cr-edicion"><div class="barra-doc"><div><b class="cr-sec">Datos del cronograma</b><div class="sub">${ayuda} ${estadoGuardar}</div></div><div class="barra-acc">${nueva}${ctx.esCliente || ctx.alGuardar ? '' : btnIco('excel', 'Descargar Excel', 'id="xls-g"')}</div></div>${tabla}</section>` : '';
   // Como el referente TOTTO: el cronograma a todo el ancho (se ve la obra completa), debajo la lista de actividades junto al estado
   // de las actividades, y al final el avance planeado y real de cada una
@@ -645,6 +647,11 @@ async function guardarGantt0(ctx, accion) {
   recargarCuandoLibre(ctx);
 }
 function montarGantt(ctx, g, telefono = false) {
+  // Avance desde la lista en el celular: se guarda al salir del campo, igual que en la tabla de edición
+  document.querySelectorAll('.cr-av-ed input[data-av]').forEach(inp => {
+    inp.onclick = ev => ev.stopPropagation(); inp.onkeydown = ev => ev.stopPropagation();
+    inp.onchange = () => { const v = Math.min(1, Math.max(0, (Number(inp.value) || 0) / 100)); const f0 = g.filas.find(f => f.id === inp.dataset.av); if (!f0 || Math.round(v * 1e4) === Math.round(Number(f0.avance) * 1e4)) return; inp.value = Math.round(v * 100); guardarGantt(ctx, () => D.actualizarTarea(inp.dataset.av, { avance: v })); };
+  });
   document.querySelectorAll('.tabla-gantt [data-t]').forEach(inp => inp.onchange = () => {
     const k = inp.dataset.k; let v = inp.value;
     if (k === 'avance') v = Math.min(1, Math.max(0, Number(v) / 100));
