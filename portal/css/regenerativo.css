@@ -1296,8 +1296,8 @@ textarea:focus {
 }
 
 
-tr.clic:hover td {
-  background: #f8f8f8;
+tr.clic:hover {
+  background-color: #f8f8f8;
 }
 .modal {
   padding: 36px;
@@ -1757,7 +1757,6 @@ body:has(.acceso) .pie-ingreso {
   }
   table.t-prop tr {
     padding: 14px 0;
-    border-bottom: 1px dotted rgba(153, 153, 153, 0.55);
   }
   table.t-prop td.col-opc {
     display: none;
@@ -1867,8 +1866,8 @@ html.mov .estado-od {
   html.mov .mon-col:hover {
     transform: translateY(-4px);
   }
-  html.mov tr.clic:hover td {
-    background: #f7f7f5;
+  html.mov tr.clic:hover {
+    background-color: #f7f7f5;
   }
 }
 html.mov .kpi:active,
@@ -2100,6 +2099,7 @@ html.mov .btn:not(.sec)::after {
   --lv-papel: #fafaf8;
   --lv-gris: #7A7A7A;
   --lv-tabla: #d9d9d9;
+  --lv-linea-tabla: #999999;   /* línea punteada gris claro entre filas */
   --lv-azul: #00a3cb;
   --lv-petroleo: #00758f;
   --lv-vino: #800000;
@@ -6379,7 +6379,6 @@ td .barra {
 }
 .lv table tr.total td {
   font-weight: 500;
-  border-top: 1px dotted rgba(153, 153, 153, 0.55);
 }
 .lv .t-fin-enc td:first-child {
   white-space: nowrap;
@@ -6443,7 +6442,7 @@ td .barra {
   .lv table.t-encfin thead { display: none; }
   .lv table.t-encfin, .lv table.t-encfin tbody { display: block; width: 100%; }
   /* Cada encargo en dos renglones: el nombre, y debajo valor, recibido y por cobrar lado a lado (antes eran cuatro renglones) */
-  .lv table.t-encfin tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; padding: 12px 4px; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); }
+  .lv table.t-encfin tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; padding: 12px 4px; }
   .lv table.t-encfin td { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; font-size: clamp(12px, 3.4vw, 13px); }
   .lv table.t-encfin td:first-child { display: block; grid-column: 1 / -1; margin-bottom: 2px; font-size: inherit; }
   .lv table.t-encfin td[data-l="Por cobrar"] { font-weight: 500; }
@@ -6468,7 +6467,7 @@ td .barra {
 @media (max-width: 600px) {
   .lv table.t-ajustes thead { display: none; }
   .lv table.t-ajustes, .lv table.t-ajustes tbody { display: block; width: 100%; }
-  .lv table.t-ajustes tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 12px 2px; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); }
+  .lv table.t-ajustes tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 12px 2px; }
   .lv table.t-ajustes td { display: block; min-width: 0; overflow-wrap: anywhere; }
 }
 table.t-prop td:nth-child(2) {
@@ -9577,10 +9576,16 @@ select {
 .lv td {
   padding: 14px;
   border: 0;
-  border-bottom: 1px dotted #999999;
 }
-.lv tbody tr:last-child td {
-  border-bottom: 0;
+/* Línea entre filas: una sola por fila, de borde a borde (en cada celda los puntos se cortaban en cada columna) */
+.lv tbody tr {
+  background-image: linear-gradient(to right, var(--lv-linea-tabla) 1px, transparent 1px);
+  background-size: 3px 1px;
+  background-repeat: repeat-x;
+  background-position: left bottom;
+}
+.lv tbody tr:last-child {
+  background-image: none;
 }
 @media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) {
   .lv .lado.abierto {
@@ -9683,7 +9688,6 @@ body.v-enc .lv .lv-nav a.activo .ico-menu {
 @media (max-width: 760px) {
   .lv table.t-prop tr {
     padding: 18px 4px;
-    border-bottom: 1px dotted #999999;
   }
 }
 @media (max-width: 760px) {

@@ -169,6 +169,10 @@ async function despegar(at: string, encargoId: string) {
     if (ap.pdf) legales.push(await copiarItem(at, ap.pdf, dl.id));
     else if (ap.word) { const n = await pdfDesdeWord(at, ap.word, dl.id); if (n) legales.push(n); }
     enviados = await propuestaEnviados(at, e.id, ap);
+    if (ap.rut?.length) {
+      const leg = await asegurarCarpeta(at, `${base}/LEGALES`);
+      for (const x of ap.rut) { await graph(at, `/me/drive/items/${x.id}?@microsoft.graph.conflictBehavior=replace`, { method: "PATCH", body: JSON.stringify({ parentReference: { id: leg.id } }) }); legales.push(x.name); }
+    }
   } catch (_) { /* no detiene el despegue */ }
   // El presupuesto interno ya no se crea al despegar: se crea al activar Presupuesto en el Inicio del encargo
   const presupuesto: string | null = null;
@@ -197,9 +201,24 @@ async function propuestaAprobada(at: string, encargoId: string) {
   const mejor = (l: any[]) => rec(l.filter((x) => /REGPE_|SCREG_|PROPUESTA/i.test(x.name))) || rec(l);
   return {
     fecha: p?.fecha_envio as string | null,
-    pdf: mejor(archivos.filter((x) => /\.pdf$/i.test(x.name))),
+    pdf: mejor(archivos.filter((x) => /\.pdf$/i.test(x.name) && !esRut(x.name))),
     word: mejor(archivos.filter((x) => /\.docx?$/i.test(x.name))),
+    rut: archivos.filter((x) => esRut(x.name)),
   };
+}
+// RUT del cliente: REG_RUT_NOMBRE DEL CLIENTE.pdf, en la carpeta de la propuesta; al despegar pasa a LEGALES del encargo
+const esRut = (n: string) => /^REG_RUT_/i.test(n);
+async function subirRutPropuesta(at: string, propuestaId: string, cliente: string, base64: string) {
+  const { data: p } = await admin.from("propuestas").select("encargo_id").eq("id", propuestaId).single();
+  if (p?.encargo_id) throw new Error("La propuesta ya despegó: el RUT va en LEGALES del encargo.");
+  const carpeta = await carpetaDocs(at, propuestaId);
+  const nombre = `REG_RUT_${String(cliente || "CLIENTE").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().toUpperCase()}.pdf`;
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${carpeta}/${nombre}`)}:/content`, {
+    method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/pdf" }, body: bytes,
+  });
+  const d = await r.json(); if (!r.ok) throw new Error(d?.error?.message || "No se pudo subir el RUT.");
+  return { nombre, ruta: `${carpeta}/${nombre}`, web: d.webUrl };
 }
 async function copiarItem(at: string, item: any, destinoId: string) {
   await graph(at, `/me/drive/items/${item.id}/copy?@microsoft.graph.conflictBehavior=replace`, { method: "POST", body: JSON.stringify({ parentReference: { id: destinoId }, name: item.name }) });
@@ -819,6 +838,7 @@ async function servir(req: Request): Promise<Response> {
     if (b.accion === "revisar_envios_ya") return json(await revisarEnvios());
     if (b.accion === "despegar") return json(await despegar(at, b.encargo_id));
     if (b.accion === "propuesta_enviados") return json(await propuestaEnviados(at, b.encargo_id));
+    if (b.accion === "subir_rut_propuesta") return json(await subirRutPropuesta(at, b.propuesta_id, b.cliente, b.base64));
     if (b.accion === "subir_propuesta") return json(await subirPropuesta(at, b.propuesta_id, b.nombre, b.base64));
     if (b.accion === "descargar_propuesta") return json(await descargarPropuesta(at, b.propuesta_id));
     if (b.accion === "archivos_propuesta") return json(await archivosPropuesta(at, b.propuesta_id));

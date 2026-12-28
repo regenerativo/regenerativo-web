@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=395';
-import * as M from './modulos.js?v=395';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=395';
-import { vistaPersonal } from './personal.js?v=395';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=395';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=395';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=395';
-import { leerPropuestaXml } from './leer-propuesta.js?v=395';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=395';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=395';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=395';
-import './campos.js?v=395';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=396';
+import * as M from './modulos.js?v=396';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=396';
+import { vistaPersonal } from './personal.js?v=396';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=396';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=396';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=396';
+import { leerPropuestaXml } from './leer-propuesta.js?v=396';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=396';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=396';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=396';
+import './campos.js?v=396';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1727,7 +1727,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=395');
+      const { descargarPDF } = await import('./pdf.js?v=396');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3754,7 +3754,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=395'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=396'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3849,7 +3849,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=395'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=396'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4325,6 +4325,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     ${htmlCorreosProp(p, correos)}
     <label for="word">${p?.archivo_nombre ? 'Reemplazar propuesta económica (Word .docx)' : 'Propuesta económica (Word .docx)'}</label><label class="btn sec mini sop-subir" id="word-l">${ico('subir')}<span id="word-n">Elegir el Word</span><input id="word" type="file" accept=".docx" hidden></label>
     <div class="aviso" id="aviso-word" style="color:var(--tinta2)">${p?.archivo_nombre ? '' : 'El Word es opcional: puedes llenar y editar los datos aquí; el documento se carga cuando esté listo (o te lo carga Claude).'}</div>
+    ${p && !p.encargo_id && !D.MODO_DEMO ? `<label class="btn sec mini sop-subir" id="rut-l" title="El PDF queda en la carpeta de la propuesta y, al despegar, en LEGALES del encargo">${ico('subir')}<span>Cargar RUT del cliente (PDF)</span><input id="rut" type="file" accept="application/pdf,.pdf" hidden></label><div class="aviso" id="aviso-rut" style="color:var(--tinta2)"></div><div id="rut-dif"></div>` : ''}
     <fieldset id="datos" style="border:0;padding:0;margin:0;min-width:0">
     <div class="grilla-form">
       <div><label>Código</label><input name="codigo" value="${esc(codigo)}" required ${p ? 'readonly' : ''}></div>
@@ -4428,6 +4429,30 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     } catch (err) { av.textContent = 'No se pudo leer el Word: ' + msg(err); }
   };
   const selCli = selectorCliente(f, cli, fondo, { mayus: true, documento: true });
+  // RUT del cliente: se guarda en la carpeta de la propuesta y llena la ficha del cliente (lo vacío se llena; lo distinto se muestra «antes → RUT» y cambia al guardar)
+  let rutCambios = null;
+  const rutIn = $('#rut', fondo);
+  if (rutIn) rutIn.onchange = async ev => {
+    const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
+    const av = $('#aviso-rut', fondo), dif = $('#rut-dif', fondo), lab = $('#rut-l', fondo);
+    const c = cli.find(x => x.id === f.cliente_id.value);
+    if (!c) { av.textContent = 'Elige primero el cliente de la propuesta.'; return; }
+    lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
+    try {
+      const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=396'); r = await leerRut(a); } catch (_) { r = {}; }
+      const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
+      const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
+      const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };
+      const filas = Object.entries(nuevo).filter(([k, x]) => x && String(x).trim() && String(c[k] || '').trim() !== String(x).trim());
+      if (doc && !f.documento_cliente.value.trim()) { f.documento_cliente.value = `NIT ${doc}`; f.documento_cliente.dataset.tocado = '1'; }
+      rutCambios = { id: c.id, filas };
+      dif.innerHTML = filas.length ? `<p class="sub" style="margin:8px 0 4px">Datos del RUT para la ficha de ${esc(c.nombre)} (cambian al guardar):</p>${filas.map(([k, x]) => `<label class="lv-check"><input type="checkbox" data-rutk="${k}" checked><span>${NOM[k]}: ${c[k] ? esc(c[k]) + ' → ' : ''}${esc(x)}</span></label>`).join('')}` : '';
+      av.style.color = 'var(--petroleo)';
+      av.textContent = `RUT guardado como ${sub.nombre}.` + (Object.keys(r).length ? (filas.length ? '' : ' La ficha del cliente ya tenía esos datos.') : ' No encontré texto en el PDF (puede ser escaneado): llena los datos a mano.');
+    } catch (err) { av.textContent = 'No se pudo cargar el RUT: ' + msg(err); }
+    lab.classList.remove('cargando');
+  };
   // Campo que tocas: la lectura del Word ya no lo cambia
   const tocar = ev => { if (ev.target?.name) ev.target.dataset.tocado = '1'; };
   f.addEventListener('input', tocar); f.addEventListener('change', tocar);
@@ -4441,6 +4466,11 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     if (!v.cliente_id && clienteNuevo) { const c = await D.crearCliente({ tipo: 'persona', nombre: clienteNuevo.trim().toUpperCase() }); v.cliente_id = c.id; }
     if (!v.cliente_id) v.cliente_id = null;
     const nombreCli = cli.find(c => c.id === v.cliente_id)?.nombre || (clienteNuevo ? clienteNuevo.trim().toUpperCase() : null);
+    // Datos del RUT marcados: pasan a la ficha del cliente
+    if (rutCambios?.filas.length) {
+      const marcados = Object.fromEntries(rutCambios.filas.filter(([k]) => $(`[data-rutk="${k}"]`, fondo)?.checked));
+      if (Object.keys(marcados).length) await D.actualizarCliente(rutCambios.id, marcados).catch(() => {});
+    }
     for (const [k] of DETALLES_PROPUESTA) v[k] = (v[k] || '').trim() || null;
     // El documento de la propuesta alimenta la ficha del cliente cuando esta no lo tiene
     const docCli = v.documento_cliente && !/^(xxx|no aplica|n\/a)$/i.test(v.documento_cliente) ? v.documento_cliente : null;
