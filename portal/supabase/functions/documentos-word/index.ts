@@ -315,8 +315,9 @@ async function escribirPropuesta(at: string, b: any) {
     if (k === "nombre") valores.encargo = String(p.nombre || "").toUpperCase();
     if (k === "cliente_id" && p.cliente?.nombre) valores.cliente = p.cliente.nombre;
     if (k === "servicios") { const s = servicioEncabezado(p.servicios); if (s) valores.servicios_txt = s; }
-    if (k === "fecha_envio" && p.fecha_envio) valores.fecha = String(p.fecha_envio).replaceAll("-", " ");
   }
+  // La fecha de envío del portal queda en el encabezado de todas las páginas (al guardar manda el portal)
+  if (p.fecha_envio) valores.fecha = String(p.fecha_envio).replaceAll("-", " ");
   // La introducción siempre queda con los servicios, el cliente y el nombre del portal («servicios solicitados por» si solo es «Otro»)
   valores.intro = { servicios: listaY(sinServicioOtro(p.servicios).map((s: string) => s.toLowerCase())), cliente: p.cliente?.nombre || "", encargo: String(p.nombre || "").toUpperCase() };
   const antes = b.antes || {};
