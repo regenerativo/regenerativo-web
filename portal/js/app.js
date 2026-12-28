@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=389';
-import * as M from './modulos.js?v=389';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=389';
-import { vistaPersonal } from './personal.js?v=389';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=389';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=389';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=389';
-import { leerPropuestaXml } from './leer-propuesta.js?v=389';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=389';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=389';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=389';
-import './campos.js?v=389';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=390';
+import * as M from './modulos.js?v=390';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=390';
+import { vistaPersonal } from './personal.js?v=390';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=390';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=390';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=390';
+import { leerPropuestaXml } from './leer-propuesta.js?v=390';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=390';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=390';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=390';
+import './campos.js?v=390';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -346,8 +346,8 @@ addEventListener('pointerdown', ev => { if (ev.pointerType !== 'mouse') document
 // Un solo movimiento continuo, como la barra de Instagram que mandó Andrés (28 dic 2026): la barra no se rehace, se recorta.
 // Su borde corre hacia la forma recogida (abajo, de derecha a izquierda hasta la píldora de la sección; arriba, hacia el centro)
 // y lo que va quedando por fuera se desvanece justo cuando el borde le pasa por encima; al abrir, el borde corre al revés y cada
-// cosa aparece cuando el borde la alcanza. Nada se mueve de su sitio. Umbral con histéresis: 48 px hacia abajo o hacia arriba.
-{ const html = document.documentElement, SUAVE = 'cubic-bezier(.32, .72, 0, 1)', DUR = 460;
+// cosa aparece cuando el borde la alcanza. Nada se mueve de su sitio. 380 ms: el video de referencia lo hace en unos 200 y la curva lleva casi todo el recorrido al comienzo. Umbral con histéresis: 48 px hacia abajo o hacia arriba.
+{ const html = document.documentElement, SUAVE = 'cubic-bezier(.32, .72, 0, 1)', DUR = 380;
   const quieta = matchMedia('(prefers-reduced-motion: reduce)');
   const formas = () => ['.lv-tabs-in', '.lv-top'].map(q => document.querySelector(q)).filter(el => el && el.offsetWidth);
   const visibles = el => [...el.children].filter(c => c.offsetWidth);
@@ -1646,7 +1646,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=389');
+      const { descargarPDF } = await import('./pdf.js?v=390');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3678,7 +3678,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=389'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=390'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3773,7 +3773,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=389'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=390'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

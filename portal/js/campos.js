@@ -2,7 +2,7 @@
 // fechas … no un cuadrado feo»). Cambian la lista gris del sistema, el calendario y el reloj del navegador por una hoja redondeada
 // de regenerativo, con fundido. El campo original (select o input de fecha u hora) se queda en la página, escondido: el resto del
 // código sigue leyendo y escribiendo su valor y escuchando sus eventos como siempre. En celular, la hoja sale desde abajo.
-import { icoSol } from './iconos.js?v=389';
+import { icoSol } from './iconos.js?v=390';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -55,7 +55,8 @@ function boton(orig, tipo) {
   // Mismo ancho que el campo: si llenaba su espacio, lo sigue llenando; si no, conserva su medida como mínimo
   const ancho = orig.offsetWidth, cupo = orig.parentElement?.clientWidth || 0;
   if (orig.style.width) b.style.width = orig.style.width; else if (ancho && cupo && ancho >= cupo - 2) b.style.width = '100%'; else if (ancho) b.style.minWidth = ancho + 'px';
-  const lab = orig.labels?.[0]?.textContent?.trim() || orig.getAttribute('aria-label') || orig.name || '';
+  const et = orig.labels?.[0] ? (() => { const c = orig.labels[0].cloneNode(true); c.querySelectorAll('select, option, button, input').forEach(x => x.remove()); return c.textContent.trim(); })() : '';   // solo el texto de la etiqueta, sin las opciones
+  const lab = et || orig.getAttribute('aria-label') || orig.name || '';
   if (lab) b.setAttribute('aria-label', lab);
   b.innerHTML = `<span class="cp-txt"></span>${tipo === 'sel' ? `<span class="cp-chev" aria-hidden="true">${icoSol('chev', 16)}</span>` : ''}`;
   orig.classList.add('cp-nativo'); orig.tabIndex = -1; orig.setAttribute('aria-hidden', 'true');
