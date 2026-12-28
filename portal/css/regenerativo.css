@@ -6970,11 +6970,12 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
     grid-row: 2;
     white-space: normal;
   }
-  .od-meta:empty { display: none; }   /* una carpeta sin fecha queda en una sola línea */
+  .od-meta:empty { display: none; }
   .od-acc {
     grid-column: 3;
     grid-row: 1/3;
   }
+  .od-fila:has(> .od-meta:empty) .od-acc { grid-row: 1; }   /* una carpeta sin fecha queda en una sola línea, centrada */
 }
 .barra-apilada {
   display: flex;
