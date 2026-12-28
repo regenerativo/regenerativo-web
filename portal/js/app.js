@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=391';
-import * as M from './modulos.js?v=391';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=391';
-import { vistaPersonal } from './personal.js?v=391';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=391';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=391';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=391';
-import { leerPropuestaXml } from './leer-propuesta.js?v=391';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=391';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=391';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=391';
-import './campos.js?v=391';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=392';
+import * as M from './modulos.js?v=392';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=392';
+import { vistaPersonal } from './personal.js?v=392';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=392';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=392';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=392';
+import { leerPropuestaXml } from './leer-propuesta.js?v=392';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=392';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=392';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=392';
+import './campos.js?v=392';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -646,6 +646,13 @@ async function irSeguro() {
   document.body.classList.toggle('ingreso', ['/acceso', '/recuperar', '/nueva-clave'].includes(ruta));
   if (s && s.mfaFalta && ruta !== '/recuperar') return vistaCodigo(s);   // verificación en dos pasos: falta el código
   if (s) { s.admin = await D.esAdmin(); s.facturacion = await D.esFacturacion(); s.soloFinanzas = s.facturacion && !s.admin; }  // se guarda en memoria por sesión (datos.js)
+  if (D.REVISION && !s) return vistaRevision();
+  if (D.REVISION && !document.querySelector('.lv-revision')) {   // franja de solo lectura en la pestaña de «Iniciar sesión como cliente»
+    document.body.classList.add('revision');
+    const f = document.createElement('div'); f.className = 'lv-revision'; f.setAttribute('role', 'status');
+    f.innerHTML = '<span>Viendo como cliente · solo lectura</span><button type="button" id="rv-salir">Salir</button>';
+    document.body.appendChild(f); f.querySelector('#rv-salir').onclick = cerrarSesion;
+  }
   if (!s && ruta !== '/acceso' && ruta !== '/recuperar') { try { if (ruta !== '/') sessionStorage.setItem('reg-volver-a', '#' + ruta); } catch (_) {} location.hash = '#/acceso'; return; }
   if (ruta === '/acceso') return vistaAcceso();
   if (ruta === '/recuperar') return vistaRecuperar();
@@ -709,6 +716,7 @@ async function cerrarSesion(ev) {
   const b = ev?.currentTarget; if (b) { b.disabled = true; b.classList.add('ocupado'); }
   D.dejarDeEscuchar().catch(() => {});
   await D.salir();
+  if (D.REVISION) { window.close(); location.replace(location.pathname + '#/'); return; }   // pestaña de revisión: se cierra
   // Se recarga la página en el ingreso, sin nada de la sesión anterior en memoria.
   // En la demostración se quita «?demo=equipo|cliente», que si no vuelve a entrar sola.
   const busca = D.MODO_DEMO ? '?demo' : location.search;
@@ -1046,42 +1054,111 @@ function vistaAcceso() {
       <button type="button" data-m="equipo">Equipo regenerativo</button>
     </div>
     <form id="f" class="acc-form" autocomplete="off" novalidate>
+      <p class="sub acc-enviado" id="acc-enviado" hidden></p>
       <label for="usuario" id="acc-lab-u"></label>
       <input id="usuario" name="reg-u-${Math.random().toString(36).slice(2, 7)}" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other">
       <label for="clave" id="acc-lab-c"></label>
       ${campoClave('clave')}
-      <button class="btn full" type="submit" id="acc-btn">Ingresar <span aria-hidden="true">→</span></button>
+      <label for="codigo" id="acc-lab-cod" hidden>Código de 6 dígitos</label>
+      <input id="codigo" class="acc-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" hidden>
+      <div class="acc-elegir" id="acc-elegir" hidden></div>
+      <button class="btn full" type="submit" id="acc-btn"></button>
       <div class="aviso" id="aviso"></div>
     </form>
     <p class="lv-acc-pie" id="acc-pie"></p>
   </div>`);
-  const u = $('#usuario'), c = $('#clave'), btn = $('#acc-btn');
-  const poner = m => {
-    modo = m; const cli = m === 'cliente';
-    try { localStorage.setItem('reg-modo-acceso', m); } catch (_) {}
+  const u = $('#usuario'), c = $('#clave'), cod = $('#codigo'), btn = $('#acc-btn');
+  // Clientes: primero su correo; luego el código de 6 dígitos que le llega a ese correo. Equipo: correo y contraseña.
+  let paso = 'correo', correo = '', elegido = '';
+  const ver = (el, si) => { el.hidden = !si; };
+  const pintar = () => {
+    const cli = modo === 'cliente', enCodigo = cli && paso === 'codigo';
     $('#acc-tit').textContent = cli ? 'Bienvenido a tu encargo' : 'Hola, equipo';
-    $('#acc-lab-u').textContent = cli ? 'Nombre del encargo' : 'Correo';
-    $('#acc-lab-c').textContent = cli ? 'Acceso' : 'Contraseña';
-    u.placeholder = cli ? 'Ej.: 20  I  PROYECTO' : 'nombre@regenerativo.co';
-    $('#acc-pie').innerHTML = cli ? '¿No tienes tu acceso? Pídelo a regenerativo.' : '<a href="#/recuperar">Olvidé mi contraseña</a>';
-    document.querySelectorAll('#acc-tabs button').forEach(b => b.classList.toggle('activo', b.dataset.m === m));
+    $('#acc-lab-u').textContent = 'Correo';
+    u.placeholder = cli ? 'nombre@correo.com' : 'nombre@regenerativo.co'; u.inputMode = 'email';
+    $('#acc-lab-c').textContent = 'Contraseña';
+    ver($('#acc-lab-u'), !enCodigo); ver(u, !enCodigo);
+    ver($('#acc-lab-c'), !cli); ver(c, !cli);
+    ver($('#acc-lab-cod'), enCodigo); ver(cod, enCodigo); ver($('#acc-enviado'), enCodigo);
+    if (!enCodigo) { ver($('#acc-elegir'), false); $('#acc-elegir').innerHTML = ''; }
+    btn.innerHTML = cli && !enCodigo ? 'Enviarme el código <span aria-hidden="true">→</span>' : 'Ingresar <span aria-hidden="true">→</span>';
+    $('#acc-pie').innerHTML = !cli ? '<a href="#/recuperar">Olvidé mi contraseña</a>'
+      : enCodigo ? '<button type="button" class="acc-enlace" id="otro-codigo">Enviarme otro código</button> · <button type="button" class="acc-enlace" id="otro-correo">Cambiar correo</button>'
+      : 'Te llega un código de 6 dígitos a tu correo.';
+    $('#otro-codigo')?.addEventListener('click', () => { paso = 'correo'; u.value = correo; $('#f').requestSubmit(); });
+    $('#otro-correo')?.addEventListener('click', () => { paso = 'correo'; elegido = ''; cod.value = ''; $('#aviso').textContent = ''; pintar(); u.focus(); });
+    document.querySelectorAll('#acc-tabs button').forEach(b => b.classList.toggle('activo', b.dataset.m === modo));
   };
+  const poner = m => { modo = m; paso = 'correo'; elegido = ''; $('#aviso').textContent = ''; try { localStorage.setItem('reg-modo-acceso', m); } catch (_) {} pintar(); };
   poner(modo === 'equipo' ? 'equipo' : 'cliente');
   document.querySelectorAll('#acc-tabs button').forEach(b => b.onclick = () => poner(b.dataset.m));
+  cod.addEventListener('input', () => { cod.value = cod.value.replace(/\D/g, '').slice(0, 6); if (cod.value.length === 6) $('#f').requestSubmit(); });
+  const entrar = () => { u.value = ''; c.value = ''; cod.value = '';   // no queda nada escrito en la página
+    let v = '#/'; try { v = sessionStorage.getItem('reg-volver-a') || '#/'; sessionStorage.removeItem('reg-volver-a'); } catch (_) {}
+    location.hash = v; };   // vuelve a la página donde estaba
   $('#f').onsubmit = async e => {
     e.preventDefault();
     if (btn.disabled) return;
-    const usuario = u.value.trim(), clave = c.value.trim();
-    if (!usuario) { u.focus(); return; }
-    if (!clave) { c.focus(); return; }
-    const txt = btn.innerHTML; btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = 'Ingresando…'; $('#aviso').textContent = '';
+    const cli = modo === 'cliente';
+    const txt = btn.innerHTML, ocupar = t => { btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = t; $('#aviso').textContent = ''; };
+    const soltar = () => { btn.disabled = false; btn.classList.remove('ocupado'); btn.innerHTML = txt; };
     try {
-      if (!usuario.includes('@')) await D.ingresarCliente(usuario, clave);  // con correo (@) siempre entra como equipo
-      else { await D.ingresar(usuario, clave); try { localStorage.setItem('reg-modo-acceso', 'equipo'); } catch (_) {} }
-      u.value = ''; c.value = '';   // no queda nada escrito en la página
-      let v = '#/'; try { v = sessionStorage.getItem('reg-volver-a') || '#/'; sessionStorage.removeItem('reg-volver-a'); } catch (_) {}
-      location.hash = v;   // vuelve a la página donde estaba
-    } catch (err) { $('#aviso').textContent = msg(err); btn.disabled = false; btn.classList.remove('ocupado'); btn.innerHTML = txt; c.select(); }
+      if (cli && paso === 'correo') {
+        const v = u.value.trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { $('#aviso').textContent = 'Escribe tu correo.'; u.focus(); return; }
+        ocupar('Enviando…');
+        await D.pedirCodigo(v);
+        correo = v; paso = 'codigo'; elegido = '';
+        $('#acc-enviado').textContent = `Se ha enviado un correo a ${v}, por favor revisar bandeja principal o spam.`;
+        soltar(); pintar(); cod.value = ''; cod.focus(); return;
+      }
+      if (cli) {
+        if (cod.value.length !== 6) { $('#aviso').textContent = 'Escribe los 6 dígitos del código.'; cod.focus(); return; }
+        ocupar('Ingresando…');
+        const r = await D.entrarConCodigo(correo, cod.value, elegido);
+        if (r.elegir) {   // el mismo correo tiene varios encargos: elige cuál abrir
+          soltar(); const el = $('#acc-elegir'); ver(el, true);
+          el.innerHTML = '<p class="sub">¿Qué encargo quieres abrir?</p>' + r.elegir.map(x => `<button type="button" class="btn sec full" data-enc="${esc(x.id)}">${esc(x.nombre)}</button>`).join('');
+          el.querySelectorAll('[data-enc]').forEach(b => b.onclick = () => { elegido = b.dataset.enc; $('#f').requestSubmit(); });
+          return;
+        }
+        return entrar();
+      }
+      const usuario = u.value.trim(), clave = c.value.trim();
+      if (!usuario) { u.focus(); return; }
+      if (!clave) { c.focus(); return; }
+      ocupar('Ingresando…');
+      await D.ingresar(usuario, clave); try { localStorage.setItem('reg-modo-acceso', 'equipo'); } catch (_) {}
+      entrar();
+    } catch (err) { $('#aviso').textContent = msg(err); soltar(); if (!cli) c.select(); }
+  };
+}
+
+// «Iniciar sesión como cliente» (Ajustes del encargo): pestaña aparte, pide la contraseña del administrador y abre el encargo
+// como lo ve el cliente, solo para mirar. La sesión de administrador de las otras pestañas no cambia.
+function vistaRevision() {
+  document.body.classList.add('ingreso');
+  raiz.innerHTML = marcoAcceso(`<form class="lv-acc-card" id="f" autocomplete="off" novalidate>
+    <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
+    <h2>Iniciar sesión como cliente</h2>
+    <p class="sub">Ves el encargo como lo ve el cliente, solo para mirar: no se puede cambiar nada.</p>
+    <label for="rv-correo">Correo</label>
+    <input id="rv-correo" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(D.correoGuardado())}" placeholder="nombre@regenerativo.co">
+    <label for="clave">Contraseña</label>
+    ${campoClave('clave')}
+    <button class="btn full" type="submit" id="acc-btn">Entrar como cliente <span aria-hidden="true">→</span></button>
+    <div class="aviso" id="aviso"></div>
+  </form>`);
+  const btn = $('#acc-btn'), c = $('#clave');
+  ($('#rv-correo').value ? c : $('#rv-correo')).focus();
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); if (btn.disabled) return;
+    const correo = $('#rv-correo').value.trim(), clave = c.value;
+    if (!correo) return $('#rv-correo').focus();
+    if (!clave) return c.focus();
+    const txt = btn.innerHTML; btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = 'Entrando…'; $('#aviso').textContent = '';
+    try { await D.entrarRevision(correo, clave, D.revisionEncargo()); c.value = ''; location.hash = '#/'; ir(); }
+    catch (err) { $('#aviso').textContent = msg(err); btn.disabled = false; btn.classList.remove('ocupado'); btn.innerHTML = txt; c.select(); }
   };
 }
 
@@ -1650,7 +1727,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=391');
+      const { descargarPDF } = await import('./pdf.js?v=392');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3390,15 +3467,13 @@ function modalAjustesEncargo(e, prop) {
           <div class="aviso" id="aviso-resp"></div>
         </section>
         <section class="panel aj-sec" style="grid-column:1 / -1">
-          <div class="aj-sec-cab"><h3>Acceso del cliente</h3>${e.cliente_usuario_id ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</div>
-          <p class="sub">Entra en la pestaña «Clientes» con el nombre del encargo y esta contraseña. Solo ve este encargo.</p>
+          <div class="aj-sec-cab"><h3>Acceso del cliente</h3>${e.cliente_usuario_id && e.acceso_correo ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</div>
+          <p class="sub">Entra en la pestaña «Clientes» con su correo para avisos y un código de 6 dígitos que le llega a ese correo. Solo ve este encargo.</p>
           <div class="aj-2c"><div>
           <div class="aj-filas">
-            <div class="aj-fila"><span class="aj-et">Usuario</span><span class="aj-val" id="acc-u">${esc(e.nombre)}</span>${btnIco('copiar', 'Copiar usuario', 'data-copiar="acc-u"')}</div>
-            <div class="aj-fila"><span class="aj-et">Contraseña</span><span class="aj-val">${e.acceso_clave ? `<span id="acc-c" class="clave-vis">${esc(e.acceso_clave)}</span>` : e.cliente_usuario_id ? '<span class="sub">Asignada antes; cámbiala para verla aquí</span>' : '—'}</span>${e.acceso_clave ? btnIco('copiar', 'Copiar contraseña', 'data-copiar="acc-c"') : ''}</div>
+            <div class="aj-fila"><span class="aj-et">Ingreso con correo</span><span class="aj-val">${e.acceso_correo ? 'Activo' : 'Apagado'}</span><button type="button" class="enc-switch" role="switch" id="acc-correo" aria-checked="${!!e.acceso_correo}" aria-label="${e.acceso_correo ? 'Apagar' : 'Activar'} el ingreso con correo" title="${e.acceso_correo ? 'Activo: toca para apagar' : 'Apagado: toca para activar'}"><i></i></button></div>
           </div>
-          ${e.cliente_usuario_id && e.acceso_clave ? `<div class="aj-acc"><button type="button" class="btn mini sec" id="copiar-todo">${ico('copiar')}<span>Copiar acceso completo</span></button><a class="btn mini sec" id="compartir-correo" href="mailto:${esc(e.cliente?.email || '')}?subject=${encodeURIComponent('Tu acceso al portal de ' + e.nombre)}&body=${encodeURIComponent(`Hola${e.cliente?.nombre ? ' ' + e.cliente.nombre : ''},\n\nYa puedes ver tu encargo en el portal de regenerativo:\nhttps://regenerativo.co/portal/\n\nEntra en la pestaña Clientes con:\nNombre del encargo: ${e.nombre}\nContraseña: ${e.acceso_clave}\n\nUn abrazo,\nregenerativo`)}">${ico('correo')}<span>Compartir por correo</span></a></div>` : ''}
-          <div class="aj-campo"><input id="clave-cliente" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8" placeholder="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'}" title="Mínimo 8 caracteres" aria-label="${e.cliente_usuario_id ? 'Nueva contraseña' : 'Contraseña'}"><button class="btn" id="asignar-clave">${e.cliente_usuario_id ? 'Cambiar' : 'Asignar'}</button>${e.cliente_usuario_id ? '<button class="btn sec" id="quitar-clave">Quitar acceso</button>' : ''}</div>
+          <div class="aj-acc"><button type="button" class="btn mini sec" id="como-cliente" title="Solo para mirar: pide tu contraseña y abre el encargo como lo ve el cliente" ${e.cliente_usuario_id && e.acceso_correo ? '' : 'disabled'}>Iniciar sesión como cliente</button></div>
           <div class="aviso" id="aviso-cli"></div>
           </div><div>
           <div class="aj-et-campo">Correo para avisos <span class="sub">Documentos nuevos y respuestas. Varios, separados por coma.</span></div>
@@ -3430,7 +3505,6 @@ function modalAjustesEncargo(e, prop) {
     };
     const copiarTxt = async (t, b) => { try { await navigator.clipboard.writeText(t); } catch (err) { const r = document.createRange(); const sp = document.createElement('span'); sp.textContent = t; document.body.append(sp); r.selectNodeContents(sp); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); sp.remove(); } if (b.classList.contains('ico')) { const o = b.title; b.title = 'Copiado'; b.classList.add('hecho'); setTimeout(() => { b.title = o; b.classList.remove('hecho'); }, 1600); } else { const sp = b.querySelector('span') || b, o = sp.textContent; sp.textContent = 'Copiado ✓'; setTimeout(() => sp.textContent = o, 1600); } };
     fondo.querySelectorAll('[data-copiar]').forEach(b => b.onclick = () => copiarTxt($f('#' + b.dataset.copiar).textContent, b));
-    const ct = $f('#copiar-todo'); if (ct) ct.onclick = () => copiarTxt(`Portal de regenerativo: https://regenerativo.co/portal/\nPestaña: Clientes\nNombre del encargo: ${e.nombre}\nContraseña: ${e.acceso_clave}`, ct);
     let resp = e.responsables.map(r => ({ ...r }));
     let miembros = [];
     const conAcceso = r => r.email && miembros.some(m => m.email === r.email.trim().toLowerCase());
@@ -3481,17 +3555,15 @@ function modalAjustesEncargo(e, prop) {
       try { await guardar(); pintar(); $f('#aviso-resp').style.color = 'var(--petroleo)'; $f('#aviso-resp').textContent = 'Recursos guardados.'; }
       catch (err) { $f('#aviso-resp').textContent = msg(err); }
     };
-    $f('#asignar-clave').onclick = async () => {
-      const clave = $f('#clave-cliente').value.trim();   // sin espacios sobrantes ni mayúscula automática: lo que se asigna es lo que el cliente escribe al entrar
-      if (clave.length < 8) { $f('#aviso-cli').textContent = 'La contraseña debe tener al menos 8 caracteres.'; return; }
-      try { await D.asignarAccesoCliente(e.id, clave); recargar(); }
-      catch (err) { $f('#aviso-cli').textContent = msg(err); }
+    // Chulito «Ingreso con correo»: al activarlo, si el encargo no tiene usuario de cliente, se crea; apagado, el cliente no entra
+    $f('#acc-correo').onclick = async ev => {
+      const b = ev.currentTarget, on = b.getAttribute('aria-checked') !== 'true';
+      b.disabled = true; $f('#aviso-cli').textContent = '';
+      try { await D.activarIngresoCorreo(e.id, on); recargar(); }
+      catch (err) { b.disabled = false; $f('#aviso-cli').textContent = msg(err); }
     };
-    const q = $f('#quitar-clave');
-    if (q) q.onclick = async () => {
-      try { await D.asignarAccesoCliente(e.id, null, true); recargar(); }
-      catch (err) { $f('#aviso-cli').textContent = msg(err); }
-    };
+    // «Iniciar sesión como cliente»: pestaña aparte que pide tu contraseña; tu sesión de aquí no cambia
+    $f('#como-cliente').onclick = () => { window.open(`${location.pathname}?revision=${encodeURIComponent(e.id)}#/`, '_blank', 'noopener'); };
     $f('#invitar').onclick = async () => {
       try { await D.invitar($f('#inv-email').value.trim(), e.id, 'cliente'); $f('#aviso-inv').style.color = 'var(--petroleo)'; $f('#aviso-inv').textContent = 'Invitación enviada.'; }
       catch (err) { $f('#aviso-inv').style.color = ''; $f('#aviso-inv').textContent = msg(err); }
@@ -3601,11 +3673,11 @@ async function vistaAjustes(s, qs) {
       <section class="panel"><div class="od-cab"><h3>Actividad reciente</h3><span class="sub">Cambios en encargos, propuestas y finanzas</span></div>${actividad}</section>
     </div>
     <section class="panel">
-      <div class="od-cab"><h3>Accesos de clientes</h3><span class="sub">Pestaña Clientes del acceso · nombre del encargo y contraseña</span></div>
-      <div class="tabla-cont"><table class="t-compacta t-ajustes t-accesos"><thead><tr><th>Encargo</th><th>Contraseña</th><th class="col-opc">Estado</th><th class="col-opc">Último ingreso</th><th></th></tr></thead>
+      <div class="od-cab"><h3>Accesos de clientes</h3><span class="sub">Pestaña Clientes del acceso · su correo y un código de 6 dígitos</span></div>
+      <div class="tabla-cont"><table class="t-compacta t-ajustes t-accesos"><thead><tr><th>Encargo</th><th>Ingreso con correo</th><th class="col-opc">Estado</th><th class="col-opc">Último ingreso</th><th></th></tr></thead>
       <tbody>${encs.map(x => `<tr><td><b>${esc(x.nombre)}</b><div class="sub">${esc(x.cliente?.nombre || '')}</div></td>
-        <td>${x.acceso_clave ? `<span class="clave-vis">${esc(x.acceso_clave)}</span> <button type="button" class="btn mini sec copiar" data-copia="${esc(x.acceso_clave)}">Copiar</button>` : x.cliente_usuario_id ? '<span class="sub">Asignada antes</span>' : '—'}</td>
-        <td class="col-opc">${x.estado === 'cerrado' ? '<span class="etiqueta">Apagado · cancelado</span>' : x.cliente_usuario_id ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</td>
+        <td>${x.acceso_correo ? `<span class="aj-val">${esc(String(x.cliente?.email || '').split(/[,;\s]+/)[0])}</span>` : x.cliente?.email ? '<span class="sub">Apagado</span>' : '<span class="sub">Sin correo del cliente</span>'}</td>
+        <td class="col-opc">${x.estado === 'cerrado' ? '<span class="etiqueta">Apagado · cancelado</span>' : x.cliente_usuario_id && x.acceso_correo ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</td>
         <td class="col-opc sub">${x.cliente_usuario_id && pa ? hace(cuenta[x.cliente_usuario_id]?.ultimo) : '—'}</td>
         <td class="acciones-fila"><a class="btn mini sec" href="#/${D.slugEncargo(x)}/ajustes">Gestionar</a></td></tr>`).join('')}</tbody></table></div>
     </section>
@@ -3682,7 +3754,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=391'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=392'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3777,7 +3849,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=391'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=392'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3813,7 +3885,7 @@ async function quitarCuenta(u, us, encs, b) {
   if (u.roles.includes('admin') && us.filter(x => x.roles.includes('admin')).length <= 1)
     return dialogo('No se puede quitar esta cuenta\n\nEs la única cuenta de Administración y el portal necesita al menos una.', { ok: 'Entendido' });
   const accesos = encs.filter(x => x.cliente_usuario_id === u.id).map(x => x.nombre);
-  const efecto = accesos.length ? `Es el acceso de cliente de ${accesos.join(', ')}. Esa contraseña deja de servir y el encargo queda sin acceso hasta que le asignes una nueva en Accesos de clientes.`
+  const efecto = accesos.length ? `Es el acceso de cliente de ${accesos.join(', ')}. El cliente deja de poder entrar hasta que actives otra vez «Ingreso con correo» en los Ajustes del encargo.`
     : u.encargos.length ? `Deja de ver ${u.encargos.map(x => x.nombre).join(', ')}.`
     : u.roles.length ? `Pierde el acceso de ${u.roles.map(r => ROL[r] || r).join(' y ')}.` : 'Ya no podrá entrar al portal.';
   if (!await confirmar(`¿Quitar la cuenta ${u.email}?\n\n${efecto} No se puede deshacer: para volver a darle acceso hay que crear la cuenta otra vez.`, { ok: 'Quitar cuenta', peligro: true })) return;

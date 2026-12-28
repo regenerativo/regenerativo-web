@@ -3350,6 +3350,67 @@ body.ingreso .lv-acc-card .btn.full:active {
   color: var(--lv-vino);
   text-align: center;
 }
+/* Ingreso del cliente con código: aviso de envío, campo de 6 dígitos y elección de encargo */
+.lv-acc-card .acc-enviado {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+body.ingreso .lv-acc-card input.acc-codigo {
+  font-size: 24px;
+  letter-spacing: 0.5em;
+  text-align: center;
+  padding-left: 0.5em;
+}
+.lv-acc-card .acc-elegir {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+body.ingreso .lv-acc-card [hidden] {
+  display: none;
+}
+.lv-acc-pie .acc-enlace {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* «Iniciar sesión como cliente»: franja fija de solo lectura; los campos no se pueden escribir */
+.lv-revision {
+  position: fixed;
+  z-index: 300;
+  top: max(env(safe-area-inset-top), 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 999px;
+  background: #1e221d;
+  color: #ffffff;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+}
+.lv-revision button {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: #ffffff;
+  color: #1e221d;
+  font: inherit;
+  cursor: pointer;
+}
+body.revision .lv :is(input, textarea, select, [contenteditable="true"]) {
+  pointer-events: none;
+  opacity: 0.6;
+}
 .lv-acc-txt {
   font-size: 15px;
   color: rgba(30, 34, 29, 0.65);

@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=391';
-import { clienteDemo } from './demo-finanzas.js?v=391';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=392';
+import { clienteDemo } from './demo-finanzas.js?v=392';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -26,6 +26,11 @@ const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String
 // Demostración: sin base de datos, o abriendo regenerativo.co/portal/?demo (datos ficticios guardados solo en el navegador)
 export const MODO_DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY || new URLSearchParams(location.search).has('demo');
 let sb = null;
+// «Iniciar sesión como cliente» (solo lectura): se abre en una pestaña aparte con ?revision=<encargo>; esa sesión vive solo
+// en la pestaña (sessionStorage), sin tocar la del administrador, y el servidor no le deja escribir nada.
+export const REVISION = (() => { try { const q = new URLSearchParams(location.search); if (q.get('revision')) sessionStorage.setItem('reg-revision', q.get('revision')); return !!sessionStorage.getItem('reg-revision'); } catch (_) { return false; } })();
+export const revisionEncargo = () => { try { return sessionStorage.getItem('reg-revision'); } catch (_) { return null; } };
+const LLAVE_REVISION = 'reg-revision-sesion';
 
 // En la demostración no se llama a las funciones del servidor (antes salían errores 401 con sesiones viejas guardadas)
 const SIN_SERVIDOR = { invoke: async () => ({ data: null, error: Object.assign(new Error('En la demostración no se conecta con el servidor.'), { context: { json: async () => ({}) } }) }) };
@@ -44,7 +49,7 @@ async function cliente() {
       catch (e2) { throw new Error('No se pudo conectar con el servidor. Revisa tu conexión a internet y recarga la página.'); }
     }
     const { createClient } = mod;
-    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, REVISION ? { auth: { storage: sessionStorage, storageKey: LLAVE_REVISION } } : undefined);
   }
   return sb;
 }
@@ -109,7 +114,7 @@ export async function sesion() {
   let { data, error } = await c.auth.getSession();
   // La sesión guardada no se pierde por un fallo de red al abrir (app que despierta, Safari que reabre):
   // se reintenta la renovación; solo se pide la contraseña si el servidor dice que la sesión ya no existe.
-  const guardada = () => { try { return !!localStorage.getItem('sb-vevhopknufhfglfqribk-auth-token'); } catch (_) { return false; } };
+  const guardada = () => { try { return REVISION ? !!sessionStorage.getItem(LLAVE_REVISION) : !!localStorage.getItem('sb-vevhopknufhfglfqribk-auth-token'); } catch (_) { return false; } };
   for (let i = 0; !data.session && guardada() && i < 3; i++) {
     await new Promise(r => setTimeout(r, 700 * (i + 1)));
     const r = await c.auth.refreshSession().catch(e => ({ data: { session: null }, error: e }));
@@ -162,7 +167,44 @@ export async function ingresar(email, clave) {
   return { email: data.user.email, id: data.user.id };
 }
 
-/** Clientes: nombre (o código) del encargo + contraseña asignada por regenerativo. */
+// Clientes: entran con su correo y un código de 6 dígitos que les llega a ese correo (función acceso-codigo)
+async function accesoCodigo(body) {
+  const { data, error } = await (await funciones()).invoke('acceso-codigo', { body });
+  if (error) { let m = 'No se pudo completar. Vuelve a intentarlo.'; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+export async function pedirCodigo(correo) {
+  if (MODO_DEMO) return { ok: true };
+  return accesoCodigo({ accion: 'enviar', correo });
+}
+/** Devuelve { elegir: [{id, nombre}] } si el correo tiene varios encargos; si no, deja la sesión abierta. */
+export async function entrarConCodigo(correo, codigo, encargoId) {
+  if (MODO_DEMO) { await ingresar('cliente@demo', ''); return {}; }
+  const r = await accesoCodigo({ accion: 'verificar', correo, codigo, encargo_id: encargoId || undefined });
+  if (r.elegir) return r;
+  const { error } = await (await cliente()).auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
+  if (error) throw enEspanol(error);
+  _admin = null; return {};
+}
+/** Chulito «Ingreso con correo» del encargo (administración). */
+export async function activarIngresoCorreo(encargoId, activo) {
+  if (MODO_DEMO) throw new Error('Disponible cuando el portal esté conectado a la base de datos.');
+  return accesoCodigo({ accion: 'activar', encargo_id: encargoId, activo });
+}
+/** «Iniciar sesión como cliente»: con la contraseña del administrador abre la sesión del cliente solo para mirar. */
+export async function entrarRevision(email, clave, encargoId) {
+  const r = await accesoCodigo({ accion: 'revision', email, clave, encargo_id: encargoId });
+  const { error } = await (await cliente()).auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
+  if (error) throw enEspanol(error);
+  _admin = null; return r.nombre;
+}
+/** Correo del administrador con la sesión abierta en este navegador (la pestaña de revisión no la usa, solo la lee para el campo). */
+export function correoGuardado() {
+  try { return JSON.parse(localStorage.getItem('sb-vevhopknufhfglfqribk-auth-token') || 'null')?.user?.email || ''; } catch (_) { return ''; }
+}
+
+/** Clientes (antes): nombre (o código) del encargo + contraseña asignada por regenerativo. */
 export async function ingresarCliente(encargo, clave) {
   if (MODO_DEMO) return ingresar('cliente@demo', clave);
   const c = await cliente();
@@ -187,6 +229,11 @@ export async function asignarAccesoCliente(encargoId, clave, quitar = false) {
 
 export async function salir() {
   if (MODO_DEMO) { try { sessionStorage.removeItem('reg-demo-sesion'); } catch (e) {} return; }
+  if (REVISION) {   // la pestaña de revisión solo cierra su propia sesión; la del administrador sigue igual
+    await Promise.race([(await cliente()).auth.signOut({ scope: 'local' }).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
+    try { sessionStorage.removeItem(LLAVE_REVISION); sessionStorage.removeItem('reg-revision'); } catch (_) {}
+    return;
+  }
   _admin = null; _festivos = null;
   // Copias para ver sin señal: se borran al salir, para que no queden datos en el dispositivo
   try { navigator.serviceWorker?.controller?.postMessage('borrar-datos'); await caches.delete('reg-datos-v1'); } catch (_) {}
@@ -739,7 +786,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=391')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=392')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (extra.tipo === 'diseno' && ['pres_leer', 'pres_archivo', 'pres_cliente'].includes(accion)) return accion === 'pres_cliente' ? { publicado: false } : { archivo: null };   // en la demostración solo hay PPTO OBRA
     if (accion === 'pres_archivo') return { archivo: P.archivo };
@@ -762,7 +809,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=391')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=392')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
