@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=392';
-import * as M from './modulos.js?v=392';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=392';
-import { vistaPersonal } from './personal.js?v=392';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=392';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=392';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=392';
-import { leerPropuestaXml } from './leer-propuesta.js?v=392';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=392';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=392';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=392';
-import './campos.js?v=392';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=393';
+import * as M from './modulos.js?v=393';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=393';
+import { vistaPersonal } from './personal.js?v=393';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=393';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=393';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=393';
+import { leerPropuestaXml } from './leer-propuesta.js?v=393';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=393';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=393';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=393';
+import './campos.js?v=393';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1727,7 +1727,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=392');
+      const { descargarPDF } = await import('./pdf.js?v=393');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3754,7 +3754,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=392'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=393'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3849,7 +3849,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=392'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=393'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4378,17 +4378,20 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     const aviso = $('#sinc', fondo);
     try {
       aviso.textContent = 'Comparando con el Word de OneDrive…';
-      const r = await D.docsWord('sincronizar_propuestas', { propuesta_id: p.id, forzar: true });
+      const r = await D.docsWord('sincronizar_propuestas', { propuesta_id: p.id });   // solo si el Word es más nuevo que lo último guardado: el último cambio manda
       const c = (r.propuestas || [])[0];
       if (c?.error) throw new Error(c.error);
       const n = (c?.campos || []).filter(k => k !== 'archivo_web').length;
       if (n) {
         const q = (await D.propuestas()).find(x => x.id === p.id) || {};
-        for (const [k] of DETALLES_PROPUESTA) if (q[k] !== undefined) { p[k] = q[k]; f[k].value = q[k] || ''; }
-        if (q.honorarios) { p.honorarios = q.honorarios; f.honorarios.value = Number(q.honorarios).toLocaleString('es-CO').replace(/,/g, '.'); }
-        if (q.fecha_envio && !f.fecha_envio.value) f.fecha_envio.value = q.fecha_envio;
-        if (q.cliente_id && !f.cliente_id.value) f.cliente_id.value = q.cliente_id;
-        if (q.servicios) { p.servicios = q.servicios.map(D.nombreServicio); f.querySelectorAll('input[name=servicios]').forEach(x => { x.checked = p.servicios.includes(x.value); }); }
+        // Lo que estás escribiendo o marcando en ese momento no se pisa
+        const libre = el => el && !el.dataset.tocado;
+        for (const [k] of DETALLES_PROPUESTA) if (q[k] !== undefined) { p[k] = q[k]; if (libre(f[k])) f[k].value = q[k] || ''; }
+        if (q.honorarios) { p.honorarios = q.honorarios; if (libre(f.honorarios)) f.honorarios.value = Number(q.honorarios).toLocaleString('es-CO').replace(/,/g, '.'); }
+        if (q.nombre) { p.nombre = q.nombre; if (libre(f.nombre)) f.nombre.value = q.nombre; }
+        if (q.fecha_envio !== undefined) { p.fecha_envio = q.fecha_envio; if (libre(f.fecha_envio)) f.fecha_envio.value = q.fecha_envio || ''; }
+        if (q.cliente_id) { p.cliente_id = q.cliente_id; if (libre(f.cliente_id)) { f.cliente_id.value = q.cliente_id; selCli.pintar?.(); } }
+        if (q.servicios) { p.servicios = q.servicios.map(D.nombreServicio); if (![...f.querySelectorAll('input[name=servicios]')].some(x => x.dataset.tocado)) f.querySelectorAll('input[name=servicios]').forEach(x => { x.checked = p.servicios.includes(x.value); }); }
         aviso.style.color = 'var(--petroleo)'; aviso.textContent = `Datos actualizados desde el Word de OneDrive (${n}).`;
       } else aviso.textContent = 'Los datos coinciden con el Word de OneDrive.';
     } catch (err) { aviso.textContent = 'No se pudo comparar con el Word: ' + msg(err); }
@@ -4423,6 +4426,9 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     } catch (err) { av.textContent = 'No se pudo leer el Word: ' + msg(err); }
   };
   const selCli = selectorCliente(f, cli, fondo, { mayus: true, documento: true });
+  // Campo que tocas: la lectura del Word ya no lo cambia
+  const tocar = ev => { if (ev.target?.name) ev.target.dataset.tocado = '1'; };
+  f.addEventListener('input', tocar); f.addEventListener('change', tocar);
   f.onsubmit = async ev => {
     ev.preventDefault();
     const v = Object.fromEntries(new FormData(f)); leerServicios(f, v);
@@ -4449,8 +4455,9 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
           const servsAntes = [...(p?.servicios || [])].sort().join('|'), servsAhora = [...(v.servicios || [])].sort().join('|');
           const campos = p ? [...DETALLES_PROPUESTA.map(([k]) => k).filter(k => (p[k] || null) !== v[k]),
             ...((p.nombre || '') !== v.nombre ? ['nombre'] : []), ...(Number(p.honorarios || 0) !== Number(v.honorarios || 0) ? ['honorarios'] : []),
-            ...((p.cliente_id || null) !== v.cliente_id ? ['cliente_id'] : []), ...(servsAntes !== servsAhora ? ['servicios'] : [])] : [];
-          const antes = p ? { nombre: p.nombre, propietario: p.propietario, cliente: cli.find(c => c.id === p.cliente_id)?.nombre || null } : {};
+            ...((p.cliente_id || null) !== v.cliente_id ? ['cliente_id'] : []), ...(servsAntes !== servsAhora ? ['servicios'] : []),
+            ...((p.fecha_envio || null) !== (v.fecha_envio || null) ? ['fecha_envio'] : [])] : [];
+          const antes = p ? { nombre: p.nombre, propietario: p.propietario, ubicacion: p.ubicacion, cliente: cli.find(c => c.id === p.cliente_id)?.nombre || null } : {};
           let r;
           if (archivoWord) {
             r = await D.onedrive('subir_propuesta', { propuesta_id: n.id, nombre: archivoWord.name, base64: await aBase64(archivoWord) });
@@ -4474,6 +4481,8 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
           } else if (!p) {
             // Word nuevo desde la plantilla de REG  I  GESTION DOCUMENTAL: el servidor ya le llena los [CAMPOS] con los datos de la propuesta
             r = await D.onedrive('propuesta', { propuesta_id: n.id });
+            // Completa en el Word lo que la plantilla deja entre corchetes (servicios, propietario vacío, introducción)
+            await D.docsWord('escribir_propuesta', { propuesta_id: n.id, campos: [] }).catch(() => {});
           }
           if (!p || archivoWord) alert(`Propuesta guardada.\nOneDrive: ${r.ruta || r.carpeta}`);
         } catch (e2) { alert('La propuesta se guardó, pero no se pudo guardar en OneDrive: ' + msg(e2)); }

@@ -18,7 +18,7 @@
 // El PDF se arma desde una copia temporal del Word con Metronic Pro y Stolzl incrustadas: el Word del equipo no se toca.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "npm:fflate@0.8.2";
-import { GESTION, PLANTILLAS_REG, llenarDocx, resolverComun, pendientes, datosDocumento, nombreArchivo, hoyBogota, ACTA_SUBTIPOS, datosPropuesta, servicioEncabezado } from "./plantillas.ts";
+import { GESTION, PLANTILLAS_REG, llenarDocx, resolverComun, pendientes, datosDocumento, nombreArchivo, hoyBogota, ACTA_SUBTIPOS, datosPropuesta, servicioEncabezado, sinServicioOtro, listaY } from "./plantillas.ts";
 import { leerPropuestaXml, escribirPropuestaXml } from "./leer-propuesta.js";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
@@ -251,9 +251,16 @@ async function sincronizarPropuesta(at: string, p: any, servicios: string[], for
   const t = textosDocx(unzipSync(new Uint8Array(await r.arrayBuffer())));
   const d: any = leerPropuestaXml(t["word/document.xml"] || "", encabezados(t));
   const cambios: Record<string, unknown> = {};
-  for (const k of CAMPOS_PROP) if (d[k] && d[k] !== (p[k] || "")) cambios[k] = d[k];
+  for (const k of CAMPOS_PROP) {
+    if (d[k] && d[k] !== (p[k] || "")) cambios[k] = d[k];
+    else if (!d[k] && (d.vacios || []).includes(k) && p[k]) cambios[k] = null;   // borrado en el Word = borrado en el portal
+  }
   if (d.honorarios && Number(d.honorarios) !== Number(p.honorarios || 0)) cambios.honorarios = d.honorarios;
-  if (d.fecha && !p.fecha_envio && p.estado !== "borrador") cambios.fecha_envio = d.fecha;
+  // Fecha de envío: la del encabezado que cambió (si una página quedó distinta, esa es la nueva)
+  const fNueva = (d.fechas || []).find((f: string) => f !== p.fecha_envio);
+  if (fNueva) cambios.fecha_envio = fNueva;
+  // Nombre del proyecto (introducción)
+  if (d.encargo && d.encargo.trim().toUpperCase() !== String(p.nombre || "").trim().toUpperCase() && !/\[/.test(d.encargo)) cambios.nombre = d.encargo.trim().toUpperCase();
   if (d.servicios) {
     const txt = sinTilde(d.servicios);
     const l = servicios.filter((s) => /^otro$/i.test(s) ? /\botros?\b/.test(txt) : txt.includes(sinTilde(s)));
@@ -263,7 +270,8 @@ async function sincronizarPropuesta(at: string, p: any, servicios: string[], for
   if (ruta !== p.archivo_ruta) Object.assign(cambios, { archivo_ruta: ruta, archivo_nombre: x.w.name, archivo_web: x.w.webUrl });
   // Cliente: si la propuesta no tiene, el del Word cuando ya existe con ese nombre; su ficha toma correo, teléfono y documento si no los tiene
   let clienteId = p.cliente_id;
-  if (!clienteId && d.cliente) { const { data: c } = await admin.from("clientes").select("id").ilike("nombre", d.cliente.trim()).limit(1).maybeSingle(); if (c) clienteId = cambios.cliente_id = c.id; }
+  // Cliente: el del Word cuando ya existe en el portal con ese nombre (también si cambió en el Word)
+  if (d.cliente && !/\[/.test(d.cliente)) { const { data: c } = await admin.from("clientes").select("id").ilike("nombre", d.cliente.trim()).limit(1).maybeSingle(); if (c && c.id !== clienteId) clienteId = cambios.cliente_id = c.id; }
   const camposCli: string[] = [];
   if (clienteId) {
     const { data: c } = await admin.from("clientes").select("email,telefono,documento").eq("id", clienteId).maybeSingle();
@@ -302,17 +310,20 @@ async function escribirPropuesta(at: string, b: any) {
   const campos: string[] = Array.isArray(b.campos) ? b.campos : [];
   const valores: Record<string, unknown> = {};
   for (const k of campos) {
-    if (CAMPOS_PROP.includes(k) || k === "propietario") valores[k] = p[k];
+    if (CAMPOS_PROP.includes(k) || k === "propietario") valores[k] = p[k] ?? "";   // vacío en el portal = vacío en el Word
     if (k === "honorarios" && Number(p.honorarios) > 0) valores.honorarios = Number(p.honorarios);
     if (k === "nombre") valores.encargo = String(p.nombre || "").toUpperCase();
     if (k === "cliente_id" && p.cliente?.nombre) valores.cliente = p.cliente.nombre;
     if (k === "servicios") { const s = servicioEncabezado(p.servicios); if (s) valores.servicios_txt = s; }
+    if (k === "fecha_envio" && p.fecha_envio) valores.fecha = String(p.fecha_envio).replaceAll("-", " ");
   }
+  // La introducción siempre queda con los servicios, el cliente y el nombre del portal («servicios solicitados por» si solo es «Otro»)
+  valores.intro = { servicios: listaY(sinServicioOtro(p.servicios).map((s: string) => s.toLowerCase())), cliente: p.cliente?.nombre || "", encargo: String(p.nombre || "").toUpperCase() };
   const antes = b.antes || {};
   let cambios = Object.keys(llenos).length;
   for (const k of Object.keys(t)) {
     const parte = /header/.test(k) ? "header" : /footer/.test(k) ? "footer" : "document";
-    const e = escribirPropuestaXml(t[k], valores, { encargo: antes.nombre, propietario: antes.propietario, cliente: antes.cliente }, parte);
+    const e = escribirPropuestaXml(t[k], valores, { encargo: antes.nombre, propietario: antes.propietario, cliente: antes.cliente, ubicacion: antes.ubicacion }, parte);
     if (e.cambios) { t[k] = e.xml; cambios += e.cambios; }
   }
   if (!cambios) return { ok: true, cambios: 0 };
@@ -370,7 +381,8 @@ async function crearNuevo(at: string, b: any) {
   if (!r.ok) throw new Error(`No encontré la plantilla ${PLANTILLAS_REG[tipo]} en REG  I  GESTION DOCUMENTAL.`);
   const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
   const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
-  for (const [k, v] of Object.entries(llenarDocx(textos, resolverComun(datosDocumento(e, e.cliente || {}, { nn, fecha: hoyBogota(), asunto: asunto || undefined, subtipo }))))) z[k] = strToU8(v);
+  const { data: propE } = await admin.from("propuestas").select("*").eq("encargo_id", e.id).limit(1).maybeSingle();   // datos madre de la propuesta
+  for (const [k, v] of Object.entries(llenarDocx(textos, resolverComun(datosDocumento(e, e.cliente || {}, { nn, fecha: hoyBogota(), asunto: asunto || undefined, subtipo }, propE || undefined))))) z[k] = strToU8(v);
   const faltan = pendientes(strFromU8(z["word/document.xml"]));
   if (b.prueba && b.conClave) return { ok: true, prueba: true, nombre, carpeta, faltan, docx: b64(zipSync(z)) };   // mantenimiento: no guarda nada
   await asegurarCarpeta(at, `${base}/${carpeta}`);
@@ -421,7 +433,8 @@ Deno.serve(async (req) => {
         const nombre = `${raiz}_${nn}.docx`;   // siempre con su número, también el primero (_01)
         const { data: ec } = await admin.from("encargos").select("*, cliente:clientes(*)").eq("id", e.id).single();
         const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
-        for (const [k, v] of Object.entries(llenarDocx(textos, resolverComun({ ...datosDocumento(ec || e, ec?.cliente || {}, { nn, fecha: hoyBogota() }), ciudad: "" })))) z[k] = strToU8(v);
+        const { data: propE } = await admin.from("propuestas").select("*").eq("encargo_id", e.id).limit(1).maybeSingle();
+        for (const [k, v] of Object.entries(llenarDocx(textos, resolverComun({ ...datosDocumento(ec || e, ec?.cliente || {}, { nn, fecha: hoyBogota() }, propE || undefined), ciudad: "" })))) z[k] = strToU8(v);
         const faltan = pendientes(strFromU8(z["word/document.xml"]));
         const w = await subir(at, `${base}/${carpeta}/${nombre}`, zipSync(z), "fail");
         return json({ ok: true, nombre, carpeta, web: w.webUrl, faltan });

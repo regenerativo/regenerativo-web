@@ -90,7 +90,8 @@ export const cop = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?
 export const corto = (n: string) => String(n || "").replace(/^\s*\d{2}\s+I\s+/, "").trim().toUpperCase();
 export const hoyBogota = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
 export const sinServicioOtro = (l: string[] | null | undefined) => (l || []).filter((s) => s && !/^otro$/i.test(s.trim()));
-export const servicioEncabezado = (l: string[] | null | undefined) => sinServicioOtro(l).map((s) => s.toUpperCase()).join("  I  ");
+// Encabezado de servicios: los de la lista oficial; si el único es «Otro», va «OTROS»
+export const servicioEncabezado = (l: string[] | null | undefined) => { const s = sinServicioOtro(l); return (s.length ? s : (l || []).some((x) => /^otro$/i.test(String(x).trim())) ? ["Otros"] : []).map((x) => x.toUpperCase()).join("  I  "); };
 export const contacto = (c: any) => [c?.email, c?.telefono].map((x) => String(x || "").trim()).filter(Boolean).join("  ·  ");
 export const nombreArchivo = (s: string) => s.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
 
@@ -120,7 +121,7 @@ export function resolverComun(d: DatosDoc): Resolver {
 }
 
 // ---------- Propuesta: REGPE_[CÓDIGO] desde la propuesta del portal y la ficha del cliente ----------
-const listaY = (l: string[]) => l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0] || "";
+export const listaY = (l: string[]) => l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0] || "";
 const PLAN: [number, RegExp][] = [[60, /iniciar/i], [30, /etapa 2|anteproyecto/i], [10, /entrega final|documentaci/i]];
 export function datosPropuesta(p: any, c: any, fecha = hoyBogota()): DatosDoc {
   const servicios = sinServicioOtro(p.servicios);
@@ -131,15 +132,15 @@ export function datosPropuesta(p: any, c: any, fecha = hoyBogota()): DatosDoc {
   const val = (x: any) => (x == null || !String(x).trim() || /^x+$/i.test(String(x).trim()) ? null : String(x).trim());
   return {
     encargo: String(p.nombre || "").toUpperCase(), cliente: c?.nombre || "", contacto: contacto(c), codigo: String(p.codigo || "").replace(/^(REGPE|SCREG)_/i, ""),
-    fecha, servicio: servicioEncabezado(servicios), ciudad,
+    fecha, servicio: servicioEncabezado(p.servicios), ciudad,
     mas: (campo, ctx) => {
       switch (campo) {
-        case "[NOMBRE DEL PROPIETARIO]": return val(p.propietario);
+        case "[NOMBRE DEL PROPIETARIO]": return val(p.propietario) ?? { todo: "" };   // sin propietario, el renglón queda vacío
         case "[SERVICIOS]": return servicios.length ? listaY(servicios.map((s) => s.toLowerCase())) : null;
         case "[CIUDAD DEL ENCARGO]": return val(p.ubicacion);
         case "[DIRECCIÓN DEL ENCARGO]": return val(p.direccion);
         case "[CATEGORÍA DE TRABAJO SEGÚN EL DECRETO 2090 DE 1989]": return val(p.categoria_trabajo);
-        case "[SERVICIO REGENERATIVO]": return servicios.length ? servicioEncabezado(servicios) : null;
+        case "[SERVICIO REGENERATIVO]": return servicioEncabezado(p.servicios) || null;
         case "[TIPO Y NÚMERO DE DOCUMENTO]": return val(doc);
         case "[ÁREA]": {
           const et = ctx.previos[ctx.previos.length - 1] || ""; const k = AREAS.find(([re]) => re.test(et))?.[1]; const v = k ? val(p[k]) : null;
@@ -188,8 +189,10 @@ export function datosCuenta(e: any, c: any, x: { numero: string; fecha: string; 
 
 // ---------- Adenda, acta, informe y carta: datos del encargo y del cliente ----------
 export const ACTA_SUBTIPOS: Record<string, string> = { INICIO: "el inicio", ENTREGA: "la entrega", "REUNIÓN": "la reunión" };
-export function datosDocumento(e: any, c: any, x: { nn: string; fecha: string; asunto?: string; subtipo?: string }): DatosDoc {
+// p: la propuesta de la que nació el encargo; sus datos llenan lo que el encargo no tiene (propietario, categoría, áreas, valor…)
+export function datosDocumento(e: any, c: any, x: { nn: string; fecha: string; asunto?: string; subtipo?: string }, p?: any): DatosDoc {
   const sub = String(x.subtipo || "").toUpperCase();
+  const deProp = p ? datosPropuesta(p, c, x.fecha).mas! : null;
   return {
     encargo: corto(e?.nombre), cliente: c?.nombre || "", contacto: contacto(c), codigo: String(e?.codigo || "").replace(/^(REGPE|SCREG)_/i, ""),
     nn: x.nn, fecha: x.fecha, servicio: servicioEncabezado(e?.servicios), asunto: x.asunto, ciudad: e?.ciudad || "",
@@ -207,7 +210,7 @@ export function datosDocumento(e: any, c: any, x: { nn: string; fecha: string; a
         case "[DIRECCIÓN DEL ENCARGO]": return v(e?.direccion);
         case "[CIUDAD Y DIRECCIÓN DEL ENCARGO]": return v([e?.ciudad, e?.direccion].filter((x) => v(x)).join(", "));
       }
-      return null;
+      return deProp ? deProp(campo, ctx) : null;
     },
   };
 }

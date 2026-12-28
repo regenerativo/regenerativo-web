@@ -44,18 +44,28 @@ export function leerPropuestaXml(xml, encabezados = '') {
     const k = campoDe(rs[i].texto); if (!k || !rs[i].celda) continue;
     const vals = [];
     for (let j = i + 1; j < rs.length && rs[j].celda === rs[i].celda; j++) { if (campoDe(rs[j].texto)) break; vals.push(rs[j].texto); }
-    if (!vals.length) continue;
+    if (!vals.length) { (r.vacios = r.vacios || []).push(k); continue; }   // etiqueta sin valor: el dato se borró en el Word
     if (k === 'contacto' || k === 'duracion') poner(k, vals.join(' · '));
     else poner(k, vals[0]);
   }
   // 2) Formato anterior: «Etiqueta: valor» en el mismo renglón
   for (const x of rs) { const i = x.texto.indexOf(':'); if (i > 2 && i < 60) { const k = campoDe(x.texto.slice(0, i)); if (k) poner(k, x.texto.slice(i + 1)); } }
   // 3) Formato anterior: filas de tabla [etiqueta | valor] (una celda con la etiqueta y la siguiente con el valor)
-  for (let i = 0; i + 1 < rs.length; i++) if (rs[i].celda && rs[i + 1].celda === rs[i].celda + 1 && rs[i + 1].fila === rs[i].fila) { const k = campoDe(rs[i].texto); if (k) poner(k, rs[i + 1].texto); }
+  for (let i = 0; i + 1 < rs.length; i++) if (rs[i].celda && rs[i + 1].celda === rs[i].celda + 1 && rs[i + 1].fila === rs[i].fila) { const k = campoDe(rs[i].texto); if (k && !campoDe(rs[i + 1].texto)) poner(k, rs[i + 1].texto); }
 
   // Nombre del encargo: «…para el proyecto denominado X.»
   const intro = rs.find(x => /proyecto denominado/i.test(x.texto));
   if (intro) poner('encargo', (intro.texto.match(/proyecto denominado\s+(.+?)\.?\s*$/i) || [])[1]);
+  if (intro && intro.celda) {
+    const cli = (intro.texto.match(/servicios (?:de .+? de|solicitados por)\s+(.+?),\s+para el proyecto denominado/i) || [])[1];
+    if (cli) poner('cliente', cli);
+    // Portada: [propietario] y [cliente] en los renglones de la misma celda, encima de la introducción
+    const arriba = rs.filter(x => x.celda === intro.celda && rs.indexOf(x) < rs.indexOf(intro));
+    if (cli && arriba.length && arriba[arriba.length - 1].texto === cli.trim()) {
+      if (arriba.length >= 2) poner('propietario', arriba[arriba.length - 2].texto);
+      else (r.vacios = r.vacios || []).push('propietario');
+    }
+  }
   // Honorarios: «Costo total del encargo» (formato nuevo) o el total de la tabla de valores (formato anterior)
   const num = s => { const n = String(s || '').replace(/[^\d]/g, ''); return n ? Number(n) : null; };
   if (r.honorarios_txt) r.honorarios = num(r.honorarios_txt);
@@ -80,7 +90,8 @@ export function leerPropuestaXml(xml, encabezados = '') {
   }
   // Fecha del encabezado: «PROPUESTA | REGPE_26019 | 2026 12 17» (o el formato anterior SCREG_)
   const enc = desXml((encabezados.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join(''));
-  const f = enc.match(/(20\d{2})\s(\d{2})\s(\d{2})/); if (f) r.fecha = `${f[1]}-${f[2]}-${f[3]}`;
+  const fechas = [...new Set([...enc.matchAll(/(20\d{2})\s(\d{2})\s(\d{2})/g)].map(f => `${f[1]}-${f[2]}-${f[3]}`))];
+  if (fechas.length) { r.fecha = fechas[0]; r.fechas = fechas; }
   const cod = enc.match(/(?:REGPE|SCREG)_\d{5}/); if (cod) r.codigo = cod[0].replace(/^SCREG_/i, "REGPE_");
   return r;
 }
@@ -125,19 +136,49 @@ export function editarParrafos(xml, fn) {
   return { xml: out + xml.slice(ult), cambios };
 }
 
+// valores.<campo> = '' borra ese dato en el Word (si se borró en el portal)
+// valores.fecha = 'AAAA MM DD' (fecha de envío, en el encabezado «PROPUESTA | código | fecha» de todas las páginas)
+// valores.intro = { servicios, cliente, encargo }: reescribe la introducción «…para los servicios de X de CLIENTE, para el proyecto denominado NOMBRE.»
 export function escribirPropuestaXml(xml, valores, antes = {}, parte = 'document') {
   const v = { ...valores };
   if (v.honorarios) v.honorarios_txt = `${copTxt(v.honorarios)} COP`;
   if (v.servicios_txt) v.servicios = v.servicios_txt;
+  const tiene = c => Object.prototype.hasOwnProperty.call(v, c);
   const globales = ['encargo', 'propietario', 'cliente'].filter(k => antes[k] && v[k] && String(antes[k]).trim().length >= 4 && antes[k] !== v[k]).map(k => [String(antes[k]).trim(), String(v[k]).trim()]);
+  let intro = -2;
   return editarParrafos(xml, (p, k, lista) => {
+    if (intro === -2) intro = parte === 'document' ? lista.findIndex(x => x.celda && /proyecto denominado/i.test(x.texto)) : -1;
+    // Fecha de envío: en el encabezado de cada página
+    if (v.fecha && /PROPUESTA\s*\|/.test(p.texto)) { const f = (p.texto.match(/\b20\d{2} \d{2} \d{2}\b/) || [])[0]; if (f && f !== v.fecha) return [[f, v.fecha]]; }
+    // Servicios del encabezado: el renglón encima de «Servicios»
+    if (parte === 'header' && v.servicios_txt && lista[k + 1]?.texto === 'Servicios' && p.texto !== 'Servicios') return v.servicios_txt;
+    if (intro >= 0) {
+      const ip = lista[intro];
+      // Portada: propietario y cliente, los dos renglones de la misma celda encima de la introducción
+      if (k === intro - 2 && p.celda === ip.celda && tiene('propietario')) return String(v.propietario || '').trim();
+      if (k === intro - 1 && p.celda === ip.celda && v.cliente) return String(v.cliente).trim();
+      if (k === intro && v.intro) {
+        const raw = p.ts.map(t => desXml(t.txt)).join('');
+        const i = raw.search(/para los servicios/i);
+        if (i >= 0) {
+          const m = raw.slice(i).match(/servicios (?:de .+? de|solicitados por)\s+(.+?),\s+para el proyecto denominado\s+(.+?)\.?\s*$/i) || [];
+          const cli = String(v.intro.cliente || m[1] || '[NOMBRE DEL CLIENTE]').trim(), nom = String(v.intro.encargo || m[2] || '').trim();
+          const cola = `para los servicios ${v.intro.servicios ? `de ${v.intro.servicios} de` : 'solicitados por'} ${cli}, para el proyecto denominado ${nom}.`;
+          if (raw.slice(i) !== cola) return [[raw.slice(i), cola]];
+        }
+        return null;
+      }
+    }
+    // Ubicación repetida en la portada (fuera de las tablas)
+    if (parte === 'document' && !p.celda && tiene('ubicacion') && antes.ubicacion && p.texto === String(antes.ubicacion).trim() && antes.ubicacion !== v.ubicacion) return String(v.ubicacion || '').trim();
     if (parte === 'document' && p.celda) {
-      // Valor debajo de su etiqueta (formato nuevo): solo el primer renglón del valor
+      // Valor debajo de su etiqueta (formato nuevo): solo el primer renglón del valor; vacío en el portal = vacío en el Word
       const ant = lista[k - 1];
       if (ant && ant.celda === p.celda && !campoDe(p.texto)) {
         const c = campoDe(ant.texto);
-        if (c && c !== 'contacto' && c !== 'duracion' && c !== 'encargo' && v[c] != null && String(v[c]).trim() && !vacio(String(v[c]))) {
-          let nuevo = String(v[c]).trim();
+        if (c && c !== 'contacto' && c !== 'duracion' && c !== 'encargo' && tiene(c)) {
+          let nuevo = String(v[c] ?? '').trim();
+          if (vacio(nuevo)) return '';
           if (/^area_/.test(c) && /^\d[\d.,]*$/.test(nuevo)) nuevo += ' m²';
           return nuevo;
         }
