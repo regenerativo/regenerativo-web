@@ -5030,10 +5030,12 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .comp-pub-est { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: #7A7A7A; white-space: nowrap; }
 .comp-pub-doc { min-width: 0; max-width: 300px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--lv-tinta); }
 .comp-pub-v { flex: none; padding: 2px 9px; border-radius: 99px; background: #00758F; color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .02em; }
-@media (max-width: 600px) {
+@media (max-width: 1023px) {   /* celular e iPad: el nombre y su Excel ocupan la primera línea; debajo, Diseño / Obra, publicar, folder e interruptor */
   .comp-barra { flex-wrap: wrap; }
-  .comp-barra > .comp-tit { flex-wrap: wrap; row-gap: 2px; flex-basis: 100%; }   /* el nombre y su Excel ocupan la primera línea; debajo, Diseño / Obra, folder e interruptor */
+  .comp-barra > .comp-tit { flex-wrap: wrap; row-gap: 2px; flex-basis: 100%; }
   .comp-fase { margin-right: auto; }
+}
+@media (max-width: 600px) {
   .comp-barra > .comp-tit .sub { white-space: normal; flex-basis: 100%; }
   .comp-pub { order: 3; flex-basis: 100%; justify-content: space-between; }
 }
@@ -10538,11 +10540,11 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
 @supports (grid-template-rows: subgrid) {
   body.v-enc .lv .cont .lv-enc { display: grid; }
 }
-@container (max-width: 820px) {
-  .ppto .pg-items .ppto-fila.pg-fila { grid-template-columns: 54px minmax(0, 1fr) 34px 58px 112px 118px; gap: 8px; }
-}
-@container (max-width: 820px) {
-  .ppto .pg-items .ppto-fila.pg-fila .pg-vu { display: none; }
+@container (max-width: 820px) {   /* iPad: la descripción toma el ancho; el estado del ejecutado va debajo de ella */
+  .ppto .pg-items .ppto-fila.pg-fila { grid-template-columns: 54px minmax(0, 1fr) 34px 58px 112px; grid-template-areas: "cod it u cant tot" ". est est est est"; gap: 4px 8px; }
+  .ppto .pg-items .ppto-fila.pg-fila .pg-vu, .ppto .pg-items .ppto-fila.pg-fila.cab > span:nth-child(7) { display: none; }
+  .ppto .pg-items .pg-fila > .pg-cod { grid-area: cod; } .ppto .pg-items .pg-fila > .ppto-it { grid-area: it; } .ppto .pg-items .pg-fila > .pg-u { grid-area: u; }
+  .ppto .pg-items .pg-fila > span:nth-child(4) { grid-area: cant; } .ppto .pg-items .pg-fila > span:nth-child(6) { grid-area: tot; text-align: right; } .ppto .pg-items .pg-fila > .pg-est { grid-area: est; }
 }
 @container (max-width: 600px) {
   .ppto .pg-items .ppto-fila.pg-fila { grid-template-columns: 54px minmax(0, 1fr) 112px; grid-template-areas: "cod it it" "u cant tot" "est est est"; gap: 4px 10px; }
