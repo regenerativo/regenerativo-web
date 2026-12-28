@@ -5785,7 +5785,7 @@ body:not(.ingreso) {
   font-family: var(--t-texto);
   color: var(--lv-tinta);
 }
-.lv .lv-marca span {
+.lv .lv-marca > span {   /* «Portal de encargos»; las letras de «regenerativo» (span.l) no lo heredan */
   font-size: 12px;
   color: var(--lv-gris);
 }
