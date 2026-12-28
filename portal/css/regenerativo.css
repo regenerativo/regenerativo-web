@@ -4917,8 +4917,8 @@ body.v-enc .lv .cont details.enc-pliegue > .panel .od-cab h3 + .sub { margin-lef
 .ppto .ej-leyenda button:hover, .ppto .ej-leyenda button.activo { background: #F5F5F5; }
 .ppto .ej-leyenda b { font-size: 13px; font-variant-numeric: tabular-nums; }
 .ppto .ej-rt { display: grid; grid-template-columns: minmax(0, 1fr) 130px 130px 150px; gap: 10px; padding: 7px 4px; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.ppto .ej-rt.cab { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #777; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); }
-.ppto .ej-rt.sub-t { font-weight: 600; border-top: 1px solid #CFCFCF; }
+.ppto .ej-rt.cab { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #777; background: var(--lv-tabla); border-bottom: 0; border-radius: 10px; }   /* encabezado como el de todas las tablas */
+.ppto .ej-rt.sub-t { font-weight: 600; }
 .ppto .ej-rt.total { font-weight: 600; background: #EFEFEF; border-radius: 8px; border: 0; margin-top: 6px; padding: 9px 8px; }
 .ppto .ej-barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .ppto .ej-filtros { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
@@ -5254,12 +5254,12 @@ body.v-enc .lv .cont .lv-enc .lv-ava { width: 28px; height: 28px; font-size: 10.
 .pg-est-l li b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 .pg-est-l li .num { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; color: #3A3A3A; }
 .pg-resumen { margin-top: 18px; }
-.pg-rt { display: grid; grid-template-columns: minmax(0, 1fr) 170px 80px; gap: 12px; padding: 10px 16px; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); font-size: 13.5px; }
+.pg-rt { display: grid; grid-template-columns: minmax(0, 1fr) 170px 80px; gap: 12px; padding: 10px 0; margin: 0 16px; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); font-size: 13.5px; }
 .pg-rt .num { text-align: right; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.pg-rt.cab { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7A7A7A; background: #F7F7F5; }
+.pg-rt.cab { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7A7A7A; background: var(--lv-tabla); border-bottom: 0; border-radius: 10px; margin: 10px 4px 0; padding: 10px 12px; }   /* encabezado como el de todas las tablas: el texto queda alineado con las filas */
 .pg-rt.cab .num { font-family: inherit; font-size: 11px; }
-.pg-rt.sub-t { border-top: 2px solid #E6E6E6; font-weight: 500; }
-.pg-rt.tot { background: #F7F7F5; font-weight: 600; }
+.pg-rt.sub-t { font-weight: 500; }
+.pg-rt.tot { font-weight: 600; }
 .pg-rt:last-child { border-bottom: 0; }
 @media (max-width: 700px) { .pg-rt { grid-template-columns: minmax(0, 1fr) 120px; } .pg-rt > span:nth-child(3) { display: none; } .pg-est-l li { grid-template-columns: minmax(0, 1fr) 30px 110px; } }
 .gantt.g-pct { width: 100%; box-sizing: border-box; }
