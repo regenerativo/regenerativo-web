@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=388';
-import { clienteDemo } from './demo-finanzas.js?v=388';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=389';
+import { clienteDemo } from './demo-finanzas.js?v=389';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -260,6 +260,14 @@ export async function clientes() {
   if (MODO_DEMO) return leer().clientes;
   const { data, error } = await (await cliente()).from('clientes').select('*').order('nombre');
   if (error) throw enEspanol(error); return data;
+}
+// Versículos del Inicio: tabla privada (solo con sesión del equipo); en demostración no hay
+let _versos = null;
+export async function versiculos() {
+  if (MODO_DEMO) return [];
+  if (_versos) return _versos;
+  const { data, error } = await (await cliente()).from('versiculos').select('orden,cita,texto').order('orden');
+  if (error) throw enEspanol(error); _versos = data || []; return _versos;
 }
 export async function festivos() {
   if (MODO_DEMO) return leer().festivos;
@@ -731,7 +739,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=388')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=389')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (extra.tipo === 'diseno' && ['pres_leer', 'pres_archivo', 'pres_cliente'].includes(accion)) return accion === 'pres_cliente' ? { publicado: false } : { archivo: null };   // en la demostración solo hay PPTO OBRA
     if (accion === 'pres_archivo') return { archivo: P.archivo };
@@ -754,7 +762,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=388')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=389')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

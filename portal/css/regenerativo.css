@@ -4583,7 +4583,7 @@ body.navegando .lv .main::after { content: ""; position: fixed; left: 50%; top: 
 .buscador .bus-ampliar { padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 13px; color: #00758F; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* Lo que se eligió en «En esta pantalla» se marca un momento en la página */
 .bus-visto { animation: bus-visto 2.2s ease-out; }
-@keyframes bus-visto { 0%, 35% { background-color: rgba(122, 215, 255, 0.28); box-shadow: 0 0 0 2px rgba(122, 215, 255, 0.55); } 100% { background-color: transparent; box-shadow: 0 0 0 2px transparent; } }
+@keyframes bus-visto { 0%, 35% { background-color: rgba(0, 163, 203, 0.28); box-shadow: 0 0 0 2px rgba(0, 163, 203, 0.55); } 100% { background-color: transparent; box-shadow: 0 0 0 2px transparent; } }
 #avisos-disp .av-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .kpi .kpi-acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .kpi .kpi-acc .btn { white-space: normal; max-width: 100%; text-align: left; line-height: 1.25; }
@@ -4651,7 +4651,7 @@ html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center
 .lv-acc-card .acc-form, .lv-acc-card #paso1, .lv-acc-card #paso2 { display: flex; flex-direction: column; gap: 12px; }
 .lv .seg-enlaces::-webkit-scrollbar { display: none; }
 .lv .mkp:hover { filter: brightness(1.05); }
-.lv .lv-orbe:hover { box-shadow: 0 14px 40px rgba(167, 139, 250, 0.55), 0 2px 8px rgba(30, 34, 29, 0.12); }
+.lv .lv-orbe:hover { box-shadow: 0 14px 40px rgba(0, 163, 203, 0.55), 0 2px 8px rgba(30, 34, 29, 0.12); }
 body.vista-cliente .lv .main form, body.vista-cliente .lv .main input[type=file], body.vista-cliente .lv .main .cli-subir, body.vista-cliente .lv .main [data-com-editar], body.vista-cliente .lv .main [data-com-borrar] { pointer-events: none; opacity: 0.5; }
 body.vista-cliente .lv .main input, body.vista-cliente .lv .main textarea, body.vista-cliente .lv .main select, body.vista-cliente .lv .main .lpd button, body.vista-cliente .lv .main [data-estrella] { pointer-events: none; }
 input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-family: inherit; letter-spacing: .08em; }
@@ -5028,6 +5028,9 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .cr-pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #E2E2E2; border-radius: 999px; padding: 3px 6px 3px 12px; background: #fff; font-size: 13px; }
 .cr-pill > span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7A7A7A; }
 .cr-pill select { font: inherit; font-weight: 500; max-width: 190px; }
+.cr-inicio { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; }   /* CRO OBRA: «Inicio de obra» arriba */
+.cr-inicio .cr-pill input { font: inherit; font-weight: 500; border: 0; background: transparent; padding: 4px 6px; min-height: 0; box-shadow: none; }
+.cr-inicio .sub { max-width: 60ch; }
 .cr-cuenta { font-size: 12px; color: #7A7A7A; background: #F3EFE6; border-radius: 999px; padding: 3px 10px; }
 .cr-tabla { max-height: 560px; overflow: auto; }
 .cr-thead, .cr-fila { display: grid; gap: 10px; align-items: center; padding: 0 16px; }
@@ -6504,9 +6507,9 @@ table.t-prop td:nth-child(2) {
   width: 20px;   /* como la flecha de volver del celular */
   height: 20px;
 }
-.buscador-fondo .bus-envoltura::before { content: ''; position: absolute; z-index: 2; inset: -2px; border-radius: 28px; padding: 2px; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: lv-giro 5s linear infinite; pointer-events: none; }
+.buscador-fondo .bus-envoltura::before { content: ''; position: absolute; z-index: 2; inset: -2px; border-radius: 28px; padding: 2px; background: conic-gradient(from var(--lv-ang), #00A3CB, #DFDF3F, #E7DCE3, #00A3CB); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: lv-giro 5s linear infinite; pointer-events: none; }
 
-.lv .lv-orbe svg { color: #fff; fill: #fff; }
+.lv .lv-orbe svg { color: #1E221D; fill: #1E221D; }   /* tinta sobre los colores de la marca */
 .fecha-envio:hover svg {
   color: #1e221d;
 }
@@ -6591,6 +6594,18 @@ body.v-enc .lv .btn.mini.ico svg { flex: none; }
 .lv .rend-obs i { flex: 0 0 9px; height: 9px; border-radius: 50%; background: #c2c21f; transform: translateY(-1px); }
 .lv .rend-b i { position: absolute; left: 0; top: 0; height: 12px; border-radius: 6px; background: linear-gradient(180deg, #a33a3a, #800000); }
 .lv .rend-hist li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); overflow-wrap: anywhere; }
+/* Historial de cambios plegable, con buscador (Andrés, 28 dic 2026: «es demasiado largo… algo para buscar los gastos») */
+.lv .hist-det > summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer; }
+.lv .hist-det > summary::-webkit-details-marker { display: none; }
+.lv .hist-det > summary h3 { margin: 0; }
+.lv .hist-det .hist-n { color: var(--lv-gris); font-weight: 400; }
+.lv .hist-chev { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: var(--lv-gris); transition: transform 0.35s var(--lv-ease), background-color 0.3s ease; }
+.lv .hist-det[open] .hist-chev { transform: rotate(180deg); }
+html.con-cursor .lv .hist-det > summary:hover .hist-chev { background-color: rgba(0, 163, 203, 0.07); }
+.lv .hist-buscar { display: block; margin: 14px 0 0; }
+.lv .hist-buscar input { width: 100%; height: 40px; padding: 0 16px; border: 1px solid var(--d-borde, rgba(30, 34, 29, 0.12)); border-radius: 999px; background: #fff; font: 400 14px var(--t-texto); }
+.lv .hist-buscar input:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 163, 203, 0.18); }
+.lv .rend-hist li[hidden] { display: none; }
 @media (max-width: 600px) { .lv .rend-cat li { grid-template-columns: minmax(0, 1fr) auto; } }
 @media (max-width: 640px) {
   .lv .od-cab > h3 { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -6670,7 +6685,7 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
 }
 .lv .cli-docs.plegado .cli-docs-l, .lv .cli-docs.plegado .cli-subir, .lv .cli-docs.plegado .cli-subir-ayuda, .lv .cli-docs.plegado #cli-aviso { display: none; }
 @media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) {
-  .lv .lv-top .lv-buscar-top[data-buscar] { color: #fff; border: 0; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); animation: lv-giro 7s linear infinite; box-shadow: 0 4px 14px rgba(167, 139, 250, 0.4); position: relative; }
+  .lv .lv-top .lv-buscar-top[data-buscar] { color: #fff; border: 0; background: conic-gradient(from var(--lv-ang), #00A3CB, #DFDF3F, #E7DCE3, #00A3CB); animation: lv-giro 7s linear infinite; box-shadow: 0 4px 14px rgba(0, 163, 203, 0.4); position: relative; }
 }
 .modal {
   border: 1px solid rgba(255, 255, 255, 0.9);
@@ -7138,7 +7153,7 @@ body.v-enc .lv .cont .lv-enc-av { display: flex; align-items: baseline; justify-
 .lv .rh-fila.quitada .rh-txt b, .lv .rh-fila.quitada .rh-ini { color: var(--lv-gris, #999); }
 body.v-enc .lv .cont .lv-enc-pie { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; }   /* con o sin avatar, el pie mide lo mismo */
 @media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) {
-  .lv .lv-top .lv-buscar-top[data-buscar] svg { position: relative; color: #fff; fill: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
+  .lv .lv-top .lv-buscar-top[data-buscar] svg { position: relative; color: #1E221D; fill: #1E221D; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
 }
 body.v-enc .lv .cont .lv-enc-cli { flex: 1; min-width: 0; -webkit-line-clamp: unset; }
 body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1.25; }
@@ -7287,7 +7302,7 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
 @media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) {
   .lv .main {
     margin-left: 0;
-    padding-bottom: 110px;
+    padding-bottom: 0;   /* el espacio de la barra de abajo lo deja el pie (.remate); antes se sumaban los dos y el pie flotaba */
   }
   .lv .lv-top {
     display: flex;
@@ -7410,7 +7425,7 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
     position: sticky;
     top: 0;
     z-index: 40;
-    padding: 16px clamp(16px, 3.4vw, 48px) 6px 41px;   /* a la izquierda, 41 px: «regenerativo» queda en el mismo borde que con el menú al lado */
+    padding: 0 clamp(16px, 3.4vw, 48px) 0 41px;   /* a la izquierda, 41 px: «regenerativo» queda en el mismo borde que con el menú al lado */
     pointer-events: none;
     opacity: 0;
     height: 0;
@@ -7436,6 +7451,8 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
   html.menu-arriba body .lv .lv-arriba {
     opacity: 1;
     height: auto;
+    padding-top: 16px;   /* escondida no ocupa nada: antes dejaba 22 px y toda página corría un poco */
+    padding-bottom: 6px;
   }
   html.menu-arriba body .lv .lv-arriba > :not(.logo-reg) {
     transform: none;
@@ -8238,6 +8255,8 @@ html.con-cursor .lv .lv-nav a:not(.activo):hover,
 html.con-cursor .lv .lv-isla-in a:not(.activo):hover,
 html.con-cursor .lv .lv-tabs-in > a:not(.activo):hover,
 html.con-cursor .lv .lv-tabs-in > button:not(.activo):hover,
+html.con-cursor .lv .lv-riel a:not(.activo):hover,
+html.con-cursor .lv .lv-riel button:not(.activo):hover,
 html.con-cursor .lv .lv-cambia:hover {
   background-color: rgba(0, 163, 203, 0.07);
 }
@@ -8653,7 +8672,7 @@ html:not(.menu-arriba) .lv .lv-avisos-arriba { display: none; }   /* la campana 
 @media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) { .lv .mk-tel { position: static; order: -1; } }
 @media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) { .lv .mk-tel { width: 100%; max-width: 460px; justify-self: center; } }
 .lv .lv-seg.coord-tabs { display: flex; width: max-content; max-width: 100%; margin: 0 0 18px; }
-.lv .lv-orbe { position: fixed; z-index: 60; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(90px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); animation: lv-giro 7s linear infinite, lv-respira 4s ease-in-out infinite; box-shadow: 0 10px 30px rgba(167, 139, 250, 0.38), 0 2px 8px rgba(30, 34, 29, 0.12); transition: box-shadow 0.3s; }
+.lv .lv-orbe { position: fixed; z-index: 60; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(90px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; background: conic-gradient(from var(--lv-ang), #00A3CB, #DFDF3F, #E7DCE3, #00A3CB); animation: lv-giro 7s linear infinite, lv-respira 4s ease-in-out infinite; box-shadow: 0 10px 30px rgba(0, 163, 203, 0.38), 0 2px 8px rgba(30, 34, 29, 0.12); transition: box-shadow 0.3s; }
 .od-fila {
   cursor: pointer;
 }
@@ -8715,7 +8734,7 @@ html:not(.menu-arriba) .lv .lv-avisos-arriba { display: none; }   /* la campana 
 @media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) { .lv .lv-orbe { display: none; } }
 .buscador-fondo .bus-envoltura { position: relative; width: min(640px, calc(100vw - 32px)); animation: lv-aparece 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 .buscador-fondo .modal.buscador { position: relative; z-index: 1; width: 100%; margin: 0; border-radius: 26px; }
-.buscador-fondo .bus-luz { position: absolute; z-index: 0; inset: -12px; border-radius: 36px; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); filter: blur(28px); opacity: 0.5; animation: lv-giro 5s linear infinite; pointer-events: none; }
+.buscador-fondo .bus-luz { position: absolute; z-index: 0; inset: -12px; border-radius: 36px; background: conic-gradient(from var(--lv-ang), #00A3CB, #DFDF3F, #E7DCE3, #00A3CB); filter: blur(28px); opacity: 0.5; animation: lv-giro 5s linear infinite; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .lv .lv-orbe, .buscador-fondo .bus-envoltura, .buscador-fondo .bus-envoltura::before, .buscador-fondo .bus-luz, .lv .lv-top .lv-buscar-top[data-buscar] { animation: none; } }
 .lv .vista-cli-franja { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 22px; padding: 10px 10px 10px 18px; border-radius: 99px; background: rgba(0, 117, 143, 0.08); border: 1px dotted rgba(0, 117, 143, 0.35); color: #1e221d; font-size: 14px; }
 @media (max-width: 420px) { .lv .vista-cli-franja { border-radius: 18px; padding: 12px 14px; } .lv .vista-cli-franja .btn { width: 100%; } }
@@ -9060,6 +9079,58 @@ section.pend .pend-fila { border-bottom: 1px dotted #D9D9D9; }
 @media (max-width: 900px) {
   .aj-dos, .aj-config { grid-template-columns: minmax(0, 1fr); }
 }
+/* Selectores propios (campos.js): mes, año, etiqueta, fecha y hora en Finanzas, Finanzas personales y Presupuesto.
+   Una hoja de vidrio redondeada que se abre con fundido; en celular sale desde abajo. La opción elegida va en la burbuja azul. */
+.cp-campo { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; -webkit-appearance: none; appearance: none; box-sizing: border-box; }
+.cp-campo .cp-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-campo.vacio .cp-txt { color: var(--lv-gris, #7a7a7a); }
+.cp-campo .cp-chev { display: grid; place-items: center; flex: none; color: var(--lv-gris, #7a7a7a); transition: transform 0.35s var(--lv-ease, ease); }
+.cp-campo[aria-expanded="true"] .cp-chev { transform: rotate(180deg); }
+.cp-campo:focus { outline: none; }
+.cp-campo:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 163, 203, 0.18); border-radius: 12px; }
+.cp-campo:disabled { opacity: 0.5; cursor: default; }
+.cp-hoja { position: absolute; z-index: 4000; box-sizing: border-box; padding: 6px; border-radius: 20px; font-family: Stolzl, "Helvetica Neue", Arial, sans-serif; color: #1e221d;
+  background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(30, 34, 29, 0.06); box-shadow: 0 18px 48px rgba(30, 34, 29, 0.14), 0 2px 8px rgba(30, 34, 29, 0.06);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  opacity: 0; transform: translateY(-6px) scale(0.98); transform-origin: top center; transition: opacity 0.2s ease-out, transform 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
+.cp-hoja.si { opacity: 1; transform: none; }
+.cp-hoja.abajo { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(max(env(safe-area-inset-bottom), 8px)); width: auto; padding: 10px; border-radius: 28px; transform: translateY(24px); transform-origin: bottom center; }
+.cp-hoja.abajo.si { transform: none; }
+.cp-ops { list-style: none; margin: 0; padding: 0; max-height: min(340px, 56vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.cp-ops li { display: flex; align-items: center; min-height: 40px; padding: 8px 14px; border-radius: 14px; font-family: inherit; font-size: 15px; font-weight: 400; line-height: 1.25; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+.cp-hoja.abajo .cp-ops li { min-height: 48px; font-size: 16px; }
+html.con-cursor .cp-ops li:hover { background-color: rgba(0, 163, 203, 0.07); }
+.cp-ops li[aria-selected="true"] { background-color: rgba(0, 163, 203, 0.12); color: #00a3cb; font-weight: 500; }
+.cp-ops li[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.cp-ops li:focus { outline: none; }
+.cp-ops li:focus-visible { box-shadow: inset 0 0 0 2px rgba(0, 163, 203, 0.35); }
+.cp-cal { padding: 6px 4px 2px; }
+.cp-cal-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.cp-cal-cab b { font-weight: 500; font-size: 15px; }
+.cp-flecha { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: #1e221d; cursor: pointer; transition: background-color 0.2s ease; }
+.cp-flecha.sig svg { transform: rotate(180deg); }
+html.con-cursor .cp-flecha:hover { background-color: rgba(0, 163, 203, 0.07); }
+.cp-cal-dias, .cp-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; justify-items: center; }
+.cp-cal-dias span { font-size: 11px; letter-spacing: 0.08em; color: #7a7a7a; padding: 4px 0; }
+.cp-cal-grid button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: #1e221d; font-family: inherit; font-size: 14px; font-weight: 400; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+.cp-hoja.abajo .cp-cal-grid button { width: 42px; height: 42px; font-size: 15px; }
+html.con-cursor .cp-cal-grid button:hover:not(.sel) { background-color: rgba(0, 163, 203, 0.07); }
+.cp-cal-grid .hoy { color: #00a3cb; font-weight: 500; }
+.cp-cal-grid .sel { background-color: #00a3cb; color: #fff; font-weight: 500; }
+.cp-cal-grid button:disabled { opacity: 0.3; cursor: default; }
+.cp-cal-grid button:focus { outline: none; }
+.cp-cal-grid button:focus-visible { box-shadow: 0 0 0 2px rgba(0, 163, 203, 0.4); }
+.cp-pie { display: flex; justify-content: flex-end; gap: 6px; padding: 8px 4px 2px; }
+.cp-pie-b { height: 34px; padding: 0 16px; border: 1px solid rgba(30, 34, 29, 0.1); border-radius: 999px; background: #fff; color: #1e221d; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 0.2s ease; }
+.cp-pie-b.listo { background: #1e221d; border-color: #1e221d; color: #fff; }
+html.con-cursor .cp-pie-b:not(.listo):hover { background-color: rgba(0, 163, 203, 0.07); }
+.cp-cols { display: flex; align-items: flex-start; justify-content: center; gap: 4px; }
+.cp-col { list-style: none; margin: 0; padding: 0 2px; height: 220px; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.cp-col::-webkit-scrollbar { display: none; }
+.cp-col button { display: block; width: 64px; height: 40px; border: 0; border-radius: 14px; background: transparent; color: #1e221d; font-family: inherit; font-size: 16px; font-weight: 400; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+html.con-cursor .cp-col button:hover:not(.sel) { background-color: rgba(0, 163, 203, 0.07); }
+.cp-col .sel { background-color: rgba(0, 163, 203, 0.12); color: #00a3cb; font-weight: 500; }
+.cp-dos { align-self: center; font-size: 18px; color: #7a7a7a; }
 }
 @layer prioridad{
 .g-real.t-en_curso,
@@ -10111,10 +10182,13 @@ body.v-enc .lv .btn.mini.ico svg { width: 17px; height: 17px; display: block; }
   padding: 0 clamp(16px, 3.4vw, 48px) 40px;
 }
 .lv .remate {
-  padding: 56px clamp(16px, 3.4vw, 48px) 32px;
+  padding: 56px clamp(16px, 3.4vw, 48px) 50px;   /* escritorio: «Por regenerativo» a la altura de «Cerrar sesión», al pie del menú */
 }
-@media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) {
-  .lv .remate { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* el pie queda por encima de la barra inferior */
+@media (max-width: 699px), (max-width: 1023px) and (max-height: 599px) {
+  .lv .remate { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }   /* celular: el pie, lo más abajo posible, justo encima de la barra inferior (como en regenerativo.co) */
+}
+@media (min-width: 700px) and (max-width: 1023px) and (min-height: 600px), (min-width: 1024px) and (max-width: 1400px) and (hover: none) and (pointer: coarse) {
+  .lv .remate { padding-bottom: 48px; }   /* iPad: «Por regenerativo» a la altura de Ajustes, al pie del riel */
 }
 .cr-guardar .cr-pill input { border: 0; padding: 2px 4px; min-height: 0; background: transparent; box-shadow: none; }
 input:not([type="checkbox"]):not([type="radio"]),
@@ -11108,7 +11182,7 @@ body.v-enc .lv { --d-borde: #ECECEA; --d-piel: #FAF8F3; --d-piel-b: #EFE9DC; --d
 body.v-enc .lv .ico-menu { width: 24px; height: 24px; color: currentColor; filter: none; }
 /* Tarjetas de contenido: blancas, borde fino, radio 18, sin sombra (la sombra queda para lo flotante) */
 body.v-enc .lv .lv-card, body.v-enc .lv .kpi, body.v-enc .lv .panel, body.v-enc .lv .mon,
-body.v-enc .lv .tabla-cont, body.v-enc .lv .estado-od, body.v-enc .lv .tile {
+body.v-enc .lv .tabla-cont:not(.panel .tabla-cont), body.v-enc .lv .estado-od, body.v-enc .lv .tile {   /* una tabla dentro de una tarjeta es parte de ella: sin segunda caja ni líneas encimadas */
   background: #fff; border: 1px solid var(--d-borde); border-radius: 18px; box-shadow: none;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
@@ -11125,8 +11199,8 @@ body.v-enc .lv .lv-ceja { font-size: 10.5px; letter-spacing: 0.17em; font-weight
 /* Barra de arriba: piezas comunes */
 body.v-enc .lv .lv-top-sec { display: none; }
 body.v-enc .lv .lv-lupa { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%; color: #fff;
-  background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); animation: lv-giro 7s linear infinite; box-shadow: 0 4px 14px rgba(167, 139, 250, 0.4); }
-body.v-enc .lv .lv-lupa .ico-menu { width: 18px; height: 18px; color: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
+  background: conic-gradient(from var(--lv-ang), #00A3CB, #DFDF3F, #E7DCE3, #00A3CB); animation: lv-giro 7s linear infinite; box-shadow: 0 4px 14px rgba(0, 163, 203, 0.4); }
+body.v-enc .lv .lv-lupa .ico-menu { width: 18px; height: 18px; color: #1E221D; }   /* sobre los colores de la marca (claros) la lupa se lee en tinta */
 body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
 
 /* ---------------- Escritorio (≥ 1024 con mouse o trackpad; la tableta táctil horizontal es iPad): menú lateral de 248, lupa y campana arriba a la derecha ---------------- */
@@ -11169,14 +11243,17 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   body.v-enc .lv .lv-riel-iso { display: block; margin: 2px 0 14px; }
   body.v-enc .lv .lv-riel-iso img { display: block; width: 34px; height: 34px; object-fit: contain; }
   body.v-enc .lv .lv-riel-ops, body.v-enc .lv .lv-riel-pie { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  body.v-enc .lv .lv-riel-ops { min-height: 0; overflow-y: auto; scrollbar-width: none; }   /* todas las opciones, sin «Más»; si no caben, se desplazan */
   body.v-enc .lv .lv-riel-pie { margin-top: auto; }
   body.v-enc .lv .lv-riel-sep { display: block; width: 36px; height: 1px; margin: 4px 0 6px; background: rgba(30, 34, 29, 0.1); }
   body.v-enc .lv .lv-riel a, body.v-enc .lv .lv-riel button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 68px; min-height: 56px; padding: 6px 2px;
     border: 0; border-radius: 16px; background: transparent; color: rgba(30, 34, 29, 0.62); font: 400 11px/1.15 var(--t-texto); text-decoration: none; cursor: pointer;
     transition: background-color .24s var(--d-curva), color .24s var(--d-curva); }
+  body.v-enc .lv .lv-riel a > svg, body.v-enc .lv .lv-riel button > svg { transition: transform 0.45s var(--lv-rebote); }
+  html.con-cursor body.v-enc .lv .lv-riel a:hover > svg, html.con-cursor body.v-enc .lv .lv-riel button:hover > svg { transform: translateY(-2px) scale(1.08); }   /* con teclado y trackpad el ícono responde al cursor */
   body.v-enc .lv .lv-riel a span, body.v-enc .lv .lv-riel button span { max-width: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.v-enc .lv .lv-riel .activo { color: var(--lv-azul); background: rgba(0, 163, 203, 0.12); }
-  body.v-enc .lv .main { margin-left: 96px; }
+  body.v-enc .lv .main { margin-left: 96px; min-height: calc(100dvh - 68px); }   /* la barra de arriba (12 + 56) va antes: así una página corta no corre y el pie queda al fondo */
   body.v-enc .lv .titulo-pag, body.v-enc .lv .cont, body.v-enc .lv .remate { padding-left: 24px; padding-right: 28px; }
   body.v-enc .lv .titulo-pag { padding-top: 28px; }
   body.v-enc .lv .titulo-pag h1 { font-size: 42px; line-height: 1.08; }
@@ -11184,18 +11261,17 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   /* Barra de arriba: desde el riel, sin fondo propio: «regenerativo», lupa y campana de 40 */
   body.v-enc .lv .lv-top { position: sticky; top: 12px; z-index: 30; display: flex; align-items: center; gap: 10px; height: 56px; margin: 12px 20px 0 112px; padding: 0;
     background: rgba(255, 255, 255, 0); border: 1px solid transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0;
-    transition: background-color .52s cubic-bezier(.32, .72, 0, 1), border-color .52s cubic-bezier(.32, .72, 0, 1), box-shadow .52s cubic-bezier(.32, .72, 0, 1), border-radius .52s cubic-bezier(.32, .72, 0, 1), padding .52s cubic-bezier(.32, .72, 0, 1); }
+    transition: background-color .3s ease-out, border-color .3s ease-out, box-shadow .3s ease-out; }   /* la forma la recorta el cambio de barras (app.js); aquí solo aparece el vidrio */
   body.v-enc .lv .lv-top > .lv-top-sub, body.v-enc .lv .lv-top > .lv-volver-top { display: none; }
-  body.v-enc .lv .lv-top > .logo-reg { font-size: 19px; margin-right: auto; }
-  /* Al bajar, como en el celular: la barra se recoge en una burbuja de vidrio con «regenerativo · Sección», al centro;
+  body.v-enc .lv .lv-top > .logo-reg { display: none; }   /* en el iPad la marca es el isotipo del riel (Andrés, 28 dic 2026) */
+  body.v-enc .lv .lv-top > .lv-buscar-top[data-buscar] { margin-left: auto; }   /* lupa, campana y Claude a la derecha */
+  /* Al bajar, como en el celular: la barra se recoge en una burbuja de vidrio con el nombre de la sección, al centro;
      el alto no cambia (la barra va en el flujo), así la página no salta. Tamaño y posición los anima el cambio de barras (app.js) */
   html.bajando body.v-enc .lv .lv-top { transform: none; opacity: 1; pointer-events: auto; width: max-content; max-width: min(420px, 60vw); margin-left: auto; margin-right: auto;
     justify-content: center; gap: 0; padding: 0 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); border-color: var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra);
     -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
   html.bajando body.v-enc .lv .lv-top > :not(.logo-reg):not(.lv-top-sec) { display: none; }
-  html.bajando body.v-enc .lv .lv-top > .logo-reg { font-size: 16px; margin: 0; flex: none; }
-  html.bajando body.v-enc .lv .lv-top-sec { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 400 15px var(--t-texto); color: var(--lv-gris); }
-  html.bajando body.v-enc .lv .lv-top-sec::before { content: '·'; margin: 0 6px; }
+  html.bajando body.v-enc .lv .lv-top-sec { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 500 15px var(--t-texto); color: var(--lv-tinta); }
   /* Buscador: solo la lupa de colores, como en el celular (28 dic 2026) */
   body.v-enc .lv .lv-buscar-top[data-buscar] { width: 40px; height: 40px; padding: 0; background: none; border: 0; box-shadow: none; animation: none; display: flex; align-items: center; justify-content: center; }
   body.v-enc .lv .lv-buscar-top[data-buscar] .lv-lupa { width: 34px; height: 34px; }
@@ -11223,7 +11299,7 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   body.v-enc .lv .main { padding-top: calc(max(env(safe-area-inset-top), 12px) + 64px); }
   body.v-enc .lv .lv-top { position: fixed; z-index: 30; top: max(env(safe-area-inset-top), 12px); left: 12px; right: 12px; height: 56px; margin: 0; padding: 0 10px 0 18px; border-radius: 20px;
     background: rgba(255, 255, 255, 0.86); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-    transition: padding .52s cubic-bezier(.32, .72, 0, 1), border-radius .52s cubic-bezier(.32, .72, 0, 1); }   /* tamaño y posición los anima el cambio de barras (app.js) */
+  }   /* la forma la recorta el cambio de barras (app.js) */
   body.v-enc .lv .lv-top > .logo-reg { font-size: 18px; }
   body.v-enc .lv .lv-buscar-top[data-buscar] { width: 40px; height: 40px; padding: 0; background: none; border: 0; box-shadow: none; animation: none; display: flex; align-items: center; justify-content: center; }
   body.v-enc .lv .lv-buscar-top[data-buscar] .lv-lupa { width: 34px; height: 34px; }
@@ -11234,12 +11310,12 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   html.bajando body.v-enc .lv .lv-top-sec::before { content: '·'; margin: 0 6px; }
   /* Barra de abajo: a 12 px de los lados y 14 del borde, 68 de alto, radio 24; activo en azul */
   body.v-enc .lv .lv-tabs { padding: 0 12px calc(max(env(safe-area-inset-bottom), 0px) + 14px); }
-  body.v-enc .lv .lv-tabs-in { height: 68px; border-radius: 24px; transition: border-radius .52s cubic-bezier(.32, .72, 0, 1); }   /* tamaño y posición los anima el cambio de barras (app.js) */
+  body.v-enc .lv .lv-tabs-in { height: 68px; border-radius: 24px; }   /* la forma la recorta el cambio de barras (app.js) */
   body.v-enc .lv .lv-tabs-in > a, body.v-enc .lv .lv-tabs-in > button { gap: 3px; }
   body.v-enc .lv .lv-tabs-in > a > span, body.v-enc .lv .lv-tabs-in > button > span { font-size: 10.5px; }
   body.v-enc .lv .lv-tabs-in > .activo, body.v-enc .lv .lv-tabs-in > .activo span { color: var(--lv-azul); }
-  /* Al bajar: la de abajo se recoge en una burbuja de 56 con el ícono y el nombre de la sección, y la lupa en círculo de 56 a su lado */
-  html.bajando body.v-enc .lv .lv-tabs { display: flex; gap: 10px; align-items: flex-end; justify-content: flex-start; }
+  /* Al bajar: la de abajo se recoge a la izquierda en una burbuja de 56 con el ícono y el nombre de la sección, y la lupa en círculo de 56 en la esquina derecha */
+  html.bajando body.v-enc .lv .lv-tabs { display: flex; gap: 10px; align-items: flex-end; justify-content: space-between; }
   html.bajando body.v-enc .lv .lv-tabs-in { margin: 0; }
   html.bajando body.v-enc .lv .lv-tabs-in { height: 56px; border-radius: 999px; padding: 0 18px 0 14px; }
   html.bajando body.v-enc .lv .lv-tabs-in > .activo, html.bajando body.v-enc .lv .lv-tabs-in:not(:has(> .activo)) > #abrir-menu { width: auto; height: 56px; flex-direction: row; gap: 8px; }
@@ -11428,8 +11504,14 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
    (Andrés, 28 dic 2026). En escritorio va arriba con la lupa y la campana, como en el iPad, y reemplaza el botón flotante de abajo */
 body.v-enc .lv .lv-claude-top { display: flex; flex: none; align-items: center; justify-content: center; width: auto; height: 40px; margin: 0; padding: 0 16px; border-radius: 999px;
   background: var(--lg-vidrio); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-  color: var(--lv-tinta); font: 500 14px/1 var(--t-texto); letter-spacing: 0; text-decoration: none; white-space: nowrap; }
+  color: var(--lv-tinta); font: 500 14px/1 var(--t-texto); letter-spacing: 0; text-decoration: none; white-space: nowrap;
+  transition: transform 0.45s var(--lv-rebote), background-color 0.3s ease; }   /* el mismo movimiento que la lupa y la campana */
+html.con-cursor body.v-enc .lv .lv-claude-top:hover { transform: scale(1.05); background-color: rgba(0, 163, 203, 0.1); }
+body.v-enc .lv .lv-claude-top:active { transform: scale(0.9); }
 body.v-enc .lv-claude { display: none; }
+/* El campo original que reemplazan los selectores propios (campos.js) queda en la página, sin ocupar lugar: aquí, en la capa que
+   manda, porque las reglas de los campos (ancho 100 %) lo estiraban y la página se salía de lado en el celular */
+.lv .cp-nativo, .modal-fondo .cp-nativo { position: absolute; left: 0; top: 0; width: 1px; min-width: 0; height: 1px; min-height: 0; padding: 0; margin: 0; border: 0; opacity: 0; pointer-events: none; overflow: hidden; clip-path: inset(50%); }
 }
 label:where(:not(.btn)) {
   margin: 14px 0 2px !important;

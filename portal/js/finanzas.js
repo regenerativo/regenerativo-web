@@ -1,10 +1,10 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=388';
-import { cop, fecha, iso, esc } from './formato.js?v=388';
-import { btnIco, btnTxt, ico, icoSol } from './iconos.js?v=388';
-import { leerMonai } from './monai.js?v=388';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=388';
-import { asociarIngreso, opcionCuota, cuotaDeIngreso } from './cuotas.js?v=388';
+import * as D from './datos.js?v=389';
+import { cop, fecha, iso, esc } from './formato.js?v=389';
+import { btnIco, btnTxt, ico, icoSol } from './iconos.js?v=389';
+import { leerMonai } from './monai.js?v=389';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=389';
+import { asociarIngreso, opcionCuota, cuotaDeIngreso } from './cuotas.js?v=389';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -88,7 +88,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=388');
+  const { descargarPDF } = await import('./pdf.js?v=389');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -287,7 +287,13 @@ export async function vistaFinanzas(mesSel, listaSel) {
   const vista = encSel ? { txt: encSel.nombre.replace(/^\s*\d{2}\s+I\s+/, ''), cls: 'proy', titulo: encSel.nombre } : lista === 'general' ? { txt: 'Gastos generales', cls: 'general', titulo: 'Solo lo que no pertenece a ningún proyecto' } : { txt: 'General', cls: 'general', titulo: 'Todo regenerativo' };
   return { html: htmlFinal, mes, mesTxt, eyebrow, vista, rend: REND.ver, montar: recargar => {
     document.querySelectorAll('[data-rend]').forEach(b => b.onclick = () => { REND.ver = b.dataset.rend === '1'; recargar(); });
-    if (REND.ver && $('#rend-hist')) Promise.all([D.finHistorial(), D.rhPersonas().then(l => l.forEach(p => { PERSONAS[p.id] = p.nombre_corto || p.nombre; })).catch(() => {})]).then(([h]) => { $('#rend-hist').innerHTML = historialHtml(h, cats); }).catch(e => { $('#rend-hist').innerHTML = `<p class="sub">No se pudo leer el historial: ${esc(e.message)}</p>`; });
+    if (REND.ver && $('#rend-hist')) Promise.all([D.finHistorial(), D.rhPersonas().then(l => l.forEach(p => { PERSONAS[p.id] = p.nombre_corto || p.nombre; })).catch(() => {})]).then(([h]) => { $('#rend-hist').innerHTML = historialHtml(h, cats); $('#hist-n').textContent = h.length ? `(${h.length})` : '';
+      // Buscador del historial: sin tildes, y «95000» encuentra «95.000»
+      const norma = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/(\d)\.(?=\d{3})/g, '$1');
+      const items = [...document.querySelectorAll('#rend-hist li')].map(li => [li, norma(li.textContent)]);
+      $('#hist-q').oninput = e => { const q = norma(e.target.value.trim()); let n = 0;
+        items.forEach(([li, t]) => { const si = !q || q.split(/\s+/).every(w => t.includes(w)); li.hidden = !si; n += si; });
+        $('#hist-nada').hidden = n > 0 || !items.length; }; }).catch(e => { $('#rend-hist').innerHTML = `<p class="sub">No se pudo leer el historial: ${esc(e.message)}</p>`; });
     if (REND.ver) return;
     document.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = () => modalMov({ tipo: b.dataset.nuevo, fecha: iso(new Date()), encargo_id: ['todo', 'general'].includes(lista) ? null : lista }, cats, encargos, recargar));
     document.querySelectorAll('[data-editar]').forEach(b => b.onclick = () => modalMov(movs.find(x => x.id === b.dataset.editar), cats, encargos, recargar));
@@ -657,7 +663,9 @@ function rendimiento({ movs, cats, porEnc, a, m, mes, suma }) {
     <section class="panel"><h3>Encargos</h3><p class="sub">Lo recibido menos lo gastado en cada uno</p>
       ${encs.length ? `<ul class="rend-enc">${encs.map(r => `<li><b title="${esc(r.n)}">${esc(r.n)}</b><span class="sub" title="Recibido ${cop(r.rec)} · gastos ${cop(r.g)}${r.pc ? ` · por cobrar ${cop(r.pc)}` : ''}">Recibido ${cop(r.rec)} · gastos ${cop(r.g)}${r.pc ? ` · por cobrar ${cop(r.pc)}` : ''}</span><span class="rend-u ${r.u < 0 ? 'neg' : ''}">${cop(r.u)}</span></li>`).join('')}</ul>` : '<p class="sub">Sin encargos con movimientos.</p>'}</section>
   </div>
-  <section class="panel"><h3>Historial de cambios</h3><p class="sub">Quién creó, confirmó, editó o eliminó cada movimiento</p><div id="rend-hist"><p class="sub">Cargando…</p></div></section>`;
+  <section class="panel hist-p"><details class="hist-det" id="hist-det"><summary><span><h3>Historial de cambios <span class="hist-n" id="hist-n"></span></h3><p class="sub">Quién creó, confirmó, editó o eliminó cada movimiento</p></span><span class="hist-chev" aria-hidden="true">${icoSol('chev', 20)}</span></summary>
+    <label class="hist-buscar"><span class="vh">Buscar en el historial</span><input type="search" id="hist-q" placeholder="Buscar un gasto, una persona o un valor" autocomplete="off"></label>
+    <div id="rend-hist"><p class="sub">Cargando…</p></div><p class="sub hist-nada" id="hist-nada" hidden>Nada coincide con esa búsqueda.</p></details></section>`;
 }
 const PERSONAS = {};   // id → nombre, para el historial de cambios
 function historialHtml(h, cats) {

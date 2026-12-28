@@ -1,9 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=388';
-import { descargarPDF } from './pdf.js?v=388';
-import { btnIco, btnTxt, enlaceFolder } from './iconos.js?v=388';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=388';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=388';
+import * as D from './datos.js?v=389';
+import { descargarPDF } from './pdf.js?v=389';
+import { btnIco, btnTxt, enlaceFolder } from './iconos.js?v=389';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=389';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=389';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -395,6 +395,8 @@ async function gantt(ctx) {
   const estadoGuardar = '<span class="sub" id="g-guarda" aria-live="polite"></span>';
   if (!g.filas.length) return { html: todo || nuevaTel ? `<div class="vacio">Todavía no hay actividades en el cronograma ${tipoG(ctx) === "diseno" ? "de diseño" : "de obra"}.<div style="margin-top:12px">${nueva}</div>${estadoGuardar}</div>` : vacioDoc(ctx, 'cronograma'), montar: () => montarGantt(ctx, g, telefono) };
   const { filas, corte } = g;
+  // CRO DISEÑO es solo lo planeado (Andrés, 28 dic 2026): sin inicio y fin reales, avance ni estados. Lo real va en CRO OBRA.
+  const PLAN = tipoG(ctx) === 'diseno';
   let detOk = true;
   const det = interno ? await conDetalle(ctx, g).catch(() => { detOk = false; }) : null;
   filas.forEach((f, i) => { f.n = i + 1; f.det = f.det || {}; f.dif = Number(f.avance) - f.esperado; });
@@ -418,15 +420,20 @@ async function gantt(ctx) {
         return `<div class="g-fila" data-est="${f.estado}" data-id="${f.id}"${interno ? ' role="button" tabindex="-1"' : ''}><div class="g-nombre" style="width:${NW}px" title="${esc(f.nombre)}">${f.n}. ${esc(f.nombre)}</div>
           <div class="g-barras" style="left:${NW}px">
             <span class="g-esp" style="left:calc(${x(f.inicio_esperado)}% + 2px);width:calc(${x(f.finEsp) - x(f.inicio_esperado) + pd}% - 4px)"></span>
-            ${f.inicio_real ? `<span class="g-real t-${f.estado}" style="left:calc(${x(f.inicio_real)}% + 1px);width:max(8px, calc(${Math.max(pd, x(finReal) - x(f.inicio_real) + pd)}% - 2px))"></span>` : ''}
+            ${f.inicio_real && !PLAN ? `<span class="g-real t-${f.estado}" style="left:calc(${x(f.inicio_real)}% + 1px);width:max(8px, calc(${Math.max(pd, x(finReal) - x(f.inicio_real) + pd)}% - 2px))"></span>` : ''}
           </div></div>`;
       }).join('')}
     </div></div></div>
-    <div class="g-leyenda"><span><i class="l-esp"></i>Planeado</span><span><i class="l-real"></i>Real (color según estado)</span><span><i class="l-hoy"></i>Corte ${fecha(corte)}</span></div>`;
+    <div class="g-leyenda"><span><i class="l-esp"></i>Planeado</span>${PLAN ? '' : '<span><i class="l-real"></i>Real (color según estado)</span>'}<span><i class="l-hoy"></i>Corte ${fecha(corte)}</span></div>`;
   // ---- KPIs ----
   const cuentaT = Object.fromEntries(Object.keys(ESTADOS_TAREA).map(k => [k, filas.filter(f => f.estado === k).length]));
   const porResolver = cuentaT.retrasada + cuentaT.en_curso_retraso;
-  const kp = `<div class="kpis cr-kpis${ctx.esCliente ? ' cr-k4' : ''}">
+  const iniPlan = filas.map(f => aFecha(f.inicio_esperado)).filter(Boolean).sort((a, b) => a - b)[0], finPlan = filas.map(f => f.finEsp).filter(Boolean).sort((a, b) => b - a)[0];
+  const kp = PLAN ? `<div class="kpis cr-kpis cr-k4">
+    <div class="kpi"><div class="et">Inicio planeado</div><div class="va" data-no-cuenta>${fecha(iniPlan)}</div></div>
+    <div class="kpi"><div class="et">Fin planeado</div><div class="va" data-no-cuenta>${fecha(finPlan)}</div></div>
+    <div class="kpi"><div class="et">Duración</div><div class="va">${iniPlan && finPlan ? diasDeTrabajo(iniPlan, finPlan, ctx.e.dias_trabajo, ctx.fest) : 0} días</div><div class="su">de trabajo</div></div>
+    <div class="kpi"><div class="et">Actividades</div><div class="va">${filas.length}</div></div></div>` : `<div class="kpis cr-kpis${ctx.esCliente ? ' cr-k4' : ''}">
     <div class="kpi"><div class="et">Fecha de corte</div><div class="va" data-no-cuenta>${fecha(corte)}</div><div class="su">${g.pub ? `Versión v${String(g.pub.version).padStart(2, '0')} publicada` : ctx.e.fecha_corte ? 'Fijada en ajustes' : 'Hoy'} · ${DIAS_TRABAJO[g.pub?.dias_trabajo || ctx.e.dias_trabajo]}</div></div>
     <div class="kpi"><div class="et">Esperado al corte</div><div class="va">${pct(g.esperadoTotal)}</div><div class="barra"><i style="width:${g.esperadoTotal * 100}%;background:var(--esperado)"></i></div></div>
     <div class="kpi"><div class="et">Avance real</div><div class="va">${pct(g.realTotal)}</div><div class="barra"><i style="width:${g.realTotal * 100}%;background:var(--t-cur)"></i></div></div>
@@ -443,12 +450,12 @@ async function gantt(ctx) {
     return `<div class="cr-fila" data-id="${f.id}" data-est="${f.estado}"${interno ? ' role="button" tabindex="0"' : ''}>
       <span class="cr-n">${f.n}</span>
       <span class="cr-nom">${esc(f.nombre)}<small>${[`fin ${fecha(f.finEsp).slice(0, 5)}`, f.capitulo ? esc(f.capitulo) : '', f.resp ? esc(f.resp.nombre) : ''].filter(Boolean).join(' · ')}${interno && f.det.observacion ? ' · <em>con observación</em>' : ''}</small></span>
-      <span class="cr-av">${avTel ? `<label class="cr-av-ed"><span class="vh">Avance de ${esc(f.nombre)}</span><input type="number" inputmode="numeric" min="0" max="100" step="5" data-av="${f.id}" value="${Math.round(f.avance * 100)}"><i>%</i></label>` : `<b>${pct(f.avance)}</b>`}<small>de ${pct(f.esperado)}${d ? ` · <span class="cr-dif ${d < 0 ? 'mal' : 'bien'}">${d > 0 ? '+' : ''}${d} pts</span>` : ''}</small></span>
-      <span class="cr-st">${chipT(f.estado)}</span></div>`; };
+      <span class="cr-av">${PLAN ? fecha(f.inicio_esperado).slice(0, 5) : avTel ? `<label class="cr-av-ed"><span class="vh">Avance de ${esc(f.nombre)}</span><input type="number" inputmode="numeric" min="0" max="100" step="5" data-av="${f.id}" value="${Math.round(f.avance * 100)}"><i>%</i></label>` : `<b>${pct(f.avance)}</b>`}${PLAN ? '' : `<small>de ${pct(f.esperado)}${d ? ` · <span class="cr-dif ${d < 0 ? 'mal' : 'bien'}">${d > 0 ? '+' : ''}${d} pts</span>` : ''}</small>`}</span>
+      <span class="cr-st">${PLAN ? fecha(f.finEsp).slice(0, 5) : chipT(f.estado)}</span></div>`; };
   const lista = `<div class="cr-cab"><b>Actividades</b><span class="sub">${interno ? 'toca una actividad para ver su detalle · en el cronograma se resalta' : 'avance de cada actividad al corte'}</span></div>
-    <div class="cr-filtros">${filtro('est', 'Estado', Object.entries(ESTADOS_TAREA).filter(([k]) => cuentaT[k]).map(([k, t]) => [k, t]))}
+    <div class="cr-filtros">${PLAN ? '' : filtro('est', 'Estado', Object.entries(ESTADOS_TAREA).filter(([k]) => cuentaT[k]).map(([k, t]) => [k, t]))}
       ${resps.length > 1 ? filtro('resp', 'Responsable', resps.map(r => [r.id, r.nombre])) : ''}${caps.length ? filtro('cap', 'Capítulo', caps.map(c => [c, c])) : ''}<span class="cr-cuenta"></span></div>
-    <div class="cr-tabla"><div class="cr-thead"><span>N°</span><span>Actividad</span><span>Avance</span><span>Estado</span></div>
+    <div class="cr-tabla"><div class="cr-thead"><span>N°</span><span>Actividad</span><span>${PLAN ? 'Inicio' : 'Avance'}</span><span>${PLAN ? 'Fin' : 'Estado'}</span></div>
       <div class="cr-cuerpo">${filas.map(filaAct).join('')}</div></div>`;
   // ---- Planeado vs real y estado de las actividades (abajo) ----
   const orden = [...filas].sort((a, b) => a.dif - b.dif);
@@ -471,17 +478,17 @@ async function gantt(ctx) {
   const selResp = f => !resp.length ? `<a class="btn mini sec" href="${ctx.base}/ajustes" title="El encargo todavía no tiene responsables: agrégalos en los ajustes del encargo">Agregar</a>` : `<select data-t="${f.id}" data-k="responsable_id"><option value="">—</option>${resp.map(r => `<option value="${r.id}"${r.id === f.responsable_id ? ' selected' : ''}>${r.numero}. ${esc(r.nombre)}</option>`).join('')}</select>`;
   const ed = todo ? '' : 'col-opc';
   const tabla = `<div class="tabla-cont"><table class="tabla-gantt"><thead><tr><th>N°</th><th>Actividad</th><th class="${ed}">Resp.</th><th class="num">Peso</th>
-    <th class="${ed}">Inicio esp.</th><th class="num ${ed}">Días</th><th class="col-opc">Fin esp.</th><th>Inicio real</th><th>Fin real</th><th class="num">Avance</th><th class="num col-opc">Esperado</th><th>Estado</th>${todo ? '<th></th>' : ''}</tr></thead><tbody>
+    <th class="${ed}">Inicio esp.</th><th class="num ${ed}">Días</th><th class="col-opc">Fin esp.</th>${PLAN ? '' : '<th>Inicio real</th><th>Fin real</th><th class="num">Avance</th><th class="num col-opc">Esperado</th><th>Estado</th>'}${todo ? '<th></th>' : ''}</tr></thead><tbody>
     ${filas.map(f => `<tr data-est="${f.estado}" data-id="${f.id}"><td>${f.n}</td>
       <td>${todo ? `<input class="g-nom" data-t="${f.id}" data-k="nombre" value="${esc(f.nombre)}">` : esc(f.nombre)}</td>
       <td class="${ed}">${todo ? selResp(f) : (f.resp ? `${f.resp.numero}. ${esc(f.resp.nombre)}` : '—')}</td>
       <td class="num">${todo ? `<input class="cant" data-t="${f.id}" data-k="peso_manual" value="${Math.round(f.peso * 1000) / 10}" inputmode="decimal">%` : pct(f.peso)}</td>
       <td class="${ed}">${todo ? `<input type="date" data-t="${f.id}" data-k="inicio_esperado" value="${f.inicio_esperado || ''}">` : fecha(f.inicio_esperado)}</td>
       <td class="num ${ed}">${todo ? `<input class="cant" data-t="${f.id}" data-k="dias_esperados" value="${f.dias_esperados || ''}" inputmode="numeric">` : f.dias_esperados}</td><td class="col-opc">${fecha(f.finEsp)}</td>
-      <td>${editable ? `<input type="date" data-t="${f.id}" data-k="inicio_real" value="${f.inicio_real || ''}">` : fecha(f.inicio_real)}</td>
+      ${PLAN ? '' : `<td>${editable ? `<input type="date" data-t="${f.id}" data-k="inicio_real" value="${f.inicio_real || ''}">` : fecha(f.inicio_real)}</td>
       <td>${editable ? `<input type="date" data-t="${f.id}" data-k="fin_real" value="${f.fin_real || ''}">` : fecha(f.fin_real)}</td>
       <td class="num">${editable ? `<input class="cant" data-t="${f.id}" data-k="avance" value="${Math.round(f.avance * 100)}" inputmode="numeric">%` : pct(f.avance)}</td>
-      <td class="num col-opc">${pct(f.esperado)}</td><td><span class="etiqueta t-${f.estado}">${ESTADOS_TAREA[f.estado]}</span></td>
+      <td class="num col-opc">${pct(f.esperado)}</td><td><span class="etiqueta t-${f.estado}">${ESTADOS_TAREA[f.estado]}</span></td>`}
       ${todo ? `<td><button class="g-borrar" data-borrar="${f.id}" title="Quitar actividad" aria-label="Quitar ${esc(f.nombre)}">×</button></td>` : ''}</tr>`).join('')}
     </tbody></table></div>`;
   const cuerpoXls = () => `<h1>Cronograma ${esc(ctx.e.nombre)}</h1>${tabla.replace(/<select[\s\S]*?<\/select>/g, '').replace(/<a class="btn mini sec"[^>]*>Agregar<\/a>/g, '—').replace(/<button[^>]*>×<\/button>/g, '').replace(/<input[^>]*value="([^"]*)"[^>]*>%?/g, '$1')}`;
@@ -490,11 +497,25 @@ async function gantt(ctx) {
   // Como el referente TOTTO: el cronograma a todo el ancho (se ve la obra completa), debajo la lista de actividades junto al estado
   // de las actividades, y al final el avance planeado y real de cada una
   const crono = `<section class="cr-card cr-crono cr-ancho"><div class="cr-cab"><b>Cronograma</b><span class="sub">${interno ? 'toca una barra para abrir su actividad' : 'planeado y real de cada actividad'}</span></div>${grafico}</section>`;
-  const obra = interno
+  const obra = PLAN
+    ? `${crono}<div class="cr-obra cr-obra2"><section class="cr-card cr-act" id="cr-act">${lista}</section></div>`
+    : interno
     ? `${crono}<div class="cr-obra cr-obra2"><section class="cr-card cr-act" id="cr-act">${lista}</section><div class="cr-lado2">${estadosSec}</div></div><div class="pr-graficos pr-uno">${avanceSec}</div>`
     : `${crono}${pr}`;
-  return { html: kp + obra + edicion,
-    montar: () => { const b = $('#xls-g'); if (b) b.onclick = () => descargar(nombreArchivo(ctx.e, 'gantt', { fecha: iso(new Date()) }, 'xls'), cuerpoXls(), 'xls'); montarGantt(ctx, g, telefono);
+  // CRO OBRA: «Inicio de obra» arriba. Al cambiarlo, todas las actividades se corren los mismos días de trabajo y conservan su duración;
+  // inicio y fin reales siguen en blanco para llenarlos en obra (Andrés, 28 dic 2026)
+  const inicioObra = !PLAN && todo && iniPlan ? `<div class="cr-inicio"><label class="cr-pill"><span>Inicio de obra</span><input type="date" id="cr-inicio" value="${iso(iniPlan)}"></label>
+    <span class="sub">Si la obra arranca en otra fecha, cámbiala aquí: todo el cronograma se corre con ella y cada actividad conserva sus días.</span></div>` : '';
+  return { html: inicioObra + kp + obra + edicion,
+    montar: () => {
+      const ci = $('#cr-inicio'); if (ci) ci.onchange = () => {
+        const nuevo = aFecha(ci.value), modo = ctx.e.dias_trabajo, fest = ctx.fest;
+        if (!nuevo || +nuevo === +iniPlan) return;
+        const cambios = filas.map(f => { const a = aFecha(f.inicio_esperado); if (!a) return null;
+          const desfase = a > iniPlan ? diasDeTrabajo(iniPlan, a, modo, fest) - 1 : 0;   // días de trabajo desde el inicio de la obra hasta el inicio de la actividad
+          return [f.id, iso(finDeTrabajo(nuevo, desfase + 1, modo, fest))]; }).filter(Boolean);
+        guardarGantt(ctx, async () => { for (const [id, v] of cambios) await D.actualizarTarea(id, { inicio_esperado: v }); });
+      }; const b = $('#xls-g'); if (b) b.onclick = () => descargar(nombreArchivo(ctx.e, 'gantt', { fecha: iso(new Date()) }, 'xls'), cuerpoXls(), 'xls'); montarGantt(ctx, g, telefono);
       // El cronograma se abre mostrando la fecha de corte
       const gc = $('.gantt-cont'); if (gc && gc.scrollWidth > gc.clientWidth + 4) { const ancho = gc.scrollWidth - NW; gc.scrollLeft = Math.max(0, NW + ancho * x(corte) / 100 - gc.clientWidth / 2); }
       let filtroT = '';
@@ -541,24 +562,25 @@ function detalleActividad(ctx, g, f, { editable, detOk = true, cerrar, resaltar 
   const modo = ctx.e.dias_trabajo, fest = ctx.fest, corte = g.corte;
   const ini = aFecha(f.inicio_esperado), ir = aFecha(f.inicio_real), fr = aFecha(f.fin_real);
   const dEj = ir ? diasDeTrabajo(ir, fr || corte, modo, fest) : 0;
-  const d = Math.round(f.dif * 100);
+  const d = Math.round(f.dif * 100), PLAN = tipoG(ctx) === 'diseno';   // CRO DISEÑO: solo lo planeado
   // Qué cambió frente a lo planeado, en palabras
   let cambio = '';
   if (fr && f.finEsp && +fr !== +f.finEsp) { const n = fr > f.finEsp ? diasDeTrabajo(new Date(f.finEsp.getTime() + 864e5), fr, modo, fest) : diasDeTrabajo(new Date(fr.getTime() + 864e5), f.finEsp, modo, fest); cambio = `Terminó el ${fecha(fr)}: ${n} día${n === 1 ? '' : 's'} de trabajo ${fr > f.finEsp ? 'después' : 'antes'} de lo planeado (${fecha(f.finEsp)}).`; }
   else if (!fr && ir && f.finEsp && corte > f.finEsp) { const n = diasDeTrabajo(new Date(f.finEsp.getTime() + 864e5), corte, modo, fest); cambio = `Sigue en obra ${n} día${n === 1 ? '' : 's'} de trabajo después de su fin planeado (${fecha(f.finEsp)}), con ${pct(f.avance)} de avance.`; }
   else if (!ir && ini && corte > ini) { const n = diasDeTrabajo(ini, corte, modo, fest); cambio = `Debía empezar el ${fecha(ini)} y lleva ${n} día${n === 1 ? '' : 's'} de trabajo sin empezar.`; }
   else if (ir && ini && +ir !== +ini) cambio = `Empezó el ${fecha(ir)} (planeado el ${fecha(ini)}).`;
+  if (PLAN) cambio = '';
   const obs = f.det.observacion || '', capAntes = f.capitulo || '';
   const enlaces = (f.det.soportes || []).map(s => s.web ? `<li><a href="${esc(s.web)}" target="_blank" rel="noopener">${esc(s.nombre)}</a></li>` : `<li>${esc(s.nombre)}</li>`).join('');
   caja.innerHTML = `<div class="cr-det">
     <div class="cr-det-cab"><div><div class="cr-miga">${[f.capitulo ? 'Capítulo ' + esc(f.capitulo) : 'Sin capítulo del presupuesto', f.resp ? esc(f.resp.nombre) : ''].filter(Boolean).join(' · ')}</div>
       <h3><span>${f.n}</span> ${esc(f.nombre)}</h3>
-      <div class="cr-chips"><span class="chip-t t-${f.estado}"><i></i>${ESTADOS_TAREA[f.estado]}</span><span class="cr-peso">Peso ${pct(f.peso)}</span></div></div>
+      <div class="cr-chips">${PLAN ? '' : `<span class="chip-t t-${f.estado}"><i></i>${ESTADOS_TAREA[f.estado]}</span>`}<span class="cr-peso">Peso ${pct(f.peso)}</span></div></div>
       <button type="button" class="cr-x" aria-label="Cerrar el detalle y volver a la lista">×</button></div>
     <div class="cr-mini">
       <div><span class="et">Planeado</span><b>${fecha(f.inicio_esperado).slice(0, 5)} → ${fecha(f.finEsp).slice(0, 5)}</b><small>${f.dias_esperados} día${f.dias_esperados == 1 ? '' : 's'} de trabajo</small></div>
-      <div><span class="et">Real</span><b>${ir ? `${fecha(ir).slice(0, 5)} → ${fr ? fecha(fr).slice(0, 5) : 'en obra'}` : 'Sin empezar'}</b><small>${ir ? `${dEj} día${dEj === 1 ? '' : 's'} de trabajo${fr ? '' : ' al corte'}` : '—'}</small></div>
-      <div><span class="et">Avance</span><b>${pct(f.avance)} <small class="${d < 0 ? 'mal' : d > 0 ? 'bien' : ''}">${d ? (d > 0 ? '+' : '') + d + ' pts' : 'al día'}</small></b><small>esperado ${pct(f.esperado)} al ${fecha(corte).slice(0, 5)}</small></div></div>
+      ${PLAN ? '' : `<div><span class="et">Real</span><b>${ir ? `${fecha(ir).slice(0, 5)} → ${fr ? fecha(fr).slice(0, 5) : 'en obra'}` : 'Sin empezar'}</b><small>${ir ? `${dEj} día${dEj === 1 ? '' : 's'} de trabajo${fr ? '' : ' al corte'}` : '—'}</small></div>
+      <div><span class="et">Avance</span><b>${pct(f.avance)} <small class="${d < 0 ? 'mal' : d > 0 ? 'bien' : ''}">${d ? (d > 0 ? '+' : '') + d + ' pts' : 'al día'}</small></b><small>esperado ${pct(f.esperado)} al ${fecha(corte).slice(0, 5)}</small></div>`}</div>
     ${cambio ? `<div class="cr-cambio"><span class="et">Frente a lo planeado</span>${esc(cambio)}</div>` : ''}
     <div class="cr-bloque cr-obs"><span class="et">Observación de obra</span>
       ${editable && !detOk ? '<p class="sub">No se pudo leer el Excel del cronograma (REGCRO) en este momento; vuelve a abrir Programación para editar.</p>' : editable ? `<textarea rows="3" id="cr-obs" placeholder="Ej.: se reprogramó por la entrega del enchape; falta acta del contratista">${esc(obs)}</textarea>` : `<p>${obs ? esc(obs) : '<span class="sub">Sin observación.</span>'}</p>`}</div>

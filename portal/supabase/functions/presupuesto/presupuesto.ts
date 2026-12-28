@@ -89,6 +89,12 @@ export async function excelPresupuesto(h: H, encargoId: string, crear: boolean, 
   });
   const d = await r.json(); if (!r.ok) throw new Error(d?.error?.message || "No se pudo crear el Excel del presupuesto.");
   if (!origen) await llenarDatos(h, d.id, encargoId);   // la copia del de diseño ya trae los datos del encargo
+  // PPTO OBRA nace del de diseño con el estimado igual y lo real en blanco para llenarlo en obra (Andrés, 28 dic 2026):
+  // se borran cantidad y valor real, estado, observación y soporte (P, Q, T, U, V); R y S son fórmulas y quedan
+  else await sesion(h, d.id, true, async (g) => {
+    await asegurarEjecutado(g);
+    for (const cols of ["P", "Q", "T", "U", "V"]) await g(`${hoja("PRESUPUESTO")}/range(address='${cols}${FILA0}:${cols}${FILA1}')/clear`, { method: "POST", body: JSON.stringify({ applyTo: "Contents" }) });
+  });
   return { item: d, base, nuevo: true, copia: !!origen };
 }
 

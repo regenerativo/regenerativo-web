@@ -1,14 +1,15 @@
-import * as D from './datos.js?v=388';
-import * as M from './modulos.js?v=388';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=388';
-import { vistaPersonal } from './personal.js?v=388';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=388';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=388';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=388';
-import { leerPropuestaXml } from './leer-propuesta.js?v=388';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=388';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=388';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=388';
+import * as D from './datos.js?v=389';
+import * as M from './modulos.js?v=389';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=389';
+import { vistaPersonal } from './personal.js?v=389';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=389';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=389';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=389';
+import { leerPropuestaXml } from './leer-propuesta.js?v=389';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=389';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=389';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=389';
+import './campos.js?v=389';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -336,49 +337,74 @@ document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && e
 document.addEventListener('click', ev => { const a = ev.target.closest?.('a.lv-riel-iso, a.logo-reg'); if (!a || !a.closest('.lv')) return;
   if (location.hash === '#/' || location.hash === '' || location.hash === '#') { ev.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); } });
 // Cursor real (mouse o trackpad, también en el iPad): los íconos responden al pasar el cursor; con el dedo no (CSS html.con-cursor)
+// Con teclado y trackpad puestos el iPad lo anuncia (any-pointer: fine): desde ese momento ya responde, sin esperar a mover el cursor
+{ const fino = matchMedia('(any-hover: hover) and (any-pointer: fine)'); const marcar = () => document.documentElement.classList.toggle('con-cursor', fino.matches);
+  marcar(); fino.addEventListener?.('change', marcar); }
 addEventListener('pointermove', ev => { const si = ev.pointerType === 'mouse'; if (si !== document.documentElement.classList.contains('con-cursor')) document.documentElement.classList.toggle('con-cursor', si); }, { passive: true });
 addEventListener('pointerdown', ev => { if (ev.pointerType !== 'mouse') document.documentElement.classList.remove('con-cursor'); }, { passive: true });
 // Celular y tablet: al bajar, las barras se recogen para dar espacio; al subir (o al tocar la barra recogida) vuelven.
-// Fundido en dos tiempos, sin cortes (Andrés, 28 dic 2026: «que se sienta desvanecido»): primero lo que hay dentro de la barra
-// se desvanece; luego la barra cambia de forma en un solo movimiento continuo (FLIP: se mide antes y después y se anima desde la
-// forma anterior hasta la nueva) y lo nuevo aparece con un fundido. Umbral con histéresis: 48 px hacia abajo o hacia arriba.
-{ const html = document.documentElement, SUAVE = 'cubic-bezier(.32, .72, 0, 1)', SALE = 160, DUR = 520;
+// Un solo movimiento continuo, como la barra de Instagram que mandó Andrés (28 dic 2026): la barra no se rehace, se recorta.
+// Su borde corre hacia la forma recogida (abajo, de derecha a izquierda hasta la píldora de la sección; arriba, hacia el centro)
+// y lo que va quedando por fuera se desvanece justo cuando el borde le pasa por encima; al abrir, el borde corre al revés y cada
+// cosa aparece cuando el borde la alcanza. Nada se mueve de su sitio. Umbral con histéresis: 48 px hacia abajo o hacia arriba.
+{ const html = document.documentElement, SUAVE = 'cubic-bezier(.32, .72, 0, 1)', DUR = 460;
   const quieta = matchMedia('(prefers-reduced-motion: reduce)');
   const formas = () => ['.lv-tabs-in', '.lv-top'].map(q => document.querySelector(q)).filter(el => el && el.offsetWidth);
   const visibles = el => [...el.children].filter(c => c.offsetWidth);
-  let turno = 0;
+  const lupa = () => document.querySelector('.lv-tabs-lupa');
+  const caja = el => el.getBoundingClientRect();
+  const radio = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+  // Recorte que deja ver, dentro de la caja grande g, solo la caja chica c (con su redondeo)
+  const recorte = (g, c, r) => `inset(${Math.max(0, c.top - g.top)}px ${Math.max(0, g.right - c.right)}px ${Math.max(0, g.bottom - c.bottom)}px ${Math.max(0, c.left - g.left)}px round ${r}px)`;
+  // Qué tan lejos (0 a 1) está una pieza del borde que corre: así se apaga o se prende cuando el borde la cruza
+  const tramo = (g, c, p) => {
+    let t = 0;
+    if (p.right > c.right + 1 && g.right > c.right) t = Math.max(t, (g.right - p.right) / (g.right - c.right));
+    if (p.left < c.left - 1 && c.left > g.left) t = Math.max(t, (p.left - g.left) / (c.left - g.left));
+    return Math.min(1, Math.max(0, t));
+  };
+  // Arriba la barra se recoge al centro: sus íconos viajan hacia la píldora y salen de ella hacia los lados al abrir
+  const hacia = (el, c, q) => el.matches('.lv-top') && Math.abs(q.left + q.width / 2 - (c.left + c.width / 2)) > c.width / 2 ? Math.round(((c.left + c.width / 2) - (q.left + q.width / 2)) * 0.7) : 0;
+  let turno = 0, vivas = [];
+  const parar = () => { vivas.forEach(a => a.cancel()); vivas = []; };
+  const correr = (el, k, o) => { const a = el.animate(k, o); vivas.push(a); return a; };
   const cambiarBarras = async si => {
     if (cambiarBarras.yendo === si) return;
     if (cambiarBarras.yendo == null && html.classList.contains('bajando') === si) return;
-    const mio = ++turno; const els = formas();
-    if (html.classList.contains('bajando') === si) {   // cambió de idea a mitad del desvanecido: lo de dentro vuelve tal cual
-      cambiarBarras.yendo = null; els.forEach(el => visibles(el).forEach(c => c.getAnimations().forEach(x => x.cancel()))); return; }
-    cambiarBarras.yendo = si;
+    const mio = ++turno; parar();
+    const els = formas();
+    if (html.classList.contains('bajando') === si) { cambiarBarras.yendo = null; return; }   // cambió de idea a mitad: queda como estaba
     if (quieta.matches || !els.length || !Element.prototype.animate) { html.classList.toggle('bajando', si); cambiarBarras.yendo = null; return; }
-    // 1. Lo de dentro se desvanece
-    const salen = els.flatMap(el => visibles(el).map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SALE, easing: 'ease-in', fill: 'forwards' })));
-    await Promise.all(salen.map(a => a.finished.catch(() => {})));
-    if (mio !== turno) { salen.forEach(a => a.cancel()); return; }
-    // 2. La barra cambia de forma en un solo movimiento y lo nuevo aparece con un fundido
-    const antes = els.map(el => el.getBoundingClientRect());
-    html.classList.toggle('bajando', si); cambiarBarras.yendo = null;
-    els.forEach((el, i) => {
-      const a = antes[i], b = el.getBoundingClientRect();
-      el.getAnimations().forEach(x => x.cancel());
-      const entran = visibles(el);
-      entran.forEach(c => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR * 0.62, delay: DUR * 0.3, easing: 'ease-out', fill: 'backwards' }));
-      salen.forEach(x => x.cancel());
-      if (!b.width || !a.width) return;
-      // Durante el movimiento la barra queda anclada a su lado izquierdo (si su contenedor la centra, no salta al medio)
-      const ov = el.style.overflow, mr = el.style.marginRight, ml = el.style.marginLeft, mlFin = getComputedStyle(el).marginLeft;
-      el.style.overflow = 'hidden'; if (el.matches('.lv-tabs-in')) { el.style.marginLeft = mlFin; el.style.marginRight = 'auto'; }
-      el.animate([{ width: a.width + 'px', height: a.height + 'px', transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` },
-        { width: b.width + 'px', height: b.height + 'px', transform: 'translate(0, 0)' }], { duration: DUR, easing: SUAVE })
-        .finished.catch(() => {}).finally(() => { el.style.overflow = ov; el.style.marginRight = mr; el.style.marginLeft = ml; });
-    });
-    salen.forEach(x => x.cancel());
-    const lupa = document.querySelector('.lv-tabs-lupa');
-    if (si && lupa?.offsetWidth) lupa.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'scale(1)' }], { duration: DUR, delay: DUR * 0.25, easing: SUAVE, fill: 'backwards' });
+    cambiarBarras.yendo = si;
+    if (si) {
+      // Se mide la forma recogida sin pintarla, y la barra abierta se recorta hasta ella
+      const g = els.map(caja), rg = els.map(radio);
+      html.classList.add('bajando'); const c = els.map(caja), rc = els.map(radio); html.classList.remove('bajando');
+      const fin = els.map((el, i) => {
+        const piezas = visibles(el);
+        piezas.forEach(p => { const q = caja(p), t = tramo(g[i], c[i], q), dx = hacia(el, c[i], q);
+          correr(p, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${dx}px)` }],
+            dx ? { duration: DUR * 0.7, easing: SUAVE, fill: 'forwards' } : { duration: DUR * 0.3, delay: DUR * 0.55 * t, easing: 'ease-out', fill: 'forwards' }); });
+        return correr(el, [{ clipPath: recorte(g[i], g[i], rg[i]) }, { clipPath: recorte(g[i], c[i], rc[i]) }], { duration: DUR, easing: SUAVE, fill: 'forwards' }).finished;
+      });
+      await Promise.all(fin).catch(() => {});
+      if (mio !== turno) return;
+      html.classList.add('bajando'); cambiarBarras.yendo = null; parar();
+      els.forEach(el => visibles(el).forEach(p => correr(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })));
+      const l = lupa(); if (l?.offsetWidth) correr(l, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: SUAVE });
+    } else {
+      // La lupa de abajo se va primero, en un instante; luego la barra se abre desde la píldora
+      const l = lupa(); if (l?.offsetWidth) { await correr(l, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.8)' }], { duration: 110, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}); if (mio !== turno) return; }
+      const c = els.map(caja), rc = els.map(radio);
+      html.classList.remove('bajando'); cambiarBarras.yendo = null; parar();
+      els.forEach((el, i) => {
+        const g = caja(el), rg = radio(el);
+        visibles(el).forEach(p => { const q = caja(p), t = tramo(g, c[i], q), dx = hacia(el, c[i], q);
+          correr(p, [{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }],
+            dx ? { duration: DUR, easing: SUAVE, fill: 'backwards' } : { duration: DUR * 0.4, delay: DUR * 0.5 * t, easing: 'ease-out', fill: 'backwards' }); });
+        correr(el, [{ clipPath: recorte(g, c[i], rc[i]) }, { clipPath: recorte(g, g, rg) }], { duration: DUR, easing: SUAVE });
+      });
+    }
   };
   window.regCambiarBarras = cambiarBarras;
   let yAntes = scrollY, giro = scrollY, bajaba = false;
@@ -905,7 +931,7 @@ function armarRiel() {
   const todos = [...(nav?.querySelectorAll('a:not(.volver):not(.enc-nom):not([data-buscar]):not([data-avisos])') || [])];
   const aj = todos.find(a => a.getAttribute('href') === '#/ajustes');
   const enl = todos.filter(a => a !== aj);
-  const prim = enl.slice(0, 5), resto = enl.filter(a => !prim.includes(a));
+  const prim = enl, resto = [];   // todas las opciones a la vista, sin «Más» (Andrés, 28 dic 2026)
   const op = a => `<a href="${a.getAttribute('href')}" class="${a.classList.contains('activo') ? 'activo' : ''}">${[...a.querySelectorAll('svg.ico-menu')].map(x => x.outerHTML).join('')}<span>${esc((a.querySelector('span')?.textContent || a.textContent).trim().replace(/^Finanzas personales$/, 'Personal').replace(/^Coordinación$/, 'Coord.').replace(/^Presupuesto( y programación)?$/, 'Ppto.').replace(/^Propuestas$/, 'Propuest.').replace(/^Documentos$/, 'Docs.').replace(/^Comentarios$/, 'Coment.'))}</span></a>`;
   const esCli = !!document.querySelector('.lv-pie-lado .pie-correo')?.textContent.includes('Acceso de cliente');
   riel.innerHTML = `<a href="#/" class="lv-riel-iso" aria-label="regenerativo, inicio del portal"><img src="assets/isotipo.png" alt="" width="34" height="34"></a>
@@ -1121,22 +1147,16 @@ function vistaRecuperar() {
 
 // ---------------- Lista de encargos ----------------
 // ---------------- Inicio del equipo: bienvenida, versículo y resumen ----------------
-// Bienvenida del Inicio: una frase de marca y un versículo (RVC) que cambian cada día; ambos tal cual, sin atribuir frases a personas
+// Bienvenida del Inicio: una frase de marca y un versículo que cambian cada día; ambos tal cual, sin atribuir frases a personas
 const FRASES_MARCA = ['No intervenimos, regeneramos.', 'Juntos es más.', 'Una práctica creativa que piensa desde la naturaleza.', 'Lo que imaginamos, lo construimos.', 'Del territorio al objeto.'];
-const VERSOS_EQUIPO = [
-  { cita: 'Eclesiastés 4.9 RVC', verso: 'Dos son mejor que uno, porque sacan más provecho de sus esfuerzos.' },
-  { cita: 'Proverbios 27.17 RVC', verso: 'El hierro se pule con el hierro, y el hombre se pule en el trato con su prójimo.' },
-  { cita: '1 Corintios 3.9 RVC', verso: 'Porque nosotros somos colaboradores de Dios, y ustedes son el campo de cultivo de Dios, son el edificio de Dios.' },
-  { cita: 'Colosenses 3.23 RVC', verso: 'Y todo lo que hagan, háganlo de corazón, como para el Señor y no como para la gente.' },
-  { cita: 'Proverbios 16.3 RVC', verso: 'Encomienda al Señor tus acciones, y tus pensamientos serán afirmados.' },
-  { cita: 'Proverbios 3.5-6 RVC', verso: 'Confía en el Señor de todo corazón, y no te apoyes en tu propia prudencia. Reconócelo en todos tus caminos, y él enderezará tus senderos.' },
-  { cita: 'Proverbios 3.9 RVC', verso: 'Honra al Señor con tus bienes y con los primeros frutos de tus cosechas.' },
-  { cita: 'Génesis 1.27 RVC', verso: 'Y Dios creó al hombre a su imagen. Lo creó a imagen de Dios. Hombre y mujer los creó.' },
-];
+// Los versículos viven en una tabla privada del portal (los de Andrés, cargados de su archivo el 28 dic 2026): aquí solo la regla.
+// Uno por día, el mismo para todo el equipo, en orden y sin fin: días desde 1970 (fecha de Bogotá) módulo la cantidad de versículos.
+const versoDelDia = (versos, hoy) => versos.length ? versos[Math.floor(Date.parse(hoy + 'T00:00:00Z') / 864e5) % versos.length] : null;
 async function vistaInicio(s) {
   const [festLista, lista, props, movs, honor, docs, coms, adicsMan, misRec] = await Promise.all([D.festivos(), D.encargos(), s.admin ? D.propuestas().catch(() => []) : [],
     s.facturacion ? D.finMovimientos().catch(() => []) : [], s.facturacion ? D.finPropuestasEncargos().catch(() => []) : [], s.facturacion ? D.finDocumentosCobro().catch(() => []) : [], s.admin ? D.comentariosAbiertos() : [],
     s.facturacion ? D.adicionalesTodos().catch(() => []) : [], s.soloFinanzas ? [] : D.recordatorios().catch(() => [])]);
+  const versos = await D.versiculos().catch(() => []);
   const cuotasT = s.facturacion ? await D.cuotasTodas() : [];
   const fest = new Set(festLista.map(f => f.fecha));
   const hoy = iso(new Date()), mes = hoy.slice(0, 7);
@@ -1191,7 +1211,7 @@ async function vistaInicio(s) {
   const fechaLarga = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
   // Lo del día: mismo índice para todo el equipo durante el día (día del año en Bogotá)
   const diaAnio = Math.floor((new Date(hoy) - new Date(hoy.slice(0, 4) + '-01-01')) / 864e5);
-  const frase = FRASES_MARCA[diaAnio % FRASES_MARCA.length], verso = VERSOS_EQUIPO[diaAnio % VERSOS_EQUIPO.length];
+  const frase = FRASES_MARCA[diaAnio % FRASES_MARCA.length], verso = versoDelDia(versos, hoy);
   // Lo que el equipo ha logrado: solo lo que suma, dicho en positivo
   const anio = hoy.slice(0, 4);
   const despegaron = props.filter(p => p.estado === 'despego' && String(p.fecha_envio || p.creado || '').startsWith(anio)).length;
@@ -1232,8 +1252,8 @@ async function vistaInicio(s) {
         <div class="ini-in">
           <span class="lv-ceja">Para hoy, equipo</span>
           <div class="ini-frase">${esc(frase)}</div>
-          <blockquote class="ini-verso">${esc(verso.verso)}</blockquote>
-          <div class="ini-cita">${esc(verso.cita)}</div>
+          ${verso ? `<blockquote class="ini-verso">${esc(verso.texto)}</blockquote>
+          <div class="ini-cita">${esc(verso.cita)}</div>` : ''}
           ${logros ? `<ul class="ini-logros">${logros}</ul>` : ''}
         </div>
       </section>
@@ -1626,7 +1646,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=388');
+      const { descargarPDF } = await import('./pdf.js?v=389');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3658,7 +3678,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=388'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=389'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3753,7 +3773,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=388'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=389'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

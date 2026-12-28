@@ -1,12 +1,12 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=388';
-import { cop, esc, fecha } from './formato.js?v=388';
-import { ico, btnIco } from './iconos.js?v=388';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=388';
-import { datosGantt, conDetalle } from './modulos.js?v=388';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=388';
+import * as D from './datos.js?v=389';
+import { cop, esc, fecha } from './formato.js?v=389';
+import { ico, btnIco } from './iconos.js?v=389';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=389';
+import { datosGantt, conDetalle } from './modulos.js?v=389';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=389';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -33,7 +33,7 @@ const PESTANA = new Map();
 
 export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () => {}, tipo = 'obra' }) {
   const { e, admin } = ctx;
-  const T = tipo === 'diseno' ? 'diseno' : 'obra', NOM = T === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA';   // dos presupuestos por encargo, cada uno con su Excel
+  const T = tipo === 'diseno' ? 'diseno' : 'obra', NOM = T === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA', SOLO_EST = T === 'diseno';   // dos presupuestos por encargo, cada uno con su Excel
   const tabs = document.createElement('div');
   tabs.className = 'lv-seg coord-tabs'; tabs.setAttribute('role', 'tablist');   // se pone en la página solo cuando hay Excel (antes quedaba un punto suelto)
   let P = null, pestana = PESTANA.get(e.id) || 'general', capApu = '', uniApu = '';
@@ -64,7 +64,9 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
     const aiu = (R.total || 0) - (R.capitulos || 0);
     const area = n(d.area);
     // Pestañas con la misma matriz que Coordinación: Presupuesto general · Por espacios · Por capítulos
-    tabs.innerHTML = [['general', 'Presupuesto general', 'General'], ['espacios', 'Por espacios', 'Espacios'], ['capitulos', 'Por capítulos', 'Capítulos'], ['ejecutado', 'Estimado vs ejecutado', 'Ejecutado']]
+    // PPTO DISEÑO es solo el estimado: no tiene ejecutado (Andrés, 28 dic 2026). Lo real se llena en PPTO OBRA.
+    if (SOLO_EST && pestana === 'ejecutado') pestana = 'general';
+    tabs.innerHTML = [['general', 'Presupuesto general', 'General'], ['espacios', 'Por espacios', 'Espacios'], ['capitulos', 'Por capítulos', 'Capítulos'], ...(SOLO_EST ? [] : [['ejecutado', 'Estimado vs ejecutado', 'Ejecutado']])]
       .map(([k, t, c]) => `<button type="button" role="tab" data-tab="${k}" class="${k === pestana ? 'activo' : ''}" aria-selected="${k === pestana}"><span class="t-largo">${t}</span><span class="t-corto">${c}</span></button>`).join('');
     const titulo = { general: 'Presupuesto general', espacios: 'Presupuesto por espacios', capitulos: 'Presupuesto por capítulos', ejecutado: 'Estimado vs ejecutado en obra', apu: 'Análisis de precios unitarios (APU)', datos: 'Datos y porcentajes' }[pestana];
     el.innerHTML = `<div class="ppto-cab"><div><h3>${titulo}</h3><span class="sub">${pestana === 'ejecutado' ? `Interno, el cliente no lo ve. Estimado y ejecutado viven en ${esc(P.archivo.nombre.replace(/\.xlsx$/i, ''))} (columnas P a V de la hoja PRESUPUESTO): se llena aquí o en el Excel.` : `${esc(P.archivo.nombre.replace(/\.xlsx$/i, ''))} · Excel interno, el cliente no lo ve`}</span></div>
@@ -124,13 +126,13 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
           <span class="num"><input inputmode="decimal" data-cant value="${it.cant == null || it.cant === '' ? '' : String(it.cant).replace('.', ',')}" aria-label="Cantidad de ${esc(it.item)}"></span>
           <span class="num pg-vu">${cop(it.unitario)}</span>
           <span class="num"><b>${cop(pend.has(it.fila) ? n(it.cant) * n(it.unitario) : it.total)}</b></span>
-          <span class="pg-est">${chipEj(it.ej?.estado || 'sin_registrar')}</span></div>`; };
+          <span class="pg-est">${SOLO_EST ? '' : chipEj(it.ej?.estado || 'sin_registrar')}</span></div>`; };
     const porCap = caps.map(cp => ({ cap: cp, its: filas.filter(it => it.capitulo === cp) })).concat(filas.some(it => !it.capitulo) ? [{ cap: '', its: filas.filter(it => !it.capitulo) }] : []);
     const subCap = cp => { const x = (P.capitulos || []).find(y => y.titulo === cp); return x ? n(x.subtotal) : filas.filter(it => it.capitulo === cp).reduce((t, it) => t + n(it.total), 0); };
     const listaH = () => `<div class="cr-cab"><b>Ítems del presupuesto</b><span class="sub">toca un ítem para ver su detalle · cantidad y espacio se cambian aquí mismo</span></div>
       <div class="cr-filtros">${caps.length > 1 ? pill('cap', 'Capítulo', caps) : ''}${esps.length > 1 ? pill('esp', 'Espacio', esps) : ''}${unis.length > 1 ? pill('uni', 'Unidad', unis) : ''}<span class="cr-cuenta" data-pn></span></div>
       <div class="ppto-items pg-items">
-        <div class="ppto-fila pg-fila cab"><span>Ítem</span><span>Descripción</span><span>Und</span><span class="num">Cant.</span><span class="num pg-vu">V/ unitario</span><span class="num">Total</span><span>Ejecutado</span></div>
+        <div class="ppto-fila pg-fila cab"><span>Ítem</span><span>Descripción</span><span>Und</span><span class="num">Cant.</span><span class="num pg-vu">V/ unitario</span><span class="num">Total</span><span>${SOLO_EST ? '' : 'Ejecutado'}</span></div>
         ${porCap.map(g => `<div class="pg-grupo" data-g="${esc(g.cap)}"><span>${esc(g.cap || 'Sin capítulo')}</span><span class="num">${cop(subCap(g.cap))}</span></div>${g.its.map(fila).join('')}`).join('')}
         ${nuevos.map((it, i) => `<div class="ppto-fila pg-fila nueva" data-nuevo="${i}"><span class="pg-cod">${esc(it.item)}</span><span class="ppto-it">${esc(apuDe(it.item)?.descripcion || 'Código sin APU: escribe descripción y precio en el Excel')}<span class="sub">${esc(it.espacio || 'General')} · nuevo, sin guardar</span></span>
           <span class="pg-u">${esc(apuDe(it.item)?.unidad || '—')}</span><span class="num">${num(it.cant)}</span><span class="num pg-vu">${cop(apuDe(it.item)?.costo)}</span><span class="num">${cop(n(it.cant) * (apuDe(it.item)?.costo || 0))}</span>
@@ -140,7 +142,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
     const conTot = porCap.filter(g => g.cap && subCap(g.cap) > 0), maxC = Math.max(1, ...conTot.map(g => subCap(g.cap))), totC = conTot.reduce((t, g) => t + subCap(g.cap), 0) || 1;
     // Lado derecho como el referente TOTTO: presupuestado y ejecutado por capítulo (dos barras) y el estado del ejecutado (barra apilada)
     const ejCap = cp => filas.filter(it => it.capitulo === cp && it.ej?.estado && it.ej.estado !== 'sin_registrar').reduce((t, it) => t + n(it.ej.valor_ejec), 0);
-    const hayEj = filas.some(it => it.ej?.estado && it.ej.estado !== 'sin_registrar');
+    const hayEj = !SOLO_EST && filas.some(it => it.ej?.estado && it.ej.estado !== 'sin_registrar');
     const maxB = Math.max(maxC, ...conTot.map(g => ejCap(g.cap)));
     const lado = `<div class="cr-cab"><b>Peso de cada capítulo</b><span class="sub">toca un capítulo para ver solo sus ítems</span>${hayEj ? '<span class="pg-ley"><i class="e"></i>Presupuestado <i class="x"></i>Ejecutado</span>' : ''}</div>
       <div class="pg-caps">${conTot.sort((x, y) => subCap(y.cap) - subCap(x.cap)).map(g => { const ej = ejCap(g.cap); return `<button type="button" class="pg-cap${fP.cap === g.cap ? ' activo' : ''}" data-pcap="${esc(g.cap)}"><span class="nm">${esc(g.cap)}<small>${g.its.filter(it => n(it.cant) > 0).length} ítems · ${/indirect/i.test(g.its[0]?.grupo || '') ? 'indirecto' : 'directo'} · ${Math.round(subCap(g.cap) / totC * 1000) / 10} %</small></span>
@@ -161,7 +163,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
       <div class="pg-rt tot"><span>Total del encargo</span><span class="num">${cop(R.total)}</span><span class="num">100 %</span></div>
       ${area0 ? `<div class="pg-rt"><span>Valor por m² (${num(area0)} m²)</span><span class="num">${cop(R.total / area0)}</span><span class="num"></span></div>` : ''}</section>`;
     c.innerHTML = `<datalist id="ppto-cat">${opciones}</datalist>
-      <div class="cr-obra pg-obra"><section class="cr-card cr-act" id="pg-act"></section><div class="pg-lado"><section class="cr-card">${lado}</section><section class="cr-card pg-estado">${estadoEj}</section></div></div>
+      <div class="cr-obra pg-obra"><section class="cr-card cr-act" id="pg-act"></section><div class="pg-lado"><section class="cr-card">${lado}</section>${SOLO_EST ? '' : `<section class="cr-card pg-estado">${estadoEj}</section>`}</div></div>
       <div class="ppto-agregar"><label>Ítem de la base de precios<input list="ppto-cat" id="pn-item" placeholder="Busca por nombre o código (ej.: 2.1-1)" autocomplete="off"></label>
         <label>Tipo de espacio${selEsp('', 'id="pn-esp"')}</label>
         <label>Cantidad<input id="pn-cant" inputmode="decimal" placeholder="0"></label>
@@ -214,7 +216,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
         <div class="cr-guardar"><label class="cr-pill"><span>Espacio</span>${selEsp(it.espacio, 'id="pg-esp"')}</label><label class="cr-pill"><span>Cantidad</span><input id="pg-cant" inputmode="decimal" value="${it.cant == null || it.cant === '' ? '' : String(it.cant).replace('.', ',')}" aria-label="Cantidad"></label>
           <button type="button" class="btn mini sec" id="pg-quitar">${it.borrar ? 'Recuperar ítem' : 'Quitar ítem'}</button></div>
         ${it.obs ? `<div class="cr-bloque"><span class="et">Observaciones del presupuesto</span><p>${esc(it.obs)}</p></div>` : ''}
-        <div class="cr-bloque"><span class="et">Ejecutado en obra</span>${ej && ej.estado && ej.estado !== 'sin_registrar' ? `<p>${ESTA[ej.estado] || ej.estado} · ${ej.cant_ejec != null ? num(ej.cant_ejec) + ' ' + esc(it.unidad || '') : '—'} · ${ej.valor_ejec != null ? cop(ej.valor_ejec) : '—'}${ej.observacion ? ` · «${esc(ej.observacion)}»` : ''}</p>` : '<p class="sub">Sin registrar. Se registra en Estimado vs ejecutado.</p>'}</div>
+        ${SOLO_EST ? '' : `<div class="cr-bloque"><span class="et">Ejecutado en obra</span>${ej && ej.estado && ej.estado !== 'sin_registrar' ? `<p>${ESTA[ej.estado] || ej.estado} · ${ej.cant_ejec != null ? num(ej.cant_ejec) + ' ' + esc(it.unidad || '') : '—'} · ${ej.valor_ejec != null ? cop(ej.valor_ejec) : '—'}${ej.observacion ? ` · «${esc(ej.observacion)}»` : ''}</p>` : '<p class="sub">Sin registrar. Se registra en Estimado vs ejecutado.</p>'}</div>`}
         <div class="cr-sec-t"><b>Actividad del cronograma</b><span class="sub">del mismo capítulo</span></div><div id="pg-crono" style="padding:0 16px"><p class="sub">Buscando en el cronograma…</p></div>
         <div class="cr-sec-t"><b>Análisis de precio (APU)</b><span class="sub">${a ? esc(a.codigo) + ' · ' + esc(a.unidad || '') : 'este código no tiene APU'}</span></div>
         ${a ? `<div style="padding:0 16px"><div class="cr-ptab"><div class="cr-pth"><span>Insumo</span><span>Precio</span><span>Total</span><span></span></div>${lineas(a.mp, 'Materia prima')}${lineas(a.mo, 'Mano de obra')}
