@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=396';
-import { clienteDemo } from './demo-finanzas.js?v=396';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=397';
+import { clienteDemo } from './demo-finanzas.js?v=397';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -331,7 +331,7 @@ export async function crearCliente(c) {
 export async function actualizarCliente(id, cambios) {
   if (MODO_DEMO) { const d = leer(); const c = d.clientes.find(x => x.id === id); Object.assign(c, cambios); guardar(d); return c; }
   const { data, error } = await (await cliente()).from('clientes').update(cambios).eq('id', id).select().single();
-  if (error) throw enEspanol(error); return data;
+  if (error) throw enEspanol(error); alWord(cambios, CAMPOS_DOC.clientes, { cliente_id: id }); return data;
 }
 /** Usuarios del portal: perfil, rol general y encargos donde participa (solo administración). */
 export async function usuarios() {
@@ -415,7 +415,7 @@ export async function eliminarEncargo(id) {
 export async function actualizarEncargo(id, cambios) {
   if (MODO_DEMO) { const d = leer(); const e = d.encargos.find(x => x.id === id); Object.assign(e, cambios); guardar(d); return e; }
   const { data, error } = await (await cliente()).from('encargos').update(cambios).eq('id', id).select().single();
-  if (error) throw enEspanol(error); return data;
+  if (error) throw enEspanol(error); alWord(cambios, CAMPOS_DOC.encargos, { encargo_id: id }); return data;
 }
 
 export const responsablesEncargo = encargoId => q(c => c.from('encargo_responsables').select('*').eq('encargo_id', encargoId).order('numero')).then(ok);
@@ -555,7 +555,7 @@ export async function crearPropuesta(p) {
 export async function actualizarPropuesta(id, cambios) {
   if (MODO_DEMO) { const d = leer(); const p = d.propuestas.find(x => x.id === id); Object.assign(p, cambios); guardar(d); return p; }
   const { data, error } = await (await cliente()).from('propuestas').update(cambios).eq('id', id).select().single();
-  if (error) throw enEspanol(error); return data;
+  if (error) throw enEspanol(error); if (data?.encargo_id) alWord(cambios, CAMPOS_DOC.propuestas, { encargo_id: data.encargo_id }); return data;
 }
 
 /** Propuesta (cotización) de la que nació el encargo: ahí vive la información del proyecto. */
@@ -764,6 +764,9 @@ export async function subirCliente(body) {
 }
 
 /** Documentos en Word conectados (legales y propuestas): plantillas, crear desde el portal y PDF al día con la letra de regenerativo. */
+// Datos que van escritos en los documentos del encargo (contratos, cuentas de cobro, actas…): al cambiar en el portal se escriben en cada Word
+const CAMPOS_DOC = { clientes: ['nombre', 'tipo_documento', 'documento', 'email', 'telefono', 'direccion'], encargos: ['direccion'], propuestas: ['propietario', 'categoria_trabajo'] };
+function alWord(cambios, campos, donde) { if (Object.keys(cambios || {}).some(k => campos.includes(k))) docsWord('datos_madre', donde).catch(() => {}); }
 export async function docsWord(accion, extra = {}) {
   const { data, error } = await (await funciones()).invoke('documentos-word', { body: { accion, ...extra } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
@@ -786,7 +789,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=396')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=397')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (extra.tipo === 'diseno' && ['pres_leer', 'pres_archivo', 'pres_cliente'].includes(accion)) return accion === 'pres_cliente' ? { publicado: false } : { archivo: null };   // en la demostración solo hay PPTO OBRA
     if (accion === 'pres_archivo') return { archivo: P.archivo };
@@ -809,7 +812,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=396')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=397')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

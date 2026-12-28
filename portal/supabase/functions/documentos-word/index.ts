@@ -13,6 +13,8 @@
 //        (etiqueta y valor del formato nuevo o «Etiqueta: valor» del anterior; si en la carpeta hay un Word más nuevo del mismo código, pasa a ser el de la propuesta)
 //   {accion:'escribir_propuesta', propuesta_id, campos, antes} → lo que cambió en el portal se escribe en el Word (y en su PDF si ya lo tenía):
 //        corchetes pendientes, valor debajo de cada etiqueta, plan de pagos y el nombre del encargo, propietario y cliente donde se repiten
+//   {accion:'datos_madre', encargo_id?|cliente_id?|propuesta_id?} → datos del cliente y del encargo iguales en el portal y en sus documentos:
+//        lo que cambió a mano en un Word vuelve al portal y lo que cambió en el portal se escribe en cada Word donde estaba (ver datos-madre.ts)
 //   {accion:'revisar', clave}                          → (cada hora) PDF nuevo de cada Word que cambió en LEGALES, COOR _ ADMIN y las propuestas, y datos de las propuestas
 //        (un Word que todavía tiene [CAMPOS] sin llenar no saca PDF solo: así el cliente no ve borradores)
 // El PDF se arma desde una copia temporal del Word con Metronic Pro y Stolzl incrustadas: el Word del equipo no se toca.
@@ -20,6 +22,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "npm:fflate@0.8.2";
 import { GESTION, PLANTILLAS_REG, llenarDocx, resolverComun, pendientes, datosDocumento, nombreArchivo, hoyBogota, ACTA_SUBTIPOS, datosPropuesta, servicioEncabezado, sinServicioOtro, listaY } from "./plantillas.ts";
 import { leerPropuestaXml, escribirPropuestaXml } from "./leer-propuesta.js";
+import { plano, registrar, leer, escribir, type Ocu } from "./datos-madre.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -222,9 +225,137 @@ async function revisar() {
   const { data: props } = await admin.from("propuestas").select("codigo,nombre,archivo_ruta,encargo_id").not("archivo_ruta", "is", null);
   for (const p of props || []) { const c = String(p.archivo_ruta).split("/").slice(0, -1).join("/"); if (c.startsWith(PROPUESTAS + "/")) await procesar(p.encargo_id, p.codigo, c, 1); }
   let propuestas: any[] = []; try { propuestas = await sincronizarPropuestas(at); } catch (err) { propuestas = [{ error: (err as Error).message }]; }
-  return { actualizados: res, propuestas };
+  let datos: any[] = []; try { datos = await sincronizarDatosMadre(at, null); } catch (err) { datos = [{ error: (err as Error).message }]; }
+  return { actualizados: res, propuestas, datos };
 }
 
+
+// ---------------- Datos madre: el cliente y el encargo iguales en el portal y en todos sus documentos ----------------
+// Documentos del encargo hechos con las plantillas de regenerativo (no la propuesta, que tiene su propia lectura)
+const DOCS_ENCARGO: [string, number][] = [["LEGALES", 2], ["COOR _ ADMIN", 2], [ADMIN_ASOCIADOS, 1], ["COOR _ OBRA/00 INFORMES OBRA", 1], ["COOR _ TÉCNICA/00 INFORMES TÉCNICOS", 1]];
+const esDocEncargo = (n: string) => /\.docx$/i.test(n) && !n.startsWith("~$") && !/XXXX/i.test(n) && !/(^|_)REGPE_|^SCREG_/i.test(n) && (PLANTILLA_NUEVA.test(n) || /CUENTA DE COBRO/i.test(n));
+async function wordsDe(at: string, ruta: string, prof: number, out: { id: string; ruta: string; mod: string }[]) {
+  const l = await hijos(at, ruta); if (!l) return;
+  for (const w of l.filter((x) => x.file && esDocEncargo(x.name))) out.push({ id: w.id, ruta: `${ruta}/${w.name}`, mod: w.lastModifiedDateTime });
+  if (prof > 0) for (const c of l.filter((x) => x.folder && !/^ZL_|OBSOLETO/i.test(x.name))) await wordsDe(at, `${ruta}/${c.name}`, prof - 1, out);
+}
+const TIPOS_DOC = /^(NIT|CC|CE|TI|PA|PEP|PPT|PASAPORTE|C\.C\.?|C\.E\.?)\.?\s+(.+)$/i;
+// Cada dato con su lugar en el portal (el nombre del cliente también se busca en mayúsculas, como va en los títulos)
+const LEER_NO = new Set<string>();
+function valoresDe(e: any, p: any): Record<string, string> {
+  const c = e.cliente || {}; const s = (x: unknown) => String(x ?? "").trim();
+  const doc = [s(c.tipo_documento), s(c.documento)].filter(Boolean).join(" ");
+  const v: Record<string, string> = {
+    "cliente.nombre": s(c.nombre), "cliente.documento": doc, "cliente.email": s(c.email), "cliente.telefono": s(c.telefono), "cliente.direccion": s(c.direccion),
+    "encargo.direccion": s(e.direccion), "propuesta.propietario": p ? s(p.propietario) : "", "propuesta.categoria_trabajo": p ? s(p.categoria_trabajo) : "",
+  };
+  if (s(c.documento) && s(c.documento) !== doc) v["cliente.documento_num"] = s(c.documento);
+  if (v["cliente.nombre"] && v["cliente.nombre"].toUpperCase() !== v["cliente.nombre"]) v["cliente.nombre_mayus"] = v["cliente.nombre"].toUpperCase();
+  if (v["encargo.direccion"] && v["encargo.direccion"] === v["cliente.direccion"]) delete v["encargo.direccion"];   // un mismo texto no puede ser de dos datos
+  return v;
+}
+// Lo que cambió en el Word se guarda en el portal (vacío = se borra, salvo el nombre del cliente)
+async function guardarEnPortal(e: any, p: any, campo: string, w: string) {
+  const v = w.trim() || null; const c = e.cliente || {};
+  if (campo === "cliente.nombre") { if (v) await admin.from("clientes").update({ nombre: v }).eq("id", c.id); return !!v; }
+  if (campo === "cliente.nombre_mayus") { if (!v || v.toUpperCase() === String(c.nombre || "").toUpperCase()) return false; await admin.from("clientes").update({ nombre: v }).eq("id", c.id); return true; }
+  if (campo === "cliente.documento") { const m = v ? v.match(TIPOS_DOC) : null;
+    await admin.from("clientes").update(m ? { tipo_documento: m[1].toUpperCase().replace(/\./g, "").replace(/^C$/, "CC"), documento: m[2].trim() } : { documento: v }).eq("id", c.id); return true; }
+  const col: Record<string, [string, string, string]> = {
+    "cliente.documento_num": ["clientes", "documento", c.id], "cliente.email": ["clientes", "email", c.id], "cliente.telefono": ["clientes", "telefono", c.id], "cliente.direccion": ["clientes", "direccion", c.id],
+    "encargo.direccion": ["encargos", "direccion", e.id], "propuesta.propietario": ["propuestas", "propietario", p?.id], "propuesta.categoria_trabajo": ["propuestas", "categoria_trabajo", p?.id],
+  };
+  const x = col[campo]; if (!x || !x[2]) return false;
+  await admin.from(x[0]).update({ [x[1]]: v }).eq("id", x[2]); return true;
+}
+// desdePortal: lo pidió un cambio que se acaba de guardar en el portal (si los dos lados cambiaron el mismo dato, gana el portal)
+async function sincronizarDatosMadre(at: string, encargoIds: string[] | null, desdePortal = false) {
+  let q = admin.from("encargos").select("id,nombre,direccion,onedrive_carpeta,cliente_id,cliente:clientes(*)").not("onedrive_carpeta", "is", null);
+  if (encargoIds) q = q.in("id", encargoIds.length ? encargoIds : ["00000000-0000-0000-0000-000000000000"]);
+  const { data: encs } = await q; if (!encs?.length) return [];
+  const ids = encs.map((e: any) => e.id);
+  const [{ data: props }, { data: regs }] = await Promise.all([
+    admin.from("propuestas").select("id,encargo_id,propietario,categoria_trabajo").in("encargo_id", ids),
+    admin.from("documentos_datos").select("*").in("encargo_id", ids),
+  ]);
+  const propDe = (id: string) => (props || []).find((p: any) => p.encargo_id === id) || null;
+  const reg = new Map<string, any>((regs || []).map((r: any) => [r.item_id, r]));
+  const res: any[] = [];
+  // 1) Leer: los Word que cambiaron desde la última vez
+  const docs: { e: any; w: { id: string; ruta: string; mod: string }; z?: Record<string, Uint8Array>; t?: Record<string, string>; vals?: Record<string, string> }[] = [];
+  const cambiosWord: { e: any; campo: string; valor: string; mod: string; doc: string }[] = [];
+  for (const e of encs as any[]) {
+    const ws: { id: string; ruta: string; mod: string }[] = [];
+    for (const [c, prof] of DOCS_ENCARGO) await wordsDe(at, `${e.onedrive_carpeta}/${c}`, prof, ws).catch(() => {});
+    for (const w of ws) {
+      const d: any = { e, w }; docs.push(d);
+      const r = reg.get(w.id);
+      if (r && r.leido && new Date(w.mod).getTime() <= new Date(r.leido).getTime() + 1000) continue;
+      const rr = await G(at, `/me/drive/items/${w.id}/content`); if (!rr.ok) continue;
+      d.z = unzipSync(new Uint8Array(await rr.arrayBuffer())); d.t = textosDocx(d.z);
+      if (!r) continue;   // primera vez: se registra abajo con los datos del portal
+      const pl = plano(d.t); const leidos = leer(pl, r.ocus || []);
+      (r.ocus as Ocu[]).forEach((o, n) => {
+        if (LEER_NO.has(o.campo) || !leidos[n]) return;
+        const antes = String(r.valores?.[o.campo] ?? "");
+        const nuevo = leidos[n]!.find((x) => x !== antes);
+        if (nuevo != null) cambiosWord.push({ e, campo: o.campo, valor: nuevo, mod: w.mod, doc: w.ruta.split("/").pop()! });
+      });
+    }
+  }
+  // 2) Lo del Word al portal (si dos Word cambiaron el mismo dato, gana el más reciente)
+  const porCampo = new Map<string, typeof cambiosWord[number]>();
+  for (const c of cambiosWord) {
+    const llave = `${c.campo.startsWith("cliente.") ? c.e.cliente_id : c.e.id}|${c.campo}`;
+    const y = porCampo.get(llave); if (!y || c.mod > y.mod) porCampo.set(llave, c);
+  }
+  for (const c of porCampo.values()) {
+    const p = propDe(c.e.id); const actual = valoresDe(c.e, p)[c.campo] ?? "";
+    const rd = (regs || []).find((r: any) => r.encargo_id === c.e.id && r.valores && c.campo in r.valores);
+    if (desdePortal && rd && actual !== String(rd.valores[c.campo] ?? "")) continue;   // el portal también cambió ese dato ahora: gana el portal
+    if (await guardarEnPortal(c.e, p, c.campo, c.valor)) res.push({ portal: c.campo, desde: c.doc });
+  }
+  // 3) Del portal a cada Word: los datos de hoy donde el Word todavía tiene los de antes
+  const { data: encs2 } = await admin.from("encargos").select("id,direccion,cliente:clientes(*)").in("id", ids);
+  const { data: props2 } = await admin.from("propuestas").select("id,encargo_id,propietario,categoria_trabajo").in("encargo_id", ids);
+  for (const d of docs) {
+    const e2: any = (encs2 || []).find((x: any) => x.id === d.e.id) || d.e;
+    const P = valoresDe(e2, (props2 || []).find((p: any) => p.encargo_id === d.e.id) || null);
+    const r = reg.get(d.w.id);
+    const cambia = r ? Object.keys({ ...P, ...(r.valores || {}) }).filter((k) => (P[k] ?? "") !== String(r.valores?.[k] ?? "") && (r.ocus || []).some((o: Ocu) => o.campo === k)) : [];
+    if (r && !cambia.length && !d.t) continue;
+    try {
+      if (!d.t) { const rr = await G(at, `/me/drive/items/${d.w.id}/content`); if (!rr.ok) continue; d.z = unzipSync(new Uint8Array(await rr.arrayBuffer())); d.t = textosDocx(d.z); }
+      let t = d.t!; let mod = d.w.mod;
+      if (r && cambia.length) {
+        const nuevos: Record<string, string> = {}; for (const k of cambia) nuevos[k] = P[k] ?? "";
+        const partes = escribir(t, plano(t), r.ocus || [], nuevos);
+        if (Object.keys(partes).length) {
+          for (const [k, v] of Object.entries(partes)) { d.z![k] = strToU8(v); t[k] = v; }
+          const up = await G(at, `/me/drive/items/${d.w.id}/content`, { method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: zipSync(d.z!) });
+          if (!up.ok) { res.push({ word: d.w.ruta.split("/").pop(), error: up.status === 423 ? "El Word está abierto; se escribe en la próxima revisión." : "No se pudo guardar el Word." }); continue; }
+          mod = (await up.json()).lastModifiedDateTime || new Date().toISOString();
+          res.push({ word: d.w.ruta.split("/").pop(), campos: cambia });
+        }
+      }
+      // Lugares de hoy: donde el Word tiene los datos del portal (y los que quedaron vacíos, para poder volver a llenarlos)
+      const pl = plano(t);
+      const nuevos = registrar(pl, P, new Set(["cliente.nombre_mayus"]));
+      const vacios = ((r?.ocus || []) as Ocu[]).filter((o) => !(P[o.campo] ?? "").trim() && (leer(pl, [o])[0] || []).some((x) => x === ""));
+      await admin.from("documentos_datos").upsert({ item_id: d.w.id, encargo_id: d.e.id, ruta: d.w.ruta, valores: P, ocus: [...nuevos, ...vacios], leido: mod, actualizado: new Date().toISOString() });
+    } catch (err) { res.push({ word: d.w.ruta.split("/").pop(), error: (err as Error).message }); }
+  }
+  return res;
+}
+// Encargos que comparten cliente con estos (un cambio del cliente llega a todos sus documentos)
+async function encargosDelCliente(b: any) {
+  let cli = b.cliente_id ? String(b.cliente_id) : "";
+  if (!cli && b.encargo_id) cli = (await admin.from("encargos").select("cliente_id").eq("id", String(b.encargo_id)).maybeSingle()).data?.cliente_id || "";
+  if (!cli && b.propuesta_id) { const { data: p } = await admin.from("propuestas").select("encargo_id").eq("id", String(b.propuesta_id)).maybeSingle(); if (p?.encargo_id) b.encargo_id = p.encargo_id;
+    cli = b.encargo_id ? (await admin.from("encargos").select("cliente_id").eq("id", String(b.encargo_id)).maybeSingle()).data?.cliente_id || "" : ""; }
+  const { data } = cli ? await admin.from("encargos").select("id").eq("cliente_id", cli) : { data: [] as any[] };
+  return [...new Set([...(data || []).map((x: any) => x.id), ...(b.encargo_id ? [String(b.encargo_id)] : [])])];
+}
 
 // ---------------- Propuestas: el Word y el portal con los mismos datos ----------------
 const CAMPOS_PROP = ["propietario", "ubicacion_propietario", "documento_cliente", "ubicacion", "direccion", "area_predio", "area_licencia", "area_existente", "area_intervenida", "categoria_trabajo", "duracion"];
@@ -409,6 +540,7 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "sincronizar_propuestas") return json({ ok: true, propuestas: await sincronizarPropuestas(at, b.propuesta_id ? String(b.propuesta_id) : undefined, !!b.forzar) });
     if (b.accion === "escribir_propuesta") return json(await escribirPropuesta(at, b));
+    if (b.accion === "datos_madre") return json({ ok: true, cambios: await sincronizarDatosMadre(at, await encargosDelCliente(b), true) });
     if (b.accion === "crear" && NUEVOS[b.tipo]) return json(await crearNuevo(at, { ...b, conClave }));
     if (b.accion === "crear") {
       const t = CARPETAS[b.tipo]; if (!t) return json({ error: "Tipo de documento no válido." }, 400);
