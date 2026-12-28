@@ -2,7 +2,7 @@
 // fechas … no un cuadrado feo»). Cambian la lista gris del sistema, el calendario y el reloj del navegador por una hoja redondeada
 // de regenerativo, con fundido. El campo original (select o input de fecha u hora) se queda en la página, escondido: el resto del
 // código sigue leyendo y escribiendo su valor y escuchando sus eventos como siempre. En celular, la hoja sale desde abajo.
-import { icoSol } from './iconos.js?v=394';
+import { icoSol } from './iconos.js?v=395';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];

@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=394';
-import * as M from './modulos.js?v=394';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=394';
-import { vistaPersonal } from './personal.js?v=394';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=394';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=394';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=394';
-import { leerPropuestaXml } from './leer-propuesta.js?v=394';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=394';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=394';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=394';
-import './campos.js?v=394';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=395';
+import * as M from './modulos.js?v=395';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=395';
+import { vistaPersonal } from './personal.js?v=395';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=395';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=395';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=395';
+import { leerPropuestaXml } from './leer-propuesta.js?v=395';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=395';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=395';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=395';
+import './campos.js?v=395';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1727,7 +1727,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=394');
+      const { descargarPDF } = await import('./pdf.js?v=395');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3754,7 +3754,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=394'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=395'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3849,7 +3849,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=394'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=395'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4120,9 +4120,11 @@ async function vistaPropuestas(s) {
     contarCorreosProp($('#tabla'));
     document.querySelectorAll('.fecha-envio').forEach(l => l.onclick = () => { const i = l.querySelector('input'); try { i.showPicker(); } catch (_) { i.focus(); } });
     document.querySelectorAll('[data-fenvio]').forEach(inp => inp.onchange = async () => {
-      try { await D.actualizarPropuesta(inp.dataset.fenvio, { fecha_envio: inp.value || null }); ir(); } catch (err) { alert(msg(err)); }
+      try { await D.actualizarPropuesta(inp.dataset.fenvio, { fecha_envio: inp.value || null }); await fechaAlWord(lista.find(x => x.id === inp.dataset.fenvio)); ir(); } catch (err) { alert(msg(err)); }
     });
   };
+  // La fecha de envío cambiada desde la lista también queda en el encabezado del Word
+  const fechaAlWord = p => (!D.MODO_DEMO && p?.archivo_nombre && !p.encargo_id ? D.docsWord('escribir_propuesta', { propuesta_id: p.id, campos: ['fecha_envio'] }).catch(() => {}) : null);
   const accion = async (acc, p) => {
     try {
       const hoy = iso(new Date());
@@ -4130,13 +4132,13 @@ async function vistaPropuestas(s) {
         const nom = String(p.nombre || '').replace(/^\d{2}\s+I\s+/, '').toUpperCase();
         location.href = `mailto:${encodeURIComponent(p.cliente?.email || '')}?subject=${encodeURIComponent(`REG  I  ${nom}  I  Seguimiento a la propuesta económica`)}`; return;
       }
-      if (acc === 'enviar') await D.actualizarPropuesta(p.id, { estado: 'en_espera', fecha_envio: hoy });
+      if (acc === 'enviar') { await D.actualizarPropuesta(p.id, { estado: 'en_espera', fecha_envio: hoy }); await fechaAlWord(p); }
       if (acc === 'no') {
         const motivo = await preguntar('¿Por qué no despegó?\n\nOpcional: escribe el motivo o deja el espacio vacío.', { ok: 'Guardar', opcional: true });
         if (motivo === null) return;
         await D.actualizarPropuesta(p.id, { estado: 'no_despego', fecha_decision: hoy, motivo: motivo || 'Sin motivo' });
       }
-      if (acc === 'reabrir') await D.actualizarPropuesta(p.id, { estado: 'en_espera', fecha_envio: hoy, motivo: null, fecha_decision: null });
+      if (acc === 'reabrir') { await D.actualizarPropuesta(p.id, { estado: 'en_espera', fecha_envio: hoy, motivo: null, fecha_decision: null }); await fechaAlWord(p); }
       if (acc === 'despego') {
         if (!await confirmar(`¿${p.nombre} despegó?\n\nSe crea el encargo con toda la información de la cotización.`, { ok: 'Sí, despegó' })) return;
         await despegarYAbrir(p, () => { p.estado = 'despego'; p.fecha_decision = hoy; if ($('#tabla')) pintar(); }); return;
