@@ -5007,11 +5007,11 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .enc-mod .sub { font-size: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .enc-mod.publicado > div .sub { display: none; }
 /* Todo lo que abre el drive (OneDrive): solo el ícono de folder */
-.acc-folder { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 10px; background: #F3F3F3; color: #1E221D; cursor: pointer; text-decoration: none; }
+.acc-folder { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: #F3F3F3; color: #1E221D; cursor: pointer; text-decoration: none; }
 .acc-folder svg { width: 15px; height: 15px; }
 .acc-folder:hover, .acc-folder[aria-expanded="true"] { background: #E6E6E6; }
 .acc-folder[hidden] { display: none; }
-.acc-folder.plano { width: 26px; height: 26px; border-radius: 8px; background: none; color: #7A7A7A; }   /* junto al nombre de una carpeta: solo el ícono, como los de las filas */
+.acc-folder.plano { width: 26px; height: 26px; border-radius: 50%; background: none; color: #7A7A7A; }   /* junto al nombre de una carpeta: solo el ícono, como los de las filas */
 .acc-folder.plano:hover { background: var(--suave); color: #1E221D; }
 /* Publicar al cliente (barra de Presupuesto y Programación): estado de la versión que ve el cliente y el botón */
 .comp-pub { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 10px; }
@@ -6956,10 +6956,14 @@ body.v-enc .lv .cont .lv-enc-cab { display: flex; align-items: center; gap: 8px;
   padding: 6px 4px 6px calc(var(--n, 0) * 22px + var(--n, 0) * 8px);
   margin: 0;
 }
-@media (max-width: 600px) {
+@media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) {   /* celular e iPad: el nombre completo arriba y la fecha debajo */
   .od-fila {
     grid-template-columns: 20px minmax(0, 1fr) auto;
     padding-left: calc(4px + var(--n, 0) * 12px);
+  }
+  .od-nom {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .od-meta {
     grid-column: 2;

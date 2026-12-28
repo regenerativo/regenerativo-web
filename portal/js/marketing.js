@@ -30,7 +30,7 @@ function resumen(d) {
   const falta = nuevos.filter(p => p.estado === 'tu').length;
   const conv = d.metas[0];
   const k = (et, va, su, barra) => `<div class="kpi"><div class="et">${et}</div><div class="va">${va}</div><div class="su">${su}</div>${barra !== undefined ? `<div class="barra"><i style="width:${Math.round(Math.min(1, barra) * 100)}%"></i></div>` : ''}</div>`;
-  return `<div class="kpis mk-kpis">
+  return `<div class="kpis kpis-enc mk-kpis" style="--kpi-col:4">
       ${k('Próximo post', prox ? prox.n : '—', prox ? `${esc(prox.fecha)} · ${esc(prox.titulo)}` : 'Ciclo completo')}
       ${k('Publicados del ciclo', `${pub}/${nuevos.length}`, 'Del post 7 al 24', pub / nuevos.length)}
       ${k('Falta material', falta, falta ? 'Posts que esperan tus fotos o clips' : 'Todo el material está')}
