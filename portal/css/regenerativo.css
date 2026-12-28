@@ -5903,6 +5903,7 @@ body:not(.ingreso) {
 @media (min-width: 1024px) and (hover: hover), (min-width: 1024px) and (pointer: fine), (min-width: 1401px) {
   .lv .lv-arriba > .logo-reg {
     justify-self: start;
+    align-self: start;   /* la altura la fija la regla del logo, abajo en «prioridad» */
   }
 }
 label.lv-check {
@@ -7411,16 +7412,18 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
     z-index: 40;
     padding: 16px clamp(16px, 3.4vw, 48px) 6px 41px;   /* a la izquierda, 41 px: «regenerativo» queda en el mismo borde que con el menú al lado */
     pointer-events: none;
-    transform: translateY(-140%);
     opacity: 0;
     height: 0;
     overflow: visible;
-    transition:
-      transform 0.6s var(--lv-resorte),
-      opacity 0.4s;
+    transition: opacity 0.4s;
   }
   .lv .lv-arriba > * {
     pointer-events: auto;
+  }
+  /* Baja la barra, no «regenerativo»: el logo no se desliza, se queda quieto y se vuelve a escribir */
+  .lv .lv-arriba > :not(.logo-reg) {
+    transform: translateY(-140%);
+    transition: transform 0.6s var(--lv-resorte);
   }
   /* Menú arriba: el lateral se esconde y aparece la barra de arriba (vivían en otra capa y perdían; quedaba sin menú) */
   html.menu-arriba body .lv .lado {
@@ -7431,9 +7434,11 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
     margin-left: 0;
   }
   html.menu-arriba body .lv .lv-arriba {
-    transform: none;
     opacity: 1;
     height: auto;
+  }
+  html.menu-arriba body .lv .lv-arriba > :not(.logo-reg) {
+    transform: none;
   }
 }
 @media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) {
@@ -10493,6 +10498,9 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
   background: none;
   text-decoration: none;
   display: inline-block;
+}
+@media (min-width: 1024px) and (hover: hover), (min-width: 1024px) and (pointer: fine), (min-width: 1401px) {
+  .lv .lv-arriba > .logo-reg { margin-top: 32px; }   /* 16 + 32 = 48 px desde arriba: el mismo lugar exacto que con el menú al lado; solo cambia la barra */
 }
 .lv .tiles {
   display: grid;

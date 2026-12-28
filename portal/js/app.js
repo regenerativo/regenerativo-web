@@ -1,14 +1,14 @@
-import * as D from './datos.js?v=387';
-import * as M from './modulos.js?v=387';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=387';
-import { vistaPersonal } from './personal.js?v=387';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=387';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=387';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=387';
-import { leerPropuestaXml } from './leer-propuesta.js?v=387';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=387';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=387';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=387';
+import * as D from './datos.js?v=388';
+import * as M from './modulos.js?v=388';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=388';
+import { vistaPersonal } from './personal.js?v=388';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=388';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=388';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=388';
+import { leerPropuestaXml } from './leer-propuesta.js?v=388';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=388';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=388';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=388';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -860,7 +860,8 @@ function ajustarIsla() {
 }
 // «regenerativo» se escribe letra por letra al entrar al portal (una vez por sesión) y cada vez que se cambia el menú de lado a arriba
 // o de arriba a lado (Andrés, 28 dic 2026), como la entrada de la web
-function escribirMarca(forzar = false) {
+let marcaEspera = 0;
+function escribirMarca(forzar = false, espera = 0) {
   if (!forzar) { try { if (sessionStorage.getItem('reg-marca')) return; sessionStorage.setItem('reg-marca', '1'); } catch (_) { return; } }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelectorAll('.lv .lv-marca .logo-reg, .lv .lv-top > .logo-reg, .lv .lv-arriba > .logo-reg').forEach(t => {
@@ -870,8 +871,11 @@ function escribirMarca(forzar = false) {
     }
     // Vuelve a empezar sin fundido de salida: las letras se apagan de una vez y se escriben de nuevo
     t.classList.add('v-tit', 'v-reset'); t.classList.remove('v-in'); void t.offsetWidth; t.classList.remove('v-reset');
-    requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('v-in')));
   });
+  // Con el menú volviendo al lado, se escribe cuando el riel ya llegó: así las letras nacen en su sitio y no viajan con él
+  clearTimeout(marcaEspera);
+  marcaEspera = setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() =>
+    document.querySelectorAll('.lv .logo-reg.v-tit').forEach(t => t.classList.add('v-in')))), espera);
 }
 function armarIsla() {
   const isla = $('#lv-isla');
@@ -882,7 +886,7 @@ function armarIsla() {
     try { localStorage.setItem('reg-menu', arriba ? 'arriba' : 'lado'); } catch (_) {}
     document.documentElement.classList.add('menu-cambiando');
     document.documentElement.classList.toggle('menu-arriba', arriba);
-    indAntes = null; moverIndicador(); ajustarIsla(); escribirMarca(true);
+    indAntes = null; moverIndicador(); ajustarIsla(); escribirMarca(true, arriba ? 0 : 600);
     setTimeout(() => document.documentElement.classList.remove('menu-cambiando'), 700);
   });
   const pop = $('#lv-pop');
@@ -1622,7 +1626,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=387');
+      const { descargarPDF } = await import('./pdf.js?v=388');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3654,7 +3658,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=387'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=388'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3749,7 +3753,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=387'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=388'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

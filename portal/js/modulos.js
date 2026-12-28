@@ -1,9 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=387';
-import { descargarPDF } from './pdf.js?v=387';
-import { btnIco, btnTxt, enlaceFolder } from './iconos.js?v=387';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=387';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=387';
+import * as D from './datos.js?v=388';
+import { descargarPDF } from './pdf.js?v=388';
+import { btnIco, btnTxt, enlaceFolder } from './iconos.js?v=388';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=388';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=388';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
