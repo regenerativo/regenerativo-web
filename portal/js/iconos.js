@@ -157,7 +157,9 @@ const SOL = { ...M, ...A, ...S, ...N,
   folder: M.folders, programacion: M.gantt, reloj: M.historial, correo: M.correos, documento: M.propuestas, archivo: M.propuestas,
   legales: M.propuestas, contrato: M.propuestas, obra: A.visita, tecnica: N.tecnica,
   detalles: A.informe, ojo: A['ver-como-cliente'], abrir: S.ver, carpeta: M.folders, enviar: M.enviados, firmar: M.legales, editar: M.legales,
-  atras: A.volver, campana: M.avisos, renombrar: N.renombrar, base: M.base, 'cat-base': S.base };
+  atras: A.volver,
+    // Llevar el menú arriba o al lado (escritorio): el mismo dibujo de antes (marco con la columna del menú), en sólido
+    'menu-lado': '<path d="M6.5 4h11A3.5 3.5 0 0 1 21 7.5v9a3.5 3.5 0 0 1-3.5 3.5h-11A3.5 3.5 0 0 1 3 16.5v-9A3.5 3.5 0 0 1 6.5 4zm4 2.2v11.6h7a1.3 1.3 0 0 0 1.3-1.3v-9a1.3 1.3 0 0 0-1.3-1.3z"/>', campana: M.avisos, renombrar: N.renombrar, base: M.base, 'cat-base': S.base };
 // En los botones de 17 px «mas» es el signo de agregar, no los tres puntos
 const SOL17 = { ...SOL, mas: A.agregar };
 const svgSol = (d, cls, w) => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" width="${w}" height="${w}" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${d}</svg>`;

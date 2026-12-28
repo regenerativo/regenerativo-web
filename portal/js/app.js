@@ -1,14 +1,14 @@
-import * as D from './datos.js?v=385';
-import * as M from './modulos.js?v=385';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=385';
-import { vistaPersonal } from './personal.js?v=385';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=385';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=385';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=385';
-import { leerPropuestaXml } from './leer-propuesta.js?v=385';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=385';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=385';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=385';
+import * as D from './datos.js?v=386';
+import * as M from './modulos.js?v=386';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=386';
+import { vistaPersonal } from './personal.js?v=386';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=386';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=386';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=386';
+import { leerPropuestaXml } from './leer-propuesta.js?v=386';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=386';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=386';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=386';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -58,6 +58,8 @@ function ambitoBus() {
 }
 const PLURAL_BUS = { Movimiento: 'Movimientos', Archivo: 'Archivos de OneDrive' };
 // Buscador de la barra de arriba: en celular es la lupa de colores en círculo; en iPad y escritorio, la misma lupa dentro de un campo con texto (y ⌘K en escritorio)
+// Claude: una píldora con la palabra, igual en celular, iPad y escritorio (Andrés, 28 dic 2026)
+const btnClaudeTop = () => `<a class="lv-claude-top" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude">Claude</a>`;
 const btnBuscarTop = () => `<button type="button" class="lv-buscar-top" data-buscar aria-label="Buscar" title="Buscar (Ctrl + K)"><span class="lv-lupa">${icoMenu('buscar')}</span></button>`;
 const btnOrbe = () => `<button type="button" class="lv-orbe" data-buscar aria-label="Buscar en el portal" title="Buscar (Ctrl + K)"><span class="lv-orbe-luz" aria-hidden="true"></span>${icoMenu('buscar')}</button>`;
 // El cliente no tiene buscador general; en las pantallas con lista (presupuesto, programación) aparece el botón para buscar en ellas
@@ -330,30 +332,53 @@ async function activarAvisos(a) {
 }
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-buscar]'); if (!b) return; ev.preventDefault(); abrirBuscador(); });
 document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k' && document.querySelector('[data-buscar]')) { ev.preventDefault(); abrirBuscador(); } });
-// Celular y tablet: al bajar, las barras se recogen para dar espacio; al subir (o al tocar la barra recogida) vuelven
-// Un solo movimiento continuo (FLIP): se mide la barra antes y después del cambio y se anima su tamaño y posición desde la forma
-// anterior hasta la nueva; lo que aparece entra con un leve retraso. Umbral con histéresis: 24 px hacia abajo o hacia arriba.
-{ const html = document.documentElement, SUAVE = 'cubic-bezier(.22, .61, .36, 1)', DUR = 360;
+// El isotipo y «regenerativo» llevan al Inicio del portal en los tres dispositivos; si ya está en el Inicio, la página sube al principio
+document.addEventListener('click', ev => { const a = ev.target.closest?.('a.lv-riel-iso, a.logo-reg'); if (!a || !a.closest('.lv')) return;
+  if (location.hash === '#/' || location.hash === '' || location.hash === '#') { ev.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); } });
+// Cursor real (mouse o trackpad, también en el iPad): los íconos responden al pasar el cursor; con el dedo no (CSS html.con-cursor)
+addEventListener('pointermove', ev => { const si = ev.pointerType === 'mouse'; if (si !== document.documentElement.classList.contains('con-cursor')) document.documentElement.classList.toggle('con-cursor', si); }, { passive: true });
+addEventListener('pointerdown', ev => { if (ev.pointerType !== 'mouse') document.documentElement.classList.remove('con-cursor'); }, { passive: true });
+// Celular y tablet: al bajar, las barras se recogen para dar espacio; al subir (o al tocar la barra recogida) vuelven.
+// Fundido en dos tiempos, sin cortes (Andrés, 28 dic 2026: «que se sienta desvanecido»): primero lo que hay dentro de la barra
+// se desvanece; luego la barra cambia de forma en un solo movimiento continuo (FLIP: se mide antes y después y se anima desde la
+// forma anterior hasta la nueva) y lo nuevo aparece con un fundido. Umbral con histéresis: 48 px hacia abajo o hacia arriba.
+{ const html = document.documentElement, SUAVE = 'cubic-bezier(.32, .72, 0, 1)', SALE = 160, DUR = 520;
   const quieta = matchMedia('(prefers-reduced-motion: reduce)');
   const formas = () => ['.lv-tabs-in', '.lv-top'].map(q => document.querySelector(q)).filter(el => el && el.offsetWidth);
-  const cambiarBarras = si => {
-    if (html.classList.contains('bajando') === si) return;
-    const els = formas(), antes = els.map(el => el.getBoundingClientRect());
-    html.classList.toggle('bajando', si);
-    if (quieta.matches || !els.length || !Element.prototype.animate) return;
+  const visibles = el => [...el.children].filter(c => c.offsetWidth);
+  let turno = 0;
+  const cambiarBarras = async si => {
+    if (cambiarBarras.yendo === si) return;
+    if (cambiarBarras.yendo == null && html.classList.contains('bajando') === si) return;
+    const mio = ++turno; const els = formas();
+    if (html.classList.contains('bajando') === si) {   // cambió de idea a mitad del desvanecido: lo de dentro vuelve tal cual
+      cambiarBarras.yendo = null; els.forEach(el => visibles(el).forEach(c => c.getAnimations().forEach(x => x.cancel()))); return; }
+    cambiarBarras.yendo = si;
+    if (quieta.matches || !els.length || !Element.prototype.animate) { html.classList.toggle('bajando', si); cambiarBarras.yendo = null; return; }
+    // 1. Lo de dentro se desvanece
+    const salen = els.flatMap(el => visibles(el).map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SALE, easing: 'ease-in', fill: 'forwards' })));
+    await Promise.all(salen.map(a => a.finished.catch(() => {})));
+    if (mio !== turno) { salen.forEach(a => a.cancel()); return; }
+    // 2. La barra cambia de forma en un solo movimiento y lo nuevo aparece con un fundido
+    const antes = els.map(el => el.getBoundingClientRect());
+    html.classList.toggle('bajando', si); cambiarBarras.yendo = null;
     els.forEach((el, i) => {
-      const a = antes[i], b = el.getBoundingClientRect(); if (!b.width || !a.width) return;
+      const a = antes[i], b = el.getBoundingClientRect();
       el.getAnimations().forEach(x => x.cancel());
+      const entran = visibles(el);
+      entran.forEach(c => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR * 0.62, delay: DUR * 0.3, easing: 'ease-out', fill: 'backwards' }));
+      salen.forEach(x => x.cancel());
+      if (!b.width || !a.width) return;
       // Durante el movimiento la barra queda anclada a su lado izquierdo (si su contenedor la centra, no salta al medio)
       const ov = el.style.overflow, mr = el.style.marginRight, ml = el.style.marginLeft, mlFin = getComputedStyle(el).marginLeft;
       el.style.overflow = 'hidden'; if (el.matches('.lv-tabs-in')) { el.style.marginLeft = mlFin; el.style.marginRight = 'auto'; }
       el.animate([{ width: a.width + 'px', height: a.height + 'px', transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` },
         { width: b.width + 'px', height: b.height + 'px', transform: 'translate(0, 0)' }], { duration: DUR, easing: SUAVE })
         .finished.catch(() => {}).finally(() => { el.style.overflow = ov; el.style.marginRight = mr; el.style.marginLeft = ml; });
-      [...el.children].filter(c => c.offsetWidth).forEach(c => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR * 0.6, delay: DUR * 0.35, easing: 'ease-out', fill: 'backwards' }));
     });
+    salen.forEach(x => x.cancel());
     const lupa = document.querySelector('.lv-tabs-lupa');
-    if (si && lupa?.offsetWidth) lupa.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: DUR, delay: DUR * 0.25, easing: SUAVE, fill: 'backwards' });
+    if (si && lupa?.offsetWidth) lupa.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'scale(1)' }], { duration: DUR, delay: DUR * 0.25, easing: SUAVE, fill: 'backwards' });
   };
   window.regCambiarBarras = cambiarBarras;
   let yAntes = scrollY, giro = scrollY, bajaba = false;
@@ -364,11 +389,11 @@ document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && e
     if (baja !== bajaba) { bajaba = baja; giro = yAntes; }   // cambió de dirección: desde aquí se mide el umbral
     yAntes = y;
     if (document.querySelector('.modal-fondo')) return;
-    if (baja && y > 80 && y - giro >= 24) cambiarBarras(true);
-    else if ((!baja && giro - y >= 24) || y <= 80) cambiarBarras(false);
+    if (baja && y > 120 && y - giro >= 48) cambiarBarras(true);   // movimientos pequeños del dedo no la disparan
+    else if ((!baja && giro - y >= 48) || y <= 80) cambiarBarras(false);
   }, { passive: true });
   // Tocar la burbuja de abajo o la de arriba (celular) las devuelve a su tamaño en un solo movimiento
-  const celular = matchMedia('(max-width: 699px), (max-width: 1023px) and (max-height: 599px)');
+  const celular = matchMedia('(max-width: 699px), (max-width: 1023px) and (max-height: 599px), (min-width: 700px) and (max-width: 1023px) and (min-height: 600px), (min-width: 1024px) and (max-width: 1400px) and (hover: none) and (pointer: coarse)');   // celular e iPad
   document.addEventListener('click', ev => { if (document.documentElement.classList.contains('bajando') && (ev.target.closest?.('.lv-tabs-in') || (celular.matches && ev.target.closest?.('.lv-top')))) { ev.preventDefault(); ev.stopPropagation(); cambiarBarras(false); } }, true);
 }
 // Fechas en día/mes/año en todo el portal: el campo de fecha del navegador sigue su idioma (en inglés sale 12/26/2026);
@@ -701,10 +726,10 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       ${esCli || enc?.cliente ? '' : btnBuscarTop()}
       ${esCli || enc?.cliente ? '' : `<a class="lv-buscar-top lv-avisos-top" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
       ${enc?.cliente ? `<a class="lv-escribir-top" href="${enc.href}/comentarios" title="Escribir a regenerativo" aria-label="Escribir a regenerativo">${icoMenu('comentarios')}<span>Escribir a regenerativo</span></a>` : ''}
-      ${s.admin ? `<a class="lv-claude-top" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude">${icoMenu('comentarios')}</a>` : ''}
+      ${s.admin ? btnClaudeTop() : ''}
     </header>
     <aside class="lado" id="lado"><div class="lv-lado">
-      <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a></div><span>Portal de encargos</span></div>
+      <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a><button type="button" class="lv-cambia" data-menu="arriba" title="Llevar el menú arriba" aria-label="Llevar el menú arriba">${icoSol('menu-lado', 24)}</button></div><span>Portal de encargos</span></div>
       <nav class="lv-nav" aria-label="Principal"><span class="lv-ind" aria-hidden="true"></span>
         ${cabEnc}
         ${esCli || enc ? '' : `<a href="#/avisos" data-avisos class="${activo === 'avisos' ? 'activo' : ''}">${icoNav('avisos')}<span>Notificaciones</span><i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
@@ -717,10 +742,11 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
     </div></aside>
     <header class="lv-arriba" id="lv-arriba">
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
-      <nav class="lv-isla" aria-label="Menú"><div class="lv-isla-in" id="lv-isla"><span class="lv-ind-h" aria-hidden="true"></span></div></nav>
-      ${esCli || enc ? '' : `<a class="lv-circulo lv-avisos-arriba" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
-      <div class="lv-cuenta-c"><button type="button" class="lv-circulo" id="lv-cuenta" aria-label="Cuenta">${icoSol('mas', 20)}</button>
-        <div class="lv-pop" id="lv-pop" hidden><span>${esCli ? 'Acceso de cliente' : esc(s.email)}</span><button type="button" id="salir2" class="lv-salir"><span class="lv-ico-l">${icoSol('salir', 22)}</span>Cerrar sesión</button></div></div>
+      <nav class="lv-isla" aria-label="Menú"><button type="button" class="lv-cambia" data-menu="lado" title="Llevar el menú al lado" aria-label="Llevar el menú al lado">${icoSol('menu-lado', 24)}</button><div class="lv-isla-in" id="lv-isla"><span class="lv-ind-h" aria-hidden="true"></span></div></nav>
+      <div class="lv-arriba-der">${esCli || enc?.cliente ? '' : btnBuscarTop()}
+      ${esCli || enc?.cliente ? '' : `<a class="lv-circulo lv-avisos-arriba" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}${s.admin ? btnClaudeTop() : ''}
+      <div class="lv-cuenta-c"><button type="button" class="lv-circulo" id="lv-cuenta" aria-label="Cuenta">${icoSol('mas', 24)}</button>
+        <div class="lv-pop" id="lv-pop" hidden><span>${esCli ? 'Acceso de cliente' : esc(s.email)}</span><button type="button" id="salir2" class="lv-salir"><span class="lv-ico-l">${icoSol('salir', 22)}</span>Cerrar sesión</button></div></div></div>
     </header>
     ${esCli ? '' : btnOrbe()}
     <div class="main">
@@ -797,9 +823,10 @@ document.addEventListener('click', ev => {
   D.enlaceOneDrive(a.href).then(u => { if (w && !w.closed) w.location.href = u; else location.href = u; }).catch(() => { if (w && !w.closed) w.location.href = a.href; else location.href = a.href; });
 }, true);
 
-// El menú del escritorio va siempre al lado: «regenerativo» queda fijo arriba a la izquierda (Andrés, 28 dic 2026).
+// Menú arriba (isla en píldora) o al lado; se recuerda en este navegador. En los dos, «regenerativo» queda arriba a la izquierda
+// y se escribe al entrar (Andrés, 28 dic 2026). En la tableta táctil (iPad horizontal) el menú es el riel de íconos.
 const tabletaTactil = matchMedia('(max-width: 1400px) and (hover: none) and (pointer: coarse)');
-const menuArriba = () => false;
+const menuArriba = () => { if (tabletaTactil.matches) return false; try { return localStorage.getItem('reg-menu') === 'arriba'; } catch (_) { return false; } };
 document.documentElement.classList.toggle('menu-arriba', menuArriba());
 // La isla se vuelve a pintar cada vez que cambia el menú (p. ej. cuando llegan los conteos de OneDrive y aparecen más módulos)
 function pintarIsla() {
@@ -835,7 +862,7 @@ function ajustarIsla() {
 function escribirMarca() {
   try { if (sessionStorage.getItem('reg-marca')) return; sessionStorage.setItem('reg-marca', '1'); } catch (_) { return; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  document.querySelectorAll('.lv .lv-marca .logo-reg, .lv .lv-top > .logo-reg').forEach(t => {
+  document.querySelectorAll('.lv .lv-marca .logo-reg, .lv .lv-top > .logo-reg, .lv .lv-arriba > .logo-reg').forEach(t => {
     const txt = t.textContent; t.setAttribute('aria-label', t.getAttribute('aria-label') || txt);
     t.innerHTML = [...txt].map((c, i) => `<span class="l" aria-hidden="true" style="--ld:${300 + i * 70}ms">${c}</span>`).join('');
     t.classList.add('v-tit'); requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('v-in')));
@@ -845,6 +872,14 @@ function armarIsla() {
   const isla = $('#lv-isla');
   pintarIsla();
   escribirMarca();
+  document.querySelectorAll('.lv-cambia').forEach(b => b.onclick = () => {
+    const arriba = b.dataset.menu === 'arriba';
+    try { localStorage.setItem('reg-menu', arriba ? 'arriba' : 'lado'); } catch (_) {}
+    document.documentElement.classList.add('menu-cambiando');
+    document.documentElement.classList.toggle('menu-arriba', arriba);
+    indAntes = null; moverIndicador(); ajustarIsla();
+    setTimeout(() => document.documentElement.classList.remove('menu-cambiando'), 700);
+  });
   const pop = $('#lv-pop');
   $('#lv-cuenta').onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; };
   if (!armarIsla.oye) { armarIsla.oye = true;   // un solo oyente aunque el marco se vuelva a pintar
@@ -1582,7 +1617,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=385');
+      const { descargarPDF } = await import('./pdf.js?v=386');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3614,7 +3649,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=385'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=386'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3709,7 +3744,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=385'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=386'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

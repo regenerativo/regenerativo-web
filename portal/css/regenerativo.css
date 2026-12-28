@@ -2155,7 +2155,7 @@ body:not(.ingreso) .bgfix::after {
 .ini-col > .bento-kpis { margin-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ini-der > .lv-pulso { margin-top: 0; }
 @media (min-width: 1200px) { .ini-der > .lv-pulso { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
-@media (max-width: 1199px) {
+@media (max-width: 1199px), (max-width: 1400px) and (hover: none) and (pointer: coarse) {   /* también el iPad horizontal, que va en una columna */
   .ini-col, .ini-der { display: contents; }
   .ini-der > .hero-about { order: -1; }
 }
@@ -2866,7 +2866,7 @@ html.mov body .lv .lv-lado {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: 99px;   /* botón de ícono: círculo */
   border: 0;
   background: transparent;
   color: rgba(30, 34, 29, 0.55);
@@ -2883,9 +2883,6 @@ html.mov body .lv .lv-lado {
 }
 .lv-cambia:active {
   transform: scale(0.88);
-}
-.lv-cambia .ac {
-  stroke: var(--lv-azul);
 }
 @media (min-width: 1024px) and (hover: hover), (min-width: 1024px) and (pointer: fine), (min-width: 1401px) {
   .lv-isla {
@@ -2930,7 +2927,7 @@ html.mov body .lv .lv-lado {
     color: var(--lv-tinta);
     text-decoration: none;
     white-space: nowrap;
-    transition: color 0.25s;
+    transition: color 0.25s, background-color 0.3s ease;
   }
   .lv-isla-in a:hover {
     color: var(--lv-petroleo);
@@ -2946,8 +2943,8 @@ html.mov body .lv .lv-lado {
     color: var(--lv-gris);
   }
   .lv-isla-in .lv-isla-volver svg {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
   }
   .lv-ind-h {
     position: absolute;
@@ -2955,7 +2952,7 @@ html.mov body .lv .lv-lado {
     top: 0;
     bottom: 0;
     border-radius: 99px;
-    background: rgba(30, 34, 29, 0.07);
+    background: rgba(0, 163, 203, 0.12);   /* activo en azul con burbuja, como en el menú al lado y en celular e iPad */
     opacity: 0;
     pointer-events: none;
     transition:
@@ -2963,8 +2960,14 @@ html.mov body .lv .lv-lado {
       width 0.55s var(--lv-resorte),
       opacity 0.3s;
   }
-  .lv-cuenta-c {
+  /* Menú arriba, a la derecha: la lupa sola, la campana y la cuenta, como en la barra del menú al lado */
+  .lv-arriba-der {
     justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lv-cuenta-c {
     position: relative;
   }
   .lv-circulo {
@@ -2980,7 +2983,7 @@ html.mov body .lv .lv-lado {
     -webkit-backdrop-filter: blur(20px);
     backdrop-filter: blur(20px);
     box-shadow: 0 12px 32px -16px rgba(30, 34, 29, 0.22);
-    transition: transform 0.45s var(--lv-rebote);
+    transition: transform 0.45s var(--lv-rebote), background-color 0.3s ease;
   }
   .lv-circulo:hover {
     transform: scale(1.05);
@@ -4587,7 +4590,7 @@ body.navegando .lv .main::after { content: ""; position: fixed; left: 50%; top: 
 .kpi .kpi-acc .btn::before { content: "+ "; }
 .lv-badge { display: inline-block; width: 8px; height: 8px; padding: 0; border-radius: 99px; background: #00758F; color: transparent; font-size: 0; font-style: normal; margin-left: auto; overflow: hidden; }   /* solo un punto: sin números en el menú (el número queda para lectores de pantalla) */
 .lv-badge[hidden] { display: none; }
-html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center; justify-content: center; margin-right: 8px; }
+html.menu-arriba body .lv .lv-avisos-arriba { display: flex; align-items: center; justify-content: center; }
 .avisos-lista ul { list-style: none; margin: 0; padding: 0; }
 .avisos-lista .av-dia { margin: 18px 4px 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #7A7A7A; }
 .avisos-lista .av-dia:first-child { margin-top: 0; }
@@ -6003,8 +6006,8 @@ label.lv-check {
 }
 .lv .enc-seg .lv-com-f textarea { min-height: 48px; height: 48px; }   /* mensaje al cliente: campo y botón en una línea */
 .lv .lv-ico-l svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;   /* tamaño de su dibujo: nítido en pantallas 1x */
+  height: 24px;
   transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .lv .lv-web:hover svg {
@@ -6497,8 +6500,8 @@ table.t-prop td:nth-child(2) {
 .lv .lv-orbe::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08) 60%); }
 .lv .lv-orbe svg { position: relative; width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18)); }
 .lado .volver svg {
-  width: 15px;
-  height: 15px;
+  width: 20px;   /* como la flecha de volver del celular */
+  height: 20px;
 }
 .buscador-fondo .bus-envoltura::before { content: ''; position: absolute; z-index: 2; inset: -2px; border-radius: 28px; padding: 2px; background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: lv-giro 5s linear infinite; pointer-events: none; }
 
@@ -7406,7 +7409,7 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
     position: sticky;
     top: 0;
     z-index: 40;
-    padding: 16px clamp(16px, 3.4vw, 48px) 6px;
+    padding: 16px clamp(16px, 3.4vw, 48px) 6px 41px;   /* a la izquierda, 41 px: «regenerativo» queda en el mismo borde que con el menú al lado */
     pointer-events: none;
     transform: translateY(-140%);
     opacity: 0;
@@ -8222,12 +8225,27 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
 .lv .sub a,
 .lv .mon-ley a,
 .lv .lv-tabs-in > a {
-  transition: color 0.6s ease;
+  transition: color 0.6s ease, background-color 0.3s ease;
 }
+/* Con cursor (escritorio, y iPad con trackpad o mouse; app.js marca html.con-cursor solo con cursor real, nunca con el dedo):
+   la burbuja azul del activo aparece tenue detrás del ícono, con fundido */
+html.con-cursor .lv .lv-nav a:not(.activo):hover,
+html.con-cursor .lv .lv-isla-in a:not(.activo):hover,
+html.con-cursor .lv .lv-tabs-in > a:not(.activo):hover,
+html.con-cursor .lv .lv-tabs-in > button:not(.activo):hover,
+html.con-cursor .lv .lv-cambia:hover {
+  background-color: rgba(0, 163, 203, 0.07);
+}
+html.con-cursor .lv .lv-top .lv-avisos-top:hover,
+html.con-cursor .lv .lv-top .lv-claude-top:hover,
+html.con-cursor .lv .lv-circulo:hover {
+  background-color: rgba(0, 163, 203, 0.1);
+}
+.lv .lv-top .lv-avisos-top { transition: background-color 0.3s ease; }
 .lv .lv-claude-top { display: none; }
 @media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) {
 
-  .lv .lv-claude-top { display: flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; margin-right: -8px; border-radius: 99px; color: #1e221d; background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(30, 34, 29, 0.08); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .lv .lv-claude-top { display: flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; margin-right: -8px; border-radius: 99px; color: #1e221d; background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(30, 34, 29, 0.08); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s ease; }
 }
 .lv .clave-vis { letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 .lv .od-cab.cor-top { flex-wrap: wrap; row-gap: 4px; }
@@ -8530,17 +8548,17 @@ th {
 }
 .lv .lv-avisos-top, .lv .lv-avisos-arriba { position: relative; }
 .lv .lv-avisos-top .lv-badge, .lv .lv-avisos-arriba .lv-badge { position: absolute; top: -4px; right: -4px; margin: 0; }
-.lv .lv-avisos-arriba { display: none; }
+html:not(.menu-arriba) .lv .lv-avisos-arriba { display: none; }   /* la campana de arriba solo con el menú arriba */
 @media (max-width: 1023px), (max-width: 1400px) and (hover: none) and (pointer: coarse) { .lv .lv-avisos-top { margin-left: 6px; } }
 @media (max-width: 400px) {
-  .lv .lv-top .lv-buscar-top, .lv .lv-top .lv-claude-top { width: 34px; height: 34px; margin-left: 4px; }
+  .lv .lv-top .lv-buscar-top { width: 34px; height: 34px; margin-left: 4px; }
   .lv .lv-top .lv-top-sub { display: none; }
   .lv .lv-top .logo-reg { margin-right: auto; } .lv .lv-top .lv-claude-top { margin-right: 0; }
 }
 @media (max-width: 360px) {
   .lv .lv-top .lv-volver-top { width: 30px; min-width: 30px; }
   .lv .lv-top .logo-reg { min-width: 0; }
-  .lv .lv-top .lv-buscar-top, .lv .lv-top .lv-claude-top { width: 32px; height: 32px; margin-left: 2px; flex: none; }
+  .lv .lv-top .lv-buscar-top { width: 32px; height: 32px; margin-left: 2px; flex: none; }
 }
 /* Una sola línea con puntos suspensivos; el valor queda al final de la misma fila (Andrés, 25 dic 2026) */
 .mov-txt b, .mov-txt .sub, .lv .lv-enc-cli { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -9516,8 +9534,8 @@ label.fecha-envio {
 body.v-enc .lv .lv-nav .ico-menu {   /* el menú lleva los mismos íconos en la hoja «Más» del celular y del iPad que en el escritorio */
   display: block;
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 24px;   /* el tamaño de su dibujo (24 × 24), como en el celular: a 20 px se veía pixelado en pantallas 1x */
+  height: 24px;
   color: rgba(30, 34, 29, 0.55);
 }
 body.v-enc .lv .lv-nav a.activo .ico-menu {
@@ -11122,7 +11140,7 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   body.v-enc .lv .lv-buscar-top[data-buscar] .lv-lupa { width: 34px; height: 34px; }
   body.v-enc .lv .lv-top .lv-avisos-top { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0; border-radius: 50%;
     background: var(--lg-vidrio); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); color: var(--lv-tinta); }
-  body.v-enc .lv .lv-top .lv-avisos-top .ico-menu { width: 20px; height: 20px; }
+  body.v-enc .lv .lv-top .lv-avisos-top .ico-menu { width: 24px; height: 24px; }   /* como la campana del celular */
   body.v-enc .lv .lv-nav a[data-avisos] { display: none; }   /* la campana va arriba */
   body.v-enc .lv .lv-orbe { display: none; }   /* la lupa de colores vive en el buscador */
   html.menu-arriba body.v-enc .lv .lv-top { display: none; }
@@ -11157,13 +11175,23 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   body.v-enc .lv .cont .kpis.kpis-enc { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* 2 × 2, como el celular */
   /* Barra de arriba: desde el riel, sin fondo propio: «regenerativo», lupa y campana de 40 */
   body.v-enc .lv .lv-top { position: sticky; top: 12px; z-index: 30; display: flex; align-items: center; gap: 10px; height: 56px; margin: 12px 20px 0 112px; padding: 0;
-    background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
+    background: rgba(255, 255, 255, 0); border: 1px solid transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0;
+    transition: background-color .52s cubic-bezier(.32, .72, 0, 1), border-color .52s cubic-bezier(.32, .72, 0, 1), box-shadow .52s cubic-bezier(.32, .72, 0, 1), border-radius .52s cubic-bezier(.32, .72, 0, 1), padding .52s cubic-bezier(.32, .72, 0, 1); }
   body.v-enc .lv .lv-top > .lv-top-sub, body.v-enc .lv .lv-top > .lv-volver-top { display: none; }
   body.v-enc .lv .lv-top > .logo-reg { font-size: 19px; margin-right: auto; }
+  /* Al bajar, como en el celular: la barra se recoge en una burbuja de vidrio con «regenerativo · Sección», al centro;
+     el alto no cambia (la barra va en el flujo), así la página no salta. Tamaño y posición los anima el cambio de barras (app.js) */
+  html.bajando body.v-enc .lv .lv-top { transform: none; opacity: 1; pointer-events: auto; width: max-content; max-width: min(420px, 60vw); margin-left: auto; margin-right: auto;
+    justify-content: center; gap: 0; padding: 0 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); border-color: var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+  html.bajando body.v-enc .lv .lv-top > :not(.logo-reg):not(.lv-top-sec) { display: none; }
+  html.bajando body.v-enc .lv .lv-top > .logo-reg { font-size: 16px; margin: 0; flex: none; }
+  html.bajando body.v-enc .lv .lv-top-sec { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 400 15px var(--t-texto); color: var(--lv-gris); }
+  html.bajando body.v-enc .lv .lv-top-sec::before { content: '·'; margin: 0 6px; }
   /* Buscador: solo la lupa de colores, como en el celular (28 dic 2026) */
   body.v-enc .lv .lv-buscar-top[data-buscar] { width: 40px; height: 40px; padding: 0; background: none; border: 0; box-shadow: none; animation: none; display: flex; align-items: center; justify-content: center; }
   body.v-enc .lv .lv-buscar-top[data-buscar] .lv-lupa { width: 34px; height: 34px; }
-  body.v-enc .lv .lv-top .lv-avisos-top, body.v-enc .lv .lv-top .lv-claude-top { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0; border-radius: 50%;
+  body.v-enc .lv .lv-top .lv-avisos-top { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0; border-radius: 50%;
     background: var(--lg-vidrio); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); color: var(--lv-tinta); }
 }
 
@@ -11187,7 +11215,7 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   body.v-enc .lv .main { padding-top: calc(max(env(safe-area-inset-top), 12px) + 64px); }
   body.v-enc .lv .lv-top { position: fixed; z-index: 30; top: max(env(safe-area-inset-top), 12px); left: 12px; right: 12px; height: 56px; margin: 0; padding: 0 10px 0 18px; border-radius: 20px;
     background: rgba(255, 255, 255, 0.86); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-    transition: padding .36s cubic-bezier(.22, .61, .36, 1), border-radius .36s cubic-bezier(.22, .61, .36, 1); }   /* tamaño y posición los anima el cambio de barras (app.js) */
+    transition: padding .52s cubic-bezier(.32, .72, 0, 1), border-radius .52s cubic-bezier(.32, .72, 0, 1); }   /* tamaño y posición los anima el cambio de barras (app.js) */
   body.v-enc .lv .lv-top > .logo-reg { font-size: 18px; }
   body.v-enc .lv .lv-buscar-top[data-buscar] { width: 40px; height: 40px; padding: 0; background: none; border: 0; box-shadow: none; animation: none; display: flex; align-items: center; justify-content: center; }
   body.v-enc .lv .lv-buscar-top[data-buscar] .lv-lupa { width: 34px; height: 34px; }
@@ -11198,7 +11226,7 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   html.bajando body.v-enc .lv .lv-top-sec::before { content: '·'; margin: 0 6px; }
   /* Barra de abajo: a 12 px de los lados y 14 del borde, 68 de alto, radio 24; activo en azul */
   body.v-enc .lv .lv-tabs { padding: 0 12px calc(max(env(safe-area-inset-bottom), 0px) + 14px); }
-  body.v-enc .lv .lv-tabs-in { height: 68px; border-radius: 24px; transition: border-radius .36s cubic-bezier(.22, .61, .36, 1); }   /* tamaño y posición los anima el cambio de barras (app.js) */
+  body.v-enc .lv .lv-tabs-in { height: 68px; border-radius: 24px; transition: border-radius .52s cubic-bezier(.32, .72, 0, 1); }   /* tamaño y posición los anima el cambio de barras (app.js) */
   body.v-enc .lv .lv-tabs-in > a, body.v-enc .lv .lv-tabs-in > button { gap: 3px; }
   body.v-enc .lv .lv-tabs-in > a > span, body.v-enc .lv .lv-tabs-in > button > span { font-size: 10.5px; }
   body.v-enc .lv .lv-tabs-in > .activo, body.v-enc .lv .lv-tabs-in > .activo span { color: var(--lv-azul); }
@@ -11388,6 +11416,12 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   .lv table.t-plan th:nth-child(5) { border-radius: 0 10px 10px 0; }
   .lv .plan-pagos .pp-cobrar-ipad { display: inline-flex; margin-top: 12px; }
 }
+/* Claude: una píldora con la palabra «Claude», igual en celular, iPad y escritorio, con el alto, el radio y el vidrio de la campana
+   (Andrés, 28 dic 2026). En escritorio va arriba con la lupa y la campana, como en el iPad, y reemplaza el botón flotante de abajo */
+body.v-enc .lv .lv-claude-top { display: flex; flex: none; align-items: center; justify-content: center; width: auto; height: 40px; margin: 0; padding: 0 16px; border-radius: 999px;
+  background: var(--lg-vidrio); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  color: var(--lv-tinta); font: 500 14px/1 var(--t-texto); letter-spacing: 0; text-decoration: none; white-space: nowrap; }
+body.v-enc .lv-claude { display: none; }
 }
 label:where(:not(.btn)) {
   margin: 14px 0 2px !important;
