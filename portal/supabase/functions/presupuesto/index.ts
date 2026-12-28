@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
     const conClave = !!(k?.refresh_token && b.clave === k.refresh_token);
     if (!esAdmin && rol !== "equipo" && !conClave) return json({ error: "Sin acceso." }, 403);   // el cliente nunca ve el presupuesto interno
     const h = { at: await accesoGraph(), graph, enc, admin, baseEncargo, asegurarCarpeta, GESTION };
-    if (b.accion === "crono_excel") return json(await cronogramaExcel(h, b.encargo_id, !!b.crear && (!!esAdmin || conClave), tipoCrono(b.tipo)));
+    if (b.accion === "crono_excel") return json(await cronogramaExcel(h, b.encargo_id, !!b.crear && (!!esAdmin || conClave), tipoCrono(b.tipo), b.desde === "diseno" ? "diseno" : null));
     if (b.accion === "crono_detalle") return json(await detalleCronograma(h, b.encargo_id, tipoCrono(b.tipo)));
     if (b.accion === "crono_detalle_guardar") return json(await guardarDetalleCronograma(h, b.encargo_id, b));
     if (b.accion === "plantillas") {
@@ -83,8 +83,8 @@ Deno.serve(async (req) => {
     if (b.accion === "pres_archivo") { const x = await excelPresupuesto(h, b.encargo_id, false, tipo); return json({ archivo: x ? { nombre: x.item.name, web: x.item.webUrl } : null }); }
     if (b.accion === "pres_leer") return json(await leerPresupuesto(h, b.encargo_id, tipo));
     if (b.accion === "pres_crear") {
-      const x = await excelPresupuesto(h, b.encargo_id, true, tipo);
-      if (b.solo_archivo) return json({ archivo: { nombre: x?.item?.name, web: x?.item?.webUrl, nuevo: x?.nuevo } });
+      const x = await excelPresupuesto(h, b.encargo_id, true, tipo, b.desde === "diseno" ? "diseno" : null);
+      if (b.solo_archivo) return json({ archivo: { nombre: x?.item?.name, web: x?.item?.webUrl, nuevo: x?.nuevo, copia: !!x?.copia } });
       return json(await leerPresupuesto(h, b.encargo_id, tipo));
     }
     if (b.accion === "pres_guardar") return json(await guardarPresupuesto(h, b.encargo_id, b));

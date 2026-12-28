@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=383';
-import { clienteDemo } from './demo-finanzas.js?v=383';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=384';
+import { clienteDemo } from './demo-finanzas.js?v=384';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -731,7 +731,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=383')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=384')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (extra.tipo === 'diseno' && ['pres_leer', 'pres_archivo', 'pres_cliente'].includes(accion)) return accion === 'pres_cliente' ? { publicado: false } : { archivo: null };   // en la demostración solo hay PPTO OBRA
     if (accion === 'pres_archivo') return { archivo: P.archivo };
@@ -754,7 +754,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=383')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=384')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
@@ -957,6 +957,8 @@ export const cuotasEncargo = encargoId => q(c => c.from('encargo_cuotas').select
 export const cuotasTodas = () => q(c => c.from('encargo_cuotas').select('*')).then(ok).catch(() => []);
 export const guardarCuota = f => q(c => f.id ? c.from('encargo_cuotas').update(f).eq('id', f.id) : c.from('encargo_cuotas').insert(f)).then(ok);
 export const borrarCuota = id => q(c => c.from('encargo_cuotas').delete().eq('id', id)).then(ok);
+// Cuentas de cobro del encargo (número, nombre, valor y fecha) para el plan de pagos: las ven administración y el equipo del encargo
+export const cuentasCobroEncargo = encargoId => q(c => c.from('cuentas_cobro').select('numero,nombre,valor,fecha').eq('encargo_id', encargoId).order('numero')).then(ok).catch(() => []);
 export const finTodasCategorias = () => q(c => c.from('fin_categorias').select('*').order('tipo').order('orden')).then(ok);
 export const finCrearCategoria = cat => q(c => c.from('fin_categorias').insert(cat)).then(ok);
 // MONAI: vista previa (aplicar = false) o importación (true) de la exportación CSV

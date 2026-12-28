@@ -4956,9 +4956,8 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .comp-pub { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 10px; }
 .comp-pub[hidden] { display: none; }
 .traz .traz-aviso:empty { display: none; }
-.comp-barra + .comp-barra { margin-top: calc(-1 * var(--lv-esp, 16px) + 8px); }   /* PPTO DISEÑO y PPTO OBRA, juntas */
-.comp-barra.sel { border-color: var(--lv-tinta); }
-.comp-tit[role="button"] { cursor: pointer; }
+/* Diseño / Obra dentro de la barra del componente: la misma pieza de opciones del portal, del alto de la barra */
+.comp-fase { flex: none; }
 .comp-folder > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; }
 .comp-folder > summary::-webkit-details-marker { display: none; }
 .comp-folder > summary svg { width: 18px; height: 18px; flex: none; }
@@ -4967,13 +4966,13 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .comp-folder[open] > summary { margin-bottom: 12px; }
 .comp-folder[open] > summary .fin-pleg-ico { transform: rotate(-135deg) translateY(-2px); }
 .comp-folder .od-cab h3:empty { display: none; }
-.comp-tit[role="button"]:hover b { text-decoration: underline; }
 .comp-pub-est { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: #7A7A7A; white-space: nowrap; }
 .comp-pub-doc { min-width: 0; max-width: 300px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--lv-tinta); }
 .comp-pub-v { flex: none; padding: 2px 9px; border-radius: 99px; background: #00758F; color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .02em; }
 @media (max-width: 600px) {
   .comp-barra { flex-wrap: wrap; }
-  .comp-barra > .comp-tit { flex-wrap: wrap; row-gap: 2px; }   /* el estado baja debajo del nombre en vez de cortarse */
+  .comp-barra > .comp-tit { flex-wrap: wrap; row-gap: 2px; flex-basis: 100%; }   /* el nombre y su Excel ocupan la primera línea; debajo, Diseño / Obra, folder e interruptor */
+  .comp-fase { margin-right: auto; }
   .comp-barra > .comp-tit .sub { white-space: normal; flex-basis: 100%; }
   .comp-pub { order: 3; flex-basis: 100%; justify-content: space-between; }
 }
@@ -5923,7 +5922,7 @@ label.lv-check {
   color: rgba(30, 34, 29, 0.7);
 }
 .lv .lv-nav a {
-  gap: 0;
+  gap: 12px;
 }
 .lv .lv-tabs-in > a .ico-menu,
 .lv .lv-tabs-in > button .ico-menu {
@@ -7184,7 +7183,7 @@ body.v-enc .lv .cont .lv-enc-fin { flex: none; text-align: right; line-height: 1
   top: 0;
   height: 42px;
   border-radius: 14px;
-  background: rgba(243, 239, 230, 0.9);   /* el mismo tono de las pestañas del portal: sobre el menú blanco se ve como selección */
+  background: rgba(0, 163, 203, 0.12);   /* el mismo activo azul de la barra del celular y del riel del iPad (28 dic 2026) */
   transition:
     transform 0.55s var(--lv-resorte),
     height 0.55s var(--lv-resorte),
@@ -9514,8 +9513,15 @@ label.fecha-envio {
 .lv-check input {
   width: auto;
 }
-.lv .lv-nav .ico-menu {
-  display: none;
+body.v-enc .lv .lv-nav .ico-menu {   /* el menú lleva los mismos íconos en la hoja «Más» del celular y del iPad que en el escritorio */
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: rgba(30, 34, 29, 0.55);
+}
+body.v-enc .lv .lv-nav a.activo .ico-menu {
+  color: var(--lv-azul);
 }
 .lv .lv-tabs-in > .activo .ico-menu {
   color: var(--lv-azul);
@@ -9734,7 +9740,7 @@ body.ingreso .lv-acc-hero .lv-ceja {
   color: var(--lv-tinta);
 }
 .lv .lv-nav a.activo {
-  color: var(--lv-tinta);
+  color: var(--lv-azul);
 }
 .lv .lv-nav a.mod-vacio:not(.activo) {   /* el módulo abierto se ve activo aunque esté vacío */
   color: rgba(30, 34, 29, 0.38);
@@ -10032,9 +10038,9 @@ body.v-enc .lv .titulo-pag { padding-bottom: 6px; }
 @media (max-width: 640px) {
   .ppto .ej-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-body.v-enc .lv .cont .ppto .kpi .va { font-size: min(clamp(17px, 1.65vw, 24px), 12.5cqi); }
+body.v-enc .lv .cont .ppto .kpi .va { font-size: min(clamp(16.5px, 1.65vw, 24px), 12.5cqi); }   /* en celular, igual que las cifras del resto del portal */
 .pr-act[hidden], .tabla-gantt tr[hidden], .g-fila[hidden] { display: none; }
-body.v-enc .lv .cont .ppto .ej-kpis .kpi .va { font-size: clamp(15px, 1.18vw, 20px); white-space: normal; }
+body.v-enc .lv .cont .ppto .ej-kpis .kpi .va { font-size: clamp(16.5px, 1.18vw, 20px); white-space: normal; }
 .ppto .ej-kpis .kpi .va { font-size: clamp(15px, 1.18vw, 20px); white-space: normal; }
 @media (max-width: 1180px) { body.v-enc .lv .cont .ppto .ej-kpis .kpi .va { font-size: 20px; } }
 body.v-enc .lv .cont .od-acc .btn.mini.ico { width: 30px; height: 30px; min-height: 30px; min-width: 30px; }
@@ -10342,7 +10348,7 @@ body.v-enc .lv .cont .lv-enc-cab { position: static; margin: 0; }
   }
 }
 .gantt.g-pct .g-esp { background: #CDD0CC; }
-.cr-kpis .kpi .va.cr-res { font-size: 15px; line-height: 1.25; } .cr-kpis .kpi .va.cr-res b { font-size: 30px; }
+.cr-kpis .kpi .va.cr-res { font-size: 15px; line-height: 1.25; } .cr-kpis .kpi .va.cr-res b { font-size: 16.5px; }   /* el número, del tamaño de las demás cifras en celular */
 body.v-enc .lv .titulo-pag .lv-ceja { font-size: 11px; letter-spacing: 0.14em; }
 body.v-enc .lv .cont .sub, body.v-enc .lv .cont p.sub { font-size: 12px; line-height: 1.5; }
 body.v-enc .lv .cont .lv-cuenta { font-size: 11.5px; }
@@ -10487,13 +10493,8 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
   background: var(--lv-suave);
   color: var(--lv-tinta);
 }
-/* Juego de línea: trazo. Juego sólido anterior (navegación del celular y del iPad): relleno, sin trazo, como en la v381 */
+/* Un solo juego de íconos, sólido (relleno, sin trazo), igual en celular, iPad y escritorio (28 dic 2026) */
 .lv .ico-menu {
-  fill: none;
-  stroke: currentColor;
-}
-.lv .ico-solido,
-.lv .ico-solido * {
   fill: currentColor;
   stroke: none;
 }
@@ -11079,9 +11080,6 @@ body.v-enc .lv { --d-borde: #ECECEA; --d-piel: #FAF8F3; --d-piel-b: #EFE9DC; --d
 /* Dos juegos de íconos (Andrés, 27 dic 2026): de línea en el escritorio y en las acciones; el sólido anterior (v381) en la
    navegación del celular y del iPad (barra de abajo y riel). El activo no cambia de dibujo, cambia el color. */
 body.v-enc .lv .ico-menu { width: 24px; height: 24px; color: currentColor; filter: none; }
-body.v-enc .lv .ico-solido { display: none; }
-body.v-enc .lv .lv-tabs-in .ico-linea, body.v-enc .lv .lv-riel .ico-linea { display: none; }
-body.v-enc .lv .lv-tabs-in .ico-solido, body.v-enc .lv .lv-riel .ico-solido { display: block; }
 /* Tarjetas de contenido: blancas, borde fino, radio 18, sin sombra (la sombra queda para lo flotante) */
 body.v-enc .lv .lv-card, body.v-enc .lv .kpi, body.v-enc .lv .panel, body.v-enc .lv .mon,
 body.v-enc .lv .tabla-cont, body.v-enc .lv .estado-od, body.v-enc .lv .tile {
@@ -11100,19 +11098,16 @@ body.v-enc .lv .titulo-pag h1 { font-family: var(--t-titulo); font-weight: 300; 
 body.v-enc .lv .lv-ceja { font-size: 10.5px; letter-spacing: 0.17em; font-weight: 500; }
 /* Barra de arriba: piezas comunes */
 body.v-enc .lv .lv-top-sec { display: none; }
-body.v-enc .lv .lv-buscar-top[data-buscar] .lv-bus-txt, body.v-enc .lv .lv-buscar-top[data-buscar] .lv-bus-k { display: none; }
 body.v-enc .lv .lv-lupa { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%; color: #fff;
   background: conic-gradient(from var(--lv-ang), #ff7eb6, #ffb36b, #7ad7ff, #a78bfa, #ff7eb6); animation: lv-giro 7s linear infinite; box-shadow: 0 4px 14px rgba(167, 139, 250, 0.4); }
 body.v-enc .lv .lv-lupa .ico-menu { width: 18px; height: 18px; color: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2)); }
 body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
 
-/* ---------------- Escritorio (≥ 1024 con mouse o trackpad; la tableta táctil horizontal es iPad): menú lateral de texto de 248, buscador ancho arriba a la derecha ---------------- */
+/* ---------------- Escritorio (≥ 1024 con mouse o trackpad; la tableta táctil horizontal es iPad): menú lateral de 248, lupa y campana arriba a la derecha ---------------- */
 @media (min-width: 1024px) and (hover: hover), (min-width: 1024px) and (pointer: fine), (min-width: 1401px) {
   body.v-enc .lv .lado { inset: 16px auto 16px 16px; width: 248px; }
   body.v-enc .lv .lv-lado { border-radius: 20px; }
   body.v-enc .lv .lv-nav a { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border-radius: 12px; }   /* letra del menú: la de la v381 */
-  body.v-enc .lv .lv-nav .ico-linea { display: block; width: 20px; height: 20px; color: rgba(30, 34, 29, 0.55); }
-  body.v-enc .lv .lv-nav a.activo .ico-menu { color: var(--lv-tinta); }
   body.v-enc .lv .main { margin-left: 264px; }
   body.v-enc .lv .titulo-pag, body.v-enc .lv .cont, body.v-enc .lv .remate { padding-left: 36px; padding-right: 40px; max-width: 1176px; margin-left: 0; }
   body.v-enc .lv .titulo-pag { padding-top: 84px; }
@@ -11122,11 +11117,9 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   body.v-enc .lv .lv-top { display: flex; position: fixed; z-index: 40; top: 20px; right: 24px; left: auto; margin: 0; height: 40px; padding: 0; gap: 10px;
     background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; align-items: center; }
   body.v-enc .lv .lv-top > .logo-reg, body.v-enc .lv .lv-top > .lv-top-sub, body.v-enc .lv .lv-top > .lv-volver-top { display: none; }
-  body.v-enc .lv .lv-buscar-top[data-buscar] { display: flex; align-items: center; gap: 10px; width: 340px; height: 40px; margin: 0; padding: 0 10px 0 4px; border-radius: 999px;
-    background: var(--lg-vidrio); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-    color: var(--lv-gris); font: 400 14px var(--t-texto); text-align: left; animation: none; }
-  body.v-enc .lv .lv-buscar-top[data-buscar] .lv-bus-txt { display: block; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.v-enc .lv .lv-buscar-top[data-buscar] .lv-bus-k { display: block; font: 500 11px var(--t-texto); color: var(--lv-gris); padding: 3px 7px; border-radius: 6px; background: rgba(30, 34, 29, 0.05); }
+  /* Buscador: solo la lupa de colores, como en el celular (28 dic 2026) */
+  body.v-enc .lv .lv-buscar-top[data-buscar] { width: 40px; height: 40px; padding: 0; background: none; border: 0; box-shadow: none; animation: none; display: flex; align-items: center; justify-content: center; }
+  body.v-enc .lv .lv-buscar-top[data-buscar] .lv-lupa { width: 34px; height: 34px; }
   body.v-enc .lv .lv-top .lv-avisos-top { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0; border-radius: 50%;
     background: var(--lg-vidrio); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); color: var(--lv-tinta); }
   body.v-enc .lv .lv-top .lv-avisos-top .ico-menu { width: 20px; height: 20px; }
@@ -11162,15 +11155,14 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   body.v-enc .lv .titulo-pag { padding-top: 28px; }
   body.v-enc .lv .titulo-pag h1 { font-size: 42px; line-height: 1.08; }
   body.v-enc .lv .cont .kpis.kpis-enc { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* 2 × 2, como el celular */
-  /* Barra de arriba: desde el riel, sin fondo propio: «regenerativo», buscador de 260 × 40 y campana de 40 */
+  /* Barra de arriba: desde el riel, sin fondo propio: «regenerativo», lupa y campana de 40 */
   body.v-enc .lv .lv-top { position: sticky; top: 12px; z-index: 30; display: flex; align-items: center; gap: 10px; height: 56px; margin: 12px 20px 0 112px; padding: 0;
     background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
   body.v-enc .lv .lv-top > .lv-top-sub, body.v-enc .lv .lv-top > .lv-volver-top { display: none; }
   body.v-enc .lv .lv-top > .logo-reg { font-size: 19px; margin-right: auto; }
-  body.v-enc .lv .lv-buscar-top[data-buscar] { display: flex; align-items: center; gap: 10px; width: 260px; height: 40px; margin: 0; padding: 0 12px 0 4px; border-radius: 999px;
-    background: var(--lg-vidrio); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-    color: var(--lv-gris); font: 400 14px var(--t-texto); animation: none; }
-  body.v-enc .lv .lv-buscar-top[data-buscar] .lv-bus-txt { display: block; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Buscador: solo la lupa de colores, como en el celular (28 dic 2026) */
+  body.v-enc .lv .lv-buscar-top[data-buscar] { width: 40px; height: 40px; padding: 0; background: none; border: 0; box-shadow: none; animation: none; display: flex; align-items: center; justify-content: center; }
+  body.v-enc .lv .lv-buscar-top[data-buscar] .lv-lupa { width: 34px; height: 34px; }
   body.v-enc .lv .lv-top .lv-avisos-top, body.v-enc .lv .lv-top .lv-claude-top { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0; border-radius: 50%;
     background: var(--lg-vidrio); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); color: var(--lv-tinta); }
 }
@@ -11180,6 +11172,7 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   body.v-enc .lv .titulo-pag h1 { font-size: clamp(25px, 7.6vw, 30px); line-height: 1.1; }
   body.v-enc .lv .cont .kpi { padding: 12px; }
   body.v-enc .lv .cont .kpi .va { font-size: 16.5px; }
+  body.v-enc .lv .visor-cab b { font-size: 15px; }   /* nombre del Excel en Presupuesto y Programación: del tamaño de los títulos de tarjeta en celular */
   body.v-enc .lv .cont .kpi .et { font-size: 9.5px; }
   body.v-enc .lv .cont .kpi .su { font-size: 11.5px; }
   body.v-enc .lv .titulo-pag { padding: 22px 16px 18px; }
@@ -11243,6 +11236,16 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
 .lv table.t-plan tr.cuota-lista td { background: #FAF8F3; }
 .lv .plan-pagos .pp-nota { margin: 10px 0 0; font-size: 12px; }
 .lv .plan-pagos .pp-cobrar-ipad { display: none; }
+/* Cuentas de cobro dentro del plan: el número bajo el hito, el aviso si no cuadra, la cuota de cada una y su folder */
+.lv table.t-plan .pp-cc-n { display: block; margin-top: 2px; font-size: 12px; }
+.lv .plan-pagos .pp-aviso { margin: 12px 0 0; font-size: 13px; line-height: 1.45; }
+.lv .plan-pagos .pp-ccs { margin-top: 16px; border-top: 1px dashed #C9C9C6; padding-top: 12px; }
+.lv .plan-pagos .pp-ccs > summary { cursor: pointer; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; list-style: none; }
+.lv .plan-pagos .pp-ccs > summary::-webkit-details-marker { display: none; }
+.lv .plan-pagos .pp-cc { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed #E2E2DF; }
+.lv .plan-pagos .pp-cc-nom { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.lv .plan-pagos .pp-cc select { flex: none; max-width: 56%; }
+.lv .plan-pagos .pp-od { margin-top: 16px; border-top: 1px dashed #C9C9C6; padding-top: 12px; }
 .lv .pp-ed-fila { display: grid; grid-template-columns: 20px 72px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 8px 0; }
 .lv .pp-ed-fila input { min-height: 40px; }
 /* Filas de acción: «Lo que sigue», «Qué necesita hoy» y «Lo próximo» */
@@ -11368,9 +11371,9 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   .lv table.t-plan .pp-cuota .sub { display: inline; }
   .lv table.t-plan .pp-estado { grid-column: 2; grid-row: 1; justify-self: end; }
   /* Abonada: el estado es más largo («Abonada · faltan X») y va en su propio renglón, debajo del nombre de la cuota */
-  .lv table.t-plan tr.cuota-abonada td { order: 2; }
-  .lv table.t-plan tr.cuota-abonada td.pp-cuota { order: 0; grid-column: 1 / -1; }
-  .lv table.t-plan tr.cuota-abonada td.pp-estado { order: 1; grid-column: 1 / -1; grid-row: auto; justify-self: start; }
+  .lv table.t-plan tr:is(.cuota-abonada, .cuota-enviada) td { order: 2; }
+  .lv table.t-plan tr:is(.cuota-abonada, .cuota-enviada) td.pp-cuota { order: 0; grid-column: 1 / -1; }
+  .lv table.t-plan tr:is(.cuota-abonada, .cuota-enviada) td.pp-estado { order: 1; grid-column: 1 / -1; grid-row: auto; justify-self: start; }
   .lv table.t-plan .pp-hito { grid-column: 1 / -1; color: #6B6B69; font-size: 13px; }
   .lv table.t-plan .pp-valor { grid-column: 1 / -1; text-align: left; font-size: 16px; }
   .lv table.t-plan .pp-accion { grid-column: 1 / -1; text-align: left; }
@@ -11426,3 +11429,6 @@ body.ingreso .lv-acc-card label {
   .lv .od-cab > .btn { margin-left: 0 !important; }
 }
 .cr-filtros .cr-pill, body.v-enc .lv .cont .cr-filtros .cr-pill, .cr-guardar .cr-pill { margin: 0 !important; }
+/* «regenerativo» se escribe al entrar, con la misma transición de la web (vivo.css .v-tit) */
+.lv .logo-reg.v-tit .l { opacity: 0; transition: opacity 0.5s ease; transition-delay: var(--ld, 0ms); }
+.lv .logo-reg.v-tit.v-in .l { opacity: 1; }

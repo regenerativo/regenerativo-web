@@ -1,10 +1,10 @@
 // Finanzas de regenerativo: ingresos, gastos y presupuesto de la empresa. Solo perfil de facturación.
-import * as D from './datos.js?v=383';
-import { cop, fecha, iso, esc } from './formato.js?v=383';
-import { btnIco, ico } from './iconos.js?v=383';
-import { leerMonai } from './monai.js?v=383';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=383';
-import { asociarIngreso, opcionCuota, cuotaDeIngreso } from './cuotas.js?v=383';
+import * as D from './datos.js?v=384';
+import { cop, fecha, iso, esc } from './formato.js?v=384';
+import { btnIco, btnTxt, ico, icoSol } from './iconos.js?v=384';
+import { leerMonai } from './monai.js?v=384';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=384';
+import { asociarIngreso, opcionCuota, cuotaDeIngreso } from './cuotas.js?v=384';
 // Fecha y hora del movimiento: 17/11/2026 · 8:06 p. m.
 const conHora = x => fecha(x.fecha) + (x.hora ? ' · ' + horaTxt(x.hora) : '');
 const horaTxt = h => { const [H, M] = String(h).split(':').map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
@@ -20,26 +20,6 @@ export const esNomina = n => /n[óo]mina|proveedor/i.test(n || '');
 const nomPer = x => x?.persona ? (x.persona.nombre_corto || x.persona.nombre) : '';
 const compacto = n => n >= 1e6 ? (n / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' mil' : String(Math.round(n));
 
-// Íconos de línea por categoría (estilo The Noun Project), en vez de emojis
-const ICAT = {
-  ingreso: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
-  honorario: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.5 0-2.6.8-2.6 2s1.1 1.6 2.6 2 2.6.8 2.6 2-1.1 2-2.6 2c-1.1 0-2.1-.5-2.6-1.3M12 6.5V8M12 16v1.5"/>',
-  otros: '<path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="8.5"/>',
-  nomina: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
-  herramienta: '<path d="M14.5 5.5a4 4 0 0 0-5 5L4 16v4h4l5.5-5.5a4 4 0 0 0 5-5L16 12l-4-4z"/>',
-  transporte: '<path d="M4 14l2-5.2A2 2 0 0 1 7.9 7.5h8.2a2 2 0 0 1 1.9 1.3L20 14v3.5H4z"/><path d="M6.5 17.5V19M17.5 17.5V19M4 14h16"/><circle cx="8" cy="15.8" r=".6"/><circle cx="16" cy="15.8" r=".6"/>',
-  viatico: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c0 1.5 1 1.5 1 3M11.5 3.5c0 1.5 1 1.5 1 3"/>',
-  deuda: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 14.5h4"/>',
-  suscripcion: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
-  base: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.5"/>',
-  marketing: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
-  oficina: '<path d="M5 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M9 7h3M9 11h3M9 15h3"/>',
-  legal: '<path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>',
-  materiales: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
-  ahorro: '<path d="M5 10.5a6.5 5.5 0 0 1 11.6-3.4l2.9-.6-.6 2.9c.7.9 1.1 2 1.1 3.1v1.5l-2 .5-.8 2.5H15l-.5-1.5h-4L10 17H7.8l-.8-2.6A5.5 5.5 0 0 1 5 10.5z"/><path d="M10 7.5h3"/>',
-  proveedor: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
-  formacion: '<path d="M3 9l9-4.5L21 9l-9 4.5z"/><path d="M7 11v4.5c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V11M21 9v5"/>',
-};
 const claveCat = n => { n = (n || '').toLowerCase();
   if (/proveedor/.test(n)) return 'proveedor';
   if (/marketing|publicidad|pauta|redes/.test(n)) return 'marketing';
@@ -67,7 +47,8 @@ export function cuentasEncargo(e, { props = [], docs = [], adics = [], movs = []
   const saldado = !pagado && !!e.pagado_total;
   return { esperado, adic, recibido, gastos, pagado, saldado, porCobrar: pagado || saldado ? 0 : Math.max(0, esperado - recibido) };
 }
-export const icoCat = n => `<svg class="ico-cat ic-${claveCat(n)}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICAT[claveCat(n)]}</svg>`;
+const SOL_CAT = { deuda: 'cuenta-de-cobro', base: 'cat-base', oficina: 'encargos' };
+export const icoCat = n => icoSol(SOL_CAT[claveCat(n)] || claveCat(n), 20, `ico-cat ic-${claveCat(n)}`);
 
 // Por confirmar: «ver todos» y el filtro de origen se mantienen al confirmar (la lista no se vuelve a cerrar)
 const PEND = { todos: false, origen: '' };
@@ -107,7 +88,7 @@ function sugerenciaPorPalabras(x, cats) {
 
 // Informe descargable del periodo (mes o año) para el comité o el contador: PDF con membrete de regenerativo
 export async function informeFinanzas(periodo) {
-  const { descargarPDF } = await import('./pdf.js?v=383');
+  const { descargarPDF } = await import('./pdf.js?v=384');
   const [cats, todos, encargos, docs, props, adicsMan] = await Promise.all([D.finCategorias(), D.finMovimientos(), D.encargos(), D.finDocumentosCobro(), D.finPropuestasEncargos().catch(() => []), D.adicionalesTodos().catch(() => [])]);
   const hoy = new Date();
   const anual = /^\d{4}$/.test(periodo || '');
@@ -234,7 +215,7 @@ export async function vistaFinanzas(mesSel, listaSel) {
           <select data-f="persona_id" aria-label="A quién se le pagó" ${esNomina(cats.find(c => c.id === x.categoria_id)?.nombre) ? '' : 'hidden'}><option value="">¿A quién se le pagó?</option></select>
           <select data-f="encargo_id"><option value="">Regenerativo (general)</option>${encargos.map(e => `<option value="${e.id}" ${e.id === x.encargo_id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>
         </div>
-        <div class="pend-acc">${btnIco('check', 'Confirmar', 'data-ok', '')}${btnIco('x', 'Descartar (no es un movimiento real)', 'data-no')}</div>
+        <div class="pend-acc">${btnTxt('check', 'Confirmar', 'Confirmar', 'data-ok', '')}${btnTxt('x', 'Descartar', 'Descartar (no es un movimiento real)', 'data-no')}</div>
       </div>`).join('')}
       ${pend.length > 6 && !PEND.todos && !PEND.origen ? `<button class="btn sec mini pend-mas" id="pend-mas">Ver los ${pend.length - 6} restantes</button>` : ''}
     </section>` : ''}

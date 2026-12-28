@@ -22,11 +22,11 @@ document.querySelectorAll('.car').forEach(c=>{const s=c.querySelector('.cs'),d=[
       const c = t.closest('.car'); if (!c) return;
       const imgs = [...c.querySelectorAll('.cs img')]; const i0 = imgs.indexOf(t);
       const lb = document.createElement('div'); lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true');
-      const svg = (d) => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"></path></svg>';
+      const svg = (d) => '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="' + d + '"></path></svg>';
       lb.innerHTML = '<div class="ls">' + imgs.map((im) => '<div><img src="' + im.src + '" alt="' + im.alt + '"></div>').join('') + '</div>'
-        + '<button type="button" class="cb cp" aria-label="Imagen anterior">' + svg('M14.5 5.5l-6 6.5 6 6.5') + '</button>'
-        + '<button type="button" class="cb cn" aria-label="Imagen siguiente">' + svg('M9.5 5.5l6 6.5-6 6.5') + '</button>'
-        + '<button type="button" class="cb lx" aria-label="Cerrar">' + svg('M6 6l12 12M18 6L6 18') + '</button><div class="lc"></div>';
+        + '<button type="button" class="cb cp" aria-label="Imagen anterior">' + svg('M15.8 6.6 10.4 12l5.4 5.4-1.8 1.8L6.8 12l7.2-7.2z') + '</button>'
+        + '<button type="button" class="cb cn" aria-label="Imagen siguiente">' + svg('M8.2 6.6 13.6 12l-5.4 5.4 1.8 1.8 7.2-7.2-7.2-7.2z') + '</button>'
+        + '<button type="button" class="cb lx" aria-label="Cerrar">' + svg('M5.6 7.4l1.8-1.8L12 10.2l4.6-4.6 1.8 1.8-4.6 4.6 4.6 4.6-1.8 1.8-4.6-4.6-4.6 4.6-1.8-1.8 4.6-4.6z') + '</button><div class="lc"></div>';
       const host = document.body; host.appendChild(lb);
       const s = lb.querySelector('.ls'), lc = lb.querySelector('.lc'), N = imgs.length;
       const u = () => { const k = Math.round(s.scrollLeft / s.clientWidth); lc.textContent = (k + 1) + ' / ' + N; };

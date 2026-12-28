@@ -1,9 +1,9 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=383';
-import { descargarPDF } from './pdf.js?v=383';
-import { btnIco, enlaceFolder } from './iconos.js?v=383';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=383';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=383';
+import * as D from './datos.js?v=384';
+import { descargarPDF } from './pdf.js?v=384';
+import { btnIco, btnTxt, enlaceFolder } from './iconos.js?v=384';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=384';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=384';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -65,8 +65,8 @@ export function descargar(nombre, html, tipo) {
 function barraDoc(ctx, d, tipo) {
   const b = [];
   if (ctx.admin && d.estado === 'borrador') b.push(btnIco('enviar', 'Marcar enviado', 'data-doc="enviar"'));
-  if (ctx.admin && tipo === 'contrato' && d.estado !== 'firmado') b.push(btnIco('firmar', 'Marcar firmado', 'data-doc="firmar"'));
-  if (d.estado === 'enviado' && ctx.admin && tipo !== 'informe') b.push(btnIco('check', 'Aprobar', 'data-doc="aprobar"', 'ok'));
+  if (ctx.admin && tipo === 'contrato' && d.estado !== 'firmado') b.push(btnTxt('firmar', 'Firmar', 'Marcar firmado', 'data-doc="firmar"'));
+  if (d.estado === 'enviado' && ctx.admin && tipo !== 'informe') b.push(btnTxt('check', 'Aprobar', 'Aprobar', 'data-doc="aprobar"', 'ok'));
   if (!(ctx.esCliente && ['presupuesto', 'gantt'].includes(tipo))) b.push(btnIco('descargar', 'Descargar PDF', 'data-doc="pdf"'));
   if (!ctx.esCliente) b.push(btnIco('archivo', 'Descargar Word', 'data-doc="word"'));
   return `<div class="barra-doc">

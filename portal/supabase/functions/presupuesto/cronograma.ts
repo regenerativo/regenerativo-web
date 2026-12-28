@@ -13,8 +13,18 @@ export const tipoCrono = (t: unknown): TipoCrono => (t === "diseno" ? "diseno" :
 const esCronoDiseno = (n: string) => /CRONOGRAMA DE DISE(Ñ|N)O/i.test(n || "");
 const SUF_CRONO = (t: TipoCrono) => (t === "diseno" ? "CRONOGRAMA DE DISEÑO" : "CRONOGRAMA DE OBRA");
 const MOD_SYNC = (t: TipoCrono) => (t === "diseno" ? "gantt_diseno" : "gantt");
-export async function cronogramaExcel(h: any, encargoId: string, crear: boolean, tipo: TipoCrono = "obra") {
+// desde: al pasar el encargo a obra, el CRO OBRA nace copiando las actividades del CRO DISEÑO, con lo planeado
+// (actividad, capítulo, responsable, peso, inicio y días) y sin lo real (avance, inicio y fin reales), que es de la obra.
+// El de diseño se queda como está. Si la obra ya tiene actividades, no se copia nada.
+export async function cronogramaExcel(h: any, encargoId: string, crear: boolean, tipo: TipoCrono = "obra", desde: TipoCrono | null = null) {
   preparar(h);
+  if (crear && desde && desde !== tipo && !(await excelCronograma(h.at, encargoId, false, tipo))) {
+    const { count } = await admin.from("gantt_tareas").select("id", { count: "exact", head: true }).eq("encargo_id", encargoId).eq("tipo", tipo);
+    if (!count) {
+      const { data: base } = await admin.from("gantt_tareas").select("orden,nombre,presupuesto_actividad_id,responsable_id,peso_manual,inicio_esperado,dias_esperados,notas,capitulo").eq("encargo_id", encargoId).eq("tipo", desde).order("orden");
+      if (base?.length) { const { error } = await admin.from("gantt_tareas").insert(base.map((t: any) => ({ ...t, encargo_id: encargoId, tipo }))); if (error) throw new Error(error.message); }
+    }
+  }
   return await ganttExcel(h.at, encargoId, crear, tipo);
 }
 // ---- Detalle de cada actividad: vive solo en el Excel REGCRO (hoja DETALLE) y en la carpeta de PROGRAMACIÓN del Drive ----

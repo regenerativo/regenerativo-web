@@ -1,14 +1,14 @@
-import * as D from './datos.js?v=383';
-import * as M from './modulos.js?v=383';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=383';
-import { vistaPersonal } from './personal.js?v=383';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=383';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=383';
-import { ico, icoMenu, icoNav, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=383';
-import { leerPropuestaXml } from './leer-propuesta.js?v=383';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=383';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=383';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota } from './cuotas.js?v=383';
+import * as D from './datos.js?v=384';
+import * as M from './modulos.js?v=384';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=384';
+import { vistaPersonal } from './personal.js?v=384';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=384';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=384';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=384';
+import { leerPropuestaXml } from './leer-propuesta.js?v=384';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=384';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=384';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=384';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -58,7 +58,7 @@ function ambitoBus() {
 }
 const PLURAL_BUS = { Movimiento: 'Movimientos', Archivo: 'Archivos de OneDrive' };
 // Buscador de la barra de arriba: en celular es la lupa de colores en círculo; en iPad y escritorio, la misma lupa dentro de un campo con texto (y ⌘K en escritorio)
-const btnBuscarTop = () => `<button type="button" class="lv-buscar-top" data-buscar aria-label="Buscar" title="Buscar (Ctrl + K)"><span class="lv-lupa">${icoMenu('buscar')}</span><span class="lv-bus-txt">Buscar encargo, documento o cliente</span><kbd class="lv-bus-k">⌘K</kbd></button>`;
+const btnBuscarTop = () => `<button type="button" class="lv-buscar-top" data-buscar aria-label="Buscar" title="Buscar (Ctrl + K)"><span class="lv-lupa">${icoMenu('buscar')}</span></button>`;
 const btnOrbe = () => `<button type="button" class="lv-orbe" data-buscar aria-label="Buscar en el portal" title="Buscar (Ctrl + K)"><span class="lv-orbe-luz" aria-hidden="true"></span>${icoMenu('buscar')}</button>`;
 // El cliente no tiene buscador general; en las pantallas con lista (presupuesto, programación) aparece el botón para buscar en ellas
 addEventListener('reg-buscar-pantalla', () => {
@@ -694,7 +694,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
   const htmlMarco = `
   <div class="lv">
     <header class="lv-top">
-      ${enc ? `<a href="#/" class="lv-volver-top" aria-label="Volver al portal" title="Volver al portal"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l-6.5 6.5 6.5 6.5"/></svg></a>` : ''}
+      ${enc ? `<a href="#/" class="lv-volver-top" aria-label="Volver al portal" title="Volver al portal">${icoSol('volver', 20)}</a>` : ''}
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
       <span class="lv-top-sub">${enc ? '' : 'Portal de encargos'}</span>
       <span class="lv-top-sec" aria-hidden="true">${esc(enc ? enc.nombre.replace(/^\s*\d{2}\s+I\s+/, '') : (titulo || h1 || ''))}</span>
@@ -704,23 +704,23 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       ${s.admin ? `<a class="lv-claude-top" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener" title="Abrir el chat de regenerativo con Claude" aria-label="Abrir el chat de regenerativo con Claude">${icoMenu('comentarios')}</a>` : ''}
     </header>
     <aside class="lado" id="lado"><div class="lv-lado">
-      <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a><button type="button" class="lv-cambia" data-menu="arriba" title="Llevar el menú arriba" aria-label="Llevar el menú arriba"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button></div><span>Portal de encargos</span></div>
+      <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a></div><span>Portal de encargos</span></div>
       <nav class="lv-nav" aria-label="Principal"><span class="lv-ind" aria-hidden="true"></span>
         ${cabEnc}
         ${esCli || enc ? '' : `<a href="#/avisos" data-avisos class="${activo === 'avisos' ? 'activo' : ''}">${icoNav('avisos')}<span>Notificaciones</span><i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
         ${menu || ''}
         ${enlacesGen}
       </nav>
-      <a class="lv-web" href="https://regenerativo.co/"><span class="lv-ico-l"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Volver a regenerativo.co</a>
+      <a class="lv-web" href="https://regenerativo.co/"><span class="lv-ico-l">${icoSol('volver-web', 22)}</span>Volver a regenerativo.co</a>
       ${s.admin ? `<a class="lv-web lv-claude-hoja" href="https://claude.ai/project/01a07ee0-6e6e-76ae-8f6f-875a422348d9" target="_blank" rel="noopener"><span class="lv-ico-l">${icoMenu('comentarios')}</span>Abrir Claude</a>` : ''}
-      <div class="pie lv-pie-lado"><span class="pie-correo" title="${esc(s.email)}">${esCli ? 'Acceso de cliente' : esc(s.email)}</span><button id="salir" class="lv-salir"><span class="lv-ico-l"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Cerrar sesión</button></div>
+      <div class="pie lv-pie-lado"><span class="pie-correo" title="${esc(s.email)}">${esCli ? 'Acceso de cliente' : esc(s.email)}</span><button id="salir" class="lv-salir"><span class="lv-ico-l">${icoSol('salir', 22)}</span>Cerrar sesión</button></div>
     </div></aside>
     <header class="lv-arriba" id="lv-arriba">
       <a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a>
-      <nav class="lv-isla" aria-label="Menú"><button type="button" class="lv-cambia" data-menu="lado" title="Llevar el menú al lado" aria-label="Llevar el menú al lado"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button><div class="lv-isla-in" id="lv-isla"><span class="lv-ind-h" aria-hidden="true"></span></div></nav>
+      <nav class="lv-isla" aria-label="Menú"><div class="lv-isla-in" id="lv-isla"><span class="lv-ind-h" aria-hidden="true"></span></div></nav>
       ${esCli || enc ? '' : `<a class="lv-circulo lv-avisos-arriba" href="#/avisos" aria-label="Notificaciones" title="Notificaciones">${icoMenu('avisos')}<i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
-      <div class="lv-cuenta-c"><button type="button" class="lv-circulo" id="lv-cuenta" aria-label="Cuenta"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
-        <div class="lv-pop" id="lv-pop" hidden><span>${esCli ? 'Acceso de cliente' : esc(s.email)}</span><button type="button" id="salir2" class="lv-salir"><span class="lv-ico-l"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Cerrar sesión</button></div></div>
+      <div class="lv-cuenta-c"><button type="button" class="lv-circulo" id="lv-cuenta" aria-label="Cuenta">${icoSol('mas', 20)}</button>
+        <div class="lv-pop" id="lv-pop" hidden><span>${esCli ? 'Acceso de cliente' : esc(s.email)}</span><button type="button" id="salir2" class="lv-salir"><span class="lv-ico-l">${icoSol('salir', 22)}</span>Cerrar sesión</button></div></div>
     </header>
     ${esCli ? '' : btnOrbe()}
     <div class="main">
@@ -797,10 +797,9 @@ document.addEventListener('click', ev => {
   D.enlaceOneDrive(a.href).then(u => { if (w && !w.closed) w.location.href = u; else location.href = u; }).catch(() => { if (w && !w.closed) w.location.href = a.href; else location.href = a.href; });
 }, true);
 
-// Menú arriba (isla en píldora, como Apple Music en iPad/Mac) o al lado; se recuerda en este navegador
-// En la tableta táctil (iPad horizontal) el menú es el riel de íconos: la isla de texto arriba es solo del escritorio
+// El menú del escritorio va siempre al lado: «regenerativo» queda fijo arriba a la izquierda (Andrés, 28 dic 2026).
 const tabletaTactil = matchMedia('(max-width: 1400px) and (hover: none) and (pointer: coarse)');
-const menuArriba = () => { if (tabletaTactil.matches) return false; try { return localStorage.getItem('reg-menu') === 'arriba'; } catch (_) { return false; } };
+const menuArriba = () => false;
 document.documentElement.classList.toggle('menu-arriba', menuArriba());
 // La isla se vuelve a pintar cada vez que cambia el menú (p. ej. cuando llegan los conteos de OneDrive y aparecen más módulos)
 function pintarIsla() {
@@ -819,7 +818,7 @@ function ajustarIsla() {
   nav.querySelector('.lv-isla-mas')?.remove(); nav.querySelector('.lv-isla-pop')?.remove();
   const items = [...isla.querySelectorAll('a:not(.lv-isla-volver)')]; items.forEach(a => a.hidden = false);
   if (!isla.clientWidth || isla.scrollWidth <= isla.clientWidth + 1) return;
-  nav.insertAdjacentHTML('beforeend', `<button type="button" class="lv-isla-mas" aria-haspopup="true" aria-expanded="false" aria-label="Más opciones" title="Más opciones"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></button>`);
+  nav.insertAdjacentHTML('beforeend', `<button type="button" class="lv-isla-mas" aria-haspopup="true" aria-expanded="false" aria-label="Más opciones" title="Más opciones">${icoSol('menu', 22)}</button>`);
   const fuera = [];
   for (let i = items.length - 1; i >= 0 && isla.scrollWidth > isla.clientWidth + 1; i--) { if (items[i].classList.contains('activo')) continue; items[i].hidden = true; fuera.unshift(items[i]); }
   const mas = nav.querySelector('.lv-isla-mas');
@@ -832,17 +831,20 @@ function ajustarIsla() {
     document.addEventListener('click', ev => { const p = document.querySelector('.lv-isla-pop'); if (p && !p.hidden && !p.contains(ev.target)) { p.hidden = true; document.querySelector('.lv-isla-mas')?.setAttribute('aria-expanded', 'false'); } });
     let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(ajustarIsla, 150); }, { passive: true }); }
 }
+// «regenerativo» se escribe letra por letra al entrar al portal, como la entrada de la web (una vez por sesión)
+function escribirMarca() {
+  try { if (sessionStorage.getItem('reg-marca')) return; sessionStorage.setItem('reg-marca', '1'); } catch (_) { return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('.lv .lv-marca .logo-reg, .lv .lv-top > .logo-reg').forEach(t => {
+    const txt = t.textContent; t.setAttribute('aria-label', t.getAttribute('aria-label') || txt);
+    t.innerHTML = [...txt].map((c, i) => `<span class="l" aria-hidden="true" style="--ld:${300 + i * 70}ms">${c}</span>`).join('');
+    t.classList.add('v-tit'); requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('v-in')));
+  });
+}
 function armarIsla() {
   const isla = $('#lv-isla');
   pintarIsla();
-  document.querySelectorAll('.lv-cambia').forEach(b => b.onclick = () => {
-    const arriba = b.dataset.menu === 'arriba';
-    try { localStorage.setItem('reg-menu', arriba ? 'arriba' : 'lado'); } catch (_) {}
-    document.documentElement.classList.add('menu-cambiando');
-    document.documentElement.classList.toggle('menu-arriba', arriba);
-    indAntes = null; moverIndicador(); ajustarIsla();
-    setTimeout(() => document.documentElement.classList.remove('menu-cambiando'), 700);
-  });
+  escribirMarca();
   const pop = $('#lv-pop');
   $('#lv-cuenta').onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; };
   if (!armarIsla.oye) { armarIsla.oye = true;   // un solo oyente aunque el marco se vuelva a pintar
@@ -938,7 +940,7 @@ function marcoAcceso(form) {
   document.body.classList.add('ingreso');  // siempre con el estilo de ingreso (burbujas, vidrio, botones), venga de donde venga
   return `<div class="lv-acceso">
     <section class="lv-acc-hero">
-      <a class="lv-acc-volver" href="https://regenerativo.co/"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M19.5 12h-10"/><path d="M13 8.5 9.5 12l3.5 3.5"/></svg></span>Volver a regenerativo.co</a>
+      <a class="lv-acc-volver" href="https://regenerativo.co/"><span>${icoSol('volver-web', 26)}</span>Volver a regenerativo.co</a>
       <a href="#/" aria-label="Inicio del portal"><img class="lv-acc-simbolo" src="/assets/33b2a586a276.png" alt=""></a>
       <span class="lv-ceja">Portal de encargos</span>
       <div class="lv-acc-rota" aria-live="off">
@@ -1431,7 +1433,7 @@ const listaDocsCli = (l, pref) => {
   const grupos = [...new Set(l.map(sub))].sort((a, b) => fechaG(b).localeCompare(fechaG(a)) || a.localeCompare(b));
   if (grupos.length < 2) return listaPlanaCli(l, pref);
   return grupos.map(g => { const idx = l.map((a, i) => [a, i]).filter(([a]) => sub(a) === g).sort(([a], [b]) => porLlegada(a, b));
-    return `<details class="cli-carpeta" ${g ? '' : 'open'}><summary><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><b>${esc(g || 'Documentos sueltos')}</b><span class="sub">${idx.length}</span></summary>${listaPlanaCli(idx.map(([a]) => a), pref).replace(new RegExp(`data-${pref}="(\\d+)"`, 'g'), (m, n) => `data-${pref}="${idx[+n][1]}"`)}</details>`; }).join('');
+    return `<details class="cli-carpeta" ${g ? '' : 'open'}><summary>${icoSol('folders', 20)}<b>${esc(g || 'Documentos sueltos')}</b><span class="sub">${idx.length}</span></summary>${listaPlanaCli(idx.map(([a]) => a), pref).replace(new RegExp(`data-${pref}="(\\d+)"`, 'g'), (m, n) => `data-${pref}="${idx[+n][1]}"`)}</details>`; }).join('');
 };
 // Documentos que se cuentan: un Word y su PDF valen por uno
 // Un Word y su PDF (mismo nombre, misma carpeta) se muestran como un solo documento con los dos formatos
@@ -1440,7 +1442,7 @@ const listaDocsCli = (l, pref) => {
 const esObsoletosOd = r => String(r).split('/').some(x => /OBSOLETO/i.test(x));
 // «par» es el PDF del mismo Word (una sola fila): se mueve, renombra o elimina junto con él.
 const accionesOd = (r, carpeta = false, par = '') => { if (!r || (carpeta && !r.includes('/'))) return ''; const p = par ? ` data-od-par="${esc(par)}"` : '';
-  return btnIco('mover', 'Mover a otra carpeta', `data-od-mover="${esc(r)}"${p}`) + btnIco('editar', 'Renombrar', `data-od-renombrar="${esc(r)}"${p}`) +
+  return btnIco('mover', 'Mover a otra carpeta', `data-od-mover="${esc(r)}"${p}`) + btnIco('renombrar', 'Renombrar', `data-od-renombrar="${esc(r)}"${p}`) +
     (esObsoletosOd(r) ? '' : btnIco('borrar', 'Eliminar (va a obsoletos)', `data-od-obsoleto="${esc(r)}"${p}`)); };
 // Devuelve true si el clic era una de estas acciones; «listo» vuelve a leer la carpeta cuando OneDrive ya cambió
 // Sin encargo (menú Folders): las mismas acciones sobre la carpeta REG; eliminar manda a REG  I  OBSOLETOS (raíz de REG).
@@ -1510,7 +1512,7 @@ async function enviadosCliente(ctx, pintar) {
   // Cada sección de Documentos se despliega o se recoge tocando su título; todas empiezan cerradas
   document.querySelectorAll('.cli-docs:not(.cli-acceso)').forEach(sec => {
     const cab = sec.querySelector('.cli-docs-cab'); const h = cab.querySelector('h3');
-    h.insertAdjacentHTML('beforeend', '<svg class="cli-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>');
+    h.insertAdjacentHTML('beforeend', icoSol('chev', 18, 'cli-chev'));
     cab.setAttribute('role', 'button'); cab.tabIndex = 0;
     const plegar = v => { sec.classList.toggle('plegado', v); cab.setAttribute('aria-expanded', String(!v)); };
     plegar(true);   // todo empieza cerrado: el cliente abre lo que necesita
@@ -1580,7 +1582,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=383');
+      const { descargarPDF } = await import('./pdf.js?v=384');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1643,7 +1645,7 @@ async function cargarCarpetaCli(ctx, mod) {
   try { secs = await conLimite(D.carpetaArchivos(ctx.e.id, mod), 40000); }
   catch (err) { if (!document.body.contains(caja)) return; caja.innerHTML = errorCli('No se pudieron cargar los documentos en este momento.', mod); caja.querySelector('[data-reintentar]').onclick = () => cargarCarpetaCli(ctx, mod); return; }
   if (!document.body.contains(caja)) return;
-  const icoC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>';
+  const icoC = icoSol('folders', 20);
   secs.forEach(x => x.archivos.sort(porLlegada));
   const pref = mod === 'gantt' ? 'pg' : 'pp', equipo = !ctx.esCliente;   // el equipo mueve, renombra y elimina (a obsoletos); el cliente solo ve y descarga
   caja.innerHTML = secs.length ? secs.map((x, j) => `<details class="cli-carpeta"><summary>${icoC}<b>${esc(x.titulo)}</b></summary>
@@ -1688,7 +1690,7 @@ async function cargarLegalesCli(ctx, fresco = false) {
   try { secs = (await conLimite(D.onedrive('cli_legales', { encargo_id: ctx.e.id }), 40000)).secciones || []; }
   catch (err) { const c = $('#cli-leg .cli-docs-l'); if (!c) return; c.innerHTML = errorCli('No se pudieron cargar los documentos en este momento.', 'leg'); c.querySelector('[data-reintentar]').onclick = () => cargarLegalesCli(ctx, true); return; }
   const caja = $('#cli-leg .cli-docs-l'); if (!caja) return;
-  const ico = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>';
+  const ico = icoSol('folders', 20);
   secs.forEach(x => x.archivos.sort(porLlegada));
   caja.innerHTML = secs.length ? secs.map((x, j) => `<details class="cli-carpeta"><summary>${ico}<b>${esc(x.titulo)}</b><span class="sub">${x.archivos.length}</span></summary>
       ${x.archivos.length ? listaPlanaCli(x.archivos, 'lg' + j) : '<p class="sub cli-vacio">Todavía no hay documentos aquí.</p>'}</details>`).join('')
@@ -2209,7 +2211,7 @@ function valorEncargo(prop, docs, e = {}, adics = []) {
 }
 
 // Plan de pagos del encargo: cuotas base del valor acordado + cada adicional (manual o de adenda) como A1, A2…
-const planDeValor = (valor, cuotas, recibido = 0) => armarPlan(cuotas, valor, valor.adic.map(a => ({ id: a.id || null, descripcion: a.nombre || `Adicional ${a.numero}`, valor: a.valor })), recibido);
+const planDeValor = (valor, cuotas, recibido = 0, ccs = []) => armarPlan(cuotas, valor, valor.adic.map(a => ({ id: a.id || null, descripcion: a.nombre || `Adicional ${a.numero}`, valor: a.valor })), recibido, ccs);
 // Fila de acción («Lo que sigue», «Qué necesita hoy», «Lo próximo»): una sola zona tocable; en celular la píldora pasa a flecha
 const filaAccion = ({ tono = 'gris', icono, titulo, nota = '', boton = '', attrs = '' }) => {
   const tag = boton || attrs ? 'button type="button"' : 'div';
@@ -2218,8 +2220,8 @@ const filaAccion = ({ tono = 'gris', icono, titulo, nota = '', boton = '', attrs
 // Para el formulario de ingresos (también desde Finanzas general): el plan del encargo elegido
 window.regPlanEncargo = async encargoId => {
   const e = (await D.encargos()).find(x => x.id === encargoId); if (!e) return null;
-  const [docs, prop, adics, cuotas] = await Promise.all([D.docsEncargo(e.id).catch(() => []), D.propuestaDeEncargo(e.id).catch(() => null), D.adicionalesEncargo(e.id).catch(() => []), D.cuotasEncargo(e.id)]);
-  return planDeValor(valorEncargo(prop, docs, e, adics), cuotas);
+  const [docs, prop, adics, cuotas, ccs] = await Promise.all([D.docsEncargo(e.id).catch(() => []), D.propuestaDeEncargo(e.id).catch(() => null), D.adicionalesEncargo(e.id).catch(() => []), D.cuotasEncargo(e.id), D.cuentasCobroEncargo(e.id)]);
+  return planDeValor(valorEncargo(prop, docs, e, adics), cuotas, 0, ccs);
 };
 const numCOP = v => Number(String(v || '').replace(/\D/g, '')) || 0;
 const fmtCOP = n => n ? Number(n).toLocaleString('es-CO').replace(/,/g, '.') : '';
@@ -2371,7 +2373,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const pend = await D.pendientes(e.id).catch(() => []);
   const correos = await D.correosEncargo(e.id).catch(() => []);
   const adics = await D.adicionalesEncargo(e.id).catch(() => []);
-  const cuotas = await D.cuotasEncargo(e.id);
+  const [cuotas, ccsEnc] = await Promise.all([D.cuotasEncargo(e.id), esCliente ? [] : D.cuentasCobroEncargo(e.id)]);
   const pagos = esCliente ? (await D.pagosEncargo(e.id).catch(() => [])) || [] : [];
   const movsOk = movs.filter(x => (x.estado || 'confirmado') === 'confirmado');
   const nTipo = t => docs.filter(d => d.tipo === t && (!esCliente || d.estado !== 'borrador')).length;
@@ -2464,7 +2466,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   const valor = valorEncargo(prop, docs, e, adics);
   // Lo recibido: el equipo lo lee de sus ingresos confirmados; el cliente, de sus abonos (misma cifra, otra fuente permitida)
   const recibidoEnc = esCliente ? pagos.reduce((a, x) => a + Number(x.valor), 0) : movsOk.filter(x => x.tipo === 'ingreso').reduce((a, x) => a + Number(x.valor), 0);
-  const plan = planDeValor(valor, cuotas, recibidoEnc);
+  const plan = planDeValor(valor, cuotas, recibidoEnc, ccsEnc);
 
   if (seccion === 'resumen') {
     const t = tiempoTranscurrido(e, fest);
@@ -2574,7 +2576,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       return `<span class="enc-tog"><b><span class="largo">${nom}</span><span class="corto" aria-hidden="true">${corto}</span></b><button type="button" class="enc-switch" role="switch" aria-checked="${on}" aria-label="${acc}" title="${acc}" data-modulo="${k}" data-on="${on ? 1 : 0}"><i></i></button></span>`; };
     const filaAcc = interno ? `<section class="enc-acciones" aria-label="Acciones del encargo"><div class="enc-acciones-fila">
       ${admin ? `<button type="button" class="btn" data-rapido="informe" aria-label="Nuevo informe" title="Nuevo informe: obra, técnico o administrativo">${ico('mas')}<span class="txt">Informe</span></button>` : ''}
-      <button type="button" class="btn sec" data-rapido="pendiente" aria-label="Agregar pendiente" title="Agregar pendiente">${ico('check')}<span class="txt">Pendiente</span></button>
+      <button type="button" class="btn sec" data-rapido="pendiente" aria-label="Agregar pendiente" title="Agregar pendiente">${ico('pendiente')}<span class="txt">Pendiente</span></button>
       ${admin ? togMod('presupuesto', 'modulo_presupuesto', 'Presupuesto', 'Ppto') + togMod('gantt', 'modulo_programacion', 'Programación', 'Prog') : ''}
       ${webCarpeta(e) ? enlaceFolder(esc(webCarpeta(e)), 'Abrir el folder del proyecto en OneDrive') : ''}</div></section>` : '';
     // Lo que sigue (propuesta de Figma, 27 dic 2026): la cuota lista para cobrar, los datos que saldrían como XXX en los documentos
@@ -2582,7 +2584,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     const faltan = admin ? [!e.cliente?.nombre && 'nombre del cliente', !e.cliente?.documento && !String(prop?.documento_cliente || '').replace(/x/gi, '').trim() && 'documento del cliente',
       (!e.direccion || /^x+$/i.test(e.direccion)) && !prop?.ubicacion && 'dirección', !e.inicio && 'fecha de inicio', !e.fin && 'fecha de entrega'].filter(Boolean) : [];
     const filasSigue = [
-      admin && s.facturacion && plan.sigue && V && rec < V && !e.pagado_total ? filaAccion({ tono: 'azul', icono: 'cuenta-de-cobro', titulo: `${nombreCuota(plan.sigue)} lista para cobrar`, nota: `${esc(plan.sigue.hito || '')} · ${plan.sigue.abonado ? 'faltan ' + cop(plan.sigue.falta) : cop(plan.sigue.valor)}`, boton: 'Cuenta de cobro', attrs: `data-cobrar="${esc(plan.sigue.codigo)}"` }) : '',
+      admin && s.facturacion && plan.sigue && plan.sigue.estado !== 'enviada' && V && rec < V && !e.pagado_total ? filaAccion({ tono: 'azul', icono: 'cuenta-de-cobro', titulo: `${nombreCuota(plan.sigue)} lista para cobrar`, nota: `${esc(plan.sigue.hito || '')} · ${plan.sigue.abonado ? 'faltan ' + cop(plan.sigue.falta) : cop(plan.sigue.valor)}`, boton: 'Cuenta de cobro', attrs: `data-cobrar="${esc(plan.sigue.codigo)}"` }) : '',
       faltan.length ? filaAccion({ tono: 'vino', icono: 'alerta', titulo: 'Faltan datos que salen como XXX en los documentos', nota: 'Falta: ' + faltan.join(', '), boton: 'Completar', attrs: 'data-completar' }) : '',
       ...pend.filter(p => !p.hecho).slice(0, 2).map(p => filaAccion({ icono: 'pendiente', titulo: esc(p.texto), nota: 'Pendiente del encargo', attrs: 'data-ir-pend' })),
     ].filter(Boolean);
@@ -2625,7 +2627,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     } else pintar(html + detallesEnc);
     if (abrirAjustes) modalAjustesEncargo(e, prop);
     const bv = $('#editar-valor'); if (bv) bv.onclick = () => modalValores(e, prop, ir);
-    document.querySelectorAll('.lo-sigue [data-cobrar]').forEach(b => b.onclick = () => { const c = plan.cuotas.find(x => x.codigo === b.dataset.cobrar); if (c) modalCuentaCobro(e, c); });
+    document.querySelectorAll('.lo-sigue [data-cobrar]').forEach(b => b.onclick = () => { const c = plan.cuotas.find(x => x.codigo === b.dataset.cobrar); if (c) modalCuentaCobro(e, c, plan); });
     document.querySelectorAll('.lo-sigue [data-completar]').forEach(b => b.onclick = () => modalAjustesEncargo(e, prop));
     document.querySelectorAll('.lo-sigue [data-ir-pend]').forEach(b => b.onclick = () => { const p = $('#pendientes') || $('#comentarios'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     document.querySelectorAll('[data-rapido]').forEach(b => b.onclick = () => {
@@ -2733,11 +2735,39 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     d.addEventListener('toggle', () => { if (!d.open) $(`#od-${mod}`)?.limpiarSel?.(); if (d.open && !listo) { listo = true; panelOneDrive($(`#od-${mod}`), e, FUENTES[mod], { titulo: '' }); } }); };
   // Nombre de cada componente: PPTO DISEÑO / PPTO OBRA y CRONOGRAMA DE DISEÑO / CRONOGRAMA DE OBRA
   const nomComp = (mod, tipo) => mod === 'gantt' ? (tipo === 'diseno' ? 'CRO DISEÑO' : 'CRO OBRA') : (tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA');   // nombres cortos (Andrés, 26 dic 2026)
-  const barraComp = (mod, tipo = 'obra') => `<section class="enc-mod comp-barra" id="comp-${mod}-${tipo}" data-tipo="${tipo}"><div class="comp-tit"><b>${nomComp(mod, tipo)}</b><span class="sub">Leyendo…</span></div>${interno ? `<span class="comp-pub" hidden><span class="comp-pub-est" data-pub-est></span><button type="button" class="btn mini" data-publicar>Publicar al cliente</button></span>` : ''}${btnFolder('data-comp-carpeta hidden aria-expanded="false"', 'Ver el folder del componente')}${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="false" aria-label="Crear o quitar el Excel" data-comp="${mod}" disabled><i></i></button>` : ''}</section>`;
-  const estadoComp = (mod, a, tipo = 'obra') => {   // a: el Excel del componente ({ nombre, ruta }) o null si no existe
-    const bar = $(`#comp-${mod}-${tipo}`), fol = $(`#cli-${mod}`); if (!bar) return;
+  // Una sola barra por componente (Andrés, 28 dic 2026): PPTO o CRO con la opción Diseño / Obra y un interruptor.
+  // Al pasar a Obra, el de obra nace como copia del de diseño; el de diseño se queda y se puede volver a él.
+  const barraComp = mod => `<section class="enc-mod comp-barra" id="comp-${mod}"><div class="comp-tit"><b>${nomComp(mod, 'diseno')}</b><span class="sub">Leyendo…</span></div><span class="lv-seg comp-fase" role="tablist" aria-label="Fase">${[['diseno', 'Diseño'], ['obra', 'Obra']].map(([t, n]) => `<button type="button" role="tab" data-fase="${t}" aria-selected="false">${n}</button>`).join('')}</span>${interno ? `<span class="comp-pub" hidden><span class="comp-pub-est" data-pub-est></span><button type="button" class="btn mini" data-publicar>Publicar al cliente</button></span>` : ''}${btnFolder('data-comp-carpeta hidden aria-expanded="false"', 'Ver el folder del componente')}${admin ? `<button type="button" class="enc-switch" role="switch" aria-checked="false" aria-label="Crear o quitar el Excel" data-comp="${mod}" disabled><i></i></button>` : ''}</section>`;
+  const archComp = {};   // por componente: { diseno, obra } con el Excel de cada fase (o null)
+  const estadoComp = (mod, a, tipo = 'obra') => {   // a: el Excel de la fase que se ve ({ nombre, ruta }) o null si no existe
+    const bar = $(`#comp-${mod}`), fol = $(`#cli-${mod}`); if (!bar) return;
+    const arch = archComp[mod] || {}, SEL = mod === 'gantt' ? CRONO_SEL : PPTO_SEL;
+    const deDiseno = tipo === 'obra' && !!arch.diseno;   // obra sin crear y con diseño: nace copiando el de diseño
     bar.classList.toggle('on', !!a);
-    bar.querySelector('.sub').textContent = a ? (a.nombre ? a.nombre.replace(/\.[^.]+$/, '') : 'Activo') : 'Sin crear · actívalo para crear el Excel';
+    bar.querySelector('.comp-tit b').textContent = nomComp(mod, tipo);
+    bar.querySelector('.sub').textContent = a ? (a.nombre ? a.nombre.replace(/\.[^.]+$/, '') : 'Activo') : deDiseno ? 'Sin crear · actívalo para pasar el diseño a obra' : 'Sin crear · actívalo para crear el Excel';
+    const crear = async t => {
+      const desde = t === 'obra' && arch.diseno ? 'diseno' : undefined;
+      bar.querySelector('.sub').textContent = desde ? 'Pasando el diseño a obra…' : 'Creando el Excel desde la plantilla…';
+      if (mod === 'gantt') await D.onedrive('gantt_excel', { encargo_id: e.id, crear: true, tipo: t, desde });
+      else await D.presupuesto('pres_crear', { encargo_id: e.id, tipo: t, solo_archivo: true, desde });
+      SEL.set(e.id, t); olvidarConteos(); ir();
+    };
+    // Diseño / Obra: muestra esa fase; Obra sin crear (con diseño) la crea copiando el de diseño, con un aviso antes
+    bar.querySelectorAll('[data-fase]').forEach(bt => {
+      const t = bt.dataset.fase, on = t === tipo;
+      bt.classList.toggle('activo', on); bt.setAttribute('aria-selected', String(on));
+      bt.onclick = async () => {
+        if (on) return;
+        if (t === 'obra' && !arch.obra && arch.diseno && admin) {
+          if (!confirm(`Pasar a obra\n\nEl ${nomComp(mod, 'obra')} nace como copia del ${nomComp(mod, 'diseno')}. El de diseño se queda como está y puedes volver a él cuando quieras.`)) return;
+          bar.querySelectorAll('[data-fase]').forEach(x => { x.disabled = true; });
+          try { await crear('obra'); } catch (err) { alert(msg(err)); estadoComp(mod, a, tipo); bar.querySelectorAll('[data-fase]').forEach(x => { x.disabled = false; }); }
+          return;
+        }
+        SEL.set(e.id, t); ir();
+      };
+    });
     // El folder del componente se ve siempre debajo (como en Programación); el ícono de la barra lleva a él
     const bc = bar.querySelector('[data-comp-carpeta]'); bc.hidden = !a;
     // Publicar al cliente: a la vista, con la versión que el cliente ve hoy («Publicado v02 · 12 dic 2026» o «No publicado»)
@@ -2783,12 +2813,10 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     sw.onclick = async () => {
       const nom = nomComp(mod, tipo);
       if (a && !confirm(`El Excel del ${nom} pasa a la carpeta de obsoletos del encargo (no se borra). ¿Quitarlo?`)) return;
-      sw.disabled = true; sw.setAttribute('aria-checked', String(!a)); bar.querySelector('.sub').textContent = a ? 'Pasando a obsoletos…' : 'Creando el Excel desde la plantilla…';
+      sw.disabled = true; sw.setAttribute('aria-checked', String(!a)); if (a) bar.querySelector('.sub').textContent = 'Pasando a obsoletos…';
       try {
-        if (a) await D.odAccion('obsoleto', { encargo_id: e.id, ruta: a.ruta });
-        else if (mod === 'gantt') { await D.onedrive('gantt_excel', { encargo_id: e.id, crear: true, tipo }); CRONO_SEL.set(e.id, tipo); }
-        else { await D.presupuesto('pres_crear', { encargo_id: e.id, tipo, solo_archivo: true }); PPTO_SEL.set(e.id, tipo); }
-        olvidarConteos(); ir();
+        if (a) { await D.odAccion('obsoleto', { encargo_id: e.id, ruta: a.ruta }); olvidarConteos(); ir(); }
+        else await crear(tipo);
       } catch (err) { alert(msg(err)); estadoComp(mod, a, tipo); }
     };
   };
@@ -2799,41 +2827,27 @@ async function vistaExpediente(s, codigo, seccion, sub) {
   if (seccion === 'gantt' && !D.MODO_DEMO) {
     // Equipo: la barra del componente (interruptor del Excel REGCRO), el cronograma si el Excel existe y el folder PROGRAMACIÓN
     // Arriba lo operativo (barra, documento y cronograma); abajo el folder PROGRAMACIÓN con la figura general de Folders
-    // Dos barras iguales, primero CRONOGRAMA DE DISEÑO y debajo CRONOGRAMA DE OBRA; debajo, el cronograma elegido
+    // Una barra CRO con la opción Diseño / Obra; debajo, el cronograma de la fase elegida
     const arch = {};
     await Promise.all(['diseno', 'obra'].map(async t => { const r = await D.onedrive('visor', { encargo_id: e.id, modulo: 'gantt', tipo: t }).catch(() => null);
       const a = r?.archivo && /\.xlsx$/i.test(r.archivo.nombre) ? r.archivo : null; arch[t] = a ? { nombre: a.nombre, ruta: `${r.carpeta}/${a.ruta}` } : null; }));
-    const recordado = CRONO_SEL.get(e.id);
-    const sel = arch[recordado] ? recordado : arch.obra ? 'obra' : arch.diseno ? 'diseno' : 'obra';
-    const otras = () => ['diseno', 'obra'].forEach(t => {
-      const b = $(`#comp-gantt-${t}`); if (!b) return;
-      if (t !== sel) estadoComp('gantt', arch[t], t);
-      b.classList.toggle('sel', t === sel && !!arch[t]);
-      if (arch[t] && t !== sel) { const tt = b.querySelector('.comp-tit'); tt.setAttribute('role', 'button'); tt.tabIndex = 0; tt.title = `Ver el ${nomComp('gantt', t)}`;
-        tt.onclick = tt.onkeydown = ev => { if (ev.type === 'keydown' && ev.key !== 'Enter') return; CRONO_SEL.set(e.id, t); ir(); }; }
-    });
-    await programacionExcel({ ...ctx, ganttTipo: sel }, h => { pintar(barraComp('gantt', 'diseno') + barraComp('gantt', 'obra') + h + folderComp('gantt')); montarFolderComp('gantt'); otras(); }, a => estadoComp('gantt', a, sel));
+    archComp.gantt = arch;
+    const sel = CRONO_SEL.get(e.id) || (arch.obra ? 'obra' : 'diseno');   // sin elegir: la obra si existe; si no, el diseño
+    await programacionExcel({ ...ctx, ganttTipo: sel }, h => { pintar(barraComp('gantt') + h + folderComp('gantt')); montarFolderComp('gantt'); }, a => estadoComp('gantt', a, sel));
     return;
   }
   // Presupuesto (equipo): el Excel interno del encargo se lee y se edita aquí; debajo, lo que ve el cliente en Documentos
   if (seccion === 'presupuesto' && interno) {
     // La barra del componente (interruptor del Excel REGPE), el presupuesto si el Excel existe y el folder PRESUPUESTO
-    // Dos barras iguales, primero PPTO DISEÑO y debajo PPTO OBRA (Andrés, 25 dic 2026); debajo, la tarjeta del documento elegido,
+    // Una barra PPTO con la opción Diseño / Obra; debajo, la tarjeta del documento de esa fase,
     // su presupuesto y el folder PRESUPUESTO con su contenido (igual que Programación)
-    pintar(`${barraComp('presupuesto', 'diseno')}${barraComp('presupuesto', 'obra')}<div id="ppto-doc"></div><section class="panel ppto" id="ppto"></section>${folderComp('presupuesto')}`);
+    pintar(`${barraComp('presupuesto')}<div id="ppto-doc"></div><section class="panel ppto" id="ppto"></section>${folderComp('presupuesto')}`);
     montarFolderComp('presupuesto');
     const arch = {};
     await Promise.all(['diseno', 'obra'].map(async t => { arch[t] = (await D.presupuesto('pres_archivo', { encargo_id: e.id, tipo: t }).catch(() => null))?.archivo || null; }));
-    const recordado = PPTO_SEL.get(e.id);
-    const sel = arch[recordado] ? recordado : arch.obra ? 'obra' : arch.diseno ? 'diseno' : 'obra';
+    archComp.presupuesto = arch;
+    const sel = PPTO_SEL.get(e.id) || (arch.obra ? 'obra' : 'diseno');   // sin elegir: la obra si existe; si no, el diseño
     const aRuta = a => a && { nombre: a.nombre, ruta: `PRESUPUESTO/${a.nombre}`, vacio: !!a.vacio };
-    ['diseno', 'obra'].forEach(t => {
-      if (t !== sel) estadoComp('presupuesto', aRuta(arch[t]), t);
-      const b = $(`#comp-presupuesto-${t}`); b.classList.toggle('sel', t === sel && !!arch[t]);
-      // Tocar el título de la barra muestra ese presupuesto debajo
-      if (arch[t] && t !== sel) { const tt = b.querySelector('.comp-tit'); tt.setAttribute('role', 'button'); tt.tabIndex = 0; tt.title = `Ver el ${nomComp('presupuesto', t)}`;
-        tt.onclick = tt.onkeydown = ev => { if (ev.type === 'keydown' && ev.key !== 'Enter') return; PPTO_SEL.set(e.id, t); ir(); }; }
-    });
     const docCard = a => { const c = $('#ppto-doc'); if (!c) return; if (!a) { c.innerHTML = ''; return; }
       const v = (String(a.nombre).replace(/\.[^.]+$/, '').match(/(?:^|[_\s-])v(\d{1,3})$/i) || [, '1'])[1];
       c.innerHTML = `<section class="panel visor-cab pp-doc"><div class="pp-ver sin-borde"><span class="pp-v">v${String(v).padStart(2, '0')}</span><span class="pp-vn"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b> Actualizado ${a.fecha ? fecha(String(a.fecha).slice(0, 10)) : ''} · lo que cambies aquí queda en el Excel</span></div>${a.web ? `<a class="acc-folder" href="${esc(a.web)}" target="_blank" rel="noopener" title="Abrir en Excel" aria-label="Abrir en Excel">${ico('excel')}</a>` : ''}</section>`; };
@@ -2883,7 +2897,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar, plan, prop) {
       ${kpi('Utilidad actual', cop(rec - gas), 'Lo recibido menos los gastos')}
       ${kpi('Utilidad estimada', V ? cop(V - gas) : '—', V ? 'Al final: valor del encargo menos los gastos de hoy' : 'Falta el valor del encargo')}
     </div>
-    ${plan && V ? panelPlan(plan, { admin, codigoProp: prop?.codigo }) : ''}
+    ${plan && V ? panelPlan(plan, { admin, codigoProp: prop?.codigo, folder: admin || ctx.esEquipo ? '<div class="od pp-od" id="od"></div>' : '' }) : ''}
     ${ordenG.length ? `<section class="panel"><h3>Gastos por categoría</h3>
       <div class="gastos-cat">${ordenG.map(([c, g]) => `<div class="gc-fila"><div class="gc-cab"><span class="mov-ico gasto">${icoCatF(c)}</span><b>${esc(c)}</b><span class="num">${cop(g.total)}</span></div>
         <div class="gc-barra"><i style="width:${gas ? g.total / gas * 100 : 0}%"></i></div>
@@ -2892,15 +2906,21 @@ async function finanzasEncargo(ctx, movs, valor, pintar, plan, prop) {
       ${plegable('ingreso', ings, edita ? `<button class="btn sec mini" data-nuevo="ingreso">${ico('mas')}Ingreso</button>` : '')}
       ${plegable('gasto', gass, edita ? `<button class="btn sec mini" data-nuevo="gasto">${ico('mas')}Gasto</button>` : '')}
     </div>
-    ${admin || ctx.esEquipo ? '<section class="panel od" id="od"></section>' : ''}
+    ${(admin || ctx.esEquipo) && !(plan && V) ? '<section class="panel od" id="od"></section>' : ''}
     ${admin || ctx.esEquipo ? panelTrazabilidad(e) : ''}`;
   pintar(html);
   armarTrazabilidad(e);
   document.querySelectorAll('[data-nuevo]').forEach(b => b.onclick = ev => { ev.preventDefault(); modalMov({ tipo: b.dataset.nuevo, fecha: iso(new Date()), encargo_id: e.id }, cats, encs, ir, undefined, opMov); });
   if (edita) document.querySelectorAll('[data-mov]').forEach(tr => tr.onclick = () => modalMov(movs.find(x => x.id === tr.dataset.mov), cats, encs, ir, undefined, opMov));
   // Plan de pagos: «Cuenta de cobro» abre el flujo de siempre con el valor y el hito de la cuota; editar cambia % e hitos
-  document.querySelectorAll('[data-cobrar]').forEach(b => b.onclick = () => { const c = plan.cuotas.find(x => x.codigo === b.dataset.cobrar); if (c) modalCuentaCobro(e, c); });
+  document.querySelectorAll('[data-cobrar]').forEach(b => b.onclick = () => { const c = plan.cuotas.find(x => x.codigo === b.dataset.cobrar); if (c) modalCuentaCobro(e, c, plan); });
   const ppE = $('#pp-editar'); if (ppE) ppE.onclick = () => modalEditarPlan(e, plan, ir);
+  // Cuenta de cobro de cada cuota: elegir la cuota que cobra (o «Sin cuota») la asocia y el plan se rehace
+  document.querySelectorAll('[data-cc-cuota]').forEach(sel => sel.onchange = async () => {
+    const cc = plan.ccs.find(x => String(x.numero) === sel.dataset.ccCuota); if (!cc) return;
+    sel.disabled = true;
+    try { await asociarCuentaCobro(e.id, plan, sel.value, cc); ir(); } catch (err) { alert(msg(err)); sel.disabled = false; }
+  });
   // Cuentas de cobro en una sola sección: título · «+ Nueva cuenta de cobro» · folder, y la lista debajo (Andrés, 25 dic 2026)
   if (admin || ctx.esEquipo) {
     const od = $('#od');
@@ -2931,7 +2951,7 @@ async function descargarTrazabilidad(e) {
 }
 
 // ---------------- Cuenta de cobro: formulario corto; el documento se arma en el servidor ----------------
-async function modalCuentaCobro(e, cuota = null) {
+async function modalCuentaCobro(e, cuota = null, plan = null) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal" id="fcc" style="max-width:560px"><h2>Nueva cuenta de cobro</h2><p class="sub" id="cc-sub">Cargando los datos del encargo…</p>
     <div class="campos-cc" hidden>
@@ -2980,6 +3000,8 @@ async function modalCuentaCobro(e, cuota = null) {
     try {
       const r = await D.cuentaCobro({ accion: 'crear', manual, encargo_id: e.id, concepto: f.concepto.value.trim(), valor, fecha: f.fecha.value,
         cliente: { documento: f.documento.value.trim(), email: f.email.value.trim(), telefono: f.telefono.value.trim(), direccion: f.direccion.value.trim() } });
+      // Creada desde una cuota: queda asociada a esa cuota en el plan de pagos («Cuenta de cobro enviada»)
+      if (cuota && plan) await asociarCuentaCobro(e.id, plan, cuota.codigo, { numero: r.numero, nombre: r.nombre, valor, fecha: f.fecha.value }).catch(() => {});
       const faltan = (r.faltan || []).length ? ` Llena en el Word ${(r.faltan || []).map(x => x.slice(1, -1).toLowerCase()).join(', ')}: el portal no guarda esos datos.` : '';
       f.innerHTML = r.manual
         ? `<h2>Cuenta de cobro No. ${esc(r.numero)} en Word</h2><p class="sub">Quedó en LEGALES / 04 CUENTAS DE COBRO como «${esc(r.nombre)}».${esc(faltan)} Termínala en Word: cuando la guardes completa, el portal arma el PDF con la letra de regenerativo y registra el valor (en máximo una hora, o ya con «Actualizar PDF»).</p>
@@ -3592,7 +3614,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=383'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=384'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3687,7 +3709,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=383'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=384'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

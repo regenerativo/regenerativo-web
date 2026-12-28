@@ -1,10 +1,10 @@
 // Finanzas personales de Andrés: lo mismo que tenía en MONAI (categorías y etiquetas en inglés, como él las escribe),
 // con Movimientos y Rendimiento como las finanzas de regenerativo. Tres tipos: ingreso, gasto y ahorro (el ahorro no cuenta como gasto).
-import * as D from './datos.js?v=383';
-import { cop, fecha, iso, esc } from './formato.js?v=383';
-import { btnIco, ico } from './iconos.js?v=383';
-import { barras } from './finanzas.js?v=383';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=383';
+import * as D from './datos.js?v=384';
+import { cop, fecha, iso, esc } from './formato.js?v=384';
+import { btnIco, ico, icoSol } from './iconos.js?v=384';
+import { barras } from './finanzas.js?v=384';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=384';
 
 const $ = (s, r = document) => r.querySelector(s);
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -447,7 +447,7 @@ function vistaPres({ movs, cats, fijos, pres, aj, notas, a, m, mes, modoAnio, su
   return periodo + resumen + tabla + fijosHtml + notasHtml(notas);
 }
 const nc = v => (v < 0 ? '−' : '') + cop(Math.abs(v)).replace(' COP', '');
-const FLECHA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>';
+const FLECHA = icoSol('volver', 16);
 // Notas libres del presupuesto: textos sueltos, sin pago ni categoría
 function notasHtml(notas) {
   if (notas == null) return '';

@@ -66,7 +66,8 @@ async function hijosXlsx(h: H, ruta: string) {
       .filter((x: any) => x.file && /\.xlsx$/i.test(x.name));
   } catch (_) { return []; }
 }
-export async function excelPresupuesto(h: H, encargoId: string, crear: boolean, tipo: Tipo = "obra") {
+// desde: al pasar el encargo a obra, el PPTO OBRA nace como copia del PPTO DISEÑO (el de diseño se queda como está)
+export async function excelPresupuesto(h: H, encargoId: string, crear: boolean, tipo: Tipo = "obra", desde: Tipo | null = null) {
   const base = await h.baseEncargo(encargoId);
   const carpeta = `${base}/PRESUPUESTO`;
   const l = (await hijosXlsx(h, carpeta)).filter((x: any) => esInterno(x.name, tipo))
@@ -75,18 +76,20 @@ export async function excelPresupuesto(h: H, encargoId: string, crear: boolean, 
   if (!crear) return null;
   await h.asegurarCarpeta(h.at, base);   // encargo sin carpeta todavía: se crea la base y su PRESUPUESTO
   await h.asegurarCarpeta(h.at, carpeta);
-  const pl = await plantillaPresupuesto(h);
+  const origen = desde && desde !== tipo ? (await hijosXlsx(h, carpeta)).filter((x: any) => esInterno(x.name, desde))
+    .sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1))[0] : null;
+  const pl = origen || await plantillaPresupuesto(h);
   if (!pl) throw new Error(`No encontré la plantilla ${PLANTILLA_PPTO} en REG  I  GESTION DOCUMENTAL.`);
   const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${h.at}` } });
-  if (!bin.ok) throw new Error(`No se pudo leer la plantilla ${pl.name}.`);
+  if (!bin.ok) throw new Error(`No se pudo leer ${origen ? "el " + SUFIJO(desde!) : "la plantilla " + pl.name}.`);
   const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
   const nombre = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)}.xlsx`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=fail`, {
     method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/octet-stream" }, body: await bin.arrayBuffer(),
   });
   const d = await r.json(); if (!r.ok) throw new Error(d?.error?.message || "No se pudo crear el Excel del presupuesto.");
-  await llenarDatos(h, d.id, encargoId);
-  return { item: d, base, nuevo: true };
+  if (!origen) await llenarDatos(h, d.id, encargoId);   // la copia del de diseño ya trae los datos del encargo
+  return { item: d, base, nuevo: true, copia: !!origen };
 }
 
 async function sesion<T>(h: H, itemId: string, persistir: boolean, fn: (g: (ruta: string, init?: RequestInit) => Promise<any>) => Promise<T>) {

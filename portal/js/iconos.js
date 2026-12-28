@@ -98,11 +98,77 @@ const M = {
   enviados: '<path d="M21.4 2.6c.3.3.4.8.2 1.2l-7 16.4c-.4.9-1.6.9-2-.1l-2.2-6.5-6.5-2.2c-1-.3-1-1.6-.1-2l16.4-7c.4-.2.9-.1 1.2.2z"/>',
   recibidos: '<path d="M5.6 4h12.8c.9 0 1.7.6 1.9 1.5L22 13v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5l1.7-7.5C3.9 4.6 4.7 4 5.6 4zM4.3 13H8a1 1 0 0 1 1 1 1.5 1.5 0 0 0 1.5 1.5h3A1.5 1.5 0 0 0 15 14a1 1 0 0 1 1-1h3.7L18.4 6H5.6z"/>',
 };
-export const icoMenu = n => { const d = L[ALIAS[n] || n]; return d ? `<svg class="ico-menu im-${n}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>` : ''; };
-// Navegación: lleva los dos juegos; el CSS muestra el sólido en el celular y el iPad y el de línea en el escritorio.
-export const icoNav = n => !M[n] ? icoMenu(n) : icoMenu(n).replace('class="ico-menu ', 'class="ico-menu ico-linea ') + (M[n] ? `<svg class="ico-menu ico-solido im-${n}" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${M[n]}</svg>` : '');
-export const ico = n => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
+// Juego único de íconos sólidos (Andrés, 28 dic 2026): el mismo dibujo en celular, iPad y escritorio, con el cuerpo de los del iPad.
+// Acciones, botones de 17 px, categorías y web: su mismo dibujo de antes, relleno. Parecidos: dibujo propio (Ingreso, Renombrar, Técnica).
+const A = {
+'ver-como-cliente':'<path d="M12 5.5c-6 0-10 6.5-10 6.5s4 6.5 10 6.5 10-6.5 10-6.5-4-6.5-10-6.5zM12 8.4a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2zM12 10.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z"/>',
+'informe':'<path d="M6.5 2.5h11A1.5 1.5 0 0 1 19 4v16a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1.5-1.5zM8.8 7v1.8h6.4V7zM8.8 10.6v1.8h6.4v-1.8zM8.8 14.2V16H13v-1.8z"/>',
+'pendiente':'<path d="M3.6 12.7l1.9-1.9 4 4 9-9 1.9 1.9L9.5 18.6z"/>',
+'cuenta-de-cobro':'<path d="M4.5 5h15a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM2.5 9v2h19V9zM6.2 14v1.8h4.6V14z"/>',
+'visita':'<path d="M5.5 6.5H8l1.5-2h5l1.5 2h2.5A1.5 1.5 0 0 1 20 8v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V8a1.5 1.5 0 0 1 1.5-1.5zM12 8.9a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8zM12 10.8a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>',
+'agregar':'<path d="M10.7 4.5h2.6v6.2h6.2v2.6h-6.2v6.2h-2.6v-6.2H4.5v-2.6h6.2z"/>',
+'descargar':'<path d="M10.7 3.8h2.6v8.6l3.2-3.2 1.8 1.8-6.3 6.3-6.3-6.3 1.8-1.8 3.2 3.2zM4.5 18.2h15v2.6h-15z"/>',
+'volver':'<path d="M15.8 6.6 10.4 12l5.4 5.4-1.8 1.8L6.8 12l7.2-7.2z"/>',
+'siguiente':'<path d="M8.2 6.6 13.6 12l-5.4 5.4 1.8 1.8 7.2-7.2-7.2-7.2z"/>',
+'alerta':'<path d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM10.8 6.8v7h2.4v-7zM12 15.3a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/>',
+'salir':'<path d="M5.4 3.5h5.1v2.4H6.9v12.2h3.6v2.4H5.4A1.4 1.4 0 0 1 4 19.1V4.9a1.4 1.4 0 0 1 1.4-1.4zM14.2 7.2 19 12l-4.8 4.8-1.7-1.7 1.9-1.9H9v-2.4h5.4l-1.9-1.9z"/>'
+};
+const S = {
+x:'<path d="M5.6 7.4l1.8-1.8L12 10.2l4.6-4.6 1.8 1.8-4.6 4.6 4.6 4.6-1.8 1.8-4.6-4.6-4.6 4.6-1.8-1.8 4.6-4.6z"/>',
+ver:'<path d="M8 5.5h10.5V16h-2.6v-6L7.4 18.5l-1.9-1.9L14 8.1H8z"/>',
+mover:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5zM12.6 9.6l-1.7 1.7 1.2 1.2H7.5v2.4h4.6l-1.2 1.2 1.7 1.7 4.1-4.1z"/>',
+borrar:'<path d="M9 3h6l1 1.5h4.5v2.4h-17V4.5H8zM5.2 8.4h13.6l-1 11.7a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4zM9.3 10.8v8h2v-8zM12.7 10.8v8h2v-8z"/>',
+reabrir:'<path d="M12 3.5a8.5 8.5 0 1 1-8.3 10.2l2.5-.5A6 6 0 1 0 8 7.8l2.3 2.2H3.5V3.2l2.7 2.6A8.5 8.5 0 0 1 12 3.5z"/>',
+copiar:'<path d="M9.5 3h9A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H17V9.5A2.5 2.5 0 0 0 14.5 7H7V5.5A2.5 2.5 0 0 1 9.5 3zM5.5 8.5h9A2.5 2.5 0 0 1 17 11v8a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 19v-8a2.5 2.5 0 0 1 2.5-2.5z"/>',
+tabla:'<path d="M5 3.5h14A1.5 1.5 0 0 1 20.5 5v14a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5zM5.8 9.4v3.5h3.6V9.4zM11.2 9.4v3.5h7v-3.5zM5.8 14.7v3.5h3.6v-3.5zM11.2 14.7v3.5h7v-3.5z"/>',
+excel:'<path d="M5 3.5h14A1.5 1.5 0 0 1 20.5 5v14a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5zM7.3 7.5l2.4 4.5-2.4 4.5h2.6l1.1-2.4 1.1 2.4h2.6L12.3 12l2.4-4.5h-2.6L11 9.9 9.9 7.5zM15.6 7.5v2h2.6v-2zM15.6 11v2h2.6v-2zM15.6 14.5v2h2.6v-2z"/>',
+subir:'<path d="M4.5 3.2h15v2.6h-15zM12 7.2l6.3 6.3-1.8 1.8-3.2-3.2v8.9h-2.6v-8.9l-3.2 3.2-1.8-1.8z"/>',
+conectar:'<path d="M13.4 5.2a4.4 4.4 0 0 1 6.2 6.2l-2.6 2.6-1.8-1.8 2.6-2.6a1.9 1.9 0 0 0-2.6-2.6l-2.6 2.6-1.8-1.8zM8.8 9.8l1.8 1.8L8 14.2a1.9 1.9 0 0 0 2.6 2.6l2.6-2.6 1.8 1.8-2.6 2.6a4.4 4.4 0 0 1-6.2-6.2zM14.2 8l1.8 1.8L9.8 16 8 14.2z"/>',
+chev:'<path d="M6.6 8.2 12 13.6l5.4-5.4 1.8 1.8-7.2 7.2L4.8 10z"/>',
+menu:'<path d="M4 6h16v2.6H4zM4 10.7h16v2.6H4zM4 15.4h16V18H4z"/>',
+panel:'<path d="M6.5 4h11A3.5 3.5 0 0 1 21 7.5v9a3.5 3.5 0 0 1-3.5 3.5h-11A3.5 3.5 0 0 1 3 16.5v-9A3.5 3.5 0 0 1 6.5 4zM10.2 6.4v11.2h7.3a1.1 1.1 0 0 0 1.1-1.1v-9a1.1 1.1 0 0 0-1.1-1.1z"/>',
+entrar:'<path d="M18.6 3.5h-5.1v2.4h3.6v12.2h-3.6v2.4h5.1a1.4 1.4 0 0 0 1.4-1.4V4.9a1.4 1.4 0 0 0-1.4-1.4zM9.8 7.2 14.6 12l-4.8 4.8-1.7-1.7 1.9-1.9H4v-2.4h5.8L7.9 8.9z"/>',
+honorario:'<path d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM11 5.8v1.3c-1.7.3-2.8 1.4-2.8 2.9 0 1.8 1.4 2.4 3 2.8 1.3.3 1.6.6 1.6 1.1 0 .5-.5.9-1.3.9-.9 0-1.7-.4-2.3-1l-1.2 1.6c.7.7 1.7 1.1 2.9 1.3v1.4h2.1v-1.4c1.7-.3 2.8-1.5 2.8-3 0-1.9-1.4-2.5-3.1-2.9-1.2-.3-1.5-.5-1.5-1 0-.4.4-.8 1.2-.8.7 0 1.4.3 1.9.7l1.2-1.6c-.6-.5-1.4-.9-2.4-1V5.8z"/>',
+otros:'<path d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM10.9 5v5.9H5v2.2h5.9V19h2.2v-5.9H19v-2.2h-5.9V5z"/>',
+nomina:'<path d="M12 3a4.3 4.3 0 1 1 0 8.6A4.3 4.3 0 0 1 12 3zM4 20.2c0-4 3.6-6.7 8-6.7s8 2.7 8 6.7v.8H4z"/>',
+herramienta:'<path d="M15.3 2.8a5.4 5.4 0 0 1 2.2.5l-3.4 3.4.4 2.8 2.8.4 3.4-3.4a5.4 5.4 0 0 1-6.8 7.1l-7.2 7.2a2.1 2.1 0 0 1-3-3l7.2-7.2a5.4 5.4 0 0 1 4.4-7.8z"/>',
+transporte:'<path d="M7 5h10l2.2 5.4A2.5 2.5 0 0 1 21 12.8V17a1 1 0 0 1-1 1h-1v1.5a1.5 1.5 0 0 1-3 0V18H8v1.5a1.5 1.5 0 0 1-3 0V18H4a1 1 0 0 1-1-1v-4.2a2.5 2.5 0 0 1 1.8-2.4zM8.4 7.4l-1.3 3h9.8l-1.3-3zM6.8 12.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zM17.2 12.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z"/>',
+viatico:'<path d="M4 9h12.5v1h1a3.5 3.5 0 0 1 0 7h-1.3a6 6 0 0 1-5.2 3H9.5A5.5 5.5 0 0 1 4 14.5zM16.5 12.2V14.8h1a1.3 1.3 0 0 0 0-2.6zM7.4 3.5h1.8v4H7.4zM10.8 3.5h1.8v4h-1.8z"/>',
+suscripcion:'<path d="M12 3.5a8.5 8.5 0 0 1 7.6 4.7l1.2-1.2V12h-5l1.9-1.9A6 6 0 0 0 6.2 10.5l-2.4-.6A8.5 8.5 0 0 1 12 3.5zM3.2 12h5l-1.9 1.9a6 6 0 0 0 11.5.4l2.4.6A8.5 8.5 0 0 1 4.4 15.8L3.2 17z"/>',
+base:'<path d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/>',
+legal:'<path d="M10.8 3h2.4v2.2l5.6 1.4-.4 1.6-.9-.2 3 6.3c0 2-1.6 3.2-3.5 3.2s-3.5-1.2-3.5-3.2l3-6.6-3.3-.8V19h4.3v2H6.5v-2h4.3V6.7l-3.3.8 3 6.6c0 2-1.6 3.2-3.5 3.2S3.5 16.1 3.5 14.1l3-6.3-.9.2-.4-1.6 5.6-1.4zM17 9.6l-1.9 4.2h3.8zM7 9.6l-1.9 4.2h3.8z"/>',
+materiales:'<path d="M12 2.5l8.5 4.3v10.4L12 21.5l-8.5-4.3V6.8zM12 5.2 7 7.7l5 2.5 5-2.5zM5.8 9.6v6.3l5 2.6v-6.3zM18.2 9.6l-5 2.6v6.3l5-2.6z"/>',
+ahorro:'<path d="M11 4.5c3.6 0 6.6 1.9 7.4 4.6h.8a1.8 1.8 0 0 1 1.8 1.8v2.3a1.8 1.8 0 0 1-1.8 1.8h-1.4a7 7 0 0 1-1.8 1.7V19a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1h-2v1a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-2.5A6.7 6.7 0 0 1 3.5 11c0-3.6 3.4-6.5 7.5-6.5zM15.2 9.8a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM8.5 6.7v1.8h4.5V6.7zM18.5 3.5l.3 3.2-2.8-1.1z"/>',
+proveedor:'<path d="M2.5 5.5h11.5v3h3.6l3.9 4.4V17h-1.6a2.6 2.6 0 0 1-5.1 0H9.3a2.6 2.6 0 0 1-5.1 0H2.5zM14 10.5v2.8h5.2l-2.4-2.8zM6.7 15.5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM17.3 15.5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/>',
+formacion:'<path d="M12 3.5l10.5 5.2L12 14 1.5 8.7zM6 12.3l6 3 6-3v4.4C18 18.6 15.3 20 12 20s-6-1.4-6-3.3zM20.2 10.5h1.8v6h-1.8z"/>',
+instagram:'<path d="M7.5 2.5h9a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5zM12 7.3a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4zM12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17.3 5.4a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/>',
+whatsapp:'<path d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5zM8.6 6.8c.3 0 .6 0 .8.5l1 2.4c.1.3 0 .5-.1.7l-.8.9c.8 1.5 1.9 2.6 3.4 3.4l.9-.9c.2-.2.5-.3.7-.1l2.4 1.1c.4.2.4.4.4.7 0 1-.9 2-2 2.2-1.3.2-3.2-.4-5.3-2.4-2-2-2.8-4-2.6-5.4.2-1.2 1.1-2.1 1.2-2.1z"/>'
+};
+const N = {
+ingreso:'<path d="M10.7 2.8h2.6v7.6l2.6-2.6 1.8 1.8-5.7 5.7-5.7-5.7 1.8-1.8 2.6 2.6zM3 13.5h4.6l1.4 2.5h6l1.4-2.5H21v5.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+legales:'<path d="M6.5 2.5h8l4.5 4.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1.5-1.5zM12 11a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6zM8.5 6.5V8.3h4V6.5z"/>',
+contrato:'<path d="M6.5 2.5h11A1.5 1.5 0 0 1 19 4v16a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1.5-1.5zM8.5 6.5v1.8h7V6.5zM8.5 10v1.8h7V10zM8.3 16.9c1.2-.2 1.9-1.7 2.6-1.7.6 0 .4 1.3 1.1 1.3.6 0 1.1-.8 1.6-.8.4 0 .6.6 1.4.6h.8v1.5h-.8c-.8 0-1.2-.4-1.5-.5-.4.3-.9.8-1.7.8-.9 0-1.2-.6-1.3-.9-.5.6-1.2 1.2-2.2 1.3z"/>',
+obra:'<path d="M10.5 4h3a1 1 0 0 1 1 1v3.6l.8-3a7 7 0 0 1 4.7 6.6V15h1.5v2.5h-19V15H4v-2.8a7 7 0 0 1 4.7-6.6l.8 3V5a1 1 0 0 1 1-1z"/>',
+tecnica:'<path d="M3.5 3.5 20.5 20.5H4.5a1 1 0 0 1-1-1zM7 11.7V17h5.3z"/>',
+renombrar:'<path d="M3.5 6h11v2.4H10.3v8.2H7.7V8.4H3.5zM16.3 4.5h3.8v1.8h-1v11.4h1v1.8h-3.8v-1.8h1V6.3h-1z"/>'
+};
+const SOL = { ...M, ...A, ...S, ...N,
+  pendiente: '<path d="M6 2.5h12v2.4h-1.2v2.3a4.8 4.8 0 0 1-2.4 4.2v1.2a4.8 4.8 0 0 1 2.4 4.2v2.3H18v2.4H6v-2.4h1.2v-2.3a4.8 4.8 0 0 1 2.4-4.2v-1.2a4.8 4.8 0 0 1-2.4-4.2V4.9H6zM9.6 4.9v2.3c0 .9.5 1.7 1.3 2.1l1.1.6 1.1-.6c.8-.4 1.3-1.2 1.3-2.1V4.9z"/>', check: '<path d="M3.6 12.7l1.9-1.9 4 4 9-9 1.9 1.9L9.5 18.6z"/>', 'volver-web': '<path d="M5.4 3.5h5.1v2.4H6.9v12.2h3.6v2.4H5.4A1.4 1.4 0 0 1 4 19.1V4.9a1.4 1.4 0 0 1 1.4-1.4zM13.2 7.2 8.4 12l4.8 4.8 1.7-1.7-1.9-1.9H20v-2.4h-7l1.9-1.9z"/>',
+  folder: M.folders, programacion: M.gantt, reloj: M.historial, correo: M.correos, documento: M.propuestas, archivo: M.propuestas,
+  legales: M.propuestas, contrato: M.propuestas, obra: A.visita, tecnica: N.tecnica,
+  detalles: A.informe, ojo: A['ver-como-cliente'], abrir: S.ver, carpeta: M.folders, enviar: M.enviados, firmar: M.legales, editar: M.legales,
+  atras: A.volver, campana: M.avisos, renombrar: N.renombrar, base: M.base, 'cat-base': S.base };
+// En los botones de 17 px «mas» es el signo de agregar, no los tres puntos
+const SOL17 = { ...SOL, mas: A.agregar };
+const svgSol = (d, cls, w) => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" width="${w}" height="${w}" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${d}</svg>`;
+export const icoSol = (n, w = 20, cls = '') => SOL[n] ? svgSol(SOL[n], cls, w) : '';
+export const icoMenu = n => { const d = SOL[n] || SOL[ALIAS[n]]; return d ? svgSol(d, `ico-menu im-${n}`, 24) : ''; };
+// Navegación: el mismo ícono sólido en los tres dispositivos.
+export const icoNav = icoMenu;
+export const ico = n => SOL17[n] ? svgSol(SOL17[n], '', 17) : '';
 // Botón de solo ícono: texto como título (tooltip) y etiqueta accesible
+// Botón con ícono y texto: para acciones que comparten dibujo con otras (Andrés, 28 dic 2026)
+export const btnTxt = (n, texto, titulo, attrs = '', cls = 'sec') => `<button type="button" class="btn ${cls} mini" title="${titulo}" aria-label="${titulo}" ${attrs}>${ico(n)}${texto}</button>`;
 export const btnIco = (n, titulo, attrs = '', cls = 'sec') => `<button type="button" class="btn ${cls} mini ico" title="${titulo}" aria-label="${titulo}" ${attrs}>${ico(n)}</button>`;
 // Todo lo que abre el drive (OneDrive) lleva solo el ícono de folder, sin texto ni nombre de carpeta (Andrés, 25 dic 2026).
 // La flecha queda para abrir algo dentro del portal.
