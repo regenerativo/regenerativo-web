@@ -58,6 +58,8 @@ function semilla() {
     fin_historial: [{ id: id(), creado: dia(0, 6) + 'T11:00:00Z', accion: 'editar', tabla: 'fin_movimientos', registro: fm[1].id, detalle: { descripcion: 'Licencia de ejemplo' }, usuario: 'equipo@demo' }],
     encargo_adicionales: [{ id: id(), encargo_id: 'e1', descripcion: 'Valor de ejemplo del encargo', valor: 12000000, fecha: dia(1, 12), creado: dia(1, 12) }],
     documentos: [],
+    // Base de precios de ejemplo (insumos, APU y su composición); el valor del APU = Σ coeficiente × precio, a la centena de arriba
+    ...baseDemo(),
     per_categorias: per, per_etiquetas: [{ id: 'pe1', dueno: 'demo', nombre: 'casa' }, { id: 'pe2', dueno: 'demo', nombre: 'viaje' }],
     per_movimientos: pm,
     per_presupuesto: [{ id: id(), dueno: 'demo', categoria_id: 'pc2', mes: null, valor: 800000 }, { id: id(), dueno: 'demo', categoria_id: 'pc5', mes: mesTxt(0), valor: 250000 }],
@@ -66,6 +68,24 @@ function semilla() {
     per_proyecto_items: [{ id: id(), dueno: 'demo', proyecto_id: 'pp1', categoria_id: 'pc6', concepto: 'Tiquetes de ejemplo', valor: 1800000, orden: 1 }, { id: id(), dueno: 'demo', proyecto_id: 'pp1', categoria_id: 'pc6', concepto: 'Hospedaje de ejemplo', valor: 1200000, orden: 2 }],
     per_notas: [{ id: id(), dueno: 'demo', texto: 'Nota de ejemplo: revisar el presupuesto del mes.', creado: dia(0, 2) + 'T08:00:00Z', actualizado: null }],
     per_ajustes: [{ dueno: 'demo', correo_alertas: 'demo@ejemplo.co', alertas: true, avisar_pct: 80, umbrales: [80, 100] }],
+  };
+}
+
+function baseDemo() {
+  const ins = [['in1', '1001', 'Cemento gris de ejemplo', 'material', 'bulto', 32000], ['in2', '1002', 'Arena lavada de ejemplo', 'material', 'm3', 95000],
+    ['in3', '1003', 'Pintura tipo 1 de ejemplo', 'material', 'galón', 68000], ['in4', '1004', 'Lija y masilla de ejemplo', 'material', 'und', 12000],
+    ['in5', '2001', 'Oficial de ejemplo', 'mano_obra', 'día', 120000], ['in6', '2002', 'Ayudante de ejemplo', 'mano_obra', 'día', 80000]]
+    .map(([id, codigo, nombre, tipo, unidad, precio]) => ({ id, codigo, nombre, tipo, unidad, precio, fecha_precio: null, revisar: null }));
+  const comp = { ap1: [['in1', 0.25], ['in2', 0.04], ['in5', 0.08], ['in6', 0.08]], ap2: [['in3', 0.08], ['in4', 0.2], ['in5', 0.05]], ap3: [['in5', 1], ['in6', 1]] };
+  const precio = id => ins.find(i => i.id === id).precio, tipo = id => ins.find(i => i.id === id).tipo;
+  const apu = (id, codigo, descripcion, actividad, unidad) => {
+    const c = comp[id], mat = c.filter(([i]) => tipo(i) === 'material').reduce((t, [i, k]) => t + k * precio(i), 0), mo = c.filter(([i]) => tipo(i) === 'mano_obra').reduce((t, [i, k]) => t + k * precio(i), 0);
+    return { id, codigo, descripcion, actividad, unidad, materiales: mat, mano_obra: mo, valor: Math.ceil((mat + mo) / 100) * 100, valor_manual: null };
+  };
+  return {
+    insumos: ins,
+    v_apus: [apu('ap1', '1.01', 'Pañete liso de ejemplo', 'Obra negra', 'm2'), apu('ap2', '2.01', 'Pintura en muro de ejemplo', 'Acabados', 'm2'), apu('ap3', '9.01', 'Cuadrilla por día de ejemplo', 'Mano de obra', 'día')],
+    apu_insumos: Object.entries(comp).flatMap(([apu_id, l]) => l.map(([insumo_id, coeficiente], i) => ({ id: apu_id + '-' + i, apu_id, insumo_id, coeficiente, orden: i + 1 }))),
   };
 }
 
@@ -78,7 +98,7 @@ function unir(fila, sel, otras) {
   for (const m of (sel || '').matchAll(/(\w+):(\w+)\(([^)]*)\)/g)) {
     const [, alias, tabla, cols] = m; const fk = fila[alias + '_id'];
     const t = otras(tabla) || []; const x = fk == null ? null : t.find(y => y.id === fk);
-    out[alias] = x ? Object.fromEntries(cols.split(',').map(c => [c.trim(), x[c.trim()]])) : null;
+    out[alias] = x ? (cols.trim() === '*' ? { ...x } : Object.fromEntries(cols.split(',').map(c => [c.trim(), x[c.trim()]]))) : null;
   }
   return out;
 }
@@ -104,7 +124,10 @@ export function clienteDemo(extra = {}) {
       then(ok, mal) { return Promise.resolve(correr()).then(ok, mal); },
     };
     function correr() {
-      if (tablaDe(t) === undefined && t !== 'encargo_cuotas') return err(NO_DISPONIBLE);   // las cuotas son nuevas: una demo guardada antes no las trae
+      if (tablaDe(t) === undefined && !(t in extra)) {   // tabla nueva que una demo guardada antes no trae: se toma de los datos de ejemplo (o vacía, las cuotas)
+        const base = semilla()[t]; if (base === undefined && t !== 'encargo_cuotas') return err(NO_DISPONIBLE);
+        const d0 = leer(); d0[t] = base || []; guardar(d0);
+      }
       if (t in extra && st.op !== 'select') return err(NO_DISPONIBLE);
       const d = leer(); const lista = t in extra ? tablaDe(t) : (d[t] = d[t] || []);
       const pasa = x => st.f.every(f => f(x));

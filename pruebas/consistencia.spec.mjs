@@ -7,7 +7,10 @@ const preparar = async page => {
   await page.clock.install({ time: new Date('2026-12-26T10:00:00-05:00') });
   await page.addInitScript(() => { try { localStorage.setItem('reg-quieto', '1'); } catch (_) {} });
 };
-const abrir = async (page, url) => { await preparar(page); await page.goto(url, { waitUntil: 'networkidle' }); await page.waitForTimeout(1200); };
+// Se mide con la página quieta: con la máquina cargada (muchos dispositivos a la vez) la entrada del título puede seguir moviéndose a los 1,2 s
+// y daba fallas intermitentes de «botones centrados con el título». Se espera a que terminen las animaciones finitas (las infinitas, como el orbe, no cuentan).
+const quieta = page => page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming?.().iterations === Infinity), null, { timeout: 8000 }).catch(() => {});
+const abrir = async (page, url) => { await preparar(page); await page.goto(url, { waitUntil: 'networkidle' }); await page.waitForTimeout(1200); await quieta(page); };
 
 for (const ruta of portal) {
   test(`Cabecera y pestañas · ${ruta.titulo}`, async ({ page }) => {
@@ -65,8 +68,9 @@ for (const ruta of encargo) {
 // Barras por dispositivo (propuesta de Figma aprobada, 27 dic 2026): en celular, al bajar, la barra de arriba se vuelve una burbuja
 // centrada y la de abajo se recoge en una burbuja con la lupa; al subir vuelven a su tamaño. En iPad el riel lateral queda fijo.
 test('Barras por dispositivo: celular en burbujas al bajar y de vuelta al subir; riel fijo en iPad; sin franja de contenido encima', async ({ page }) => {
-  test.skip((page.viewportSize()?.width || 2000) > 1023, 'solo celular y tablet');
   await abrir(page, '/portal/?demo=equipo&quieto#/finanzas');
+  // La tableta táctil horizontal (hasta 1400) también es iPad: riel de íconos
+  test.skip(!(await page.evaluate(() => innerWidth <= 1023 || matchMedia('(max-width: 1400px) and (hover: none) and (pointer: coarse)').matches)), 'solo celular y tablet');
   const medir = () => page.evaluate(() => {
     const vis = el => el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
     const top = document.querySelector('.lv .lv-top')?.getBoundingClientRect(), tabsEl = document.querySelector('.lv .lv-tabs-in'), riel = document.querySelector('.lv .lv-riel');

@@ -1,14 +1,14 @@
-import * as D from './datos.js?v=382';
-import * as M from './modulos.js?v=382';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=382';
-import { vistaPersonal } from './personal.js?v=382';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=382';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=382';
-import { ico, icoMenu, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=382';
-import { leerPropuestaXml } from './leer-propuesta.js?v=382';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=382';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=382';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota } from './cuotas.js?v=382';
+import * as D from './datos.js?v=383';
+import * as M from './modulos.js?v=383';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=383';
+import { vistaPersonal } from './personal.js?v=383';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=383';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=383';
+import { ico, icoMenu, icoNav, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=383';
+import { leerPropuestaXml } from './leer-propuesta.js?v=383';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=383';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=383';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota } from './cuotas.js?v=383';
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -331,15 +331,45 @@ async function activarAvisos(a) {
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-buscar]'); if (!b) return; ev.preventDefault(); abrirBuscador(); });
 document.addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k' && document.querySelector('[data-buscar]')) { ev.preventDefault(); abrirBuscador(); } });
 // Celular y tablet: al bajar, las barras se recogen para dar espacio; al subir (o al tocar la barra recogida) vuelven
-{ let yAntes = scrollY;
+// Un solo movimiento continuo (FLIP): se mide la barra antes y después del cambio y se anima su tamaño y posición desde la forma
+// anterior hasta la nueva; lo que aparece entra con un leve retraso. Umbral con histéresis: 24 px hacia abajo o hacia arriba.
+{ const html = document.documentElement, SUAVE = 'cubic-bezier(.22, .61, .36, 1)', DUR = 360;
+  const quieta = matchMedia('(prefers-reduced-motion: reduce)');
+  const formas = () => ['.lv-tabs-in', '.lv-top'].map(q => document.querySelector(q)).filter(el => el && el.offsetWidth);
+  const cambiarBarras = si => {
+    if (html.classList.contains('bajando') === si) return;
+    const els = formas(), antes = els.map(el => el.getBoundingClientRect());
+    html.classList.toggle('bajando', si);
+    if (quieta.matches || !els.length || !Element.prototype.animate) return;
+    els.forEach((el, i) => {
+      const a = antes[i], b = el.getBoundingClientRect(); if (!b.width || !a.width) return;
+      el.getAnimations().forEach(x => x.cancel());
+      // Durante el movimiento la barra queda anclada a su lado izquierdo (si su contenedor la centra, no salta al medio)
+      const ov = el.style.overflow, mr = el.style.marginRight, ml = el.style.marginLeft, mlFin = getComputedStyle(el).marginLeft;
+      el.style.overflow = 'hidden'; if (el.matches('.lv-tabs-in')) { el.style.marginLeft = mlFin; el.style.marginRight = 'auto'; }
+      el.animate([{ width: a.width + 'px', height: a.height + 'px', transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` },
+        { width: b.width + 'px', height: b.height + 'px', transform: 'translate(0, 0)' }], { duration: DUR, easing: SUAVE })
+        .finished.catch(() => {}).finally(() => { el.style.overflow = ov; el.style.marginRight = mr; el.style.marginLeft = ml; });
+      [...el.children].filter(c => c.offsetWidth).forEach(c => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR * 0.6, delay: DUR * 0.35, easing: 'ease-out', fill: 'backwards' }));
+    });
+    const lupa = document.querySelector('.lv-tabs-lupa');
+    if (si && lupa?.offsetWidth) lupa.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: DUR, delay: DUR * 0.25, easing: SUAVE, fill: 'backwards' });
+  };
+  window.regCambiarBarras = cambiarBarras;
+  let yAntes = scrollY, giro = scrollY, bajaba = false;
   addEventListener('scroll', () => {
-    const y = scrollY, d = y - yAntes; if (Math.abs(d) < 6) return;
-    document.documentElement.classList.toggle('bajando', d > 0 && y > 80 && !document.querySelector('.modal-fondo'));
+    const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
+    if (y < 0 || y > max) return;   // el rebote de iOS no cuenta
+    const baja = y > yAntes; if (y === yAntes) return;
+    if (baja !== bajaba) { bajaba = baja; giro = yAntes; }   // cambió de dirección: desde aquí se mide el umbral
     yAntes = y;
+    if (document.querySelector('.modal-fondo')) return;
+    if (baja && y > 80 && y - giro >= 24) cambiarBarras(true);
+    else if ((!baja && giro - y >= 24) || y <= 80) cambiarBarras(false);
   }, { passive: true });
   // Tocar la burbuja de abajo o la de arriba (celular) las devuelve a su tamaño en un solo movimiento
   const celular = matchMedia('(max-width: 699px), (max-width: 1023px) and (max-height: 599px)');
-  document.addEventListener('click', ev => { if (document.documentElement.classList.contains('bajando') && (ev.target.closest?.('.lv-tabs-in') || (celular.matches && ev.target.closest?.('.lv-top')))) { ev.preventDefault(); ev.stopPropagation(); document.documentElement.classList.remove('bajando'); } }, true);
+  document.addEventListener('click', ev => { if (document.documentElement.classList.contains('bajando') && (ev.target.closest?.('.lv-tabs-in') || (celular.matches && ev.target.closest?.('.lv-top')))) { ev.preventDefault(); ev.stopPropagation(); cambiarBarras(false); } }, true);
 }
 // Fechas en día/mes/año en todo el portal: el campo de fecha del navegador sigue su idioma (en inglés sale 12/26/2026);
 // encima se muestra la fecha como la escribe Andrés y el calendario sigue abriéndose igual
@@ -649,15 +679,15 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
   document.body.classList.remove('ingreso');  // el pie del ingreso (Por regenerativo fijo abajo) no debe quedar encima del menú
   const esCli = s.email.endsWith('@clientes.portal.regenerativo.co');
   const enlacesGen = esCli || enc ? '' : `
-    ${s.soloFinanzas ? '' : `<a href="#/" class="${activo === 'inicio' ? 'activo' : ''}">${icoMenu('inicio')}<span>Inicio</span></a>`}
-    ${s.admin ? `<a href="#/propuestas" class="${activo === 'propuestas' ? 'activo' : ''}">${icoMenu('propuestas')}<span>Propuestas</span></a>` : ''}
-    ${s.soloFinanzas ? '' : `<a href="#/encargos" class="${activo === 'encargos' ? 'activo' : ''}">${icoMenu('encargos')}<span>Encargos</span></a>`}
-    ${s.facturacion ? `<a href="#/finanzas" class="${activo === 'finanzas' ? 'activo' : ''}">${icoMenu('finanzas')}<span>Finanzas</span></a>` : ''}
-    ${esDueno(s) ? `<a href="#/personal" class="${activo === 'personal' ? 'activo' : ''}">${icoMenu('personal')}<span>Finanzas personales</span></a>` : ''}
-    ${s.admin ? `<a href="#/marketing" class="${activo === 'marketing' ? 'activo' : ''}">${icoMenu('marketing')}<span>Marketing</span></a>` : ''}
-    ${s.admin ? `<a href="#/folders" class="${activo === 'folders' ? 'activo' : ''}">${icoMenu('folders')}<span>Folders</span></a>` : ''}
-    ${activo === 'base' ? `<a href="#/base-precios" class="activo">${icoMenu('base')}<span>Base de precios</span></a>` : ''}
-    ${s.admin ? `<a href="#/ajustes" class="${activo === 'ajustes' ? 'activo' : ''}">${icoMenu('ajustes')}<span>Ajustes</span></a>` : ''}`;
+    ${s.soloFinanzas ? '' : `<a href="#/" class="${activo === 'inicio' ? 'activo' : ''}">${icoNav('inicio')}<span>Inicio</span></a>`}
+    ${s.admin ? `<a href="#/propuestas" class="${activo === 'propuestas' ? 'activo' : ''}">${icoNav('propuestas')}<span>Propuestas</span></a>` : ''}
+    ${s.soloFinanzas ? '' : `<a href="#/encargos" class="${activo === 'encargos' ? 'activo' : ''}">${icoNav('encargos')}<span>Encargos</span></a>`}
+    ${s.facturacion ? `<a href="#/finanzas" class="${activo === 'finanzas' ? 'activo' : ''}">${icoNav('finanzas')}<span>Finanzas</span></a>` : ''}
+    ${esDueno(s) ? `<a href="#/personal" class="${activo === 'personal' ? 'activo' : ''}">${icoNav('personal')}<span>Finanzas personales</span></a>` : ''}
+    ${s.admin ? `<a href="#/marketing" class="${activo === 'marketing' ? 'activo' : ''}">${icoNav('marketing')}<span>Marketing</span></a>` : ''}
+    ${s.admin ? `<a href="#/folders" class="${activo === 'folders' ? 'activo' : ''}">${icoNav('folders')}<span>Folders</span></a>` : ''}
+    ${activo === 'base' ? `<a href="#/base-precios" class="activo">${icoNav('base')}<span>Base de precios</span></a>` : ''}
+    ${s.admin ? `<a href="#/ajustes" class="${activo === 'ajustes' ? 'activo' : ''}">${icoNav('ajustes')}<span>Ajustes</span></a>` : ''}`;
   const cabEnc = enc ? `${enc.volver && !esCli ? `<a class="volver" href="#/">${ico('atras')}Portal</a>` : ''}<a class="enc-nom" href="${enc.href}">${esc(enc.nombre)}</a>` : '';
   const tituloPag = h1 || (ruta.includes(' / ') ? ruta.split(' / ').pop() : titulo);
   const ceja = eyebrow || (enc ? 'Encargo' : '');
@@ -677,7 +707,7 @@ function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo 
       <div class="lv-marca"><div class="lv-marca-f"><a href="#/" class="logo-reg" aria-label="regenerativo, inicio del portal">regenerativo</a><button type="button" class="lv-cambia" data-menu="arriba" title="Llevar el menú arriba" aria-label="Llevar el menú arriba"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/><path class="ac" d="M6 8h1M6 11h1"/></svg></button></div><span>Portal de encargos</span></div>
       <nav class="lv-nav" aria-label="Principal"><span class="lv-ind" aria-hidden="true"></span>
         ${cabEnc}
-        ${esCli || enc ? '' : `<a href="#/avisos" data-avisos class="${activo === 'avisos' ? 'activo' : ''}">${icoMenu('avisos')}<span>Notificaciones</span><i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
+        ${esCli || enc ? '' : `<a href="#/avisos" data-avisos class="${activo === 'avisos' ? 'activo' : ''}">${icoNav('avisos')}<span>Notificaciones</span><i class="lv-badge" ${avisosN ? '' : 'hidden'}>${avisosN > 99 ? '99+' : avisosN || ''}</i></a>`}
         ${menu || ''}
         ${enlacesGen}
       </nav>
@@ -768,7 +798,9 @@ document.addEventListener('click', ev => {
 }, true);
 
 // Menú arriba (isla en píldora, como Apple Music en iPad/Mac) o al lado; se recuerda en este navegador
-const menuArriba = () => { try { return localStorage.getItem('reg-menu') === 'arriba'; } catch (_) { return false; } };
+// En la tableta táctil (iPad horizontal) el menú es el riel de íconos: la isla de texto arriba es solo del escritorio
+const tabletaTactil = matchMedia('(max-width: 1400px) and (hover: none) and (pointer: coarse)');
+const menuArriba = () => { if (tabletaTactil.matches) return false; try { return localStorage.getItem('reg-menu') === 'arriba'; } catch (_) { return false; } };
 document.documentElement.classList.toggle('menu-arriba', menuArriba());
 // La isla se vuelve a pintar cada vez que cambia el menú (p. ej. cuando llegan los conteos de OneDrive y aparecen más módulos)
 function pintarIsla() {
@@ -828,11 +860,11 @@ function armarRiel() {
   const aj = todos.find(a => a.getAttribute('href') === '#/ajustes');
   const enl = todos.filter(a => a !== aj);
   const prim = enl.slice(0, 5), resto = enl.filter(a => !prim.includes(a));
-  const op = a => `<a href="${a.getAttribute('href')}" class="${a.classList.contains('activo') ? 'activo' : ''}">${a.querySelector('svg')?.outerHTML || ''}<span>${esc((a.querySelector('span')?.textContent || a.textContent).trim().replace(/^Finanzas personales$/, 'Personal').replace(/^Coordinación$/, 'Coord.').replace(/^Presupuesto( y programación)?$/, 'Ppto.').replace(/^Propuestas$/, 'Propuest.').replace(/^Documentos$/, 'Docs.').replace(/^Comentarios$/, 'Coment.'))}</span></a>`;
+  const op = a => `<a href="${a.getAttribute('href')}" class="${a.classList.contains('activo') ? 'activo' : ''}">${[...a.querySelectorAll('svg.ico-menu')].map(x => x.outerHTML).join('')}<span>${esc((a.querySelector('span')?.textContent || a.textContent).trim().replace(/^Finanzas personales$/, 'Personal').replace(/^Coordinación$/, 'Coord.').replace(/^Presupuesto( y programación)?$/, 'Ppto.').replace(/^Propuestas$/, 'Propuest.').replace(/^Documentos$/, 'Docs.').replace(/^Comentarios$/, 'Coment.'))}</span></a>`;
   const esCli = !!document.querySelector('.lv-pie-lado .pie-correo')?.textContent.includes('Acceso de cliente');
   riel.innerHTML = `<a href="#/" class="lv-riel-iso" aria-label="regenerativo, inicio del portal"><img src="assets/isotipo.png" alt="" width="34" height="34"></a>
     ${volver ? `<a href="${volver.getAttribute('href')}" class="lv-riel-volver">${icoMenu('volver')}<span>Portal</span></a><span class="lv-riel-sep" aria-hidden="true"></span>` : ''}
-    <div class="lv-riel-ops">${prim.map(op).join('')}${resto.length ? `<button type="button" class="lv-riel-mas${resto.some(a => a.classList.contains('activo')) ? ' activo' : ''}">${icoMenu('mas')}<span>Más</span></button>` : ''}</div>
+    <div class="lv-riel-ops">${prim.map(op).join('')}${resto.length ? `<button type="button" class="lv-riel-mas${resto.some(a => a.classList.contains('activo')) ? ' activo' : ''}">${icoNav('mas')}<span>Más</span></button>` : ''}</div>
     <div class="lv-riel-pie">${aj ? op(aj) : ''}${esCli ? `<button type="button" class="lv-riel-salir">${icoMenu('salir')}<span>Salir</span></button>` : ''}</div>`;
   riel.querySelector('.lv-riel-mas')?.addEventListener('click', e => { e.stopPropagation(); lado.classList.add('abierto'); velo.classList.add('si'); });
   riel.querySelector('.lv-riel-salir')?.addEventListener('click', cerrarSesion);
@@ -850,8 +882,8 @@ function armarTabs() {
   const prim = com ? [...enl.filter(a => a !== com).slice(0, 3), com] : enl.slice(0, 4);
   const resto = enl.filter(a => !prim.includes(a));
   const masActivo = resto.some(a => a.classList.contains('activo'));   // dentro de un encargo el regreso va arriba: «Más» solo se marca si la pestaña abierta está en él
-  tabs.innerHTML = `<div class="lv-tabs-in"><span class="lv-tab-ind" aria-hidden="true"></span>${prim.map(a => `<a href="${a.getAttribute('href')}" class="${a.classList.contains('activo') ? 'activo' : ''}">${a.querySelector('svg')?.outerHTML || ''}<span>${(a.querySelector('span')?.textContent || a.textContent).trim().replace(/^Base de precios$/, 'Precios').replace(/^Actas e informes$/, 'Actas').replace(/^Documentos enviados$/, 'Enviados').replace(/^Propuesta preliminar$/, 'Preliminar').replace(/^Programación$/, 'Gantt').replace(/^Coordinación administrativa$/, 'Admin.').replace(/^Coordinación técnica$/, 'Técnica').replace(/^Presupuesto y programación$/, 'Presupuesto')}</span></a>`).join('')}
-    <button type="button" id="abrir-menu" class="${masActivo ? 'activo' : ''}">${icoMenu('mas')}<span>Más</span></button></div>${document.querySelector('.lv-top [data-buscar]') ? `<button type="button" class="lv-tabs-lupa" data-buscar aria-label="Buscar" title="Buscar"><span class="lv-lupa">${icoMenu('buscar')}</span></button>` : ''}`;
+  tabs.innerHTML = `<div class="lv-tabs-in"><span class="lv-tab-ind" aria-hidden="true"></span>${prim.map(a => `<a href="${a.getAttribute('href')}" class="${a.classList.contains('activo') ? 'activo' : ''}">${[...a.querySelectorAll('svg.ico-menu')].map(x => x.outerHTML).join('')}<span>${(a.querySelector('span')?.textContent || a.textContent).trim().replace(/^Base de precios$/, 'Precios').replace(/^Actas e informes$/, 'Actas').replace(/^Documentos enviados$/, 'Enviados').replace(/^Propuesta preliminar$/, 'Preliminar').replace(/^Programación$/, 'Gantt').replace(/^Coordinación administrativa$/, 'Admin.').replace(/^Coordinación técnica$/, 'Técnica').replace(/^Presupuesto y programación$/, 'Presupuesto')}</span></a>`).join('')}
+    <button type="button" id="abrir-menu" class="${masActivo ? 'activo' : ''}">${icoNav('mas')}<span>Más</span></button></div>${document.querySelector('.lv-top [data-buscar]') ? `<button type="button" class="lv-tabs-lupa" data-buscar aria-label="Buscar" title="Buscar"><span class="lv-lupa">${icoMenu('buscar')}</span></button>` : ''}`;
   const cerrar = () => { lado.classList.remove('abierto'); velo.classList.remove('si'); };
   $('#abrir-menu').onclick = e => { e.stopPropagation(); lado.classList.add('abierto'); velo.classList.add('si'); };
   velo.onclick = cerrar;
@@ -1548,7 +1580,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=382');
+      const { descargarPDF } = await import('./pdf.js?v=383');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1969,7 +2001,6 @@ async function vistaEncargos(s) {
         <p class="lv-enc-sub" title="${esc(lugar)}">${esc(lugar) || 'Sin ubicación'}</p>
         <p class="lv-enc-serv" title="${esc(sv)}">${esc(sv) || 'Sin servicio'}</p>
         <div class="lv-enc-tiempo"><div class="lv-enc-av"><span>${tl}</span><b>${tp}</b></div><span class="lv-pill grande"><i style="width:${tw}%"></i></span>
-          ${e.cobro ? `<p class="lv-enc-cobro"><span>Por cobrar <b>${cop(e.cobro.porCobrar)}</b></span>${e.cobro.sigue ? `<span class="sub">Próxima: ${esc(nombreCuota(e.cobro.sigue))}${e.cobro.sigue.hito ? ' · ' + esc(e.cobro.sigue.hito) : ''}</span>` : ''}</p>` : ''}
           <p class="lv-enc-fechas" title="Inicio → entrega">${e.inicio ? fecha(e.inicio) : 'Sin inicio'} → <span class="lv-fecha${tc === 'ven' ? ' falta' : ''}">${e.fin ? fecha(e.fin) : 'sin entrega'}</span></p></div>
         <div class="lv-enc-pie">${e.cliente?.nombre ? `<span class="lv-ava" title="${esc(e.cliente.nombre)}">${ini(e.cliente.nombre)}</span><span class="lv-enc-cli" title="${esc(e.cliente.nombre)}">${esc(e.cliente.nombre)}</span>` : '<span class="lv-enc-cli sub">Sin cliente</span>'}</div>
       </a>`; };
@@ -2391,7 +2422,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     if (esCliente && k === 'presupuesto' && modOn(e, 'gantt')) nom = 'Presupuesto y programación';
     const c = SIN_CONTEO.includes(k) || (esCliente && (k === 'enviados' || k === 'legales')) ? null : n(k);
     const vacio = c === 0 && k !== 'finanzas' && !(esCliente && (k === 'presupuesto' || k === 'gantt'));
-    return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === menuSec ? 'activo' : ''} ${vacio ? 'mod-vacio' : ''}"${vacio ? ' title="Todavía sin documentos"' : ''}>${icoMenu(k)}<span>${nom}</span></a>`;   // solo el nombre: sin contadores (Andrés, 25 dic 2026)
+    return `<a href="${k === 'resumen' ? base : base + '/' + k}" class="${k === menuSec ? 'activo' : ''} ${vacio ? 'mod-vacio' : ''}"${vacio ? ' title="Todavía sin documentos"' : ''}>${icoNav(k)}<span>${nom}</span></a>`;   // solo el nombre: sin contadores (Andrés, 25 dic 2026)
   }).join('');
   const coordTabs = () => {
     const vis = COORD.filter(([c]) => visible(c));
@@ -3561,7 +3592,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=382'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=383'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3656,7 +3687,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=382'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=383'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -3894,19 +3925,17 @@ async function vistaPropuestas(s) {
       <div class="tabla-cont"><table class="t-prop">
         <thead><tr><th class="col-opc">Código</th><th>Propuesta</th><th class="col-opc">Cliente</th><th class="num col-opc">Honorarios</th><th class="col-opc">Enviada</th><th>Estado</th><th></th></tr></thead>
         <tbody>${f.map(p => `
-          <tr>
+          <tr style="--acc-w:${((accionesPropuesta(p).match(/<(button|a) /g) || []).length) * 40 + 8}px">
             <td class="sub col-opc">${esc(p.codigo)}</td>
             <td class="prop-nombre" data-abrir="${p.id}" title="Ver la descripción de la propuesta"><b>${esc(p.nombre)}</b><div class="sub">${servs(p).map(esc).join(' · ') || 'Sin servicio'}<span class="solo-movil"> · ${esc(p.codigo)}</span></div><div class="sub solo-movil">${esc(p.cliente?.nombre || 'Sin cliente')} · ${p.honorarios ? cop(p.honorarios) : 'Sin valor'} · ${p.fecha_envio ? 'Enviada ' + fecha(p.fecha_envio) : 'Sin fecha de envío'}</div></td>
             <td class="col-opc">${p.cliente?.nombre ? esc(p.cliente.nombre) : '<span class="sub">Sin cliente</span>'}</td>
             <td class="num col-opc">${p.honorarios ? cop(p.honorarios) : '—'}</td>
             <td class="col-opc">${`<label class="fecha-envio" title="Fecha de envío · clic para cambiarla">${p.fecha_envio ? fecha(p.fecha_envio) : '<span class="xxx">Sin fecha</span>'}${ico('editar')}<input type="date" data-fenvio="${p.id}" value="${p.fecha_envio || ''}" aria-label="Fecha de envío"></label>${p.estado === 'en_espera' && p.fecha_envio ? `<div class="sub">${quedan(p.fecha_envio)}</div>` : ''}`}</td>
-            <td><span class="etiqueta ${p.estado}">${D.ESTADOS_PROPUESTA[p.estado]}</span><div class="doc-estado revisando" data-docs="${p.id}">Revisando documentos…</div>${p.estado === 'no_despego' && p.motivo ? `<div class="sub">${esc(p.motivo)}</div>` : ''}${htmlCorreosProp(p)}</td>
+            <td><span class="etiqueta ${p.estado}">${D.ESTADOS_PROPUESTA[p.estado]}</span><div class="doc-estado revisando" data-docs="${p.id}">Revisando documentos…</div>${p.estado === 'no_despego' && p.motivo ? `<div class="sub">${esc(p.motivo)}</div>` : ''}${htmlCorreosProp(p, false, true)}</td>
             <td class="acciones-fila">${accionesPropuesta(p)}</td>
           </tr>`).join('')}</tbody></table></div>`
       : `<div class="vacio">${lista.length ? 'Ninguna propuesta coincide.' : 'Todavía no hay propuestas preliminares.'}</div>`;
-    document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { b.closest('details')?.removeAttribute('open'); accion(b.dataset.acc, lista.find(p => p.id === b.dataset.id)); });
-    // Un menú «Más acciones» a la vez: abrir uno cierra los demás; un toque fuera lo cierra
-    document.querySelectorAll('.prop-menu').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.prop-menu[open]').forEach(o => { if (o !== d) o.removeAttribute('open'); }); }));
+    document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => accion(b.dataset.acc, lista.find(p => p.id === b.dataset.id)));
     // Tocar el nombre de la propuesta abre su descripción (los mismos detalles del botón «Detalles»)
     document.querySelectorAll('[data-abrir]').forEach(td => td.onclick = () => modalPropuesta(lista.find(p => p.id === td.dataset.abrir)));
     // Documentos de cada propuesta (Word y PDF) leídos de su carpeta en OneDrive
@@ -3986,7 +4015,8 @@ async function vistaPropuestas(s) {
 // Correos de la propuesta (Andrés, 27 dic 2026): desplegable «Correos (N)» con la trazabilidad de la etapa de propuesta.
 // Solo antes de despegar; al nacer el encargo, sus correos siguen en el encargo. Se leen en vivo de Outlook y se guardan 10 minutos en la sesión.
 const conCorreosProp = p => p && p.estado !== 'despego';
-const htmlCorreosProp = (p, abierto = false) => conCorreosProp(p) ? `<details class="prop-correos" data-correos="${p.id}"${abierto ? ' open' : ''}>
+// En la lista solo aparece cuando hay correos (nada de «Correos (0)»): nace oculto y se muestra al saber que N > 0
+const htmlCorreosProp = (p, abierto = false, lista = false) => conCorreosProp(p) ? `<details class="prop-correos" data-correos="${p.id}"${abierto ? ' open' : ''}${lista ? ' hidden data-solo-con' : ''}>
     <summary>${ico('correo')}<span>Correos</span><span class="pc-n" aria-label="cantidad de correos"></span></summary><div class="pc-l"><p class="sub">Buscando en Outlook…</p></div></details>` : '';
 const memoCorreos = (k, v) => { try { if (v === undefined) { const c = JSON.parse(sessionStorage.getItem(k)); return c && Date.now() - c.t < 600000 ? c.v : null; } sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch (_) { return null; } };
 function pintarListaCorreos(caja, cs) {
@@ -4015,7 +4045,7 @@ function montarCorreosProp(raiz, { alAbrir } = {}) {
 }
 async function contarCorreosProp(raiz) {
   const ds = [...raiz.querySelectorAll('details.prop-correos')]; if (!ds.length) return;
-  const ponerN = (d, n) => { const e = d.querySelector('.pc-n'); if (e && !d.dataset.cargado) e.textContent = `(${n})`; };
+  const ponerN = (d, n) => { const e = d.querySelector('.pc-n'); if (e && !d.dataset.cargado) e.textContent = `(${n})`; if (d.hasAttribute('data-solo-con')) d.hidden = !(Number(n) > 0); };
   const faltan = [];
   ds.forEach(d => { const n = memoCorreos('reg-correos-n-' + d.dataset.correos); n == null ? faltan.push(d) : ponerN(d, n); });
   if (!faltan.length) return;
@@ -4030,18 +4060,14 @@ function quedan(fechaEnvio) {
 }
 
 function accionesPropuesta(p) {
-  // Un solo botón con nombre según el estado (propuesta de Figma, 27 dic 2026): «Marcar enviada», «Despegar», «Abrir encargo» o «Reabrir».
-  // Lo demás (Detalles, Seguimiento, No despegó, Cancelar, Eliminar) queda en el menú «Más acciones», también con nombre.
-  const prin = (acc, txt) => `<button type="button" class="btn mini prop-prin" data-acc="${acc}" data-id="${p.id}">${esc(txt)}</button>`;
-  const it = (acc, icono, txt, cls = '') => `<button type="button" class="prop-mi ${cls}" data-acc="${acc}" data-id="${p.id}">${ico(icono)}<span>${esc(txt)}</span></button>`;
-  const ed = it('editar', 'detalles', 'Detalles'), del = it('eliminar', 'borrar', 'Eliminar', 'peligro');
-  let principal, resto;
-  if (p.estado === 'borrador') { principal = prin('enviar', 'Marcar enviada'); resto = ed + del; }
-  else if (p.estado === 'en_espera') { principal = prin('despego', 'Despegar'); resto = it('seguimiento', 'correo', 'Seguimiento por correo') + ed + it('no', 'x', 'No despegó') + del; }
-  else if (p.estado === 'despego') { principal = prin('ver', 'Abrir encargo'); resto = ed + it('cancelar', 'x', 'Cancelar', 'peligro') + del; }
-  else if (p.encargo_id) { principal = prin('ver', 'Abrir encargo'); resto = it('reactivar', 'reabrir', 'Reactivar') + del; }   // despegó y luego se canceló
-  else { principal = prin('reabrir', 'Reabrir'); resto = del; }
-  return `${principal}<details class="prop-menu"><summary aria-label="Más acciones de ${esc(p.nombre)}" title="Más acciones">${icoMenu('mas')}</summary><div class="prop-menu-l" role="menu">${resto}</div></details>`;
+  const b = (acc, icono, txt, cls = 'sec') => btnIco(icono, txt, `data-acc="${acc}" data-id="${p.id}"`, cls);
+  const ed = b('editar', 'detalles', 'Detalles');
+  const del = b('eliminar', 'borrar', 'Eliminar', 'sec peligro');
+  if (p.estado === 'borrador') return ed + b('enviar', 'enviar', 'Marcar enviada') + del;
+  if (p.estado === 'en_espera') return ed + b('despego', 'check', 'Despegó', 'ok') + b('no', 'x', 'No despegó') + del;
+  if (p.estado === 'despego') return ed + b('ver', 'ver', 'Ver encargo') + b('cancelar', 'x', 'Cancelar', 'sec peligro') + del;
+  if (p.encargo_id) return b('ver', 'ver', 'Ver encargo') + b('reactivar', 'reabrir', 'Reactivar') + del;   // despegó y luego se canceló
+  return b('reabrir', 'reabrir', 'Reabrir') + del;
 }
 
 // Campos de "Detalles técnicos del encargo" y "Proyecto" (igual que en el Word REGPE_2XXXX_PLANTILLA PROPUESTA)

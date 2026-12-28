@@ -2,8 +2,8 @@
 // · las cuotas salen del valor del encargo (60 / 30 / 10 por defecto, como él estructura sus propuestas) y cada adicional entra como «A1», «A2»…;
 // · una cuota queda pagada solo cuando Andrés registra el ingreso a mano y la elige (nada automático);
 // · no está atado a la cuenta de cobro: el botón «Cuenta de cobro» solo abre el flujo de siempre con el valor y el hito puestos.
-import * as D from './datos.js?v=382';
-import { cop, fecha, esc } from './formato.js?v=382';
+import * as D from './datos.js?v=383';
+import { cop, fecha, esc } from './formato.js?v=383';
 
 export const PLAN_BASE = [
   { codigo: '1', pct: 60, hito: 'Inicio del proyecto' },
