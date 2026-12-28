@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=390';
-import * as M from './modulos.js?v=390';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=390';
-import { vistaPersonal } from './personal.js?v=390';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=390';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=390';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=390';
-import { leerPropuestaXml } from './leer-propuesta.js?v=390';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=390';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=390';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=390';
-import './campos.js?v=390';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=391';
+import * as M from './modulos.js?v=391';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=391';
+import { vistaPersonal } from './personal.js?v=391';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=391';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=391';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=391';
+import { leerPropuestaXml } from './leer-propuesta.js?v=391';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=391';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=391';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=391';
+import './campos.js?v=391';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -351,7 +351,6 @@ addEventListener('pointerdown', ev => { if (ev.pointerType !== 'mouse') document
   const quieta = matchMedia('(prefers-reduced-motion: reduce)');
   const formas = () => ['.lv-tabs-in', '.lv-top'].map(q => document.querySelector(q)).filter(el => el && el.offsetWidth);
   const visibles = el => [...el.children].filter(c => c.offsetWidth);
-  const lupa = () => document.querySelector('.lv-tabs-lupa');
   const caja = el => el.getBoundingClientRect();
   const radio = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
   // Recorte que deja ver, dentro de la caja grande g, solo la caja chica c (con su redondeo)
@@ -391,10 +390,8 @@ addEventListener('pointerdown', ev => { if (ev.pointerType !== 'mouse') document
       if (mio !== turno) return;
       html.classList.add('bajando'); cambiarBarras.yendo = null; parar();
       els.forEach(el => visibles(el).forEach(p => correr(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })));
-      const l = lupa(); if (l?.offsetWidth) correr(l, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: SUAVE });
     } else {
-      // La lupa de abajo se va primero, en un instante; luego la barra se abre desde la píldora
-      const l = lupa(); if (l?.offsetWidth) { await correr(l, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.8)' }], { duration: 110, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}); if (mio !== turno) return; }
+      // La barra se abre desde la píldora
       const c = els.map(caja), rc = els.map(radio);
       html.classList.remove('bajando'); cambiarBarras.yendo = null; parar();
       els.forEach((el, i) => {
@@ -938,6 +935,8 @@ function armarRiel() {
     ${volver ? `<a href="${volver.getAttribute('href')}" class="lv-riel-volver">${icoMenu('volver')}<span>Portal</span></a><span class="lv-riel-sep" aria-hidden="true"></span>` : ''}
     <div class="lv-riel-ops">${prim.map(op).join('')}${resto.length ? `<button type="button" class="lv-riel-mas${resto.some(a => a.classList.contains('activo')) ? ' activo' : ''}">${icoNav('mas')}<span>Más</span></button>` : ''}</div>
     <div class="lv-riel-pie">${aj ? op(aj) : ''}${esCli ? `<button type="button" class="lv-riel-salir">${icoMenu('salir')}<span>Salir</span></button>` : ''}</div>`;
+  // Gesto al tocar (isotipo y opciones): se hunde y rebota, igual que la barra del celular
+  riel.querySelectorAll('a, button').forEach(el => el.addEventListener('pointerdown', () => { el.classList.remove('toca'); void el.offsetWidth; el.classList.add('toca'); }));
   riel.querySelector('.lv-riel-mas')?.addEventListener('click', e => { e.stopPropagation(); lado.classList.add('abierto'); velo.classList.add('si'); });
   riel.querySelector('.lv-riel-salir')?.addEventListener('click', cerrarSesion);
 }
@@ -955,7 +954,7 @@ function armarTabs() {
   const resto = enl.filter(a => !prim.includes(a));
   const masActivo = resto.some(a => a.classList.contains('activo'));   // dentro de un encargo el regreso va arriba: «Más» solo se marca si la pestaña abierta está en él
   tabs.innerHTML = `<div class="lv-tabs-in"><span class="lv-tab-ind" aria-hidden="true"></span>${prim.map(a => `<a href="${a.getAttribute('href')}" class="${a.classList.contains('activo') ? 'activo' : ''}">${[...a.querySelectorAll('svg.ico-menu')].map(x => x.outerHTML).join('')}<span>${(a.querySelector('span')?.textContent || a.textContent).trim().replace(/^Base de precios$/, 'Precios').replace(/^Actas e informes$/, 'Actas').replace(/^Documentos enviados$/, 'Enviados').replace(/^Propuesta preliminar$/, 'Preliminar').replace(/^Programación$/, 'Gantt').replace(/^Coordinación administrativa$/, 'Admin.').replace(/^Coordinación técnica$/, 'Técnica').replace(/^Presupuesto y programación$/, 'Presupuesto')}</span></a>`).join('')}
-    <button type="button" id="abrir-menu" class="${masActivo ? 'activo' : ''}">${icoNav('mas')}<span>Más</span></button></div>${document.querySelector('.lv-top [data-buscar]') ? `<button type="button" class="lv-tabs-lupa" data-buscar aria-label="Buscar" title="Buscar"><span class="lv-lupa">${icoMenu('buscar')}</span></button>` : ''}`;
+    <button type="button" id="abrir-menu" class="${masActivo ? 'activo' : ''}">${icoNav('mas')}<span>Más</span></button></div>`;   // sin lupa abajo: el buscador está en la barra de arriba (Andrés, 28 dic 2026)
   const cerrar = () => { lado.classList.remove('abierto'); velo.classList.remove('si'); };
   $('#abrir-menu').onclick = e => { e.stopPropagation(); lado.classList.add('abierto'); velo.classList.add('si'); };
   velo.onclick = cerrar;
@@ -963,17 +962,22 @@ function armarTabs() {
   // Burbuja de vidrio que se desliza a la pestaña tocada (como la barra de Apple) y gesto del ícono al tocar
   const caja = tabs.querySelector('.lv-tabs-in'), ind = caja.querySelector('.lv-tab-ind');
   // En el iPhone Duo la barra va vertical a la derecha: la burbuja se desliza de arriba a abajo
+  // Goma: la burbuja se estira hacia la pestaña tocada cubriendo las dos y luego se recoge sobre la nueva, sin pasarse de ella
   const ir_ = (el, animar) => { if (!el) { ind.style.opacity = 0; return; }
     const v = document.documentElement.classList.contains('barra-lado');
     const d = v ? { x: el.offsetTop, w: el.offsetHeight, v } : { x: el.offsetLeft, w: el.offsetWidth, v };
-    const poner = q => { ind.style.transform = v ? `translateY(${q.x}px)` : `translateX(${q.x}px)`; ind.style[v ? 'height' : 'width'] = q.w + 'px'; ind.style[v ? 'width' : 'height'] = ''; };
+    const forma = q => v ? { transform: `translateY(${q.x}px)`, height: q.w + 'px' } : { transform: `translateX(${q.x}px)`, width: q.w + 'px' };
     const antes = tabAntes && tabAntes.v === v ? tabAntes : d;
-    if (!animar) { ind.style.transition = 'none'; poner(antes); void ind.offsetWidth; ind.style.transition = ''; }
-    ind.style.opacity = 1; requestAnimationFrame(() => poner(d)); tabAntes = d; };
+    ind.getAnimations().forEach(a => a.cancel());
+    Object.assign(ind.style, forma(d)); ind.style[v ? 'width' : 'height'] = ''; ind.style.opacity = 1; tabAntes = d;
+    if (!animar || antes.x === d.x || !ind.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ini = Math.min(antes.x, d.x), fin = Math.max(antes.x + antes.w, d.x + d.w);
+    ind.animate([{ ...forma(antes), easing: 'cubic-bezier(.3, 0, .2, 1)' }, { ...forma({ x: ini, w: fin - ini }), offset: 0.42, easing: 'cubic-bezier(.32, .72, 0, 1)' }, forma(d)], { duration: 400 }); };
   window.__tabInd = () => ir_(caja.querySelector(':scope > .activo'), false);
   ir_(caja.querySelector(':scope > .activo'), false);
   caja.querySelectorAll(':scope > a, :scope > button').forEach(el => {
-    el.addEventListener('pointerdown', () => { el.classList.remove('toca'); void el.offsetWidth; el.classList.add('toca'); if (el.tagName === 'A') ir_(el, true); });
+    el.addEventListener('pointerdown', () => { el.classList.remove('toca'); void el.offsetWidth; el.classList.add('toca');
+      if (el.tagName === 'A') { caja.querySelectorAll(':scope > .activo').forEach(x => x !== el && x.classList.remove('activo')); el.classList.add('activo'); ir_(el, true); } });   // el azul pasa a la pestaña tocada en el mismo instante
   });
 }
 let tabAntes = null;
@@ -1646,7 +1650,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=390');
+      const { descargarPDF } = await import('./pdf.js?v=391');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3678,7 +3682,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=390'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=391'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3773,7 +3777,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=390'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=391'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }

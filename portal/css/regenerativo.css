@@ -3618,10 +3618,7 @@ html.mov .lv-acc-card {
     /* Activo de las barras en azul (decisión 2): el mismo fondo azul claro del riel del iPad, con el ícono y el texto en azul */
     background: rgba(0, 163, 203, 0.12);
     box-shadow: none;
-    transition:
-      transform 0.6s cubic-bezier(0.34, 1.45, 0.5, 1),
-      width 0.6s cubic-bezier(0.34, 1.45, 0.5, 1),
-      opacity 0.3s;
+    transition: opacity 0.3s;   /* el viaje lo hace la goma en app.js (se estira y se recoge sin pasarse) */
   }
   .lv-tabs-in .ico-menu {
     transform-origin: 50% 60%;
@@ -5634,6 +5631,7 @@ html.mov .cont.sin-entrada .barra i, html.mov .cont.sin-entrada .barra-apilada i
 @keyframes lv-giro { to { --lv-ang: 360deg; } }
 @keyframes lv-respira { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 @keyframes lv-aparece { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes lv-ico-toque { 0% { transform: none; } 30% { transform: scale(0.84); } 65% { transform: scale(1.08); } 100% { transform: none; } }   /* gesto del ícono al tocarlo */
 
 @keyframes lv-tit-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 body {
@@ -11203,7 +11201,7 @@ body.v-enc .lv .lv-top-sec { display: none; }
 body.v-enc .lv .lv-lupa { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%; color: #fff;
   background: conic-gradient(from var(--lv-ang), #00A3CB, #DFDF3F, #E7DCE3, #00A3CB); animation: lv-giro 7s linear infinite; box-shadow: 0 4px 14px rgba(0, 163, 203, 0.4); }
 body.v-enc .lv .lv-lupa .ico-menu { width: 18px; height: 18px; color: #1E221D; }   /* sobre los colores de la marca (claros) la lupa se lee en tinta */
-body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
+body.v-enc .lv .lv-riel { display: none; }
 
 /* ---------------- Escritorio (≥ 1024 con mouse o trackpad; la tableta táctil horizontal es iPad): menú lateral de 248, lupa y campana arriba a la derecha ---------------- */
 @media (min-width: 1024px) and (hover: hover), (min-width: 1024px) and (pointer: fine), (min-width: 1401px) {
@@ -11243,7 +11241,7 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   body.v-enc .lv .lv-riel { display: flex; flex-direction: column; align-items: center; gap: 4px; position: fixed; z-index: 45; top: 12px; bottom: 12px; left: 12px; width: 84px; padding: 14px 8px;
     border-radius: 24px; background: var(--lg-vidrio); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }
   body.v-enc .lv .lv-riel-iso { display: block; margin: 2px 0 14px; }
-  body.v-enc .lv .lv-riel-iso img { display: block; width: 34px; height: 34px; object-fit: contain; }
+  body.v-enc .lv .lv-riel-iso img { display: block; width: 34px; height: 34px; object-fit: contain; transition: transform 0.45s var(--lv-rebote); }
   body.v-enc .lv .lv-riel-ops, body.v-enc .lv .lv-riel-pie { display: flex; flex-direction: column; align-items: center; gap: 4px; }
   body.v-enc .lv .lv-riel-ops { min-height: 0; overflow-y: auto; scrollbar-width: none; }   /* todas las opciones, sin «Más»; si no caben, se desplazan */
   body.v-enc .lv .lv-riel-pie { margin-top: auto; }
@@ -11252,7 +11250,8 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
     border: 0; border-radius: 16px; background: transparent; color: rgba(30, 34, 29, 0.62); font: 400 11px/1.15 var(--t-texto); text-decoration: none; cursor: pointer;
     transition: background-color .24s var(--d-curva), color .24s var(--d-curva); }
   body.v-enc .lv .lv-riel a > svg, body.v-enc .lv .lv-riel button > svg { transition: transform 0.45s var(--lv-rebote); }
-  html.con-cursor body.v-enc .lv .lv-riel a:hover > svg, html.con-cursor body.v-enc .lv .lv-riel button:hover > svg { transform: translateY(-2px) scale(1.08); }   /* con teclado y trackpad el ícono responde al cursor */
+  html.con-cursor body.v-enc .lv .lv-riel a:hover > svg, html.con-cursor body.v-enc .lv .lv-riel button:hover > svg, html.con-cursor body.v-enc .lv .lv-riel-iso:hover img { transform: translateY(-2px) scale(1.08); }   /* con teclado y trackpad el ícono responde al cursor */
+  body.v-enc .lv .lv-riel .toca > svg, body.v-enc .lv .lv-riel-iso.toca img { animation: lv-ico-toque 0.55s var(--lv-rebote); }   /* toque con el dedo */
   body.v-enc .lv .lv-riel a span, body.v-enc .lv .lv-riel button span { max-width: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.v-enc .lv .lv-riel .activo { color: var(--lv-azul); background: rgba(0, 163, 203, 0.12); }
   body.v-enc .lv .main { margin-left: 96px; min-height: calc(100dvh - 68px); }   /* la barra de arriba (12 + 56) va antes: así una página corta no corre y el pie queda al fondo */
@@ -11318,16 +11317,12 @@ body.v-enc .lv .lv-riel, body.v-enc .lv .lv-tabs-lupa { display: none; }
   body.v-enc .lv .lv-tabs-in > a, body.v-enc .lv .lv-tabs-in > button { gap: 3px; }
   body.v-enc .lv .lv-tabs-in > a > span, body.v-enc .lv .lv-tabs-in > button > span { font-size: 10.5px; }
   body.v-enc .lv .lv-tabs-in > .activo, body.v-enc .lv .lv-tabs-in > .activo span { color: var(--lv-azul); }
-  /* Al bajar: la de abajo se recoge a la izquierda en una burbuja de 56 con el ícono y el nombre de la sección, y la lupa en círculo de 56 en la esquina derecha */
-  html.bajando body.v-enc .lv .lv-tabs { display: flex; gap: 10px; align-items: flex-end; justify-content: space-between; }
+  /* Al bajar: la de abajo se recoge a la izquierda en una burbuja de 56 con el ícono y el nombre de la sección */
+  html.bajando body.v-enc .lv .lv-tabs { display: flex; align-items: flex-end; justify-content: flex-start; }
   html.bajando body.v-enc .lv .lv-tabs-in { margin: 0; }
   html.bajando body.v-enc .lv .lv-tabs-in { height: 56px; border-radius: 999px; padding: 0 18px 0 14px; }
   html.bajando body.v-enc .lv .lv-tabs-in > .activo, html.bajando body.v-enc .lv .lv-tabs-in:not(:has(> .activo)) > #abrir-menu { width: auto; height: 56px; flex-direction: row; gap: 8px; }
   html.bajando body.v-enc .lv .lv-tabs-in > .activo > span, html.bajando body.v-enc .lv .lv-tabs-in:not(:has(> .activo)) > #abrir-menu > span { display: inline; font-size: 14px; }
-  html.bajando body.v-enc .lv .lv-tabs-lupa { display: flex; align-items: center; justify-content: center; flex: none; width: 56px; height: 56px; padding: 0; border-radius: 50%;
-    background: var(--lg-vidrio); border: 1px solid var(--lg-borde); box-shadow: var(--lg-brillo), var(--lg-sombra); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-    pointer-events: auto; }
-  html.bajando body.v-enc .lv .lv-tabs-lupa .lv-lupa { width: 38px; height: 38px; }
   /* Desvanecido blanco de 130 px bajo la barra de abajo, para que el contenido no choque con ella */
   body.v-enc .lv .lv-tabs::before { content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: 130px; background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.65)); pointer-events: none; }
 }
