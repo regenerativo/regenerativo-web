@@ -11466,3 +11466,4 @@ body.ingreso .lv-acc-card label {
 /* «regenerativo» se escribe al entrar, con la misma transición de la web (vivo.css .v-tit) */
 .lv .logo-reg.v-tit .l { opacity: 0; transition: opacity 0.5s ease; transition-delay: var(--ld, 0ms); }
 .lv .logo-reg.v-tit.v-in .l { opacity: 1; }
+.lv .logo-reg.v-tit.v-reset .l { transition: none; }   /* al cambiar el menú, las letras se apagan de una vez antes de escribirse */
