@@ -165,11 +165,12 @@ export function docPresupuesto(P, o) {
     defaultStyle: { font: 'Stolzl', fontSize: 9, color: TINTA, lineHeight: 1.2 },
     // Pie del membrete de la gestión documental: original, «Por ＿ regenerativo», contacto y número de página
     footer: pag => ({ stack: [
-      { text: 'GESTIÓN DOCUMENTAL', font: 'Metronic', fontSize: 7, color: '#7F7F7F', alignment: 'right' },
-      { text: `${o.publicacion || 'Publicación interna'}: ${o.nombre || ''}`, font: 'Metronic', fontSize: 7, color: '#7F7F7F', alignment: 'right', margin: [0, 1, 0, 14] },
+      // Igual que en las plantillas de REG  I  GESTION DOCUMENTAL: Metronic Pro Light 8,5, gris #999999, a la derecha
+      { text: 'GESTIÓN DOCUMENTAL', font: 'MetronicLight', fontSize: 8.5, color: '#999999', alignment: 'right', lineHeight: 1.15 },
+      { text: `${o.publicacion || 'Publicación interna'}: ${o.nombre || ''}`, font: 'MetronicLight', fontSize: 8.5, color: '#999999', alignment: 'right', lineHeight: 1.15, margin: [0, 0, 0, 12] },
       { columns: [
         { ...firma(9.5), width: 'auto' },
-        { text: 'info@regenerativo.co   I   www.regenerativo.co   I   +57 320 215 0932', font: 'StolzlLight', fontSize: 9, color: '#BFBFBF', alignment: 'right', marginTop: 1.5, width: '*' },
+        { text: 'info@regenerativo.co   |   www.regenerativo.co   |   +57 320 215 0932', font: 'StolzlLight', fontSize: 9, color: '#999999', alignment: 'right', marginTop: 1.5, width: '*' },
         { text: String(pag), font: 'Stolzl', bold: true, fontSize: 8.5, color: '#BFBFBF', alignment: 'right', width: 28, marginTop: 2 },
       ] },
     ], margin: [MI, 18, MD, 0] }),
