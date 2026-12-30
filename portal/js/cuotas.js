@@ -4,8 +4,8 @@
 // · las cuentas de cobro viven dentro del plan (28 dic 2026): cada una se asocia a la cuota que cobra; la cuota queda
 //   «Cuenta de cobro enviada», toma el valor y el % de su cuenta de cobro, y si no cuadra con lo planeado las cuotas que faltan
 //   se reajustan solas (ponderado) y se avisa.
-import * as D from './datos.js?v=402';
-import { cop, fecha, esc } from './formato.js?v=402';
+import * as D from './datos.js?v=403';
+import { cop, fecha, esc } from './formato.js?v=403';
 
 export const PLAN_BASE = [
   { codigo: '1', pct: 60, hito: 'Inicio del proyecto' },
@@ -179,7 +179,7 @@ export function modalEditarPlan(e, plan, alGuardar) {
   const pintar = () => {
     fondo.innerHTML = `<form class="modal" id="fpp" style="max-width:560px"><h2>Cuotas del encargo</h2>
       <p class="sub">El porcentaje es sobre el valor acordado, sin adicionales. Los adicionales entran solos como A1, A2…</p>
-      <div class="pp-ed">${filas.map(filaF).join('')}</div>
+      <div class="pp-ed"><div class="pp-ed-cab" aria-hidden="true"><span>Cuota</span><span>%</span><span>Hito</span><span></span></div>${filas.map(filaF).join('')}</div>
       <button type="button" class="btn sec mini" id="pp-mas">Agregar cuota</button>
       <p class="sub" id="pp-suma"></p><div class="aviso" id="pp-aviso"></div>
       <div class="pie-modal"><button class="btn" type="submit">Guardar</button><button type="button" class="btn sec" id="pp-cancelar">Cancelar</button></div></form>`;

@@ -128,8 +128,9 @@ Deno.serve(async (req) => {
     const b = await req.json();
     const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
     const conClave = !!k?.refresh_token && b.clave === k.refresh_token;
-    const { data: esAdmin } = await usuario.rpc("es_admin");
-    if (!esAdmin && !conClave) return json({ error: "Solo administración hace cuentas de cobro." }, 403);
+    const [{ data: esAdmin }, { data: rol }] = await Promise.all([usuario.rpc("es_admin"), usuario.rpc("rol_en_encargo", { p_encargo: String(b.encargo_id || "") })]);
+    // Administración y los asociados del encargo (el asociado lleva las cuentas de cobro de SU encargo)
+    if (!esAdmin && rol !== "equipo" && !conClave) return json({ error: "Solo administración y los asociados del encargo hacen cuentas de cobro." }, 403);
     const { e, p, c, base } = await contexto(String(b.encargo_id || ""));
     const at = await accesoGraph();
     const carpeta = `${base}/${CARPETA}`;

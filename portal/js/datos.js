@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=402';
-import { clienteDemo } from './demo-finanzas.js?v=402';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=403';
+import { clienteDemo } from './demo-finanzas.js?v=403';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -405,12 +405,15 @@ export async function verificarClave(email, clave) {
   if (!error) await aparte.auth.signOut({ scope: 'local' }).catch(() => {});
   return !error;
 }
-// Eliminar un encargo (solo administración, con su contraseña): se borra con lo suyo (cuentas de cobro, cronogramas,
-// comentarios…); los movimientos de finanzas quedan en regenerativo (general) y los archivos de OneDrive no se tocan.
+// Eliminar un encargo (solo administración, con su contraseña): antes de borrar, el servidor guarda una copia .zip con todos
+// sus datos en REG  I  COPIAS DE SEGURIDAD; si no puede, no borra. Se va con lo suyo (cuentas de cobro, cronogramas, comentarios…);
+// los movimientos de finanzas quedan en regenerativo (general) y los archivos de OneDrive no se tocan.
 export async function eliminarEncargo(id) {
-  if (MODO_DEMO) { const d = leer(); d.encargos = d.encargos.filter(x => x.id !== id); guardar(d); return; }
-  const { error } = await (await cliente()).from('encargos').delete().eq('id', id);
-  if (error) throw enEspanol(error);
+  if (MODO_DEMO) { const d = leer(); d.encargos = d.encargos.filter(x => x.id !== id); guardar(d); return {}; }
+  const { data, error } = await (await funciones()).invoke('eliminar-encargo', { body: { encargo_id: id } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+  if (data?.error) throw new Error(data.error);
+  return data;
 }
 export async function actualizarEncargo(id, cambios) {
   if (MODO_DEMO) { const d = leer(); const e = d.encargos.find(x => x.id === id); Object.assign(e, cambios); guardar(d); return e; }
@@ -789,8 +792,10 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=402')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=403')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
+    if (accion === 'pres_publicaciones') return { documentos: [] };
+    if (accion === 'pres_pdf_guardar') throw new Error('Las publicaciones se guardan con el portal conectado a OneDrive.');
     if (extra.tipo === 'diseno' && ['pres_leer', 'pres_archivo', 'pres_cliente'].includes(accion)) return accion === 'pres_cliente' ? { publicado: false } : { archivo: null };   // en la demostración solo hay PPTO OBRA
     if (accion === 'pres_archivo') return { archivo: P.archivo };
     if (accion === 'plantillas') return { presupuesto: 'REGPE_2XXXX_PLANTILLA PRESUPUESTO_v00.xlsx', programacion: 'REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx' };
@@ -812,7 +817,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=402')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=403')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

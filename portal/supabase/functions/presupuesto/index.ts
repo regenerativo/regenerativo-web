@@ -11,7 +11,7 @@
 //   {tipo:'obra'|'diseno'} en las acciones crono_*: CRONOGRAMA DE OBRA (por defecto) o CRONOGRAMA DE DISEÑO
 //   'crono_excel'  → {crear?}: pasa el cronograma del portal al Excel de PROGRAMACIÓN (REGCRO_…_CRONOGRAMA DE OBRA.xlsx) sin pisar lo editado a mano
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto, tipoDe } from "./presupuesto.ts";
+import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto, guardarPdfPresupuesto, publicacionesPresupuesto, tipoDe } from "./presupuesto.ts";
 import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma, tipoCrono } from "./cronograma.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
@@ -88,6 +88,11 @@ Deno.serve(async (req) => {
       return json(await leerPresupuesto(h, b.encargo_id, tipo));
     }
     if (b.accion === "pres_guardar") return json(await guardarPresupuesto(h, b.encargo_id, b));
+    if (b.accion === "pres_pdf_guardar") {
+      if (b.publicacion === "cliente" && !esAdmin && !conClave) return json({ error: "Solo administración publica al cliente." }, 403);
+      return json(await guardarPdfPresupuesto(h, b.encargo_id, String(b.vista || "capitulos"), tipo, String(b.publicacion || "interna"), String(b.base64 || "")));
+    }
+    if (b.accion === "pres_publicaciones") return json(await publicacionesPresupuesto(h, b.encargo_id, tipo));
     if (b.accion === "pres_pdf") return json(await pdfPresupuesto(h, b.encargo_id, String(b.vista || "capitulos"), !!b.publicar && (!!esAdmin || conClave), tipo));
     return json({ error: "Acción desconocida" }, 400);
   } catch (err) {

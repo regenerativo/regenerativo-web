@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=402';
-import * as M from './modulos.js?v=402';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=402';
-import { vistaPersonal } from './personal.js?v=402';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=402';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=402';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=402';
-import { leerPropuestaXml } from './leer-propuesta.js?v=402';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=402';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=402';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=402';
-import './campos.js?v=402';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=403';
+import * as M from './modulos.js?v=403';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=403';
+import { vistaPersonal } from './personal.js?v=403';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=403';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=403';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=403';
+import { leerPropuestaXml } from './leer-propuesta.js?v=403';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=403';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=403';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=403';
+import './campos.js?v=403';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -578,12 +578,24 @@ ir();
 // Si hay un formulario abierto, se está escribiendo o hay cambios sin guardar (presupuesto), espera para no borrar lo que se escribe.
 let refrescoPendiente = false, tRefresco = null, ocultaDesde = 0;
 const ocupado = () => !!document.querySelector('.modal-fondo, [data-sin-guardar]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.body.classList.contains('ingreso') || document.hidden;
+// Presupuesto, programación y cronograma de obra no se vuelven a pintar solos (la hoja saltaba mientras se trabajaba):
+// cuando hay algo nuevo aparece abajo un aviso, y se actualiza al tocarlo.
+const pantallaQuieta = () => /\/(presupuesto|gantt|cronograma|programacion)(\/|$)/.test(location.hash);
+function avisoActualizar(texto, accion) {
+  if (document.querySelector('.lv-toast[data-actualizar]')) return;
+  const t = document.createElement('div'); t.className = 'lv-toast'; t.dataset.actualizar = ''; t.setAttribute('role', 'status');
+  t.textContent = `${texto} · toca para actualizar`;
+  t.onclick = () => { t.remove(); accion(); };
+  document.body.appendChild(t);
+}
+const releer = async () => { const y = scrollY; await ir(); scrollTo(0, y); };
 async function refrescar() {
+  // En la pantalla de ingreso no se vuelve a pintar nada: borraría lo que la persona está escribiendo
+  if (document.body.classList.contains('ingreso')) { refrescoPendiente = false; return; }
   if (ocupado()) { refrescoPendiente = true; return; }
   refrescoPendiente = false;
-  const y = scrollY;
-  await ir();
-  scrollTo(0, y);
+  if (pantallaQuieta()) return;   // aquí solo se avisa al volver a la pestaña (ver abajo)
+  await releer();
 }
 const programarRefresco = () => { clearTimeout(tRefresco); tRefresco = setTimeout(refrescar, 700); };
 // Tras crear un documento: se olvida lo recordado de las carpetas de ese encargo y se lee de nuevo; OneDrive tarda unos segundos en listar lo nuevo, así que se vuelve a leer a los 5 s
@@ -594,7 +606,7 @@ setInterval(() => { if (refrescoPendiente && !ocupado()) refrescar(); }, 1500);
 // OneDrive no avisa sus cambios: se vuelve a leer al regresar a la pestaña y cada 3 minutos con la página abierta
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { ocultaDesde = Date.now(); return; }
-  if (ocultaDesde && Date.now() - ocultaDesde > 20000) { olvidarConteos(); programarRefresco(); }
+  if (ocultaDesde && Date.now() - ocultaDesde > 20000 && !document.body.classList.contains('ingreso')) { olvidarConteos(); if (pantallaQuieta()) avisoActualizar('Puede haber cambios', releer); else programarRefresco(); }
 });
 setInterval(() => { if (!document.hidden && !document.body.classList.contains('ingreso')) { olvidarConteos(); if (!ocupado()) refrescar(); } }, 180000);
 // Versión nueva publicada: la pestaña abierta se actualiza sola (sin esperar a que alguien recargue a mano).
@@ -609,7 +621,8 @@ async function revisarVersion() {
   } catch (_) { /* sin conexión: se intenta después */ }
   // En la pantalla de ingreso también se actualiza, siempre que no se haya escrito nada todavía
   const accesoVacio = document.body.classList.contains('ingreso') && !document.querySelector('.modal-fondo') && [...document.querySelectorAll('.lv-acc-card input')].every(i => !i.value);
-  if (versionNueva && (!ocupado() || accesoVacio)) location.reload();
+  if (versionNueva && pantallaQuieta() && !accesoVacio) avisoActualizar('Hay una versión nueva del portal', () => location.reload());
+  else if (versionNueva && (!ocupado() || accesoVacio)) location.reload();
 }
 setInterval(revisarVersion, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarVersion(); });
@@ -627,7 +640,7 @@ async function ir() {
     console.error(err);
     raiz.innerHTML = `<div class="acceso"><div class="acceso-caja"><img src="/assets/33b2a586a276.png" alt=""><h1>Sin conexión</h1><p>${esc(msg(err))}</p>
       <button class="btn full" onclick="location.reload()">Reintentar</button></div></div>`;
-  } finally { clearTimeout(cargando); document.body.classList.remove('cargando', 'navegando'); }
+  } finally { clearTimeout(cargando); document.body.classList.remove('cargando', 'navegando'); if (!document.querySelector('#raiz .lv-acc-card')) document.body.classList.remove('ingreso'); }
 }
 
 async function irSeguro() {
@@ -643,7 +656,10 @@ async function irSeguro() {
     raiz.innerHTML = `<div class="acceso"><div class="acceso-caja"><img src="/assets/33b2a586a276.png" alt=""><h1>Conectando…</h1><p>Tu sesión sigue abierta. En cuanto haya conexión entras solo.</p><button class="btn full" id="reintentar">Reintentar</button></div></div>`;
     $('#reintentar').onclick = () => ir(); setTimeout(() => { if ($('#reintentar')) ir(); }, 4000); return;
   }
-  document.body.classList.toggle('ingreso', ['/acceso', '/recuperar', '/nueva-clave'].includes(ruta));
+  // Pantallas de ingreso: estilo de ingreso. Al salir de ellas (recién ingresado) la tarjeta se queda con su estilo mientras carga
+  // el portal; el estilo se quita cuando la nueva pantalla ya está pintada (en ir()). Antes se quitaba aquí y, mientras cargaba,
+  // la tarjeta perdía su estilo y salían mezclados los campos de las dos pestañas.
+  if (['/acceso', '/recuperar', '/nueva-clave'].includes(ruta)) document.body.classList.add('ingreso');
   if (s && s.mfaFalta && ruta !== '/recuperar') return vistaCodigo(s);   // verificación en dos pasos: falta el código
   if (s) { s.admin = await D.esAdmin(); s.facturacion = await D.esFacturacion(); s.soloFinanzas = s.facturacion && !s.admin; }  // se guarda en memoria por sesión (datos.js)
   if (D.REVISION && !s) return vistaRevision();
@@ -1094,6 +1110,9 @@ function vistaAcceso() {
   document.querySelectorAll('#acc-tabs button').forEach(b => b.onclick = () => poner(b.dataset.m));
   cod.addEventListener('input', () => { cod.value = cod.value.replace(/\D/g, '').slice(0, 6); if (cod.value.length === 6) $('#f').requestSubmit(); });
   const entrar = () => { u.value = ''; c.value = ''; cod.value = '';   // no queda nada escrito en la página
+    // Mientras carga el portal la tarjeta queda quieta: sin pestañas ni campos, solo «Entrando…»
+    ['#acc-tabs', '#acc-lab-u', '#usuario', '#acc-lab-c', '#clave', '#acc-lab-cod', '#codigo', '#acc-enviado', '#acc-elegir', '#acc-pie'].forEach(q => { const el = $(q); if (el) el.hidden = true; });
+    btn.disabled = true; btn.classList.add('ocupado'); btn.innerHTML = 'Entrando…';
     let v = '#/'; try { v = sessionStorage.getItem('reg-volver-a') || '#/'; sessionStorage.removeItem('reg-volver-a'); } catch (_) {}
     location.hash = v; };   // vuelve a la página donde estaba
   $('#f').onsubmit = async e => {
@@ -1727,7 +1746,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=402');
+      const { descargarPDF } = await import('./pdf.js?v=403');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -1954,7 +1973,7 @@ const CRONO_CAMBIO = { fn: null };   // la barra del cronograma vuelve a mirar s
 async function programacionExcel(ctx, pintar, alArchivo = () => {}) {
   const tipo = ctx.ganttTipo === 'diseno' ? 'diseno' : 'obra';   // CRONOGRAMA DE DISEÑO o CRONOGRAMA DE OBRA
   // Equipo: ve y edita el Gantt del portal (cada cambio se pasa al Excel). La lectura del Excel la hace administración.
-  if (!ctx.admin) { const v = await M.VISTAS.gantt({ ...ctx, alGuardar: () => D.onedrive('gantt_excel', { encargo_id: ctx.e.id, tipo }).then(avisoCrono) }); pintar(v.html); if (v.montar) v.montar(); alArchivo({ nombre: '', ruta: '' }); return; }
+  if (!ctx.admin) { const v = await M.VISTAS.gantt({ ...ctx, editarTodo: !!ctx.esEquipo, alGuardar: () => D.onedrive('gantt_excel', { encargo_id: ctx.e.id, tipo }).then(avisoCrono) }); pintar(v.html); if (v.montar) v.montar(); alArchivo({ nombre: '', ruta: '' }); return; }
   pintar('<section class="panel visor" id="visor"><p class="sub">Leyendo el cronograma de la carpeta PROGRAMACIÓN…</p></section><div id="g-web"></div>');
   const el = $('#visor');
   // Cada cambio en el portal se escribe en el Excel antes de volver a pintar (así el Excel y el portal quedan iguales)
@@ -2187,9 +2206,8 @@ async function despegarYAbrir(p, alRegistrar) {
   if (!D.MODO_DEMO) {
     let txt; try { const r2 = await D.onedrive('despegar', { encargo_id: e.id }); txt = (`Encargo creado.\nCarpeta en OneDrive: ${r2.carpeta} (estructura REG_TEM DOCUMENTAL)${r2.legales?.length ? '\nCopia en LEGALES/00 PROPUESTA: ' + r2.legales.join(', ') : ''}${r2.enviados?.carpeta ? '\nCopia para el cliente en ' + r2.enviados.carpeta + (r2.enviados.archivo ? ': ' + r2.enviados.archivo : '') : ''}`); }
     catch (e2) { txt = 'El encargo se creó, pero no se pudo crear la carpeta en OneDrive: ' + msg(e2); }
-    // Bienvenida al cliente: su encargo ya está en el portal (sin la propuesta; esa la envía Andrés)
-    const b = await D.correoCliente('bienvenida', { encargo_id: e.id }).catch(err => ({ enviado: false, motivo: msg(err) }));
-    alert(txt + (b.enviado && !b.ya ? '\nBienvenida enviada al cliente: ' + b.para : b.motivo ? '\nLa bienvenida al cliente no salió: ' + b.motivo : ''));
+    // Al cliente no le llega nada todavía: la bienvenida sale cuando se activa el encargo para él (Configuración del encargo)
+    alert(txt + '\nAl cliente no le llega correo hasta que actives el encargo para él en Configuración.');
   }
   location.hash = `#/${e ? D.slugEncargo(e) : codigo}`;
   return e;
@@ -3042,7 +3060,7 @@ async function finanzasEncargo(ctx, movs, valor, pintar, plan, prop) {
       ${kpi('Utilidad actual', cop(rec - gas), 'Lo recibido menos los gastos')}
       ${kpi('Utilidad estimada', V ? cop(V - gas) : '—', V ? 'Al final: valor del encargo menos los gastos de hoy' : 'Falta el valor del encargo')}
     </div>
-    ${plan && V ? panelPlan(plan, { admin, codigoProp: prop?.codigo, folder: admin || ctx.esEquipo ? '<div class="od pp-od" id="od"></div>' : '' }) : ''}
+    ${plan && V ? panelPlan(plan, { admin: admin || ctx.esEquipo, codigoProp: prop?.codigo, folder: admin || ctx.esEquipo ? '<div class="od pp-od" id="od"></div>' : '' }) : ''}
     ${ordenG.length ? `<section class="panel"><h3>Gastos por categoría</h3>
       <div class="gastos-cat">${ordenG.map(([c, g]) => `<div class="gc-fila"><div class="gc-cab"><span class="mov-ico gasto">${icoCatF(c)}</span><b>${esc(c)}</b><span class="num">${cop(g.total)}</span></div>
         <div class="gc-barra"><i style="width:${gas ? g.total / gas * 100 : 0}%"></i></div>
@@ -3471,6 +3489,7 @@ function modalAjustesEncargo(e, prop) {
           <p class="sub">Entra en la pestaña «Clientes» con su correo para avisos y un código de 6 dígitos que le llega a ese correo. Solo ve este encargo.</p>
           <div class="aj-2c"><div>
           <div class="aj-filas">
+            <div class="aj-fila" title="Activar encargo para el cliente: al activarlo le llega la bienvenida y desde ahí los correos del portal; al desactivarlo le llega «Avisos en pausa»"><span class="aj-et">Para el cliente</span><span class="aj-val">${e.activo_cliente ? 'Activo · recibe correos' : 'Apagado · sin correos'}</span><button type="button" class="enc-switch" role="switch" id="act-cliente" aria-checked="${!!e.activo_cliente}" aria-label="${e.activo_cliente ? 'Desactivar' : 'Activar'} el encargo para el cliente"></button></div>
             <div class="aj-fila"><span class="aj-et">Ingreso con correo</span><span class="aj-val">${e.acceso_correo ? 'Activo' : 'Apagado'}</span><button type="button" class="enc-switch" role="switch" id="acc-correo" aria-checked="${!!e.acceso_correo}" aria-label="${e.acceso_correo ? 'Apagar' : 'Activar'} el ingreso con correo" title="${e.acceso_correo ? 'Activo: toca para apagar' : 'Apagado: toca para activar'}"><i></i></button></div>
           </div>
           <div class="aj-acc"><button type="button" class="btn mini sec" id="como-cliente" title="Solo para mirar: pide tu contraseña y abre el encargo como lo ve el cliente" ${e.cliente_usuario_id && e.acceso_correo ? '' : 'disabled'}>Iniciar sesión como cliente</button></div>
@@ -3485,7 +3504,7 @@ function modalAjustesEncargo(e, prop) {
           </div></div>
         </section>
       </div>
-      <section class="panel aj-sec aj-peligro"><div class="aj-sec-cab"><h3>Eliminar encargo</h3><span class="sub">Se borra del portal con sus cuentas de cobro, cronogramas, presupuestos y comentarios. Los movimientos de finanzas pasan a regenerativo (general) y los archivos de OneDrive no se tocan. Pide tu contraseña.</span></div>
+      <section class="panel aj-sec aj-peligro"><div class="aj-sec-cab"><h3>Eliminar encargo</h3><span class="sub">Se borra del portal con sus cuentas de cobro, cronogramas, presupuestos y comentarios. Antes se guarda una copia de todos sus datos en REG  I  COPIAS DE SEGURIDAD. Los movimientos de finanzas pasan a regenerativo (general) y los archivos de OneDrive no se tocan. Pide tu contraseña.</span></div>
         <button type="button" class="btn sec peligro" id="aj-eliminar">${ico('borrar')}Eliminar encargo</button></section>
       </div>`;
     fondo.innerHTML = html; document.body.appendChild(fondo);
@@ -3494,7 +3513,7 @@ function modalAjustesEncargo(e, prop) {
     $f('#aj-valor').onclick = () => { cerrar(); modalValores(e, prop, ir); };
     $f('#aj-eliminar').onclick = async () => {
       if (!await pedirClaveAdmin(`¿Eliminar ${e.nombre}?`, 'No se puede deshacer. Escribe tu contraseña para confirmar.')) return;
-      try { await D.eliminarEncargo(e.id); cerrar(); location.hash = '#/encargos'; } catch (err) { dialogo('No se pudo eliminar el encargo\n\n' + msg(err), { ok: 'Entendido' }); }
+      try { const r = await D.eliminarEncargo(e.id); cerrar(); location.hash = '#/encargos'; if (r?.copia) dialogo(`${e.nombre} quedó eliminado.\n\nSu copia de seguridad está en REG  I  COPIAS DE SEGURIDAD:\n${r.copia}`, { ok: 'Entendido' }); } catch (err) { dialogo('No se pudo eliminar el encargo\n\n' + msg(err), { ok: 'Entendido' }); }
     };
     $f('#guardar-correo').onclick = async () => {
       const v = $f('#correo-aviso').value.split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -3526,8 +3545,9 @@ function modalAjustesEncargo(e, prop) {
         b.disabled = true;
         try {
           await guardar();   // primero queda el correo en la lista
-          await D.invitar(email, e.id, 'equipo');
-          av.style.color = 'var(--petroleo)'; av.textContent = `Invitación enviada a ${email}. Cuando cree su contraseña, aparece con acceso.`;
+          const r = await D.invitar(email, e.id, 'equipo');
+          if (r?.aviso) { av.style.color = ''; av.textContent = r.aviso; b.disabled = false; }
+          else { av.style.color = 'var(--petroleo)'; av.textContent = r?.existente ? `Bienvenida enviada a ${email}: ya tiene acceso a este encargo.` : `Bienvenida enviada a ${email}. Cuando cree su contraseña, aparece con acceso.`; }
         } catch (err) { av.style.color = ''; av.textContent = msg(err); b.disabled = false; }
       });
       // Quien tiene acceso pero no está en la lista (por ejemplo, invitado antes)
@@ -3556,6 +3576,19 @@ function modalAjustesEncargo(e, prop) {
       catch (err) { $f('#aviso-resp').textContent = msg(err); }
     };
     // Chulito «Ingreso con correo»: al activarlo, si el encargo no tiene usuario de cliente, se crea; apagado, el cliente no entra
+    // Activar o desactivar el encargo para el cliente: al activar le llega la bienvenida; al desactivar, «Avisos en pausa» (no es borrar)
+    $f('#act-cliente').onclick = async ev => {
+      const b = ev.currentTarget, on = b.getAttribute('aria-checked') !== 'true';
+      const para = e.cliente?.email || '';
+      if (!para) { $f('#aviso-cli').textContent = 'Primero guarda el correo del cliente en «Correo para avisos».'; return; }
+      if (!confirm(on ? `Activar el encargo para el cliente.\nLe llega la bienvenida a ${para} y desde ahí los avisos del portal.` : `Desactivar el encargo para el cliente.\nLe llega un correo a ${para} diciendo que los avisos quedan en pausa. El encargo no se borra.`)) return;
+      b.disabled = true; $f('#aviso-cli').textContent = '';
+      try {
+        if (on) { await D.actualizarEncargo(e.id, { activo_cliente: true, activo_cliente_desde: new Date().toISOString() }); const r = await D.correoCliente('bienvenida', { encargo_id: e.id }); alert(r.enviado ? 'Encargo activo para el cliente. Bienvenida enviada a ' + r.para + '.' : 'Encargo activo, pero la bienvenida no salió: ' + (r.motivo || '')); }
+        else { await D.actualizarEncargo(e.id, { activo_cliente: false }); const r = await D.correoCliente('pausa', { encargo_id: e.id }); alert(r.enviado ? 'Encargo desactivado para el cliente. Aviso de pausa enviado a ' + r.para + '.' : 'Encargo desactivado, pero el aviso de pausa no salió: ' + (r.motivo || '')); }
+        recargar();
+      } catch (err) { b.disabled = false; $f('#aviso-cli').textContent = msg(err); }
+    };
     $f('#acc-correo').onclick = async ev => {
       const b = ev.currentTarget, on = b.getAttribute('aria-checked') !== 'true';
       b.disabled = true; $f('#aviso-cli').textContent = '';
@@ -3754,7 +3787,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=402'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=403'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3849,7 +3882,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=402'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=403'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4440,7 +4473,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
     try {
       const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
-      let r = {}; try { const { leerRut } = await import('./rut.js?v=402'); r = await leerRut(a); } catch (_) { r = {}; }
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=403'); r = await leerRut(a); } catch (_) { r = {}; }
       const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
       const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
       const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };

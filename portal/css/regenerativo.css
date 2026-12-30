@@ -3367,7 +3367,7 @@ body.ingreso .lv-acc-card input.acc-codigo {
   flex-direction: column;
   gap: 8px;
 }
-body.ingreso .lv-acc-card [hidden] {
+.lv-acc-card [hidden] {
   display: none;
 }
 .lv-acc-pie .acc-enlace {
@@ -4762,9 +4762,24 @@ input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-fami
 .ppto .ppto-datos h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(30, 34, 29, .55); }
 .ppto .ppto-datos-g h4:not(:first-child) { margin-top: 18px; }
 .ppto .ppto-datos .pie-ppto { grid-column: 1 / -1; }
+/* Datos y listas: condiciones del documento, capítulos, tipos de espacio y unidades, editables desde el portal */
+.ppto .ppto-listas { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; margin-top: 28px; }
+.ppto .ppto-listas h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(30, 34, 29, .55); }
+.ppto .ppto-listas h5 { margin: 12px 0 6px; font-size: 14px; font-weight: 500; }
+.ppto .ppto-cond { display: block; margin: 0 0 8px; }
+.ppto .ppto-cond textarea { width: 100%; }
+.ppto .ppto-cond.fija { padding: 8px 0; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); font-size: 14px; }
+.ppto .ppto-cond.fija .sub { display: block; font-size: 12px; }
+.ppto .ppto-lfila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); }
+.ppto .ppto-lfila input, .ppto .ppto-lfila select { min-height: 38px; margin: 0; }
+.ppto .ppto-lfila.nueva { border-bottom: 0; }
+@media (max-width: 900px) { .ppto .ppto-listas { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .ppto .ppto-lfila { grid-template-columns: minmax(0, 1fr) auto auto; } .ppto .ppto-lfila > b, .ppto .ppto-lfila > .sub { grid-column: 1 / -1; } }
 .modal-apu { max-width: 860px; }
 .modal-apu h3 { margin: 18px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
-.modal-apu .apu-ins { display: grid; grid-template-columns: 1fr 120px 80px 120px 120px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.modal-apu .apu-ins { display: grid; grid-template-columns: 1fr 120px 80px 120px 120px 36px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.modal-apu .apu-mas { margin: 2px 0 12px; }
+.modal-apu .pie-modal .peligro { margin-left: auto; }
 .modal-apu .apu-ins.cab { font-size: 11px; color: rgba(30, 34, 29, .55); margin-bottom: 2px; }
 .modal-apu .apu-ins input, .modal-apu .apu-ins select { min-height: 36px; font-size: 14px; width: 100%; }
 .modal-apu .apu-ins input[data-c="coef"], .modal-apu .apu-ins input[data-c="precio"] { text-align: right; }
@@ -4789,7 +4804,7 @@ input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-fami
   .ppto .ppto-agregar .btn { grid-column: 1 / -1; }
   .ppto .ppto-apu-filtros { grid-template-columns: 1fr; }
   .ppto .ppto-datos { grid-template-columns: 1fr; }
-  .modal-apu .apu-ins { grid-template-columns: 1fr 1fr; }
+  .modal-apu .apu-ins { grid-template-columns: 1fr 1fr 36px; }
   .modal-apu .apu-ins.cab { display: none; }
   .modal-apu .apu-ins input[data-c="insumo"] { grid-column: 1 / -1; }
   .modal-apu .apu-capnuevo { grid-template-columns: 1fr; }
@@ -4811,6 +4826,13 @@ input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-fami
 .ppto .hj-sub { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px 12px; font-weight: 600; font-size: 14px; }
 .ppto .hj-vacio { padding: 18px 0; }
 .ppto .ppto-hoja .ppto-cierre { max-width: 460px; }
+/* Condiciones técnicas y comerciales al final de la hoja, como en la propuesta económica */
+.ppto .hj-cond { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; margin-top: 30px; }
+.ppto .hj-cond h4 { margin: 2px 0 0; font-size: 13px; font-weight: 500; letter-spacing: .06em; }
+.ppto .hj-cond h5 { margin: 0 0 6px; font-size: 14px; font-weight: 500; }
+.ppto .hj-cond ul { list-style: none; margin: 0 0 16px; padding: 0; }
+.ppto .hj-cond li { padding: 8px 0; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); font-size: 14px; line-height: 1.45; }
+@media (max-width: 640px) { .ppto .hj-cond { grid-template-columns: 1fr; gap: 6px; } }
 @media (max-width: 900px) {
   .ppto .ppto-hoja { padding: 20px 18px; }
   .ppto .hj-fila { grid-template-columns: 60px minmax(0, 1fr) 50px 60px 110px; }
@@ -5060,6 +5082,7 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .fin-pleg > summary::-webkit-details-marker { display: none; }
 .fin-pleg > summary h3 { margin: 0; white-space: nowrap; }
 .fin-pleg-res { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.fin-pleg > summary > .btn { min-width: 128px; justify-content: center; }   /* «+ Ingreso» y «+ Gasto» del mismo ancho: total, movimientos y botón quedan parejos en las dos tarjetas */
 .fin-pleg-res b { font-weight: 500; font-size: 15px; }
 .fin-pleg-res .sub { font-size: 12px; }
 .fin-pleg-ico { flex: none; width: 9px; height: 9px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .2s; opacity: .55; }
@@ -10801,9 +10824,9 @@ body.v-enc .lv .cont .lv-enc-cli { display: block; white-space: nowrap; overflow
 @container (min-width: 821px) {
   .ppto .pg-items .ppto-fila.pg-fila .pg-vu { display: block; }
 }
-.pp-cli .kpis .kpi .va, .ppto .ppto-kpis .kpi .va { font-size: clamp(18px, 3.3cqi, 30px); }
+.pp-cli .kpis .kpi .va, .ppto .ppto-kpis .kpi .va { font-size: clamp(16px, 2.4cqi, 28px); }
 .cr-kpis .kpi .va { font-size: clamp(18px, 2.7cqi, 30px); }
-@container (max-width: 520px) { .pp-cli .kpis .kpi .va, .ppto .ppto-kpis .kpi .va { font-size: clamp(18px, 5.4cqi, 26px); } }
+@container (max-width: 520px) { .pp-cli .kpis .kpi .va, .ppto .ppto-kpis .kpi .va { font-size: clamp(16px, 4.6cqi, 24px); } }
 @media (max-width: 400px) {
   .lv .bento-kpis .lv-num.med { font-size: 16px; }
 }
@@ -11400,7 +11423,7 @@ body.v-enc .lv .lv-riel { display: none; }
   body.v-enc .lv .lv-tabs::before { content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: 130px; background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.65)); pointer-events: none; }
 }
 /* ---- Plan de pagos, filas de acción y etiquetas de estado (propuesta de Figma v01, 27 dic 2026) ---- */
-.lv .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .lv .chip-est { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 4px 10px; border-radius: 999px; font-size: 12px; line-height: 1.2; white-space: nowrap; background: #F2F2F0; color: #4A4A48; }
 .lv .chip-est > i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
 .lv .chip-est.azul { background: rgba(0, 163, 203, .1); color: #00758F; }
@@ -11430,8 +11453,16 @@ body.v-enc .lv .lv-riel { display: none; }
 .lv .plan-pagos .pp-cc-nom { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .lv .plan-pagos .pp-cc select { flex: none; max-width: 56%; }
 .lv .plan-pagos .pp-od { margin-top: 16px; border-top: 1px dashed #C9C9C6; padding-top: 12px; }
-.lv .pp-ed-fila { display: grid; grid-template-columns: 20px 72px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 8px 0; }
-.lv .pp-ed-fila input { min-height: 40px; }
+/* Cuotas del encargo (ventana): una tabla, cada cuota en una sola fila con su %, su hito y Quitar */
+.pp-ed { margin: 14px 0 10px; }
+.pp-ed-cab, .pp-ed-fila { display: grid; grid-template-columns: 52px 76px minmax(0, 1fr) 88px; gap: 10px; align-items: center; }
+.pp-ed-cab { padding: 9px 12px; border-radius: 10px; background: var(--lv-tabla); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #777; }
+.pp-ed-fila { padding: 8px 12px; border-bottom: 1px dotted var(--lv-linea-tabla); }
+.pp-ed-fila:last-child { border-bottom: 0; }
+.pp-ed-fila .pp-ed-n { font-size: 14px; }
+.pp-ed-fila input { min-height: 40px; width: 100%; margin: 0; }
+.pp-ed-fila > .btn, .pp-ed-fila > .sub { justify-self: end; }
+@media (max-width: 600px) { .pp-ed-cab, .pp-ed-fila { grid-template-columns: 26px 58px minmax(0, 1fr) 72px; gap: 8px; padding-left: 8px; padding-right: 8px; } }
 /* Filas de acción: «Lo que sigue», «Qué necesita hoy» y «Lo próximo» */
 .lv .acc-filas { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .lv .acc-fila { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; background: var(--d-piel, #FAF8F3); border: 1px solid var(--d-piel-b, #EFE9DC); border-radius: 14px; color: inherit; text-decoration: none; }

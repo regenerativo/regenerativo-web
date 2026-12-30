@@ -7,6 +7,7 @@
 // No avisa nada de carpetas internas (COOR…, carpetas ZL_), ni Word de legales, ni datos del resumen.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
+import { correoActualizacionCliente } from "../_shared/correo.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -53,18 +54,7 @@ async function documentos(at: string, base: string) {
     || (/\.xlsx$/i.test(n) && (/^REGCRO_/i.test(n) || /CRONOGRAMA DE OBRA/i.test(n)));
   return out.filter((d) => !/XXXX/.test(d.ruta) && !d.ruta.split("/").some(oculto));
 }
-// Membrete de los correos: encabezado y pie van como imagen (Stolzl se ve igual en cualquier correo); el texto en Metronic Pro con Arial de respaldo.
-const MEMB = "https://regenerativo.co/portal/assets/correo";
-const membrete = (contenido: string) => `<!doctype html><html><head><meta charset="utf-8"><style>@font-face{font-family:"Metronic Pro";src:url(https://regenerativo.co/portal/assets/fonts/metronic-regular.woff) format("woff")}</style></head>
-<body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#ffffff;border-collapse:collapse;margin:0">
-<tr><td style="padding:32px 32px 0"><img src="${MEMB}/membrete-sup.png" width="440" alt="PORTAL DE ENCARGOS · regenerativo" style="display:block;width:440px;max-width:100%;height:auto;border:0"></td></tr>
-<tr><td style="padding:30px 32px 8px;font-family:'Metronic Pro',Arial,sans-serif;color:#1D1D1B;font-size:15px;line-height:1.55">${contenido}</td></tr>
-<tr><td style="padding:34px 32px 32px"><img src="${MEMB}/membrete-inf.png" width="440" alt="Área de Proyectos · Por _ regenerativo · www.regenerativo.co · @_regenerativo_ · +57 320 215 0932" style="display:block;width:440px;max-width:100%;height:auto;border:0"></td></tr>
-</table></body></html>`;
-const CEJA = (t: string) => `<p style="margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7A7A7A">${t}</p>`;
-const BOTON = (url: string) => `<p style="margin:24px 0"><a href="${url}" style="display:inline-block;background:#1D1D1B;color:#fff;text-decoration:none;border-radius:999px;padding:11px 22px;font-size:14px">Ver en el portal</a></p>`;
-const NOTA = `<p style="margin:0;color:#7A7A7A;font-size:12px">Entra en la pestaña Clientes con el nombre del encargo y tu contraseña.</p>`;
-const plantilla = (titulo: string, cuerpo: string) => membrete(`${CEJA("Actualización")}<h2 style="margin:0 0 18px;font-weight:400;font-size:22px;line-height:1.3">${esc(titulo)}</h2>${cuerpo}${BOTON(PORTAL)}${NOTA}`);
+// La plantilla de los correos está en ../_shared/correo.ts (una sola para todo el portal).
 
 // Sale como proyectos@regenerativo.co con copia a apardo@. Si Microsoft no deja "Enviar como" proyectos@, sale de apardo@ con copia a proyectos@.
 const CORREO_APARDO = "apardo@regenerativo.co";
@@ -118,10 +108,11 @@ async function enviarCliente(at: string, para: string[], asunto: string, html: s
 async function revisar() {
   const at = await token("offline_access Files.ReadWrite User.Read");
   let atCorreo: string | null = null;
-  const { data: encs } = await admin.from("encargos").select("id,nombre,onedrive_carpeta,avisos_cliente,cliente:clientes(email)").not("onedrive_carpeta", "is", null).neq("estado", "cerrado");   // cancelado: sin avisos al cliente
+  const { data: encs } = await admin.from("encargos").select("id,nombre,onedrive_carpeta,avisos_cliente,activo_cliente,cliente:clientes(email,nombre)").not("onedrive_carpeta", "is", null).neq("estado", "cerrado");   // cancelado: sin avisos al cliente
   const res: any[] = [];
   for (const e of encs || []) {
-    const para = String((e as any).cliente?.email || "").split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+    // Sin activar para el cliente: no le llega nada (los documentos se toman como base para cuando se active)
+    const para = (e as any).activo_cliente === false ? [] : String((e as any).cliente?.email || "").split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
     const est = (e.avisos_cliente && typeof e.avisos_cliente === "object") ? e.avisos_cliente : {};
     const primera = !est.docs;
     const docsAntes: Record<string, string> = est.docs || {};
@@ -136,7 +127,11 @@ async function revisar() {
     const nuevosLegales = primera ? docs.filter((d) => d.ruta.startsWith("LEGALES/") && !esPropuesta(d))
       : !conLegalesAntes ? [] : docs.filter((d) => d.ruta.startsWith("LEGALES/") && !docsAntes[d.ruta]);
     const enEnv = new Set(docs.filter((d) => !d.ruta.startsWith("LEGALES/")).map((d) => d.nombre.toLowerCase()));
-    const nuevosAll = nuevosLegales.filter((d) => !enEnv.has(d.nombre.toLowerCase()));   // si también se envió por DOC _ ENV, ya se avisó
+    // Documentos nuevos que ve el cliente en DOC _ ENV (antes salían en otro correo, «Nuevos documentos»): ahora van aquí, en un solo correo.
+    // La primera vez se toman como base, menos la propuesta (la envía Andrés).
+    const esObra0 = (r: string) => /^(PRESUPUESTO|PROGRAMACI[OÓ]N)\//.test(r);
+    const nuevosEnv = primera ? [] : docs.filter((d) => !d.ruta.startsWith("LEGALES/") && !esObra0(d.ruta) && !docsAntes[d.ruta] && !esPropuesta(d));
+    const nuevosAll = [...nuevosLegales.filter((d) => !enEnv.has(d.nombre.toLowerCase())), ...nuevosEnv];
     // Archivos nuevos en PRESUPUESTO / PROGRAMACIÓN. La primera vez se toma como base.
     const esObra = (r: string) => /^(PRESUPUESTO|PROGRAMACI[OÓ]N)\//.test(r);
     const nuevosObra = primera ? docs.filter((d) => esObra(d.ruta)) : !est.obra_base ? [] : docs.filter((d) => esObra(d.ruta) && !docsAntes[d.ruta]);
@@ -167,14 +162,13 @@ async function revisar() {
         if (!grupos.has(r)) grupos.set(r, new Set());
         grupos.get(r)!.add(s.length > 2 ? s.slice(1, -1).join(" / ") : d.nombre);
       }
-      if (grupos.size) partes.push(`<p style="font-size:15px;line-height:1.5;margin:0 0 14px">Revisa los archivos nuevos en:</p>`);
-      for (const [r, l] of grupos) partes.push(`<p style="font-size:15px;line-height:1.5;margin:0 0 8px;font-weight:700;letter-spacing:.04em">${esc(r.toUpperCase())}</p>
-        <ul style="list-style:none;margin:0 0 22px;padding:0;font-size:15px;line-height:1.5;max-width:520px;border-top:1px dotted #CFCFCF">${[...l].map((c) => `<li style="padding:9px 0;border-bottom:1px dotted #CFCFCF">${esc(c)}</li>`).join("")}</ul>`);
       if (avisarG) { const av = (t || []).length ? Math.round((t || []).reduce((s: number, x: any) => s + Number(x.avance || 0), 0) / (t || []).length * 100) : 0;
-        partes.push(`<p style="font-size:15px;line-height:1.5">Se actualizó el <b>cronograma de obra</b> (${(t || []).length} actividades · avance promedio ${av} %).</p>`); }
+        partes.push(`<p style="font-size:15px;line-height:1.5;margin:0">Se actualizó el <b>cronograma de obra</b> (${(t || []).length} actividades · avance promedio ${av} %).</p>`); }
       const adj = await adjuntosPdf(at, e.onedrive_carpeta, [...nuevosAll, ...actualizados].map((d) => d.ruta)).catch(() => []);
       if (nuevosAll.some((d) => esCuentaCobro(d.ruta))) adj.push(...await anexosCobro(at).catch(() => []));
-      enviado = await enviarCliente(atCorreo, para, asuntoREG(e.nombre, primera ? "Documentos del encargo" : "Actualización"), plantilla(e.nombre, partes.join("")), adj);
+      const cli = String((e as any).cliente?.nombre || "");
+      const html = correoActualizacionCliente({ encargo: e.nombre, cliente: cli, correos: para, grupos: [...grupos].map(([titulo, l]) => ({ titulo, items: [...l] })), extra: partes.join("") });
+      enviado = await enviarCliente(atCorreo, para, asuntoREG(e.nombre, primera ? "Documentos del encargo" : "Actualización"), html, adj);
       if (!enviado) continue;   // se reintenta en la próxima revisión (no se guarda el estado)
       nuevo.ultimo_aviso = new Date().toISOString();
     } else if (est.ultimo_aviso) nuevo.ultimo_aviso = est.ultimo_aviso;

@@ -199,6 +199,8 @@ function bloquesApu(nh: string, filas: unknown[][], formulas?: unknown[][]) {
   return out;
 }
 
+const COND_LIBRES = [18, 19, 20, 26, 27, 28];
+const HOJAS_CLIENTE = ["CLIENTE CAPITULOS", "CLIENTE ESPACIOS"];
 const UNIDADES_BASE = [["Un", "Unidad", "Cantidad"], ["Gl", "Global", "Cantidad"], ["Jgo", "Juego", "Cantidad"], ["Paso", "Paso", "Cantidad"],
   ["Ml", "Metro lineal", "Longitud"], ["M2", "Metro cuadrado", "Área"], ["M3", "Metro cúbico", "Volumen"], ["Lt", "Litro", "Volumen"], ["Gal", "Galón", "Volumen"],
   ["Kg", "Kilogramo", "Peso"], ["Vj", "Viaje", "Transporte"], ["Hr", "Hora", "Tiempo"], ["Día", "Día", "Tiempo"], ["Mes", "Mes", "Tiempo"],
@@ -245,7 +247,7 @@ export async function leerPresupuesto(h: H, encargoId: string, tipo: Tipo = "obr
   return P;
 }
 async function leerTodo(g: any, item: any) {
-  const [datos, filas, caps, esps, cierre, unids, cabEj, ...apus] = await Promise.all([
+  const [datos, filas, caps, esps, cierre, unids, cabEj, conds, ...apus] = await Promise.all([
     leerRango(g, "DATOS", "A4:B21"),
     leerRango(g, "PRESUPUESTO", `A${FILA0}:V${FILA1}`),
     leerRango(g, "LISTAS", "A5:J54"),
@@ -253,6 +255,7 @@ async function leerTodo(g: any, item: any) {
     leerRango(g, "LISTAS", "T5:V12"),
     leerRango(g, "LISTAS", "AC5:AE34").catch(() => []),
     leerRango(g, "PRESUPUESTO", "P10:P10").catch(() => []),
+    leerRango(g, "CLIENTE CAPITULOS", "C18:C28").catch(() => []),
     ...HOJAS_APU.map((n) => g(`${hoja(n)}/usedRange(valuesOnly=true)?$select=values`).then((r: any) => r?.values || []).catch(() => [])),
   ]);
   const ejecutado_columnas = txt(cabEj[0]?.[0]).toUpperCase() === EJ_CAB[0];
@@ -272,9 +275,13 @@ async function leerTodo(g: any, item: any) {
   if (!unidades.length) unidades = UNIDADES_BASE;
   const apu = apus.flatMap((f: unknown[][], i: number) => bloquesApu(HOJAS_APU[i], f));
   const val = (t: RegExp) => totales.find((x: any) => t.test(x.texto))?.valor || 0;
+  // Condiciones del documento (hojas CLIENTE): técnicas C18:C20 y comerciales C23:C28. Validez, tiempo y plan de pagos (C23:C25)
+  // salen de DATOS y se cambian en esos datos; las demás líneas se escriben aquí.
+  const cond = (f: number) => ({ fila: f, texto: txt(conds[f - 18]?.[0]), editable: COND_LIBRES.includes(f) });
+  const condiciones = { tecnicas: [18, 19, 20].map(cond), comerciales: [23, 24, 25, 26, 27, 28].map(cond) };
   return {
     archivo: { id: item.id, nombre: item.name, web: item.webUrl, fecha: item.lastModifiedDateTime },
-    datos: d, items, capitulos, espacios, totales, apu, unidades, filas_libres_capitulo: filasLibresCap, ejecutado_columnas,
+    datos: d, items, capitulos, espacios, totales, apu, unidades, condiciones, filas_libres_capitulo: filasLibresCap, ejecutado_columnas,
     resumen: { directos: val(/directos/i), indirectos: val(/indirectos/i), capitulos: val(/^total cap/i), total: val(/total del encargo/i),
       con_cantidad: items.filter((r: any) => (r.cant || 0) > 0).length, libres: NFILAS - filas.filter((r: unknown[]) => txt(r[0])).length },
   };
@@ -347,6 +354,8 @@ export async function guardarPresupuesto(h: H, encargoId: string, b: any) {
     }
     // 5. APU nuevo: bloque completo al final de su hoja, con las mismas fórmulas de la plantilla
     if (b.apu_nuevo) await apuNuevo(g, b.apu_nuevo);
+    // 7. Edición completa desde el portal (lo que antes solo se hacía en el Excel)
+    await edicionCompleta(g, b);
     // 6. Ejecutado de un ítem: solo sus celdas P, Q, T, U y V. Si en el Excel alguien cambió ese ítem desde que el portal lo leyó,
     //    no se escribe encima: se devuelve lo que hay en el Excel para que la persona decida.
     let conflicto: any = null;
@@ -376,19 +385,124 @@ export async function guardarPresupuesto(h: H, encargoId: string, b: any) {
   });
 }
 
+// ---- Edición completa desde el portal: condiciones, capítulos, espacios, unidades y APU (borrar, agregar y quitar insumos) ----
+async function edicionCompleta(g: any, b: any) {
+  // Condiciones técnicas y comerciales del documento: se escriben igual en las dos hojas CLIENTE
+  for (const c of Array.isArray(b.condiciones) ? b.condiciones : []) {
+    const f = Number(c.fila); if (!COND_LIBRES.includes(f)) continue;
+    for (const n of HOJAS_CLIENTE) await ponerRango(g, n, `C${f}:C${f}`, [[txt(c.texto)]]);
+  }
+  const items = () => leerRango(g, "PRESUPUESTO", `A${FILA0}:D${FILA1}`);
+  // Capítulo: renombrar o borrar (solo si no tiene ítems ni APU)
+  if (b.capitulo_editar) {
+    const c = b.capitulo_editar, f = Number(c.fila);
+    if (!(f >= 5 && f <= 54)) throw new Error("Capítulo no válido.");
+    const r = (await leerRango(g, "LISTAS", `A${f}:A${f}`))[0] || [];
+    if (txt(r[0]) !== txt(c.codigo)) throw new Error("La lista de capítulos cambió en el Excel; vuelve a cargar el presupuesto.");
+    if (c.borrar) {
+      if ((await items()).some((x: unknown[]) => txt(x[0]).startsWith(txt(c.codigo) + "-"))) throw new Error(`El capítulo ${c.codigo} tiene ítems en el presupuesto; quítalos primero.`);
+      const usados = await Promise.all(HOJAS_APU.map((n) => g(`${hoja(n)}/usedRange(valuesOnly=true)?$select=values`).then((u: any) => u?.values || []).catch(() => [])));
+      if (usados.some((v: unknown[][]) => v.some((x) => txt(x[0]).startsWith(txt(c.codigo) + "-")))) throw new Error(`El capítulo ${c.codigo} tiene APU; bórralos primero.`);
+      await ponerRango(g, "LISTAS", `A${f}:B${f}`, [["", ""]]);
+      await ponerRango(g, "LISTAS", `D${f}:D${f}`, [[""]]);
+    } else {
+      if (!txt(c.nombre)) throw new Error("El capítulo necesita un nombre.");
+      await ponerRango(g, "LISTAS", `B${f}:B${f}`, [[txt(c.nombre)]]);
+      if (c.grupo) await ponerRango(g, "LISTAS", `D${f}:D${f}`, [[txt(c.grupo)]]);
+    }
+  }
+  // Tipo de espacio (LISTAS L5:L34): nuevo, renombrar (también en los ítems que lo usan) o borrar si nadie lo usa
+  if (b.espacio) {
+    const e = b.espacio, l = await leerRango(g, "LISTAS", "L5:L34");
+    const nombres = l.map((r: unknown[]) => txt(r[0]));
+    if (e.nuevo) {
+      if (nombres.some((x: string) => x.toLowerCase() === txt(e.nombre).toLowerCase())) throw new Error(`Ya existe el espacio ${e.nombre}.`);
+      const i = nombres.findIndex((x: string) => !x); if (i < 0) throw new Error("La lista de espacios (30 filas) está llena.");
+      await ponerRango(g, "LISTAS", `L${5 + i}:L${5 + i}`, [[txt(e.nombre)]]);
+    } else {
+      const i = nombres.indexOf(txt(e.antes)); if (i < 0) throw new Error("La lista de espacios cambió en el Excel; vuelve a cargar el presupuesto.");
+      const it = await items();
+      const usan = it.map((r: unknown[], k: number) => txt(r[3]) === txt(e.antes) ? k : -1).filter((k: number) => k >= 0);
+      if (e.borrar) {
+        if (usan.length) throw new Error(`El espacio ${e.antes} lo usan ${usan.length} ítem(s); cámbialos primero.`);
+        await ponerRango(g, "LISTAS", `L${5 + i}:L${5 + i}`, [[""]]);
+      } else {
+        if (!txt(e.nombre)) throw new Error("El espacio necesita un nombre.");
+        await ponerRango(g, "LISTAS", `L${5 + i}:L${5 + i}`, [[txt(e.nombre)]]);
+        for (const k of usan) await ponerRango(g, "PRESUPUESTO", `D${FILA0 + k}:D${FILA0 + k}`, [[txt(e.nombre)]]);
+      }
+    }
+  }
+  // Unidad (LISTAS AC5:AE34): nueva, cambiar nombre y clase, o borrar si ningún APU la usa
+  if (b.unidad) {
+    const u = b.unidad, l = await leerRango(g, "LISTAS", "AC5:AE34");
+    const cods = l.map((r: unknown[]) => txt(r[0]));
+    if (u.nuevo) {
+      if (!txt(u.codigo)) throw new Error("La unidad necesita una abreviatura.");
+      if (cods.some((x: string) => x.toLowerCase() === txt(u.codigo).toLowerCase())) throw new Error(`Ya existe la unidad ${u.codigo}.`);
+      const i = cods.findIndex((x: string) => !x); if (i < 0) throw new Error("La lista de unidades (30 filas) está llena.");
+      await ponerRango(g, "LISTAS", `AC${5 + i}:AE${5 + i}`, [[txt(u.codigo), txt(u.nombre), txt(u.clase) || "Otras"]]);
+    } else {
+      const i = cods.indexOf(txt(u.codigo)); if (i < 0) throw new Error("La lista de unidades cambió en el Excel; vuelve a cargar el presupuesto.");
+      if (u.borrar) {
+        const usados = await Promise.all(HOJAS_APU.map((n) => g(`${hoja(n)}/usedRange(valuesOnly=true)?$select=values`).then((x: any) => x?.values || []).catch(() => [])));
+        if (usados.some((v: unknown[][]) => v.some((x) => txt(x[3]) === txt(u.codigo) || txt(x[2]) === txt(u.codigo)))) throw new Error(`La unidad ${u.codigo} se usa en algún APU; cámbiala primero.`);
+        await ponerRango(g, "LISTAS", `AC${5 + i}:AE${5 + i}`, [["", "", ""]]);
+      } else await ponerRango(g, "LISTAS", `AD${5 + i}:AE${5 + i}`, [[txt(u.nombre), txt(u.clase) || "Otras"]]);
+    }
+  }
+  // APU: borrar (si ningún ítem lo usa) o agregar y quitar líneas de insumos, sin tope
+  if (b.apu_op) {
+    const o = b.apu_op;
+    if (!HOJAS_APU.includes(o.hoja)) throw new Error("APU no válido.");
+    const v = await g(`${hoja(o.hoja)}/usedRange(valuesOnly=true)?$select=values`).then((x: any) => x?.values || []);
+    const blq = bloquesApu(o.hoja, v).find((x: any) => x.codigo === txt(o.codigo));
+    if (!blq) throw new Error(`No encontré el APU ${o.codigo}; vuelve a cargar el presupuesto.`);
+    const fila = (r: number) => `${hoja(o.hoja)}/range(address='${r}:${r}')`;
+    if (o.accion === "borrar") {
+      if ((await items()).some((x: unknown[]) => txt(x[0]) === blq.codigo)) throw new Error(`El APU ${blq.codigo} lo usa un ítem del presupuesto; quítalo primero.`);
+      const fin = blq.fila_fin || blq.fila_tmo || blq.fila;
+      const blanca = !txt(v[fin]?.[0]) && !txt(v[fin]?.[1]);   // la fila en blanco que separa los bloques también se va
+      await g(`${hoja(o.hoja)}/range(address='${blq.fila}:${fin + (blanca ? 1 : 0)}')/delete`, { method: "POST", body: JSON.stringify({ shift: "Up" }) });
+    } else if (o.accion === "agregar" || o.accion === "quitar") {
+      const lineas = o.tipo === "mo" ? blq.mo : blq.mp;
+      if (!lineas.length) throw new Error("Este APU no tiene líneas de ese tipo.");
+      if (o.accion === "agregar") {
+        // Se inserta dentro del rango de la suma (antes de la última línea), así el total la incluye solo
+        if (lineas.length >= 26) throw new Error("Este APU ya tiene 26 líneas de ese tipo.");
+        const ult = lineas[lineas.length - 1].fila;
+        await g(`${fila(ult)}/insert`, { method: "POST", body: JSON.stringify({ shift: "Down" }) });
+        const ins = o.insumo || {};
+        await g(`${hoja(o.hoja)}/range(address='A${ult}:F${ult}')`, { method: "PATCH", body: JSON.stringify({ formulas: [["x.", txt(ins.insumo), txt(ins.unidad) || "x", numero(ins.coef), numero(ins.precio), `=(D${ult}*E${ult})`]] }) });
+      } else {
+        const f = Number(o.fila_insumo); if (!lineas.some((x: any) => x.fila === f)) throw new Error("Esa línea ya no está; vuelve a cargar el presupuesto.");
+        if (lineas.length > 1) await g(`${fila(f)}/delete`, { method: "POST", body: JSON.stringify({ shift: "Up" }) });
+        else await ponerRango(g, o.hoja, `B${f}:E${f}`, [["", "x", 0, 0]]);
+      }
+      // Letras a., b., c.… en orden después del cambio
+      const v2 = await g(`${hoja(o.hoja)}/usedRange(valuesOnly=true)?$select=values`).then((x: any) => x?.values || []);
+      const b2 = bloquesApu(o.hoja, v2).find((x: any) => x.codigo === blq.codigo);
+      const l2 = (o.tipo === "mo" ? b2?.mo : b2?.mp) || [];
+      for (let k = 0; k < l2.length; k++) {
+        const letra = String.fromCharCode(97 + Math.min(k, 25)) + ".";
+        if (l2[k].letra !== letra) await ponerRango(g, o.hoja, `A${l2[k].fila}:A${l2[k].fila}`, [[letra]]);
+      }
+    }
+  }
+}
+
 async function apuNuevo(g: any, a: any) {
   const cap = txt(a.capitulo);
   if (!CAP.test(cap)) throw new Error("Elige el capítulo del APU nuevo.");
   if (!txt(a.descripcion)) throw new Error("El APU nuevo necesita una descripción.");
+  // El capítulo tiene que existir en LISTAS (la única lista de capítulos): así el ítem siempre sale en el presupuesto por capítulos
+  const caps = await leerRango(g, "LISTAS", "A5:D54");
+  const grupo = txt(caps.find((r: unknown[]) => txt(r[0]) === cap)?.[3]).toUpperCase();
+  if (!grupo) throw new Error(`El capítulo ${cap} no está en LISTAS. Créalo con «+ Capítulo nuevo…» al hacer el APU.`);
   // Hoja: la que ya tiene APU de ese capítulo; si no, por el grupo del capítulo
   const usados = await Promise.all(HOJAS_APU.map((n) => g(`${hoja(n)}/usedRange(valuesOnly=false)?$select=values,address,rowCount,rowIndex`).catch(() => null)));
   let k = usados.findIndex((u: any) => (u?.values || []).some((r: unknown[]) => txt(r[0]).startsWith(cap + "-")));
-  if (k < 0) {
-    const caps = await leerRango(g, "LISTAS", "A5:D54");
-    const grupo = txt(caps.find((r: unknown[]) => txt(r[0]) === cap)?.[3]).toUpperCase();
-    if (!grupo) throw new Error(`El capítulo ${cap} no está en la lista de capítulos.`);
-    k = grupo.includes("ELECTR") ? 0 : grupo.includes("INDIREC") ? 2 : 1;
-  }
+  if (k < 0) k = grupo.includes("ELECTR") ? 0 : grupo.includes("INDIREC") ? 2 : 1;
   const nh = HOJAS_APU[k], u = usados[k];
   const sufijos = HOJAS_APU.flatMap((_, j) => (usados[j]?.values || []).map((r: unknown[]) => txt(r[0])).filter((c: string) => c.startsWith(cap + "-")).map((c: string) => Number(c.split("-")[1]) || 0));
   const codigo = `${cap}-${(sufijos.length ? Math.max(...sufijos) : 0) + 1}`;
@@ -413,6 +527,45 @@ async function apuNuevo(g: any, a: any) {
   for (const f of [r + 1, r + 9, r + 8, r + 16, r + 17]) await g(`${hoja(nh)}/range(address='A${f}:F${f}')/format/font`, { method: "PATCH", body: JSON.stringify({ bold: true }) }).catch(() => {});
   await g(`${hoja(nh)}/range(address='E${r}:F${r + filas.length - 1}')`, { method: "PATCH", body: JSON.stringify({ numberFormat: filas.map(() => ["#,##0", "#,##0"]) }) }).catch(() => {});
   return codigo;
+}
+
+// ---- Documentos visuales del presupuesto, armados en el portal (la hoja del portal con el membrete de regenerativo) ----
+// publicacion 'cliente': PRESUPUESTO/ (lo ve el cliente). 'interna': PRESUPUESTO/ZL_PUBLICACION INTERNA/ (oculto al cliente).
+// Cada una lleva fecha del día y versión siguiente (v01, v02…) por vista y por tipo de presupuesto.
+const verDe = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})\.pdf$/i); return m ? Number(m[1]) : 0; };
+const INTERNA = "ZL_PUBLICACION INTERNA";
+export async function guardarPdfPresupuesto(h: H, encargoId: string, vista: string, tipo: Tipo, publicacion: string, base64: string) {
+  const x = await excelPresupuesto(h, encargoId, false, tipo);
+  if (!x) throw new Error("Este encargo todavía no tiene presupuesto.");
+  if (!base64 || base64.length < 100) throw new Error("No llegó el PDF.");
+  const interna = publicacion === "interna";
+  const carpeta = interna ? `${x.base}/PRESUPUESTO/${INTERNA}` : `${x.base}/PRESUPUESTO`;
+  if (interna) await h.asegurarCarpeta(h.at, carpeta);
+  const VISTA = vista === "espacios" ? "ESPACIOS" : "CAPITULOS";
+  const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
+  const raiz = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)} POR ${VISTA}`.replace(/[\\/:*?"<>|]/g, " ");
+  const hijos = ((await h.graph(h.at, `/me/drive/root:/${h.enc(carpeta)}:/children?$top=200&$select=name,file`))?.value || [])
+    .filter((f: any) => f.file && /\.pdf$/i.test(f.name) && f.name.toUpperCase().includes(`${SUFIJO(tipo)} POR ${VISTA}`));
+  const v = `v${String(Math.max(0, ...hijos.map((f: any) => verDe(f.name))) + 1).padStart(2, "0")}`;
+  const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
+  const nombre = `${fecha}_${raiz}_${v}.pdf`;
+  const bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=rename`, {
+    method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/pdf" }, body: bin,
+  });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d?.error?.message || "No se pudo guardar el PDF.");
+  return { nombre: d.name || nombre, v, web: d.webUrl || "", publicacion: interna ? "interna" : "cliente" };
+}
+// Lo publicado de este presupuesto, para verlo y descargarlo desde el portal (lo interno y lo del cliente)
+export async function publicacionesPresupuesto(h: H, encargoId: string, tipo: Tipo) {
+  const x = await excelPresupuesto(h, encargoId, false, tipo);
+  if (!x) return { documentos: [] };
+  const lee = async (c: string, pub: string) => ((await h.graph(h.at, `/me/drive/root:/${h.enc(c)}:/children?$top=200&$select=id,name,file,webUrl,lastModifiedDateTime`).catch(() => null))?.value || [])
+    .filter((f: any) => f.file && /\.pdf$/i.test(f.name) && f.name.toUpperCase().includes(`${SUFIJO(tipo)} POR`))
+    .map((f: any) => ({ id: f.id, nombre: f.name, web: f.webUrl, fecha: f.lastModifiedDateTime, publicacion: pub, vista: /ESPACIOS/i.test(f.name) ? "espacios" : "capitulos" }));
+  const documentos = [...await lee(`${x.base}/PRESUPUESTO/${INTERNA}`, "interna"), ...await lee(`${x.base}/PRESUPUESTO`, "cliente")]
+    .sort((a: any, b: any) => (a.fecha < b.fecha ? 1 : -1));
+  return { documentos };
 }
 
 // ---- PDF del cliente: la hoja CLIENTE CAPITULOS o CLIENTE ESPACIOS, sola ----

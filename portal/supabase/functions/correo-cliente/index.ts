@@ -2,11 +2,14 @@
 //   {accion:'revisar_envios', clave}  → (cada hora, pg_cron) documentos nuevos de DOC _ ENV de cada encargo
 //   {accion:'aviso_respuesta', comentario_id} → (administración) respuesta de regenerativo a una duda o comentario
 //   {accion:'aviso_mensaje', comentario_id}   → (administración) «Mensaje al cliente» escrito en el encargo
-//   {accion:'bienvenida', encargo_id}         → (administración, al despegar) bienvenida al cliente con su acceso al portal (sin la propuesta)
+//   {accion:'bienvenida', encargo_id}         → (administración, al activar el encargo para el cliente) bienvenida con su acceso al portal
+//   {accion:'pausa', encargo_id}              → (administración, al desactivarlo) avisos del portal en pausa
+// Al cliente solo le llegan correos mientras el encargo está activo para él (encargos.activo_cliente).
 // Asunto de todo correo al cliente: «REG  I  NOMBRE DE PROYECTO  I  texto» (formato de Andrés).
 // Salen como proyectos@regenerativo.co (con copia a apardo@) desde la cuenta conectada a OneDrive.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
+import { plantillaCliente, P, LISTA, correoBienvenidaCliente, correoPausaCliente, correoMensajeCliente, correoCambiosAsociado, CORREO_PROYECTOS as PROYECTOS } from "../_shared/correo.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -34,25 +37,15 @@ async function hijos(at: string, ruta: string) {
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(ruta)}:/children?$top=200&$select=name,file,folder,lastModifiedDateTime`, { headers: { Authorization: `Bearer ${at}` } });
   return r.ok ? ((await r.json()).value || []) : null;
 }
-async function correosCliente(encargoId: string): Promise<string[]> {
-  const { data: e } = await admin.from("encargos").select("estado,cliente:clientes(email)").eq("id", encargoId).maybeSingle();
-  if ((e as any)?.estado === "cerrado") return [];   // encargo cancelado: no se le escribe al cliente
-  return String((e as any)?.cliente?.email || "").split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+async function datosCliente(encargoId: string, aunInactivo = false): Promise<{ para: string[]; nombre: string }> {
+  const { data: e } = await admin.from("encargos").select("estado,activo_cliente,cliente:clientes(email,nombre)").eq("id", encargoId).maybeSingle();
+  if ((e as any)?.estado === "cerrado") return { para: [], nombre: "" };   // encargo cancelado: no se le escribe al cliente
+  if (!aunInactivo && (e as any)?.activo_cliente === false) return { para: [], nombre: "" };   // sin activar para el cliente: no le llega nada
+  const para = String((e as any)?.cliente?.email || "").split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+  return { para, nombre: String((e as any)?.cliente?.nombre || "") };
 }
-// Membrete de los correos: encabezado y pie van como imagen (Stolzl se ve igual en cualquier correo); el texto en Metronic Pro con Arial de respaldo.
-const MEMB = "https://regenerativo.co/portal/assets/correo";
-const membrete = (contenido: string) => `<!doctype html><html><head><meta charset="utf-8"><style>@font-face{font-family:"Metronic Pro";src:url(https://regenerativo.co/portal/assets/fonts/metronic-regular.woff) format("woff")}</style></head>
-<body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#ffffff;border-collapse:collapse;margin:0">
-<tr><td style="padding:32px 32px 0"><img src="${MEMB}/membrete-sup.png" width="440" alt="PORTAL DE ENCARGOS · regenerativo" style="display:block;width:440px;max-width:100%;height:auto;border:0"></td></tr>
-<tr><td style="padding:30px 32px 8px;font-family:'Metronic Pro',Arial,sans-serif;color:#1D1D1B;font-size:15px;line-height:1.55">${contenido}</td></tr>
-<tr><td style="padding:34px 32px 32px"><img src="${MEMB}/membrete-inf.png" width="440" alt="Área de Proyectos · Por _ regenerativo · www.regenerativo.co · @_regenerativo_ · +57 320 215 0932" style="display:block;width:440px;max-width:100%;height:auto;border:0"></td></tr>
-</table></body></html>`;
-const CEJA = (t: string) => `<p style="margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7A7A7A">${t}</p>`;
-const BOTON = (url: string) => `<p style="margin:24px 0"><a href="${url}" style="display:inline-block;background:#1D1D1B;color:#fff;text-decoration:none;border-radius:999px;padding:11px 22px;font-size:14px">Ver en el portal</a></p>`;
-const NOTA = `<p style="margin:0;color:#7A7A7A;font-size:12px">Entra en la pestaña Clientes con el nombre del encargo y tu contraseña.</p>`;
-function plantilla(ceja: string, titulo: string, cuerpo: string) {
-  return membrete(`${CEJA(escH(ceja))}<h2 style="margin:0 0 18px;font-weight:400;font-size:22px;line-height:1.3">${escH(titulo)}</h2>${cuerpo}${BOTON(PORTAL)}${NOTA}`);
-}
+const correosCliente = async (id: string) => (await datosCliente(id)).para;
+// La plantilla de los correos está en ../_shared/correo.ts (una sola para todo el portal).
 // Sale como proyectos@regenerativo.co con copia a apardo@. Si Microsoft no deja "Enviar como" proyectos@, sale de apardo@ con copia a proyectos@.
 const CORREO_APARDO = "apardo@regenerativo.co";
 // «26  I  CASA E» → «REG  I  CASA E  I  texto»
@@ -110,22 +103,8 @@ async function revisarEnvios() {
     // Primera revisión de un encargo nuevo: se avisan los documentos que ya están en DOC _ ENV, menos la propuesta
     // (la propuesta la envía Andrés; la copia «AAAA MM DD _ PROPUESTA ECONÓMICA» que deja el despegue no se avisa)
     const nuevos = antes ? docs.filter((a) => !antes.includes(a.ruta)) : docs.filter((a) => !/PROPUESTA ECON[OÓ]MICA/i.test(a.ruta) && !/^REGPE_|^SCREG_|^\d{6}_REGPE_/i.test(a.nombre));
-    let enviado = false;
-    if (nuevos.length) {
-      const para = await correosCliente(e.id);
-      if (para.length) {
-        atCorreo = atCorreo || await token("offline_access Mail.Send");
-        // Solo las carpetas donde hay algo nuevo (los nombres de los archivos no van en el correo)
-        const carpetas = [...new Set(nuevos.map((a) => { const s = a.ruta.split("/"); return s.length > 2 ? s.slice(1, -1).join(" / ") : a.nombre; }))];
-        const html = plantilla("Nuevos documentos", e.nombre,
-          `<p style="font-size:15px;line-height:1.5;margin:0 0 14px">Revisa los archivos nuevos en:</p>
-           <p style="font-size:15px;line-height:1.5;margin:0 0 8px;font-weight:700;letter-spacing:.04em">DOCUMENTOS</p>
-           <ul style="list-style:none;margin:0;padding:0;font-size:15px;line-height:1.5;max-width:520px;border-top:1px dotted #CFCFCF">${carpetas.map((c) => `<li style="padding:9px 0;border-bottom:1px dotted #CFCFCF">${escH(c)}</li>`).join("")}</ul>`);
-        const adj = await adjuntosPdf(at, e.onedrive_carpeta, nuevos.map((a) => a.ruta)).catch(() => []);
-        enviado = await enviar(atCorreo, para, asuntoREG(e.nombre, nuevos.length === 1 ? "Nuevo documento" : "Nuevos documentos"), html, adj);
-        if (!enviado) continue;   // se reintenta en la próxima revisión
-      }
-    }
+    // Los documentos nuevos de DOC _ ENV ya no salen en un correo aparte: van en «Actualización» (avisos-cliente), un solo correo al día.
+    const enviado = false;
     if (!antes || nuevos.length || rutas.length !== antes.length) await admin.from("encargos").update({ docs_avisados: rutas }).eq("id", e.id);
     res.push({ encargo: e.nombre, base: !antes, nuevos: nuevos.length, enviado });
   }
@@ -140,10 +119,9 @@ async function avisoRespuesta(id: string) {
   if (!para.length) return { enviado: false, motivo: "El cliente no tiene correo para avisos (Ajustes del encargo)." };
   const at = await token("offline_access Mail.Send");
   const nombre = (c as any).encargo?.nombre || "";
-  const html = plantilla("Respuesta de regenerativo", nombre,
-    `<p style="color:#7A7A7A;margin:0 0 6px">Tu mensaje</p><p style="font-size:15px;line-height:1.5;margin:0 0 16px">${escH(c.texto).replace(/\n/g, "<br>")}</p>
-     <p style="color:#7A7A7A;margin:0 0 6px">Respuesta</p><p style="font-size:16px;line-height:1.5;border-top:1px dotted #CFCFCF;border-bottom:1px dotted #CFCFCF;padding:12px 0;margin:0">${escH(c.respuesta).replace(/\n/g, "<br>")}</p>`);
-  const ok = await enviar(at, para, asuntoREG(nombre, "Respuesta a tu mensaje"), html);
+  const { nombre: cli } = await datosCliente(c.encargo_id);
+  const html = correoMensajeCliente({ encargo: nombre, cliente: cli, correos: para, pregunta: String(c.texto || ""), mensaje: String(c.respuesta || "") });
+  const ok = await enviar(at, para, asuntoREG(nombre, "Mensaje de regenerativo"), html);
   if (ok) await admin.from("comentarios").update({ respuesta_avisada: new Date().toISOString() }).eq("id", id);
   return { enviado: ok, desde: comoProyectos === false ? CORREO_APARDO : CORREO_PROYECTOS };
 }
@@ -158,27 +136,81 @@ async function avisoMensaje(id: string, uid: string) {
   if (!para.length) return { enviado: false, motivo: "El cliente no tiene correo para avisos (Ajustes del encargo)." };
   const at = await token("offline_access Mail.Send");
   const nombre = (c as any).encargo?.nombre || "";
-  const html = plantilla("Mensaje de regenerativo", nombre,
-    `<p style="font-size:16px;line-height:1.5;border-top:1px dotted #CFCFCF;border-bottom:1px dotted #CFCFCF;padding:12px 0;margin:0">${escH(c.texto).replace(/\n/g, "<br>")}</p>
-     <p style="color:#7A7A7A;font-size:13px;margin:14px 0 0">Si tienes una duda, respóndela desde el portal en «¿Tienes una duda?».</p>`);
+  const { nombre: cli } = await datosCliente(c.encargo_id);
+  const html = correoMensajeCliente({ encargo: nombre, cliente: cli, correos: para, mensaje: String(c.texto || "") });
   const ok = await enviar(at, para, asuntoREG(nombre, "Mensaje de regenerativo"), html);
   if (ok) await admin.from("comentarios").update({ avisado: new Date().toISOString() }).eq("id", id);
   return ok ? { enviado: true, para: para.join(", ") } : { enviado: false, motivo: "Microsoft no aceptó el envío del correo." };
 }
 // Bienvenida al despegar: el cliente sabe que su encargo ya está en el portal y cómo entrar (sin la propuesta, que la envía Andrés)
+// Cada hora: lo que cambió cada persona del equipo en un encargo → un correo por persona y encargo a quienes deben saberlo
+const TABLA_ES: Record<string, string> = { encargos: "Encargo", encargo_adicionales: "Adicional", fin_movimientos: "Finanzas", documentos: "Documento", gantt_tareas: "Cronograma",
+  cuentas_cobro: "Cuenta de cobro", cuotas: "Plan de pagos", plan_pagos: "Plan de pagos", miembros_encargo: "Acceso", encargo_responsables: "Responsable", presupuestos: "Presupuesto",
+  presupuesto_capitulos: "Presupuesto", comentarios: "Comentario", encargo_dias_no_laborables: "Día no laborable" };
+const ACCION_ES: Record<string, string> = { crear: "creado", editar: "editado", borrar: "borrado" };
+const corto = (v: unknown) => { const t = v === null || v === undefined || v === "" ? "vacío" : String(v); return t.length > 40 ? t.slice(0, 39) + "…" : t; };
+async function cambiosAsociados() {
+  const { data: admins } = await admin.from("roles_usuario").select("usuario_id").eq("rol", "admin");
+  const esAdm = new Set((admins || []).map((x: any) => x.usuario_id));
+  const { data: encs } = await admin.from("encargos").select("id,nombre,cambios_avisados_hasta,cliente:clientes(nombre)").neq("estado", "cerrado");
+  let at: string | null = null; const res: any[] = [];
+  for (const e of encs || []) {
+    const desde = (e as any).cambios_avisados_hasta;
+    const { data: h } = await admin.from("historial_encargo").select("fecha,usuario,usuario_nombre,tabla,accion,registro,cambios").eq("encargo_id", e.id).gt("fecha", desde).order("fecha").limit(500);
+    // Quién debe saberlo: los cambios de un asociado le llegan a proyectos@ y a los otros asociados del encargo;
+    // los cambios de administración les llegan a los asociados del encargo
+    const deAsoc = (h || []).filter((x: any) => x.usuario);
+    const { data: mies } = await admin.from("miembros_encargo").select("usuario_id").eq("encargo_id", e.id).eq("rol", "equipo");
+    const ids = (mies || []).map((m: any) => m.usuario_id).filter((id: string) => !esAdm.has(id));
+    const { data: pers } = ids.length ? await admin.from("perfiles").select("id,email").in("id", ids) : { data: [] };
+    const asociados = (pers || []).map((m: any) => ({ id: m.id, email: String(m.email || "").toLowerCase() })).filter((m: any) => m.email);
+    if ((h || []).length) {
+      const porQuien = new Map<string, any[]>();
+      for (const x of deAsoc) { if (!porQuien.has(x.usuario)) porQuien.set(x.usuario, []); porQuien.get(x.usuario)!.push(x); }
+      let ok = true;
+      for (const [, l] of porQuien) {
+        const quien = l[0].usuario_nombre || "Un asociado";
+        const lineas = l.map((x: any) => {
+          const base = `${TABLA_ES[x.tabla] || x.tabla}: ${x.registro ? "«" + corto(x.registro) + "» " : ""}${ACCION_ES[x.accion] || x.accion}`;
+          const c = x.cambios && typeof x.cambios === "object" ? Object.entries(x.cambios).slice(0, 3).map(([k, v]: any) => `${k.replace(/_/g, " ")} de ${corto(v?.[0])} a ${corto(v?.[1])}`).join("; ") : "";
+          return c ? `${base} (${c})` : base;
+        });
+        const lista = lineas.length > 30 ? [...lineas.slice(0, 30), `Y ${lineas.length - 30} cambios más (míralos en el historial del encargo)`] : lineas;
+        at = at || await token("offline_access Mail.Send");
+        const html = correoCambiosAsociado({ encargo: e.nombre, cliente: (e as any).cliente?.nombre, quien, cuando: l[l.length - 1].fecha, cambios: lista });
+        const autor = l[0].usuario;
+        const para = [...new Set([...(esAdm.has(autor) ? [] : [PROYECTOS]), ...asociados.filter((m: any) => m.id !== autor).map((m: any) => m.email)])];
+        if (!para.length) continue;   // encargo sin asociados: los cambios de administración no se avisan a nadie
+        const enviado = await enviar(at, para, asuntoREG(e.nombre, `Cambios de ${quien}`), html);
+        ok = ok && enviado; res.push({ encargo: e.nombre, quien, cambios: l.length, enviado });
+      }
+      if (ok) await admin.from("encargos").update({ cambios_avisados_hasta: h![h!.length - 1].fecha }).eq("id", e.id);
+    }
+  }
+  return res;
+}
+
 async function bienvenida(encargoId: string) {
-  const { data: e } = await admin.from("encargos").select("id,nombre,bienvenida_enviada").eq("id", encargoId).maybeSingle();
+  // Sale cuando administración activa el encargo para el cliente (Configuración del encargo)
+  const { data: e } = await admin.from("encargos").select("id,nombre").eq("id", encargoId).maybeSingle();
   if (!e) return { enviado: false, motivo: "No encontré el encargo." };
-  if ((e as any).bienvenida_enviada) return { enviado: true, ya: true };
-  const para = await correosCliente(encargoId);
-  if (!para.length) return { enviado: false, motivo: "El cliente no tiene correo para avisos (Ajustes del encargo)." };
+  const { para, nombre: cli } = await datosCliente(encargoId);
+  if (!para.length) return { enviado: false, motivo: "El cliente no tiene correo para avisos, o el encargo no está activo para el cliente." };
   const at = await token("offline_access Mail.Send");
-  const html = plantilla("Bienvenida", e.nombre,
-    `<p style="font-size:15px;line-height:1.55;margin:0 0 12px">Tu encargo ya está en el portal de regenerativo.</p>
-     <p style="font-size:15px;line-height:1.55;margin:0 0 12px">Ahí vas a encontrar los documentos que te enviemos, los pagos, el cronograma y un espacio para escribirnos tus dudas. Cada vez que haya algo nuevo te llega un aviso a este correo.</p>
-     <p style="font-size:15px;line-height:1.55;margin:0">Entra en <a href="${PORTAL}" style="color:#1A1A1A">regenerativo.co/portal</a> con el nombre del encargo y la contraseña, que te compartimos por aparte.</p>`);
+  const html = correoBienvenidaCliente({ encargo: e.nombre, cliente: cli, correos: para });
   const ok = await enviar(at, para, asuntoREG(e.nombre, "Bienvenida al portal"), html);
   if (ok) await admin.from("encargos").update({ bienvenida_enviada: new Date().toISOString() }).eq("id", encargoId);
+  return ok ? { enviado: true, para: para.join(", ") } : { enviado: false, motivo: "Microsoft no aceptó el envío del correo." };
+}
+// Al desactivar el encargo para el cliente: un último correo que le dice que los avisos quedan en pausa (no es borrar el encargo)
+async function pausa(encargoId: string) {
+  const { data: e } = await admin.from("encargos").select("id,nombre").eq("id", encargoId).maybeSingle();
+  if (!e) return { enviado: false, motivo: "No encontré el encargo." };
+  const { para, nombre: cli } = await datosCliente(encargoId, true);
+  if (!para.length) return { enviado: false, motivo: "El cliente no tiene correo para avisos." };
+  const at = await token("offline_access Mail.Send");
+  const html = correoPausaCliente({ encargo: e.nombre, cliente: cli, correos: para });
+  const ok = await enviar(at, para, asuntoREG(e.nombre, "Avisos del portal en pausa"), html);
   return ok ? { enviado: true, para: para.join(", ") } : { enviado: false, motivo: "Microsoft no aceptó el envío del correo." };
 }
 
@@ -189,17 +221,17 @@ Deno.serve(async (req) => {
     if (b.accion === "revisar_envios") {
       const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
       if (!k?.refresh_token || b.clave !== k.refresh_token) return json({ error: "Sin acceso." }, 403);
-      return json(await revisarEnvios());
+      const envios = await revisarEnvios();
+      const cambios = await cambiosAsociados().catch((err) => [{ error: (err as Error).message }]);
+      return json({ ...envios, cambios_asociados: cambios });
     }
     // Prueba: un aviso de ejemplo solo a apardo@, saliendo como proyectos@ (dice de qué cuenta salió)
     if (b.accion === "prueba") {
       const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
       if (!k?.refresh_token || b.clave !== k.refresh_token) return json({ error: "Sin acceso." }, 403);
       const at = await token("offline_access Mail.Send");
-      const html = plantilla("Nuevos documentos", "26  I  EJEMPLO (PRUEBA)",
-        `<p style="font-size:15px;line-height:1.5">Hola, te compartimos un documento nuevo del proyecto:</p>
-         <ul style="list-style:none;margin:0;padding:0;font-size:15px;line-height:1.5;max-width:520px;border-top:1px dotted #CFCFCF"><li style="padding:9px 0;border-bottom:1px dotted #CFCFCF">EJEMPLO DE DOCUMENTO.pdf</li></ul>
-         <p style="color:#7A7A7A;font-size:12px">Este es un correo de prueba del portal: así le llegan los avisos al cliente.</p>`);
+      const html = plantillaCliente({ ceja: "Actualización", encargo: "26  I  EJEMPLO (PRUEBA)", cliente: "Cliente de ejemplo", correos: [CORREO_APARDO],
+        cuerpo: P("Revisa los archivos nuevos en:", 14) + LISTA("DOCUMENTOS", ["EJEMPLO DE DOCUMENTO.pdf"]) + `<p style="color:#7A7A7A;font-size:12px">Este es un correo de prueba del portal: así le llegan los avisos al cliente.</p>` });
       const ok = await enviarCliente(at, [CORREO_APARDO], "Prueba · Nuevo documento · 26  I  EJEMPLO", html);
       return json({ enviado: ok, desde: comoProyectos ? CORREO_PROYECTOS : CORREO_APARDO });
     }
@@ -209,11 +241,12 @@ Deno.serve(async (req) => {
       if (!esAdmin) return json({ error: "Solo administración." }, 403);
       return json(await avisoRespuesta(String(b.comentario_id || "")));
     }
-    if (b.accion === "aviso_mensaje" || b.accion === "bienvenida") {
+    if (b.accion === "aviso_mensaje" || b.accion === "bienvenida" || b.accion === "pausa") {
       const usuario = createClient(URL_SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
       const { data: esAdmin } = await usuario.rpc("es_admin");
       if (!esAdmin) return json({ error: "Solo administración." }, 403);
       if (b.accion === "bienvenida") return json(await bienvenida(String(b.encargo_id || "")));
+      if (b.accion === "pausa") return json(await pausa(String(b.encargo_id || "")));
       const { data: u } = await usuario.auth.getUser();
       return json(await avisoMensaje(String(b.comentario_id || ""), u?.user?.id || ""));
     }

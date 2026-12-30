@@ -28,6 +28,7 @@ function preparar() {
       Stolzl: { normal: 'stolzl-book.ttf', bold: 'stolzl-medium.ttf', italics: 'stolzl-book.ttf', bolditalics: 'stolzl-medium.ttf' },
       StolzlLight: { normal: 'stolzl-light.ttf', bold: 'stolzl-book.ttf', italics: 'stolzl-light.ttf', bolditalics: 'stolzl-book.ttf' },
       Metronic: { normal: 'metronic-regular.otf', bold: 'metronic-semibold.otf', italics: 'metronic-italic.otf', bolditalics: 'metronic-semibold.otf' },
+      MetronicLight: { normal: 'metronic-light.otf', bold: 'metronic-regular.otf', italics: 'metronic-light.otf', bolditalics: 'metronic-regular.otf' },
     };
   })();
   listo.catch(() => { listo = null; });
@@ -112,4 +113,10 @@ export async function descargarPDF({ servicio, documento, codigo, nombre, cuerpo
     content: contenido,
   };
   window.pdfMake.createPdf(def).download(nombre);
+}
+
+// PDF desde una definición ya armada (p. ej. los documentos del presupuesto): Stolzl y Metronic incrustadas. Devuelve el base64.
+export async function pdfDeDefinicion(def) {
+  await preparar();
+  return new Promise(ok => window.pdfMake.createPdf(def).getBase64(ok));
 }

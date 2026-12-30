@@ -3,6 +3,7 @@
 // (tareas que debieron empezar y las que empiezan en los próximos 7 días), propuestas sin decisión y finanzas en una línea.
 // Los encargos cancelados (estado 'cerrado') y finalizados no entran.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { membrete } from "../_shared/correo.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -32,12 +33,7 @@ async function enviar(asunto: string, html: string) {
   if (!s.ok) throw new Error(`Correo ${s.status}: ${(await s.text()).slice(0, 200)}`);
 }
 
-const membrete = (contenido: string) => `<!doctype html><html><head><meta charset="utf-8"><style>@font-face{font-family:"Metronic Pro";src:url(https://regenerativo.co/portal/assets/fonts/metronic-regular.woff) format("woff")}</style></head>
-<body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#ffffff;border-collapse:collapse;margin:0">
-<tr><td style="padding:32px 32px 0"><img src="${MEMB}/membrete-sup.png" width="440" alt="PORTAL DE ENCARGOS · regenerativo" style="display:block;width:440px;max-width:100%;height:auto;border:0"></td></tr>
-<tr><td style="padding:30px 32px 8px;font-family:'Metronic Pro',Arial,sans-serif;color:#1D1D1B;font-size:15px;line-height:1.55">${contenido}</td></tr>
-<tr><td style="padding:34px 32px 32px"><img src="${MEMB}/membrete-inf.png" width="440" alt="Área de Proyectos · Por _ regenerativo · www.regenerativo.co · @_regenerativo_ · +57 320 215 0932" style="display:block;width:440px;max-width:100%;height:auto;border:0"></td></tr>
-</table></body></html>`;
+// Membrete: uno solo para todo el portal, en ../_shared/correo.ts
 const CEJA = (t: string) => `<p style="margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7A7A7A">${t}</p>`;
 const sec = (t: string, cuerpo: string) => `<h3 style="font-weight:400;font-size:17px;margin:24px 0 8px">${t}</h3>${cuerpo}`;
 const lista = (l: string[]) => `<ul style="font-size:14px;margin:0 0 0 18px;padding:0">${l.map((x) => `<li style="margin:0 0 5px">${x}</li>`).join("")}</ul>`;
