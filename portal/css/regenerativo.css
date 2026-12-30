@@ -5035,7 +5035,6 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .enc-mod > div { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
 .enc-mod b { font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .enc-mod .sub { font-size: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.enc-mod.publicado > div .sub { display: none; }
 /* Todo lo que abre el drive (OneDrive): solo el ícono de folder */
 .acc-folder { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: #F3F3F3; color: #1E221D; cursor: pointer; text-decoration: none; }
 .acc-folder svg { width: 15px; height: 15px; }
@@ -5057,9 +5056,6 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .comp-folder[open] > summary { margin-bottom: 12px; }
 .comp-folder[open] > summary .fin-pleg-ico { transform: rotate(-135deg) translateY(-2px); }
 .comp-folder .od-cab h3:empty { display: none; }
-.comp-pub-est { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: #7A7A7A; white-space: nowrap; }
-.comp-pub-doc { min-width: 0; max-width: 300px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--lv-tinta); }
-.comp-pub-v { flex: none; padding: 2px 9px; border-radius: 99px; background: #00758F; color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .02em; }
 @media (max-width: 1023px) {   /* celular e iPad: el nombre y su Excel ocupan la primera línea; debajo, Diseño / Obra, publicar, folder e interruptor */
   .comp-barra { flex-wrap: wrap; }
   .comp-barra > .comp-tit { flex-wrap: wrap; row-gap: 2px; flex-basis: 100%; }
@@ -5067,7 +5063,7 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 }
 @media (max-width: 600px) {
   .comp-barra > .comp-tit .sub { white-space: normal; flex-basis: 100%; }
-  .comp-pub { order: 3; flex-basis: 100%; justify-content: space-between; }
+  .comp-pub { order: 3; flex-basis: 100%; flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; }
 }
 /* Interruptor pequeño para activar o desactivar un módulo */
 .enc-switch { flex: none; position: relative; width: 34px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 99px; background: #D6D6D6; cursor: pointer; transition: background .2s; }
@@ -11679,3 +11675,23 @@ body.ingreso .lv-acc-card label {
 .lv .logo-reg.v-tit .l { opacity: 0; transition: opacity 0.5s ease; transition-delay: var(--ld, 0ms); }
 .lv .logo-reg.v-tit.v-in .l { opacity: 1; }
 .lv .logo-reg.v-tit.v-reset .l { transition: none; }   /* al cambiar el menú, las letras se apagan de una vez antes de escribirse */
+/* Publicar cliente / Publicar interno: ventana con sus pasos (Andrés, 30 dic 2026) */
+.modal.modal-publicar { max-width: 560px; }
+.pub-vista { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); }
+.pub-vista select { flex: 0 1 220px; min-width: 0; }
+.pub-filas { display: grid; grid-template-columns: minmax(0, 1fr); }
+.pub-filas[hidden] { display: none; }
+.pub-fila { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); }
+.pub-fila p { margin: 0; font-size: 13px; color: #7A7A7A; }
+.pub-fila p b { display: block; font-weight: 500; color: var(--lv-tinta); }
+.pub-fila p .sub { display: block; margin-top: 2px; }
+.pub-fila .btn { flex: none; }
+.pub-fila .btn:not(.ico) svg { width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; }
+.pub-datos { display: grid; gap: 6px; margin: 0 0 14px; font-size: 13px; }
+.pub-datos div { display: flex; gap: 10px; }
+.pub-datos dt { flex: none; width: 64px; color: #7A7A7A; }
+.pub-datos dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pub-vista-correo { display: block; width: 100%; height: 340px; border: 1px dotted rgba(153, 153, 153, 0.55); border-radius: 8.5px; background: #fff; }
+@media (max-width: 600px) {
+  .pub-fila:not([data-fila="drive"]):not([data-fila="enviar"]) { flex-direction: column; align-items: stretch; gap: 8px; }
+}

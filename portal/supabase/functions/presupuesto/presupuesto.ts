@@ -570,27 +570,34 @@ async function apuNuevo(g: any, a: any) {
 // Cada una lleva fecha del día y versión siguiente (v01, v02…) por vista y por tipo de presupuesto.
 const verDe = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})\.pdf$/i); return m ? Number(m[1]) : 0; };
 const INTERNA = "ZL_PUBLICACION INTERNA";
-export async function guardarPdfPresupuesto(h: H, encargoId: string, vista: string, tipo: Tipo, publicacion: string, base64: string) {
+// publicacion 'pdf_cliente' (Publicar cliente › Generar PDF): PRESUPUESTO/ZL_PUBLICACION CLIENTE/, guardado pero sin cargarlo al portal.
+// version: la del Excel guardado en el Drive (v01, v02…); con ella el PDF se guarda encima si ya existe esa versión.
+const CLIENTE_PDF = "ZL_PUBLICACION CLIENTE";
+export async function guardarPdfPresupuesto(h: H, encargoId: string, vista: string, tipo: Tipo, publicacion: string, base64: string, version = "") {
   const x = await excelPresupuesto(h, encargoId, false, tipo);
   if (!x) throw new Error("Este encargo todavía no tiene presupuesto.");
   if (!base64 || base64.length < 100) throw new Error("No llegó el PDF.");
-  const interna = publicacion === "interna";
-  const carpeta = interna ? `${x.base}/PRESUPUESTO/${INTERNA}` : `${x.base}/PRESUPUESTO`;
-  if (interna) await h.asegurarCarpeta(h.at, carpeta);
+  const interna = publicacion === "interna", oculto = interna || publicacion === "pdf_cliente";
+  const carpeta = interna ? `${x.base}/PRESUPUESTO/${INTERNA}` : oculto ? `${x.base}/PRESUPUESTO/${CLIENTE_PDF}` : `${x.base}/PRESUPUESTO`;
+  if (oculto) await h.asegurarCarpeta(h.at, carpeta);
   const VISTA = vista === "espacios" ? "ESPACIOS" : "CAPITULOS";
   const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
   const raiz = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)} POR ${VISTA}`.replace(/[\\/:*?"<>|]/g, " ");
-  const hijos = ((await h.graph(h.at, `/me/drive/root:/${h.enc(carpeta)}:/children?$top=200&$select=name,file`))?.value || [])
+  const hijos = ((await h.graph(h.at, `/me/drive/root:/${h.enc(carpeta)}:/children?$top=200&$select=id,name,file`))?.value || [])
     .filter((f: any) => f.file && /\.pdf$/i.test(f.name) && f.name.toUpperCase().includes(`${SUFIJO(tipo)} POR ${VISTA}`));
-  const v = `v${String(Math.max(0, ...hijos.map((f: any) => verDe(f.name))) + 1).padStart(2, "0")}`;
+  const v = /^v\d{2,3}$/.test(version) ? version : `v${String(Math.max(0, ...hijos.map((f: any) => verDe(f.name))) + 1).padStart(2, "0")}`;
   const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
   const nombre = `${fecha}_${raiz}_${v}.pdf`;
+  // La misma versión ya guardada (otro día u otra hora): se guarda encima, con el nombre de hoy, para que quede una sola por versión
+  const misma = version ? hijos.find((f: any) => verDe(f.name) === Number(v.slice(1))) : null;
   const bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=rename`, {
+  const destino = misma ? `/me/drive/items/${misma.id}/content` : `/me/drive/root:/${h.enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=rename`;
+  const r = await fetch(`https://graph.microsoft.com/v1.0${destino}`, {
     method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/pdf" }, body: bin,
   });
-  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d?.error?.message || "No se pudo guardar el PDF.");
-  return { nombre: d.name || nombre, v, web: d.webUrl || "", publicacion: interna ? "interna" : "cliente" };
+  let d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d?.error?.message || "No se pudo guardar el PDF.");
+  if (misma && misma.name !== nombre) d = await h.graph(h.at, `/me/drive/items/${misma.id}`, { method: "PATCH", body: JSON.stringify({ name: nombre }) }).catch(() => d);
+  return { nombre: d.name || nombre, v, web: d.webUrl || "", publicacion: interna ? "interna" : publicacion === "pdf_cliente" ? "pdf_cliente" : "cliente" };
 }
 // Lo publicado de este presupuesto, para verlo y descargarlo desde el portal (lo interno y lo del cliente)
 export async function publicacionesPresupuesto(h: H, encargoId: string, tipo: Tipo) {
@@ -647,4 +654,45 @@ export async function pdfPresupuesto(h: H, encargoId: string, vista: string, pub
   } finally {
     await h.graph(h.at, `/me/drive/items/${tmp.id}`, { method: "DELETE" }).catch(() => {});
   }
+}
+
+// ---- Versiones del Excel en el Drive (Publicar cliente / Publicar interno, Andrés 30 dic 2026) ----
+// Al abrir la ventana se guarda una copia del Excel con la fecha del día y su versión en <carpeta>/ZL_VERSIONES (oculta al cliente):
+// si el Excel cambió desde la última copia, versión nueva (v02, v03…); si no, se guarda encima de la versión actual con la fecha de hoy.
+const VERSIONES = "ZL_VERSIONES";
+const tallo = (n: string) => String(n || "").replace(/\.xlsx$/i, "").replace(/^\d{6}_/, "").replace(/[_\s-]v\d{1,3}$/i, "").trim();
+const verXlsx = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})\.xlsx$/i); return m ? Number(m[1]) : 0; };
+const vTxt = (k: number) => `v${String(k).padStart(2, "0")}`;
+async function copiasExcel(h: H, carpeta: string, item: any) {
+  const t = tallo(item.name).toUpperCase();
+  return ((await h.graph(h.at, `/me/drive/root:/${h.enc(`${carpeta}/${VERSIONES}`)}:/children?$top=200&$select=id,name,file,webUrl,lastModifiedDateTime`).catch(() => null))?.value || [])
+    .filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && tallo(f.name).toUpperCase() === t)
+    .sort((a: any, b: any) => verXlsx(b.name) - verXlsx(a.name));
+}
+export async function versionExcel(h: H, carpeta: string, item: any) {
+  const c = await copiasExcel(h, carpeta, item);
+  return c[0] ? { v: vTxt(verXlsx(c[0].name)), nombre: c[0].name, fecha: c[0].lastModifiedDateTime } : null;
+}
+const huella = async (b: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", b))).map((x) => x.toString(16).padStart(2, "0")).join("");
+export async function guardarVersionExcel(h: H, carpeta: string, item: any) {
+  const leer = async (id: string) => { const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${id}/content`, { headers: { Authorization: `Bearer ${h.at}` } });
+    if (!r.ok) throw new Error("No se pudo leer el Excel del Drive."); return await r.arrayBuffer(); };
+  await h.asegurarCarpeta(h.at, `${carpeta}/${VERSIONES}`);
+  const bin = await leer(item.id);
+  const ult = (await copiasExcel(h, carpeta, item))[0];
+  const igual = ult ? (await huella(bin)) === (await huella(await leer(ult.id))) : false;
+  const k = !ult ? 1 : igual ? verXlsx(ult.name) : verXlsx(ult.name) + 1;
+  const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
+  const nombre = `${fecha}_${tallo(item.name)}_${vTxt(k)}.xlsx`;
+  let d: any;
+  if (ult && igual) {
+    // Sin cambios: misma versión, guardada encima con la fecha de hoy
+    if (ult.name !== nombre) d = await h.graph(h.at, `/me/drive/items/${ult.id}`, { method: "PATCH", body: JSON.stringify({ name: nombre }) });
+    else d = ult;
+  } else {
+    const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${carpeta}/${VERSIONES}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, {
+      method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/octet-stream" }, body: bin });
+    d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d?.error?.message || "No se pudo guardar la versión en el Drive.");
+  }
+  return { v: vTxt(k), nombre, nueva: !(ult && igual), web: d?.webUrl || "", fecha };
 }

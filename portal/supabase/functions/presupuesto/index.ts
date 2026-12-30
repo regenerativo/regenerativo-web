@@ -11,8 +11,8 @@
 //   {tipo:'obra'|'diseno'} en las acciones crono_*: CRONOGRAMA DE OBRA (por defecto) o CRONOGRAMA DE DISEÑO
 //   'crono_excel'  → {crear?}: pasa el cronograma del portal al Excel de PROGRAMACIÓN (REGCRO_…_CRONOGRAMA DE OBRA.xlsx) sin pisar lo editado a mano
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto, guardarPdfPresupuesto, publicacionesPresupuesto, tipoDe } from "./presupuesto.ts";
-import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma, tipoCrono } from "./cronograma.ts";
+import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto, guardarPdfPresupuesto, publicacionesPresupuesto, tipoDe, guardarVersionExcel, versionExcel } from "./presupuesto.ts";
+import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma, tipoCrono, excelCronograma } from "./cronograma.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -66,7 +66,29 @@ Deno.serve(async (req) => {
     const conClave = !!(k?.refresh_token && b.clave === k.refresh_token);
     if (!esAdmin && rol !== "equipo" && !conClave) return json({ error: "Sin acceso." }, 403);   // el cliente nunca ve el presupuesto interno
     const h = { at: await accesoGraph(), graph, enc, admin, baseEncargo, asegurarCarpeta, GESTION };
-    if (b.accion === "crono_excel") return json(await cronogramaExcel(h, b.encargo_id, !!b.crear && (!!esAdmin || conClave), tipoCrono(b.tipo), b.desde === "diseno" ? "diseno" : null));
+    // Paso de diseño a obra (presupuesto o programación): queda en el historial del encargo, así el aviso de cambios de cada hora
+    // se lo cuenta a los asociados del encargo. Al cliente no le llega nada (Andrés, 30 dic 2026).
+    const aObra = async (tabla: string, registro: string) => {
+      const { data: u } = await usuario.auth.getUser(); const id = u?.user?.id; if (!id) return;
+      const { data: p } = await admin.from("perfiles").select("nombre,email").eq("id", id).maybeSingle();
+      await admin.from("historial_encargo").insert({ encargo_id: b.encargo_id, usuario: id, usuario_nombre: p?.nombre || p?.email || null, tabla, accion: "fase", registro });
+    };
+    if (b.accion === "crono_excel") {
+      const pasa = !!b.crear && b.desde === "diseno" && tipoCrono(b.tipo) === "obra" && (!!esAdmin || conClave);
+      const antes = pasa ? await excelCronograma(h.at, b.encargo_id, false, "obra").catch(() => null) : null;
+      const r = await cronogramaExcel(h, b.encargo_id, !!b.crear && (!!esAdmin || conClave), tipoCrono(b.tipo), b.desde === "diseno" ? "diseno" : null);
+      if (pasa && !antes) await aObra("gantt_tareas", "CRO OBRA").catch(() => {});
+      return json(r);
+    }
+    // Publicar cliente / Publicar interno: copia del Excel con fecha y versión en ZL_VERSIONES (nueva solo si el Excel cambió)
+    if (b.accion === "version_guardar" || b.accion === "version_actual") {
+      let carpeta = "", item: any = null;
+      if (b.modulo === "gantt") { const c = await excelCronograma(h.at, b.encargo_id, false, tipoCrono(b.tipo)); if (c) { carpeta = `${await baseEncargo(b.encargo_id)}/${c.carpeta}`; item = c.item; } }
+      else { const x = await excelPresupuesto(h, b.encargo_id, false, tipoDe(b.tipo)); if (x) { carpeta = `${x.base}/PRESUPUESTO`; item = x.item; } }
+      if (!item) return json(b.accion === "version_actual" ? { version: null } : { error: "Este encargo todavía no tiene el Excel de esa fase." }, b.accion === "version_actual" ? 200 : 400);
+      if (b.accion === "version_actual") return json({ version: await versionExcel(h, carpeta, item) });
+      return json(await guardarVersionExcel(h, carpeta, item));
+    }
     if (b.accion === "crono_detalle") return json(await detalleCronograma(h, b.encargo_id, tipoCrono(b.tipo)));
     if (b.accion === "crono_detalle_guardar") return json(await guardarDetalleCronograma(h, b.encargo_id, b));
     if (b.accion === "plantillas") {
@@ -84,13 +106,14 @@ Deno.serve(async (req) => {
     if (b.accion === "pres_leer") return json(await leerPresupuesto(h, b.encargo_id, tipo));
     if (b.accion === "pres_crear") {
       const x = await excelPresupuesto(h, b.encargo_id, true, tipo, b.desde === "diseno" ? "diseno" : null);
+      if (x?.nuevo && x?.copia && tipo === "obra") await aObra("presupuestos", "PPTO OBRA").catch(() => {});
       if (b.solo_archivo) return json({ archivo: { nombre: x?.item?.name, web: x?.item?.webUrl, nuevo: x?.nuevo, copia: !!x?.copia } });
       return json(await leerPresupuesto(h, b.encargo_id, tipo));
     }
     if (b.accion === "pres_guardar") return json(await guardarPresupuesto(h, b.encargo_id, b));
     if (b.accion === "pres_pdf_guardar") {
       if (b.publicacion === "cliente" && !esAdmin && !conClave) return json({ error: "Solo administración publica al cliente." }, 403);
-      return json(await guardarPdfPresupuesto(h, b.encargo_id, String(b.vista || "capitulos"), tipo, String(b.publicacion || "interna"), String(b.base64 || "")));
+      return json(await guardarPdfPresupuesto(h, b.encargo_id, String(b.vista || "capitulos"), tipo, String(b.publicacion || "interna"), String(b.base64 || ""), String(b.version || "")));
     }
     if (b.accion === "pres_publicaciones") return json(await publicacionesPresupuesto(h, b.encargo_id, tipo));
     if (b.accion === "pres_pdf") return json(await pdfPresupuesto(h, b.encargo_id, String(b.vista || "capitulos"), !!b.publicar && (!!esAdmin || conClave), tipo));

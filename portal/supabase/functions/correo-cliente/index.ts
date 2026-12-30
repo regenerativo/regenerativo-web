@@ -4,12 +4,13 @@
 //   {accion:'aviso_mensaje', comentario_id}   → (administración) «Mensaje al cliente» escrito en el encargo
 //   {accion:'bienvenida', encargo_id}         → (administración, al activar el encargo para el cliente) bienvenida con su acceso al portal
 //   {accion:'pausa', encargo_id}              → (administración, al desactivarlo) avisos del portal en pausa
+//   {accion:'enviar_documento', encargo_id, documento, version, nombre, base64, previa?} → (administración) PDF al cliente, con vista previa
 // Al cliente solo le llegan correos mientras el encargo está activo para él (encargos.activo_cliente).
 // Asunto de todo correo al cliente: «REG  I  NOMBRE DE PROYECTO  I  texto» (formato de Andrés).
 // Salen como proyectos@regenerativo.co (con copia a apardo@) desde la cuenta conectada a OneDrive.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
-import { plantillaCliente, P, LISTA, correoBienvenidaCliente, correoPausaCliente, correoMensajeCliente, correoCambiosAsociado, CORREO_PROYECTOS as PROYECTOS } from "../_shared/correo.ts";
+import { plantillaCliente, P, LISTA, saludo, esc as escC, correoBienvenidaCliente, correoPausaCliente, correoMensajeCliente, correoCambiosAsociado, CORREO_PROYECTOS as PROYECTOS } from "../_shared/correo.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -147,7 +148,7 @@ async function avisoMensaje(id: string, uid: string) {
 const TABLA_ES: Record<string, string> = { encargos: "Encargo", encargo_adicionales: "Adicional", fin_movimientos: "Finanzas", documentos: "Documento", gantt_tareas: "Cronograma",
   cuentas_cobro: "Cuenta de cobro", cuotas: "Plan de pagos", plan_pagos: "Plan de pagos", miembros_encargo: "Acceso", encargo_responsables: "Responsable", presupuestos: "Presupuesto",
   presupuesto_capitulos: "Presupuesto", comentarios: "Comentario", encargo_dias_no_laborables: "Día no laborable" };
-const ACCION_ES: Record<string, string> = { crear: "creado", editar: "editado", borrar: "borrado" };
+const ACCION_ES: Record<string, string> = { crear: "creado", editar: "editado", borrar: "borrado", fase: "pasó de diseño a obra" };
 const corto = (v: unknown) => { const t = v === null || v === undefined || v === "" ? "vacío" : String(v); return t.length > 40 ? t.slice(0, 39) + "…" : t; };
 async function cambiosAsociados() {
   const { data: admins } = await admin.from("roles_usuario").select("usuario_id").eq("rol", "admin");
@@ -214,6 +215,29 @@ async function pausa(encargoId: string) {
   return ok ? { enviado: true, para: para.join(", ") } : { enviado: false, motivo: "Microsoft no aceptó el envío del correo." };
 }
 
+// «Enviar documento al cliente» (Publicar cliente, 30 dic 2026): solo cuando administración lo pide, y primero la vista previa
+// para aprobarla. Sale de proyectos@ con copia a apardo@ y el PDF adjunto. Va aunque el encargo no esté activo para el cliente,
+// porque es un envío que Andrés decide uno por uno.
+async function enviarDocumento(b: any) {
+  const { data: e } = await admin.from("encargos").select("id,nombre,codigo,estado").eq("id", String(b.encargo_id || "")).maybeSingle();
+  if (!e) return { enviado: false, motivo: "No encontré el encargo." };
+  const { para, nombre: cli } = await datosCliente(e.id, true);
+  if (!para.length) return { enviado: false, motivo: "Este cliente no tiene correo registrado. Agrégalo en Ajustes › Accesos de clientes." };
+  const doc = String(b.documento || "Documento").trim(), v = String(b.version || "").trim();
+  const asunto = asuntoREG(e.nombre, `${[e.codigo, v].filter(Boolean).join(" ")} · ${doc}`);
+  const hola = saludo(cli) ? `${escC(saludo(cli))}, te` : "Te";
+  const html = plantillaCliente({ encargo: e.nombre, cliente: cli, correos: para, ceja: doc, boton: false,
+    cuerpo: P(`${hola} enviamos el ${escC(doc.charAt(0).toLowerCase() + doc.slice(1))}${v ? ` (${escC(v)})` : ""}. Lo encuentras adjunto a este correo.`)
+      + P("Si tienes una duda, escríbenos a proyectos@regenerativo.co.", 0) });
+  if (b.previa) return { previa: true, para: para.join(", "), copia: CORREO_APARDO, desde: CORREO_PROYECTOS, asunto, html, adjunto: String(b.nombre || "") };
+  const pdf = String(b.base64 || "");
+  if (pdf.length < 100) return { enviado: false, motivo: "No llegó el PDF." };
+  if (pdf.length > 3_900_000) return { enviado: false, motivo: "El PDF pesa demasiado para adjuntarlo al correo." };
+  const at = await token("offline_access Mail.Send");
+  const ok = await enviar(at, para, asunto, html, [{ "@odata.type": "#microsoft.graph.fileAttachment", name: String(b.nombre || "documento.pdf"), contentType: "application/pdf", contentBytes: pdf }]);
+  return ok ? { enviado: true, para: para.join(", "), desde: comoProyectos === false ? CORREO_APARDO : CORREO_PROYECTOS } : { enviado: false, motivo: "Microsoft no aceptó el envío del correo." };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -240,6 +264,12 @@ Deno.serve(async (req) => {
       const { data: esAdmin } = await usuario.rpc("es_admin");
       if (!esAdmin) return json({ error: "Solo administración." }, 403);
       return json(await avisoRespuesta(String(b.comentario_id || "")));
+    }
+    if (b.accion === "enviar_documento") {
+      const usuario = createClient(URL_SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+      const { data: esAdmin } = await usuario.rpc("es_admin");
+      if (!esAdmin) return json({ error: "Solo administración envía documentos al cliente." }, 403);
+      return json(await enviarDocumento(b));
     }
     if (b.accion === "aviso_mensaje" || b.accion === "bienvenida" || b.accion === "pausa") {
       const usuario = createClient(URL_SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });

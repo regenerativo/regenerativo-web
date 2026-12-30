@@ -1,14 +1,14 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=405';
-import { cop, esc, fecha } from './formato.js?v=405';
-import { ico, btnIco } from './iconos.js?v=405';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=405';
-import { datosGantt, conDetalle } from './modulos.js?v=405';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=405';
-import { docPresupuesto } from './pdf-presupuesto.js?v=405';
-import { pdfDeDefinicion } from './pdf.js?v=405';
+import * as D from './datos.js?v=406';
+import { cop, esc, fecha } from './formato.js?v=406';
+import { ico, btnIco } from './iconos.js?v=406';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=406';
+import { datosGantt, conDetalle } from './modulos.js?v=406';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=406';
+import { docPresupuesto } from './pdf-presupuesto.js?v=406';
+import { pdfDeDefinicion } from './pdf.js?v=406';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -95,17 +95,12 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
     ({ general: vItems, capitulos: () => vGrupos('capitulos'), espacios: () => vGrupos('espacios'), apu: vApu, datos: vDatos, ejecutado: () => vistaEjecutado($('.ppto-cuerpo'), P, ctx) })[pestana]();
   }
 
-  // PDF para descargar (la publicación al cliente va en el botón «Publicar al cliente» de la barra del componente)
-  // Los PDF salen de la hoja del portal (pdf-presupuesto.js), con el membrete de regenerativo. «Publicación interna» además
-  // queda guardada con fecha y versión en PRESUPUESTO/ZL_PUBLICACION INTERNA (el cliente no la ve) y se lista aquí.
-  async function pdf(b, publicacion = '') {
-    const vista = b.dataset.pdf || b.dataset.interna;
-    const t = b.innerHTML; b.disabled = true; b.textContent = publicacion ? 'Guardando la publicación…' : 'Armando PDF…';
-    try {
-      const r = await armarPdfPresupuesto(e, P, T, vista, publicacion || 'interna');
-      if (publicacion) { const g = await D.presupuesto('pres_pdf_guardar', { encargo_id: e.id, tipo: T, vista, publicacion, base64: r.base64 }); bajarBase64(r.base64, g.nombre); avisar(`Publicación interna guardada: ${g.nombre}.`); listarPublicaciones($('[data-pubs]')); }
-      else { bajarBase64(r.base64, r.nombre); avisar(`Listo: ${r.nombre}.`); }
-    } catch (err) { alert('No se pudo armar el PDF: ' + msg(err)); }
+  // PDF para descargar, sin guardarlo. Guardar con versión, publicar y enviar va en «Publicar cliente» y «Publicar interno» de la barra.
+  async function pdf(b) {
+    const vista = b.dataset.pdf;
+    const t = b.innerHTML; b.disabled = true; b.textContent = 'Armando PDF…';
+    try { const r = await armarPdfPresupuesto(e, P, T, vista, 'interna'); bajarBase64(r.base64, r.nombre); avisar(`Listo: ${r.nombre}.`); }
+    catch (err) { alert('No se pudo armar el PDF: ' + msg(err)); }
     b.disabled = false; b.innerHTML = t;
   }
   async function listarPublicaciones(el) {
@@ -292,7 +287,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
     const unis = [...new Set(conCant.map(it => it.unidad).filter(Boolean))];
     const filtros = conCant.length ? `<div class="ppto-filtros">${unis.length > 1 ? `<select data-fu aria-label="Unidad"><option value="">Todas las unidades</option>${unis.map(u => `<option>${esc(u)}</option>`).join('')}</select>` : ''}<span class="sub" data-fn>${conCant.length} ítem${conCant.length === 1 ? '' : 's'}</span></div>` : '';
     c.innerHTML = barras + filtros + `<div class="ppto-hoja-acc"><button type="button" class="btn sec" data-pdf="${tipo}">${ico('descargar')} PDF ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</button>
-  <button type="button" class="btn sec" data-interna="${tipo}">Publicación interna</button><span class="sub ppto-pubs" data-pubs="${tipo}"></span>
+  <span class="sub ppto-pubs" data-pubs="${tipo}"></span>
 </div>
       <article class="ppto-hoja">
         <header class="hj-cab"><span>Presupuesto de obra ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</span><span>${esc(d.codigo || '')}</span><span>${esc(d.fecha || '')}</span></header>
@@ -311,7 +306,6 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
       </article>
       <p class="sub ppto-ayuda">Es la hoja ${tipo === 'capitulos' ? 'CLIENTE CAPITULOS' : 'CLIENTE ESPACIOS'} del Excel. El PDF sale de ahí mismo, con las condiciones del encargo.</p>`;
     c.querySelector('[data-pdf]').onclick = ev => pdf(ev.currentTarget);
-    c.querySelector('[data-interna]').onclick = ev => pdf(ev.currentTarget, 'interna');
     listarPublicaciones(c.querySelector('[data-pubs]'));
     c.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const g = [...c.querySelectorAll('.hj-grupo')].find(x => x.dataset.g === b.dataset.ir); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     const fu = c.querySelector('[data-fu]'), fn = c.querySelector('[data-fn]');
@@ -493,10 +487,15 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
 
 // Arma el PDF de una vista (capítulos o espacios) con la versión que le toca a esa publicación (interna o cliente)
 const hoyDoc = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }).replaceAll('-', ' ');
-export async function armarPdfPresupuesto(e, P, tipo, vista, publicacion) {
-  const pubs = (await D.presupuesto('pres_publicaciones', { encargo_id: e.id, tipo }).catch(() => null))?.documentos || [];
-  const k = Math.max(0, ...pubs.filter(x => x.publicacion === publicacion && x.vista === vista).map(x => Number((x.nombre.match(/_v(\d{1,3})\.pdf$/i) || [])[1]) || 0)) + 1;
-  const version = `v${String(k).padStart(2, '0')}`, fecha = hoyDoc(), d = P?.datos || {};
+export async function armarPdfPresupuesto(e, P, tipo, vista, publicacion, versionExcel = '') {
+  // Con la versión del Excel guardado en el Drive (Publicar cliente / interno) el PDF lleva esa misma; sin ella, la siguiente publicada
+  let version = versionExcel;
+  if (!version) {
+    const pubs = (await D.presupuesto('pres_publicaciones', { encargo_id: e.id, tipo }).catch(() => null))?.documentos || [];
+    const k = Math.max(0, ...pubs.filter(x => x.publicacion === publicacion && x.vista === vista).map(x => Number((x.nombre.match(/_v(\d{1,3})\.pdf$/i) || [])[1]) || 0)) + 1;
+    version = `v${String(k).padStart(2, '0')}`;
+  }
+  const fecha = hoyDoc(), d = P?.datos || {};
   const nombre = `${fecha.replaceAll(' ', '').slice(2)}_${e.codigo}_${String(e.nombre || '').replace(/^\d{2}\s+I\s+/i, '').toUpperCase()}_${tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA'} POR ${vista === 'espacios' ? 'ESPACIOS' : 'CAPITULOS'}_${version}.pdf`;
   const def = docPresupuesto(P, { tipo: vista, encargo: d.encargo || e.nombre, codigo: d.codigo || e.codigo, cliente: d.cliente || e.cliente?.nombre, version, fecha, nombre,
     publicacion: publicacion === 'cliente' ? 'Publicación cliente' : 'Publicación interna', fase: tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA' });
@@ -508,14 +507,23 @@ export async function armarPdfPresupuesto(e, P, tipo, vista, publicacion) {
 export const estadoPublicacion = (e, tipo = 'obra') => D.presupuesto('pres_cliente', { encargo_id: e.id, tipo, solo_version: true });
 // Publica: deja en PRESUPUESTO el PDF de la vista elegida (por capítulos o por espacios) con la versión siguiente y guarda las cifras
 // de esa versión para la vista del cliente. Los datos que siguen como en la plantilla ([CORREO · TELÉFONO]…) se dejan vacíos antes.
-export async function publicarPresupuesto(e, vista, tipo = 'obra') {
+export async function publicarPresupuesto(e, vista, tipo = 'obra', version = '') {
   const P = await D.presupuesto('pres_leer', { encargo_id: e.id, tipo });
   const marcas = Object.entries(P?.datos || {}).filter(([, v]) => /^\s*\[[^\]]*\]\s*$/.test(String(v ?? '')));
   if (marcas.length) await D.presupuesto('pres_guardar', { encargo_id: e.id, tipo, datos: Object.fromEntries(marcas.map(([k]) => [k, ''])) });
   const P2 = marcas.length ? await D.presupuesto('pres_leer', { encargo_id: e.id, tipo }) : P;
-  const pdf = await armarPdfPresupuesto(e, P2, tipo, vista, 'cliente');
-  const r = await D.presupuesto('pres_pdf_guardar', { encargo_id: e.id, tipo, vista, publicacion: 'cliente', base64: pdf.base64 });
+  const pdf = await armarPdfPresupuesto(e, P2, tipo, vista, 'cliente', version);
+  const r = await D.presupuesto('pres_pdf_guardar', { encargo_id: e.id, tipo, vista, publicacion: 'cliente', base64: pdf.base64, version });
   if (!r?.nombre) throw new Error('El PDF no quedó en la carpeta PRESUPUESTO.');
   await D.presupuesto('pres_cliente', { encargo_id: e.id, tipo }).catch(() => {});
   return { nombre: r.nombre, v: r.v };
+}
+
+// Publicar cliente › Generar PDF ('pdf_cliente': PRESUPUESTO/ZL_PUBLICACION CLIENTE, sin cargarlo al portal) y Publicar interno
+// ('interna': ZL_PUBLICACION INTERNA). Lleva la versión del Excel guardado en el Drive y queda guardado; devuelve el PDF para descargarlo.
+export async function pdfPublicacion(e, vista, tipo, publicacion, version) {
+  const P = await D.presupuesto('pres_leer', { encargo_id: e.id, tipo });
+  const pdf = await armarPdfPresupuesto(e, P, tipo, vista, publicacion === 'interna' ? 'interna' : 'cliente', version);
+  const g = await D.presupuesto('pres_pdf_guardar', { encargo_id: e.id, tipo, vista, publicacion, base64: pdf.base64, version });
+  return { base64: pdf.base64, nombre: g?.nombre || pdf.nombre, v: g?.v || version };
 }

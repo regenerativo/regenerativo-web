@@ -1,8 +1,7 @@
 // Avisos al cliente (solo de lo que él ve en su portal), cada hora con pg_cron (clave 'cron'):
 // · documentos de DOC _ ENV y PDF de LEGALES que se ACTUALIZARON (los nuevos de DOC _ ENV los avisa revisar_envios)
 // · PDF nuevos de LEGALES
-// · archivos nuevos o actualizados en PRESUPUESTO y PROGRAMACIÓN (el cliente los abre desde el icono de carpeta de su portal)
-// · cambios del cronograma de obra (Gantt)
+// · PRESUPUESTO, PROGRAMACIÓN y el cronograma ya no se avisan (30 dic 2026): Andrés los publica y los envía desde «Publicar cliente»
 // Máximo un correo al día por encargo: lo que cambie después se junta en el correo del día siguiente.
 // No avisa nada de carpetas internas (COOR…, carpetas ZL_), ni Word de legales, ni datos del resumen.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -119,7 +118,9 @@ async function revisar() {
     // 1. Documentos que ve el cliente actualizados (misma ruta, fecha nueva)
     let docs: any[] = [];
     try { docs = await documentos(at, e.onedrive_carpeta); } catch (_) { continue; }
-    const actualizados = primera ? [] : docs.filter((d) => docsAntes[d.ruta] && new Date(d.fecha).getTime() - new Date(docsAntes[d.ruta]).getTime() > 60000);
+    // Presupuesto y Programación no se avisan nunca: los publica y los envía Andrés desde «Publicar cliente» (30 dic 2026)
+    const esObra0 = (r: string) => /^(PRESUPUESTO|PROGRAMACI[OÓ]N)\//.test(r);
+    const actualizados = primera ? [] : docs.filter((d) => !esObra0(d.ruta) && docsAntes[d.ruta] && new Date(d.fecha).getTime() - new Date(docsAntes[d.ruta]).getTime() > 60000);
     // PDF nuevos de LEGALES (los nuevos de DOC _ ENV ya los avisa revisar_envios). La primera vez con legales se toma como base.
     const conLegalesAntes = Object.keys(docsAntes).some((r) => r.startsWith("LEGALES/")) || est.legales_base;
     // Primera revisión de un encargo nuevo (despegó hace poco): se avisan los PDF de legales que ya están, menos la propuesta (la envía Andrés)
@@ -129,52 +130,39 @@ async function revisar() {
     const enEnv = new Set(docs.filter((d) => !d.ruta.startsWith("LEGALES/")).map((d) => d.nombre.toLowerCase()));
     // Documentos nuevos que ve el cliente en DOC _ ENV (antes salían en otro correo, «Nuevos documentos»): ahora van aquí, en un solo correo.
     // La primera vez se toman como base, menos la propuesta (la envía Andrés).
-    const esObra0 = (r: string) => /^(PRESUPUESTO|PROGRAMACI[OÓ]N)\//.test(r);
     const nuevosEnv = primera ? [] : docs.filter((d) => !d.ruta.startsWith("LEGALES/") && !esObra0(d.ruta) && !docsAntes[d.ruta] && !esPropuesta(d));
     const nuevosAll = [...nuevosLegales.filter((d) => !enEnv.has(d.nombre.toLowerCase())), ...nuevosEnv];
-    // Archivos nuevos en PRESUPUESTO / PROGRAMACIÓN. La primera vez se toma como base.
-    const esObra = (r: string) => /^(PRESUPUESTO|PROGRAMACI[OÓ]N)\//.test(r);
-    const nuevosObra = primera ? docs.filter((d) => esObra(d.ruta)) : !est.obra_base ? [] : docs.filter((d) => esObra(d.ruta) && !docsAntes[d.ruta]);
     const docsAhora = Object.fromEntries(docs.map((d) => [d.ruta, d.fecha]));
-    // 2. Cronograma de obra (lo que el cliente ve): nombre, fechas, avance
-    const { data: t } = await admin.from("gantt_tareas").select("nombre,inicio_esperado,dias_esperados,inicio_real,fin_real,avance").eq("encargo_id", e.id).eq("tipo", "obra").order("orden");
-    const firma = (t || []).map((x: any) => [x.nombre, x.inicio_esperado, x.dias_esperados, x.inicio_real || "", x.fin_real || "", Math.round(Number(x.avance || 0) * 100)].join("|")).join("¦");
-    const ultimoG = est.gantt_aviso ? new Date(est.gantt_aviso).getTime() : 0;
-    const cambioG = !primera && est.gantt !== undefined && est.gantt !== firma && (t || []).length > 0;
-    const avisarG = cambioG && Date.now() - ultimoG > 20 * 3600e3;   // máximo un aviso del cronograma al día
-    const nuevo: any = { legales_base: true, obra_base: true, docs: docsAhora, gantt: cambioG && !avisarG ? est.gantt : firma, gantt_aviso: avisarG ? new Date().toISOString() : (est.gantt_aviso || null) };
+    const nuevo: any = { legales_base: true, obra_base: true, docs: docsAhora };
     let enviado = false;
     // Máximo un correo de actualización al día por encargo: si ya salió uno en las últimas 20 h, lo nuevo espera
     // (no se guarda el estado, así la próxima revisión lo vuelve a encontrar y lo manda junto)
-    const hay = actualizados.length || nuevosAll.length || nuevosObra.length || avisarG;
+    const hay = actualizados.length || nuevosAll.length;
     if (hay && para.length && est.ultimo_aviso && Date.now() - new Date(est.ultimo_aviso).getTime() < 20 * 3600e3) {
       res.push({ encargo: e.nombre, en_espera: true, siguiente: new Date(new Date(est.ultimo_aviso).getTime() + 20 * 3600e3).toISOString() });
       continue;
     }
     if (hay && para.length) {
       atCorreo = atCorreo || await token("offline_access Mail.Send");
-      const partes: string[] = [];
       // Por cada carpeta del portal (Presupuesto, Legales…) arriba su nombre y abajo las subcarpetas con algo nuevo o actualizado
       const RAIZ: Record<string, string> = { LEGALES: "Legales", PRESUPUESTO: "Presupuesto", "PROGRAMACIÓN": "Programación", PROGRAMACION: "Programación", "DOC _ ENV": "Documentos", "DOC _ ENVIADOS": "Documentos" };
       const grupos = new Map<string, Set<string>>();
-      for (const d of [...nuevosAll, ...nuevosObra, ...actualizados]) {
+      for (const d of [...nuevosAll, ...actualizados]) {
         const s = d.ruta.split("/"); const r = RAIZ[s[0]] || s[0];
         if (!grupos.has(r)) grupos.set(r, new Set());
         grupos.get(r)!.add(s.length > 2 ? s.slice(1, -1).join(" / ") : d.nombre);
       }
-      if (avisarG) { const av = (t || []).length ? Math.round((t || []).reduce((s: number, x: any) => s + Number(x.avance || 0), 0) / (t || []).length * 100) : 0;
-        partes.push(`<p style="font-size:15px;line-height:1.5;margin:0">Se actualizó el <b>cronograma de obra</b> (${(t || []).length} actividades · avance promedio ${av} %).</p>`); }
       const adj = await adjuntosPdf(at, e.onedrive_carpeta, [...nuevosAll, ...actualizados].map((d) => d.ruta)).catch(() => []);
       if (nuevosAll.some((d) => esCuentaCobro(d.ruta))) adj.push(...await anexosCobro(at).catch(() => []));
       const cli = String((e as any).cliente?.nombre || "");
-      const html = correoActualizacionCliente({ encargo: e.nombre, cliente: cli, correos: para, grupos: [...grupos].map(([titulo, l]) => ({ titulo, items: [...l] })), extra: partes.join("") });
+      const html = correoActualizacionCliente({ encargo: e.nombre, cliente: cli, correos: para, grupos: [...grupos].map(([titulo, l]) => ({ titulo, items: [...l] })) });
       enviado = await enviarCliente(atCorreo, para, asuntoREG(e.nombre, primera ? "Documentos del encargo" : "Actualización"), html, adj);
       if (!enviado) continue;   // se reintenta en la próxima revisión (no se guarda el estado)
       nuevo.ultimo_aviso = new Date().toISOString();
     } else if (est.ultimo_aviso) nuevo.ultimo_aviso = est.ultimo_aviso;
     // Sin correo del cliente: se toma lo actual como base, para no avisar cosas viejas cuando se agregue el correo
     await admin.from("encargos").update({ avisos_cliente: nuevo }).eq("id", e.id);
-    res.push({ encargo: e.nombre, base: primera, actualizados: actualizados.length, nuevos_legales: nuevosAll.length, nuevos_obra: nuevosObra.length, cronograma: avisarG, enviado, sin_correo: !para.length });
+    res.push({ encargo: e.nombre, base: primera, actualizados: actualizados.length, nuevos_legales: nuevosAll.length, enviado, sin_correo: !para.length });
   }
   return { revisados: res.length, desde: comoProyectos === false ? CORREO_APARDO : comoProyectos ? CORREO_PROYECTOS : null, detalle: res };
 }
