@@ -4817,9 +4817,13 @@ input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-fami
 .ppto .ppto-pub b { font-weight: 500; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; margin-right: 4px; }
 .ppto .ppto-pub a { color: inherit; text-underline-offset: 3px; }
 .ppto .ppto-hoja { border: 1px dotted #CFCFCF; border-radius: 14px; padding: 28px 30px; background: #fff; }
-.ppto .hj-cab { display: flex; gap: 18px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: rgba(30, 34, 29, .55); }
+.ppto .hj-cab { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: rgba(30, 34, 29, .55); }
+.ppto .hj-cab span { white-space: nowrap; }
 .ppto .hj-cab span + span::before { content: "|"; margin-right: 18px; opacity: .5; }
 .ppto .hj-titulo { margin: 10px 0 18px; font-size: 20px; font-weight: 500; }
+/* Fase del presupuesto bajo el encargo, como en el PDF (Andrés, 30 dic 2026) */
+.ppto .hj-titulo:has(+ .hj-fase) { margin-bottom: 4px; }
+.ppto .hj-fase { margin: 0 0 18px; font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
 .ppto .hj-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin: 0 0 22px; }
 .ppto .hj-datos dt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(30, 34, 29, .55); }
 .ppto .hj-datos dd { margin: 2px 0 0; font-size: 14px; }
@@ -4851,7 +4855,7 @@ input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-fami
   .ppto .hj-fila .hj-desc { grid-column: 1; }
   .ppto .hj-fila .hj-vt { grid-column: 2; grid-row: 2; font-weight: 600; }
   .ppto .hj-fila .hj-un, .ppto .hj-fila .hj-cant { display: none; }
-  .ppto .hj-cab { gap: 10px; flex-wrap: wrap; } .ppto .hj-cab span + span::before { margin-right: 10px; }
+  .ppto .hj-cab { gap: 4px 10px; } .ppto .hj-cab span + span::before { margin-right: 10px; }
 }
 .lv .coord-tabs .t-corto { display: none; }
 @media (max-width: 640px) { .lv .coord-tabs .t-largo { display: none; } .lv .coord-tabs .t-corto { display: inline; } }

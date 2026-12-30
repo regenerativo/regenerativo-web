@@ -1,14 +1,14 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=404';
-import { cop, esc, fecha } from './formato.js?v=404';
-import { ico, btnIco } from './iconos.js?v=404';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=404';
-import { datosGantt, conDetalle } from './modulos.js?v=404';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=404';
-import { docPresupuesto } from './pdf-presupuesto.js?v=404';
-import { pdfDeDefinicion } from './pdf.js?v=404';
+import * as D from './datos.js?v=405';
+import { cop, esc, fecha } from './formato.js?v=405';
+import { ico, btnIco } from './iconos.js?v=405';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=405';
+import { datosGantt, conDetalle } from './modulos.js?v=405';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=405';
+import { docPresupuesto } from './pdf-presupuesto.js?v=405';
+import { pdfDeDefinicion } from './pdf.js?v=405';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -295,8 +295,9 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
   <button type="button" class="btn sec" data-interna="${tipo}">Publicación interna</button><span class="sub ppto-pubs" data-pubs="${tipo}"></span>
 </div>
       <article class="ppto-hoja">
-        <header class="hj-cab"><span>Presupuesto de obra ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</span><span>Fase ${T === 'diseno' ? 'diseño' : 'obra'}</span><span>${esc(d.codigo || '')}</span><span>${esc(d.fecha || '')}</span></header>
+        <header class="hj-cab"><span>Presupuesto de obra ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</span><span>${esc(d.codigo || '')}</span><span>${esc(d.fecha || '')}</span></header>
         <h4 class="hj-titulo">${esc(d.encargo || e.nombre || '')}</h4>
+        <p class="hj-fase">Fase ${T === 'diseno' ? 'diseño' : 'obra'}</p>
         <dl class="hj-datos"><div><dt>Cliente</dt><dd>${esc(d.cliente || '—')}</dd></div><div><dt>Encargo</dt><dd>${esc(d.codigo || '—')}</dd></div>
           <div><dt>Contacto del encargo</dt><dd>${esc(d.contacto || '—')}</dd></div><div><dt>Área intervenida</dt><dd>${n(d.area) ? num(d.area) + ' m²' : '—'}</dd></div></dl>
         <div class="hj-tabla">
