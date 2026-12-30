@@ -2003,7 +2003,8 @@ html.mov .modal-fondo {
 html.mov .modal {
   animation: reg-hoja 0.5s var(--resorte) both;
 }
-html.mov :focus-visible {
+/* Contorno de foco para botones y enlaces; los campos tienen su propio foco (abajo), que sigue su forma */
+html.mov :focus-visible:not(input):not(select):not(textarea) {
   outline: 2px solid #00a3cb;
   outline-offset: 2px;
   transition: outline-offset 0.2s var(--rebote);
@@ -4219,7 +4220,7 @@ body.ingreso .lv-claude {
 .aj-sec > p.sub { font-size: 12px; margin: -4px 0 12px; }
 .aj-2c { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 28px; align-items: start; }
 .aj-2c > div > .aj-et-campo:first-child { margin-top: 0; }
-.aj-filas { display: grid; gap: 2px; margin-bottom: 12px; }
+.aj-filas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-bottom: 12px; }
 .aj-fila { display: flex; align-items: center; gap: 10px; min-height: 38px; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); }
 .aj-et { flex: none; width: 92px; font-size: 12px; color: #7A7A7A; }
 .aj-val { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -4812,6 +4813,9 @@ input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-fami
 .ppto .ppto-cab .btn.activo { background: #1E221D; color: #fff; border-color: #1E221D; }
 .ppto .ppto-hoja-acc { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 .ppto .ppto-hoja-acc .btn svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+.ppto .ppto-pubs { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; }
+.ppto .ppto-pub b { font-weight: 500; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; margin-right: 4px; }
+.ppto .ppto-pub a { color: inherit; text-underline-offset: 3px; }
 .ppto .ppto-hoja { border: 1px dotted #CFCFCF; border-radius: 14px; padding: 28px 30px; background: #fff; }
 .ppto .hj-cab { display: flex; gap: 18px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: rgba(30, 34, 29, .55); }
 .ppto .hj-cab span + span::before { content: "|"; margin-right: 18px; opacity: .5; }
@@ -5232,7 +5236,7 @@ body.v-enc .lv .cont .ppto .kpi .va { white-space: nowrap; }
 .cr-det .cr-arch{display:inline-flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;flex-wrap:wrap}
 .cr-det .cr-arch input{position:absolute;width:1px;height:1px;opacity:0}
 .cr-det .cr-arch span{text-transform:none;letter-spacing:0;border:1px dashed #00758F;color:#00758F;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
-.cr-det .cr-arch:focus-within span{outline:2px solid #00A3CB;outline-offset:2px}
+.cr-det .cr-arch:focus-within span{border-color:rgba(0,163,203,.55);box-shadow:0 0 0 3px rgba(0,163,203,.14)}
 .cr-det .cr-arch em{font-style:normal;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--gris,#6b6b6b)}
 .cr-det .et small{font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px}
 body.v-enc .lv .cont .lv-enc-grid { align-items: stretch; }
@@ -9405,6 +9409,17 @@ input:focus,
 select:focus,
 textarea:focus {
   border-bottom-color: #1e221d;
+}
+/* Foco de los campos con forma propia (píldoras y campos redondeados): borde azul suave y un halo que sigue su redondeo */
+.cr-pill:focus-within,
+.lv select.mk-est:focus,
+.ppto .ppto-filtros select:focus,
+body.v-enc .lv .cont .ppto .ppto-filtros select:focus,
+.lv .ej-buscar input:focus,
+.lv .cr-av-ed input:focus,
+.pp-nota-nueva textarea:focus {
+  border-color: rgba(0, 163, 203, 0.55);
+  box-shadow: 0 0 0 3px rgba(0, 163, 203, 0.14);
 }
 select {
   padding-right: 18px;

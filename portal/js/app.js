@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=403';
-import * as M from './modulos.js?v=403';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=403';
-import { vistaPersonal } from './personal.js?v=403';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=403';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=403';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=403';
-import { leerPropuestaXml } from './leer-propuesta.js?v=403';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=403';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=403';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=403';
-import './campos.js?v=403';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=404';
+import * as M from './modulos.js?v=404';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=404';
+import { vistaPersonal } from './personal.js?v=404';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=404';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=404';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=404';
+import { leerPropuestaXml } from './leer-propuesta.js?v=404';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto } from './presupuesto.js?v=404';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=404';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=404';
+import './campos.js?v=404';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1746,7 +1746,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=403');
+      const { descargarPDF } = await import('./pdf.js?v=404');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3484,25 +3484,7 @@ function modalAjustesEncargo(e, prop) {
           <p class="sub">Los responsables salen de Recursos. Para sumar a alguien nuevo, agrégalo primero en Recursos.</p>
           <div class="aviso" id="aviso-resp"></div>
         </section>
-        <section class="panel aj-sec" style="grid-column:1 / -1">
-          <div class="aj-sec-cab"><h3>Acceso del cliente</h3>${e.cliente_usuario_id && e.acceso_correo ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</div>
-          <p class="sub">Entra en la pestaña «Clientes» con su correo para avisos y un código de 6 dígitos que le llega a ese correo. Solo ve este encargo.</p>
-          <div class="aj-2c"><div>
-          <div class="aj-filas">
-            <div class="aj-fila" title="Activar encargo para el cliente: al activarlo le llega la bienvenida y desde ahí los correos del portal; al desactivarlo le llega «Avisos en pausa»"><span class="aj-et">Para el cliente</span><span class="aj-val">${e.activo_cliente ? 'Activo · recibe correos' : 'Apagado · sin correos'}</span><button type="button" class="enc-switch" role="switch" id="act-cliente" aria-checked="${!!e.activo_cliente}" aria-label="${e.activo_cliente ? 'Desactivar' : 'Activar'} el encargo para el cliente"></button></div>
-            <div class="aj-fila"><span class="aj-et">Ingreso con correo</span><span class="aj-val">${e.acceso_correo ? 'Activo' : 'Apagado'}</span><button type="button" class="enc-switch" role="switch" id="acc-correo" aria-checked="${!!e.acceso_correo}" aria-label="${e.acceso_correo ? 'Apagar' : 'Activar'} el ingreso con correo" title="${e.acceso_correo ? 'Activo: toca para apagar' : 'Apagado: toca para activar'}"><i></i></button></div>
-          </div>
-          <div class="aj-acc"><button type="button" class="btn mini sec" id="como-cliente" title="Solo para mirar: pide tu contraseña y abre el encargo como lo ve el cliente" ${e.cliente_usuario_id && e.acceso_correo ? '' : 'disabled'}>Iniciar sesión como cliente</button></div>
-          <div class="aviso" id="aviso-cli"></div>
-          </div><div>
-          <div class="aj-et-campo">Correo para avisos <span class="sub">Documentos nuevos y respuestas. Varios, separados por coma.</span></div>
-          <div class="aj-campo"><input id="correo-aviso" type="text" inputmode="email" autocomplete="off" value="${esc(e.cliente?.email || '')}" placeholder="correo@cliente.com" aria-label="Correo para avisos"><button class="btn sec" id="guardar-correo" ${e.cliente?.id || e.cliente_id ? '' : 'disabled title="El encargo no tiene cliente"'}>Guardar</button></div>
-          <div class="aviso" id="aviso-correo"></div>
-          <div class="aj-et-campo">Invitar con su propio correo <span class="sub">Opcional: entra con su correo en vez del nombre del encargo.</span></div>
-          <div class="aj-campo"><input id="inv-email" type="email" placeholder="correo@cliente.com" aria-label="Correo para invitar"><button class="btn sec" id="invitar">Invitar</button></div>
-          <div class="aviso" id="aviso-inv"></div>
-          </div></div>
-        </section>
+        ${htmlAccesoCliente(e)}
       </div>
       <section class="panel aj-sec aj-peligro"><div class="aj-sec-cab"><h3>Eliminar encargo</h3><span class="sub">Se borra del portal con sus cuentas de cobro, cronogramas, presupuestos y comentarios. Antes se guarda una copia de todos sus datos en REG  I  COPIAS DE SEGURIDAD. Los movimientos de finanzas pasan a regenerativo (general) y los archivos de OneDrive no se tocan. Pide tu contraseña.</span></div>
         <button type="button" class="btn sec peligro" id="aj-eliminar">${ico('borrar')}Eliminar encargo</button></section>
@@ -3514,13 +3496,6 @@ function modalAjustesEncargo(e, prop) {
     $f('#aj-eliminar').onclick = async () => {
       if (!await pedirClaveAdmin(`¿Eliminar ${e.nombre}?`, 'No se puede deshacer. Escribe tu contraseña para confirmar.')) return;
       try { const r = await D.eliminarEncargo(e.id); cerrar(); location.hash = '#/encargos'; if (r?.copia) dialogo(`${e.nombre} quedó eliminado.\n\nSu copia de seguridad está en REG  I  COPIAS DE SEGURIDAD:\n${r.copia}`, { ok: 'Entendido' }); } catch (err) { dialogo('No se pudo eliminar el encargo\n\n' + msg(err), { ok: 'Entendido' }); }
-    };
-    $f('#guardar-correo').onclick = async () => {
-      const v = $f('#correo-aviso').value.split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
-      const mal = v.filter(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
-      if (mal.length) { $f('#aviso-correo').textContent = 'Revisa este correo: ' + mal.join(', '); return; }
-      try { await D.actualizarCliente(e.cliente?.id || e.cliente_id, { email: v.join(', ') || null }); $f('#aviso-correo').textContent = v.length ? 'Guardado. Los avisos le llegarán a ' + v.join(', ') + '.' : 'Guardado. El cliente no recibirá avisos por correo.'; }
-      catch (err) { $f('#aviso-correo').textContent = msg(err); }
     };
     const copiarTxt = async (t, b) => { try { await navigator.clipboard.writeText(t); } catch (err) { const r = document.createRange(); const sp = document.createElement('span'); sp.textContent = t; document.body.append(sp); r.selectNodeContents(sp); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); sp.remove(); } if (b.classList.contains('ico')) { const o = b.title; b.title = 'Copiado'; b.classList.add('hecho'); setTimeout(() => { b.title = o; b.classList.remove('hecho'); }, 1600); } else { const sp = b.querySelector('span') || b, o = sp.textContent; sp.textContent = 'Copiado ✓'; setTimeout(() => sp.textContent = o, 1600); } };
     fondo.querySelectorAll('[data-copiar]').forEach(b => b.onclick = () => copiarTxt($f('#' + b.dataset.copiar).textContent, b));
@@ -3575,6 +3550,39 @@ function modalAjustesEncargo(e, prop) {
       try { await guardar(); pintar(); $f('#aviso-resp').style.color = 'var(--petroleo)'; $f('#aviso-resp').textContent = 'Recursos guardados.'; }
       catch (err) { $f('#aviso-resp').textContent = msg(err); }
     };
+    montarAccesoCliente(e, $f, recargar);
+}
+
+// Acceso del cliente de un encargo: la misma sección en los Ajustes del encargo y en «Gestionar» de Accesos de clientes (Ajustes generales)
+function htmlAccesoCliente(e) {
+  return `<section class="panel aj-sec" style="grid-column:1 / -1">
+          <div class="aj-sec-cab"><h3>Acceso del cliente</h3>${e.cliente_usuario_id && e.acceso_correo ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</div>
+          <p class="sub">Entra en la pestaña «Clientes» con su correo para avisos y un código de 6 dígitos que le llega a ese correo. Solo ve este encargo.</p>
+          <div class="aj-2c"><div>
+          <div class="aj-filas">
+            <div class="aj-fila" title="Activar encargo para el cliente: al activarlo le llega la bienvenida y desde ahí los correos del portal; al desactivarlo le llega «Avisos en pausa»"><span class="aj-et">Para el cliente</span><span class="aj-val">${e.activo_cliente ? 'Activo' : 'Apagado'}</span><button type="button" class="enc-switch" role="switch" id="act-cliente" aria-checked="${!!e.activo_cliente}" aria-label="${e.activo_cliente ? 'Desactivar' : 'Activar'} el encargo para el cliente" title="${e.activo_cliente ? 'Activo: toca para desactivar' : 'Apagado: toca para activar'}"><i></i></button></div>
+            <div class="aj-fila"><span class="aj-et">Ingreso con correo</span><span class="aj-val">${e.acceso_correo ? 'Activo' : 'Apagado'}</span><button type="button" class="enc-switch" role="switch" id="acc-correo" aria-checked="${!!e.acceso_correo}" aria-label="${e.acceso_correo ? 'Apagar' : 'Activar'} el ingreso con correo" title="${e.acceso_correo ? 'Activo: toca para apagar' : 'Apagado: toca para activar'}"><i></i></button></div>
+          </div>
+          <div class="aj-acc"><button type="button" class="btn mini sec" id="como-cliente" title="Solo para mirar: pide tu contraseña y abre el encargo como lo ve el cliente" ${e.cliente_usuario_id && e.acceso_correo ? '' : 'disabled'}>Iniciar sesión como cliente</button></div>
+          <div class="aviso" id="aviso-cli"></div>
+          </div><div>
+          <div class="aj-et-campo">Correo para avisos <span class="sub">Documentos nuevos y respuestas. Varios, separados por coma.</span></div>
+          <div class="aj-campo"><input id="correo-aviso" type="text" inputmode="email" autocomplete="off" value="${esc(e.cliente?.email || '')}" placeholder="correo@cliente.com" aria-label="Correo para avisos"><button class="btn sec" id="guardar-correo" ${e.cliente?.id || e.cliente_id ? '' : 'disabled title="El encargo no tiene cliente"'}>Guardar</button></div>
+          <div class="aviso" id="aviso-correo"></div>
+          <div class="aj-et-campo">Invitar con su propio correo <span class="sub">Opcional: entra con su correo en vez del nombre del encargo.</span></div>
+          <div class="aj-campo"><input id="inv-email" type="email" placeholder="correo@cliente.com" aria-label="Correo para invitar"><button class="btn sec" id="invitar">Invitar</button></div>
+          <div class="aviso" id="aviso-inv"></div>
+          </div></div>
+        </section>`;
+}
+function montarAccesoCliente(e, $f, recargar) {
+    $f('#guardar-correo').onclick = async () => {
+      const v = $f('#correo-aviso').value.split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+      const mal = v.filter(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+      if (mal.length) { $f('#aviso-correo').textContent = 'Revisa este correo: ' + mal.join(', '); return; }
+      try { await D.actualizarCliente(e.cliente?.id || e.cliente_id, { email: v.join(', ') || null }); $f('#aviso-correo').textContent = v.length ? 'Guardado. Los avisos le llegarán a ' + v.join(', ') + '.' : 'Guardado. El cliente no recibirá avisos por correo.'; }
+      catch (err) { $f('#aviso-correo').textContent = msg(err); }
+    };
     // Chulito «Ingreso con correo»: al activarlo, si el encargo no tiene usuario de cliente, se crea; apagado, el cliente no entra
     // Activar o desactivar el encargo para el cliente: al activar le llega la bienvenida; al desactivar, «Avisos en pausa» (no es borrar)
     $f('#act-cliente').onclick = async ev => {
@@ -3601,6 +3609,25 @@ function modalAjustesEncargo(e, prop) {
       try { await D.invitar($f('#inv-email').value.trim(), e.id, 'cliente'); $f('#aviso-inv').style.color = 'var(--petroleo)'; $f('#aviso-inv').textContent = 'Invitación enviada.'; }
       catch (err) { $f('#aviso-inv').style.color = ''; $f('#aviso-inv').textContent = msg(err); }
     };
+}
+// «Gestionar» en Accesos de clientes: el acceso del cliente se maneja ahí mismo, en una ventana, sin ir al encargo
+async function modalAccesoCliente(slug, cambio = false) {
+  const e = await D.encargo(slug); if (!e) return;
+  document.querySelector('.modal-acceso-cli')?.closest('.modal-fondo')?.remove();
+  const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+  const $f = sel => fondo.querySelector(sel);
+  const quitar = () => { fondo.remove(); removeEventListener('hashchange', cerrar); };
+  // Al cerrar, la tabla de Accesos de clientes se vuelve a leer si algo cambió
+  function cerrar() { quitar(); if (cambio) ir(); }
+  addEventListener('hashchange', cerrar);
+  fondo.innerHTML = `<div class="modal ancho modal-ajustes modal-acceso-cli" role="dialog" aria-label="Acceso del cliente">
+    <div class="aj-cab"><div><h2>Acceso del cliente</h2><p class="sub">${esc(e.nombre)}${e.cliente?.nombre ? ' · ' + esc(e.cliente.nombre) : ''}</p></div>${btnIco('x', 'Cerrar', 'id="acc-cerrar"')}</div>
+    <div class="dos">${htmlAccesoCliente(e)}</div></div>`;
+  document.body.appendChild(fondo);
+  fondo.onclick = ev => { if (ev.target === fondo) cerrar(); };
+  $f('#acc-cerrar').onclick = cerrar;
+  // Cada cambio vuelve a abrir la ventana con el estado nuevo
+  montarAccesoCliente(e, $f, () => { quitar(); modalAccesoCliente(slug, true); });
 }
 
 // ---------------- Ajustes generales ----------------
@@ -3712,7 +3739,7 @@ async function vistaAjustes(s, qs) {
         <td>${x.acceso_correo ? `<span class="aj-val">${esc(String(x.cliente?.email || '').split(/[,;\s]+/)[0])}</span>` : x.cliente?.email ? '<span class="sub">Apagado</span>' : '<span class="sub">Sin correo del cliente</span>'}</td>
         <td class="col-opc">${x.estado === 'cerrado' ? '<span class="etiqueta">Apagado · cancelado</span>' : x.cliente_usuario_id && x.acceso_correo ? '<span class="etiqueta despego">Activo</span>' : '<span class="etiqueta">Sin acceso</span>'}</td>
         <td class="col-opc sub">${x.cliente_usuario_id && pa ? hace(cuenta[x.cliente_usuario_id]?.ultimo) : '—'}</td>
-        <td class="acciones-fila"><a class="btn mini sec" href="#/${D.slugEncargo(x)}/ajustes">Gestionar</a></td></tr>`).join('')}</tbody></table></div>
+        <td class="acciones-fila"><button type="button" class="btn mini sec" data-acceso="${esc(D.slugEncargo(x))}">Gestionar</button></td></tr>`).join('')}</tbody></table></div>
     </section>
     <section class="panel" id="aj-correos"><div class="od-cab"><h3>Últimos correos</h3><span class="sub">Enviados y recibidos en tu buzón, también los de propuestas</span></div>${enviados}</section>
     <div class="aj-config">
@@ -3745,6 +3772,8 @@ async function vistaAjustes(s, qs) {
   }
   const r = $('#reiniciar'); if (r) r.onclick = () => { D.reiniciarDemo(); location.hash = '#/'; ir(); };
   $('#od-conectar').onclick = async () => { try { location.href = (await D.onedrive('url')).url; } catch (e) { alert(msg(e)); } };
+  // Accesos de clientes: «Gestionar» abre el acceso de ese encargo aquí mismo
+  document.querySelectorAll('[data-acceso]').forEach(b => b.onclick = () => modalAccesoCliente(b.dataset.acceso));
   document.querySelectorAll('[data-copia]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copia); } catch (err) {} const o = b.textContent; b.textContent = 'Copiado ✓'; setTimeout(() => b.textContent = o, 1600); });
 
   // Pestañas de Gestionar: una a la vez, se recuerda la última
@@ -3787,7 +3816,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=403'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=404'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3882,7 +3911,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=403'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=404'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4473,7 +4502,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
     try {
       const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
-      let r = {}; try { const { leerRut } = await import('./rut.js?v=403'); r = await leerRut(a); } catch (_) { r = {}; }
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=404'); r = await leerRut(a); } catch (_) { r = {}; }
       const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
       const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
       const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };

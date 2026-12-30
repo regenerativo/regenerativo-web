@@ -1,14 +1,14 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=403';
-import { cop, esc, fecha } from './formato.js?v=403';
-import { ico, btnIco } from './iconos.js?v=403';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=403';
-import { datosGantt, conDetalle } from './modulos.js?v=403';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=403';
-import { docPresupuesto } from './pdf-presupuesto.js?v=403';
-import { pdfDeDefinicion } from './pdf.js?v=403';
+import * as D from './datos.js?v=404';
+import { cop, esc, fecha } from './formato.js?v=404';
+import { ico, btnIco } from './iconos.js?v=404';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=404';
+import { datosGantt, conDetalle } from './modulos.js?v=404';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=404';
+import { docPresupuesto } from './pdf-presupuesto.js?v=404';
+import { pdfDeDefinicion } from './pdf.js?v=404';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -112,7 +112,12 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
     if (!el) return;
     try {
       const l = (await D.presupuesto('pres_publicaciones', { encargo_id: e.id, tipo: T }))?.documentos || [];
-      el.innerHTML = l.length ? l.slice(0, 6).map(x => `<a href="${esc(x.web)}" target="_blank" rel="noopener">${x.publicacion === 'interna' ? 'Interna' : 'Cliente'} · ${esc(x.nombre.replace(/\.pdf$/i, ''))}</a>`).join('<br>') : '';
+      // La última publicación cliente y la última interna de esta hoja, con su versión y fecha (el PDF se abre en OneDrive)
+      const vista = el.dataset.pubs || 'capitulos';
+      const ult = pub => l.filter(x => x.publicacion === pub && x.vista === vista)[0];
+      const fila = (pub, t) => { const x = ult(pub); const v = x ? (x.nombre.match(/_v(\d{2})\.pdf$/i) || [])[1] : '';
+        return `<span class="ppto-pub"><b>${t}</b> ${x ? `<a href="${esc(x.web)}" target="_blank" rel="noopener">v${v || '?'} · ${esc(new Date(x.fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }))}</a>` : 'sin publicar'}</span>`; };
+      el.innerHTML = fila('cliente', 'Publicación cliente') + fila('interna', 'Publicación interna');
     } catch (_) { el.textContent = ''; }
   }
   // Condiciones técnicas y comerciales al final de la hoja, como en la propuesta económica (se cambian en Datos y condiciones)
@@ -287,10 +292,10 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
     const unis = [...new Set(conCant.map(it => it.unidad).filter(Boolean))];
     const filtros = conCant.length ? `<div class="ppto-filtros">${unis.length > 1 ? `<select data-fu aria-label="Unidad"><option value="">Todas las unidades</option>${unis.map(u => `<option>${esc(u)}</option>`).join('')}</select>` : ''}<span class="sub" data-fn>${conCant.length} ítem${conCant.length === 1 ? '' : 's'}</span></div>` : '';
     c.innerHTML = barras + filtros + `<div class="ppto-hoja-acc"><button type="button" class="btn sec" data-pdf="${tipo}">${ico('descargar')} PDF ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</button>
-  <button type="button" class="btn sec" data-interna="${tipo}">Publicación interna</button><span class="sub" data-pubs></span>
+  <button type="button" class="btn sec" data-interna="${tipo}">Publicación interna</button><span class="sub ppto-pubs" data-pubs="${tipo}"></span>
 </div>
       <article class="ppto-hoja">
-        <header class="hj-cab"><span>Presupuesto</span><span>${esc(d.codigo || '')}</span><span>${esc(d.fecha || '')}</span></header>
+        <header class="hj-cab"><span>Presupuesto de ${T === 'diseno' ? 'diseño' : 'obra'} ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</span><span>${esc(d.codigo || '')}</span><span>${esc(d.fecha || '')}</span></header>
         <h4 class="hj-titulo">${esc(d.encargo || e.nombre || '')}</h4>
         <dl class="hj-datos"><div><dt>Cliente</dt><dd>${esc(d.cliente || '—')}</dd></div><div><dt>Encargo</dt><dd>${esc(d.codigo || '—')}</dd></div>
           <div><dt>Contacto del encargo</dt><dd>${esc(d.contacto || '—')}</dd></div><div><dt>Área intervenida</dt><dd>${n(d.area) ? num(d.area) + ' m²' : '—'}</dd></div></dl>
