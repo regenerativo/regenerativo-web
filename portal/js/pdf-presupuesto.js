@@ -41,7 +41,11 @@ export function docPresupuesto(P, o) {
   const fase = /DISE/i.test(o.fase || '') ? 'diseño' : 'obra';
   const publico = /cliente/i.test(o.publicacion || '') ? 'Presupuesto cliente' : 'Presupuesto interno';
   const membrete = () => ({ stack: [
-    { text: [caps(`Presupuesto de ${fase} ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}`), sep, caps(publico), sep, caps(codigo), { text: ` ${version}`, fontSize: 6.8, characterSpacing: 0.8, color: GRIS_CAB }, sep, caps(o.fecha || d.fecha || '')] },
+    // A la izquierda solo qué presupuesto es, en Stolzl Medium; a la derecha a quién va, el código con su versión y la fecha
+    { columns: [
+      caps(`Presupuesto de ${fase} ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}`, { font: 'Stolzl', bold: true, width: '*' }),
+      { text: [caps(publico), sep, caps(codigo), { text: ` ${version}`, fontSize: 6.8, characterSpacing: 0.8, color: GRIS_CAB }, sep, caps(o.fecha || d.fecha || '')], fontSize: 6.8, alignment: 'right', width: 'auto' },
+    ], columnGap: 12 },
     { text: o.encargo || d.encargo || '', font: 'Stolzl', bold: true, fontSize: 13, margin: [0, 7, 0, 0] },
   ], margin: [MI, 40, MD, 0] });
   const cab = [];
