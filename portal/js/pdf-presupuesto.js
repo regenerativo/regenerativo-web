@@ -39,7 +39,8 @@ export function docPresupuesto(P, o) {
   // Membrete: el encabezado de la hoja del portal, repetido arriba en todas las páginas, con la fase (diseño u obra),
   // la versión y si es la publicación para el cliente o la interna
   const fase = /DISE/i.test(o.fase || '') ? 'diseño' : 'obra';
-  const publico = /cliente/i.test(o.publicacion || '') ? 'Presupuesto cliente' : 'Presupuesto interno';
+  const interno = !/cliente/i.test(o.publicacion || '');
+  const publico = interno ? 'Presupuesto interno' : 'Presupuesto cliente';
   const membrete = () => ({ stack: [
     // A la izquierda solo qué presupuesto es, en Stolzl Medium; a la derecha a quién va, el código con su versión y la fecha
     { columns: [
@@ -100,11 +101,14 @@ export function docPresupuesto(P, o) {
   ] } : null;
 
   // Tabla: encabezado gris redondeado, grupo en negrilla, ítems con línea punteada, subtotal
-  const C = [40, '*', 36, 40, 74, 82];
-  const fila = celdas => ({ columns: celdas.map((t, i) => ({ width: C[i], alignment: i >= 3 ? 'right' : 'left', ...(typeof t === 'object' ? t : { text: t }) })), columnGap: 6 });
+  // La publicación interna es la hoja PRESUPUESTO INTERNO de la plantilla: suma el contratista de cada ítem y sus observaciones.
+  // La del cliente es la hoja CLIENTE: sin contratista ni observaciones.
+  const C = interno ? [36, '*', 66, 30, 26, 76, 76] : [40, '*', 36, 40, 74, 82];
+  const der = interno ? 4 : 3;   // desde esta columna las cifras van a la derecha
+  const fila = celdas => ({ columns: celdas.map((t, i) => ({ width: C[i], alignment: i >= der ? 'right' : 'left', ...(typeof t === 'object' ? t : { text: t }) })), columnGap: 6 });
   const tabla = [{ unbreakable: true, stack: [
     { canvas: [{ type: 'rect', x: 0, y: 0, w: W, h: 19, r: R, color: GRIS_TABLA }] },
-    { ...fila(['Ítem', 'Descripción', 'Unidad', 'Cant.', 'Valor unitario', 'Valor total'].map(t => caps(t, { color: TINTA }))), margin: [6, -13.5, 6, 8] },
+    { ...fila((interno ? ['Ítem', 'Descripción', 'Contratista', 'Unidad', 'Cant.', 'Valor unitario', 'Valor total'] : ['Ítem', 'Descripción', 'Unidad', 'Cant.', 'Valor unitario', 'Valor total']).map(t => caps(t, { color: TINTA }))), margin: [6, -13.5, 6, 8] },
   ] }];
   grupos.forEach(g => {
     const titulo = [{ text: `${g.cod ? g.cod + ' ' : ''}${g.nombre}`, font: 'Stolzl', bold: true, fontSize: 9, margin: [6, 6, 6, 5] }, punteada()];
@@ -112,7 +116,9 @@ export function docPresupuesto(P, o) {
     g.items.forEach((it, k) => tabla.push({ unbreakable: true, stack: [...(k ? [] : titulo),
       { ...fila([
         { text: it.item || '', fontSize: 8.5 },
-        { stack: [{ text: it.descripcion || '', fontSize: 8.5 }, { text: tipo === 'capitulos' ? esp(it) : (it.capitulo || ''), fontSize: 7, color: GRIS_CAB, margin: [0, 1, 0, 0] }] },
+        { stack: [{ text: it.descripcion || '', fontSize: 8.5 }, { text: tipo === 'capitulos' ? esp(it) : (it.capitulo || ''), fontSize: 7, color: GRIS_CAB, margin: [0, 1, 0, 0] },
+          ...(interno && it.obs ? [{ text: it.obs, fontSize: 7, color: GRIS_CAB, italics: true, margin: [0, 1, 0, 0] }] : [])] },
+        ...(interno ? [{ text: it.contratista || '—', fontSize: 7.5, color: it.contratista ? TINTA : GRIS_CAB }] : []),
         { text: it.unidad || '', fontSize: 8.5 }, { text: num(it.cant), fontSize: 8.5 }, { text: cop(it.unitario), fontSize: 8.5 }, { text: cop(it.total), fontSize: 8.5 },
       ]), margin: [6, 5, 6, 5] },
       punteada(),
