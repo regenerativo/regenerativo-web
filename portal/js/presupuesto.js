@@ -295,7 +295,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
   <button type="button" class="btn sec" data-interna="${tipo}">Publicación interna</button><span class="sub ppto-pubs" data-pubs="${tipo}"></span>
 </div>
       <article class="ppto-hoja">
-        <header class="hj-cab"><span>Presupuesto de ${T === 'diseno' ? 'diseño' : 'obra'} ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</span><span>${esc(d.codigo || '')}</span><span>${esc(d.fecha || '')}</span></header>
+        <header class="hj-cab"><span>Presupuesto de obra ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}</span><span>Fase ${T === 'diseno' ? 'diseño' : 'obra'}</span><span>${esc(d.codigo || '')}</span><span>${esc(d.fecha || '')}</span></header>
         <h4 class="hj-titulo">${esc(d.encargo || e.nombre || '')}</h4>
         <dl class="hj-datos"><div><dt>Cliente</dt><dd>${esc(d.cliente || '—')}</dd></div><div><dt>Encargo</dt><dd>${esc(d.codigo || '—')}</dd></div>
           <div><dt>Contacto del encargo</dt><dd>${esc(d.contacto || '—')}</dd></div><div><dt>Área intervenida</dt><dd>${n(d.area) ? num(d.area) + ' m²' : '—'}</dd></div></dl>
@@ -498,7 +498,7 @@ export async function armarPdfPresupuesto(e, P, tipo, vista, publicacion) {
   const version = `v${String(k).padStart(2, '0')}`, fecha = hoyDoc(), d = P?.datos || {};
   const nombre = `${fecha.replaceAll(' ', '').slice(2)}_${e.codigo}_${String(e.nombre || '').replace(/^\d{2}\s+I\s+/i, '').toUpperCase()}_${tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA'} POR ${vista === 'espacios' ? 'ESPACIOS' : 'CAPITULOS'}_${version}.pdf`;
   const def = docPresupuesto(P, { tipo: vista, encargo: d.encargo || e.nombre, codigo: d.codigo || e.codigo, cliente: d.cliente || e.cliente?.nombre, version, fecha, nombre,
-    publicacion: publicacion === 'cliente' ? 'Publicación cliente' : 'Publicación interna' });
+    publicacion: publicacion === 'cliente' ? 'Publicación cliente' : 'Publicación interna', fase: tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA' });
   return { base64: await pdfDeDefinicion(def), nombre, version };
 }
 

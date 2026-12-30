@@ -33,21 +33,32 @@ export function docPresupuesto(P, o) {
         .map(nom => { const l = items.filter(it => esp(it) === nom); const x = (P.espacios || []).find(y => y.nombre === nom); return { cod: '', nombre: nom, subtotal: x ? x.subtotal : l.reduce((t, it) => t + n(it.total), 0), items: l }; })
   ).filter(g => g.items.length);
   const codigo = o.codigo || d.codigo || '', version = o.version || 'v01';
+  const costo = it => (it.costo_unit == null ? null : n(it.costo_unit) * n(it.cant));
+  const margen = it => (costo(it) == null ? null : n(it.total) - costo(it));
+  const ejec = it => { const x = it.ej; if (!x) return null; if (x.valor_ejec != null) return n(x.valor_ejec);
+    if (x.estado === 'no_ejecutado') return 0; return x.cant_ejec == null ? null : n(x.cant_ejec) * (x.valor_unit_ejec == null ? n(it.unitario) : n(x.valor_unit_ejec)); };
+  const suma = (l, f) => { const v = l.map(f).filter(x => x != null); return v.length ? v.reduce((t, x) => t + x, 0) : null; };
+  const pctDe = (a, b) => (b ? `${num(Math.round(a / b * 1000) / 10)} %` : '—');
+  const copO = v => (v == null ? '—' : cop(v));
+  const ESTADO = { ok: 'Ejecutado', validar_aclaracion: 'Por validar', no_ejecutado: 'No ejecutado', sin_registrar: 'Sin registrar' };
 
   // Encabezado de la hoja: PRESUPUESTO | código y versión | fecha, y el nombre del encargo
   const sep = { text: '   |   ', color: '#C8C9C7' };
   // Membrete: el encabezado de la hoja del portal, repetido arriba en todas las páginas, con la fase (diseño u obra),
   // la versión y si es la publicación para el cliente o la interna
-  const fase = /DISE/i.test(o.fase || '') ? 'diseño' : 'obra';
+  // El título es siempre «Presupuesto de obra»; la fase (diseño u obra) va debajo del encargo (Andrés, 30 dic 2026).
+  // Fase diseño: el presupuesto previsto. Fase obra: el enfoque es el comparativo de lo ejecutado contra lo previsto.
+  const obra = !/DISE/i.test(o.fase || '');
   const interno = !/cliente/i.test(o.publicacion || '');
   const publico = interno ? 'Presupuesto interno' : 'Presupuesto cliente';
   const membrete = () => ({ stack: [
     // A la izquierda solo qué presupuesto es, en Stolzl Medium; a la derecha a quién va, el código con su versión y la fecha
     { columns: [
-      caps(`Presupuesto de ${fase} ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}`, { font: 'Stolzl', bold: true, width: '*' }),
+      caps(`Presupuesto de obra ${tipo === 'capitulos' ? 'por capítulos' : 'por espacios'}`, { font: 'Stolzl', bold: true, width: '*' }),
       { text: [caps(publico), sep, caps(codigo), { text: ` ${version}`, fontSize: 6.8, characterSpacing: 0.8, color: GRIS_CAB }, sep, caps(o.fecha || d.fecha || '')], fontSize: 6.8, alignment: 'right', width: 'auto' },
     ], columnGap: 12 },
     { text: o.encargo || d.encargo || '', font: 'Stolzl', bold: true, fontSize: 13, margin: [0, 7, 0, 0] },
+    caps(obra ? 'Fase obra' : 'Fase diseño', { font: 'Stolzl', bold: true, color: TINTA, fontSize: 7.4, margin: [0, 4, 0, 0] }),
   ], margin: [MI, 40, MD, 0] });
   const cab = [];
 
@@ -70,18 +81,40 @@ export function docPresupuesto(P, o) {
     { canvas: [{ type: 'rect', x: 0, y: 0, w: kw, h: kh, r: R, lineColor: '#E4E4E0', lineWidth: 0.8 }] },
     { stack: [caps(et, { fontSize: 5.8, characterSpacing: 0.5 }), { text: va, font: 'StolzlLight', fontSize: 9.6, margin: [0, 6, 0, 3] }, { text: su, fontSize: 5.8, color: GRIS_CAB }], margin: [7, -kh + 8, 6, 0] },
   ] });
-  const kpis = { columns: [
+  const utilidad = valorDe(/^utilidad/i);
+  const cTot = suma(items, costo), mTot = suma(items, margen), eTot = suma(items, ejec);
+  const registrados = items.filter(it => ejec(it) != null).length;
+  const kpis = { columns: obra ? [
+    kpi('Previsto', cop(totalCap), 'Costo directo e indirecto, fase diseño'),
+    kpi('Ejecutado', copO(eTot), `${registrados} de ${items.length} ítems registrados`),
+    kpi('Diferencia', copO(eTot == null ? null : eTot - suma(items.filter(it => ejec(it) != null), it => n(it.total))), 'Ejecutado menos previsto, en lo registrado'),
+    kpi('Total del encargo', cop(total), `Valor por m² ${n(d.area) ? cop(total / n(d.area)) : '—'}`),
+  ] : interno ? [
+    kpi('Costo contratistas', copO(cTot), `${items.filter(it => costo(it) != null).length} de ${items.length} ítems`),
+    kpi('Margen contratistas', copO(mTot), mTot == null ? 'Falta el costo del contratista' : `${pctDe(mTot, suma(items.filter(it => costo(it) != null), it => n(it.total)))} del valor`),
+    kpi('Utilidad total', cop(n(mTot) + utilidad), `Margen más utilidad (${pct('utilidad')})`),
+    kpi('Total del encargo', cop(total), `Adm. ${pct('administracion')} · utilidad ${pct('utilidad')} · IVA ${pct('iva')}`),
+  ] : [
     kpi('Total capítulos', cop(totalCap), `Directos ${cop(directos)} · indirectos ${cop(indirectos)}`),
     kpi('Adm., utilidad e IVA', cop(total - totalCap), `${pct("administracion")} · ${pct("utilidad")} · IVA ${pct("iva")}`),
     kpi('Total del encargo', cop(total), `${items.length} ítem${items.length === 1 ? '' : 's'} con cantidad`),
     kpi('Valor por m²', n(d.area) ? cop(total / n(d.area)) : '—', n(d.area) ? `${num(d.area)} m² intervenidos` : 'Falta el área'),
   ], columnGap: 6, margin: [0, 0, 0, 10] };
-  const maxG = Math.max(1, ...grupos.map(g => n(g.subtotal))), sumaG = grupos.reduce((t, g) => t + n(g.subtotal), 0) || 1;
+  // En fase obra cada grupo lleva dos barras: lo previsto (gris) y lo ejecutado (azul), con la diferencia a la derecha
+  const ejG = g => suma(g.items, ejec);
+  const maxG = Math.max(1, ...grupos.map(g => Math.max(n(g.subtotal), obra ? n(ejG(g)) : 0))), sumaG = grupos.reduce((t, g) => t + n(g.subtotal), 0) || 1;
+  const barras = (g, w) => obra
+    ? [{ type: 'rect', x: 0, y: 3, w, h: 4, r: 2, color: '#ECECEA' }, { type: 'rect', x: 0, y: 3, w: Math.max(4, w * n(g.subtotal) / maxG), h: 4, r: 2, color: '#BDBDBA' },
+      { type: 'rect', x: 0, y: 10, w, h: 4, r: 2, color: '#ECECEA' }, ...(ejG(g) == null ? [] : [{ type: 'rect', x: 0, y: 10, w: Math.max(4, w * n(ejG(g)) / maxG), h: 4, r: 2, linearGradient: ['#00A3CB', '#00758F'] }])]
+    : [{ type: 'rect', x: 0, y: 6, w, h: 5, r: 2.5, color: '#ECECEA' }, { type: 'rect', x: 0, y: 6, w: Math.max(4, w * n(g.subtotal) / maxG), h: 5, r: 2.5, linearGradient: ['#00A3CB', '#00758F'] }];
+  const cifra = (g, f1, f2) => obra
+    ? [{ text: copO(ejG(g)), font: 'Stolzl', bold: true, fontSize: f1, alignment: 'right' }, { text: ejG(g) == null ? 'sin registro' : `${ejG(g) - n(g.subtotal) >= 0 ? '+' : ''}${pctDe(ejG(g) - n(g.subtotal), n(g.subtotal))}`, fontSize: f2, color: GRIS_CAB, alignment: 'right' }]
+    : [{ text: cop(g.subtotal), font: 'Stolzl', bold: true, fontSize: f1, alignment: 'right' }, { text: `${num(Math.round(n(g.subtotal) / sumaG * 1000) / 10)} %`, fontSize: f2, color: GRIS_CAB, alignment: 'right' }];
   const bw = WR - 24 - 128 - 84;
   const barra = g => ({ unbreakable: true, columns: [
     { width: 128, stack: [{ text: g.nombre, fontSize: 8 }, { text: `${g.items.length} ítem${g.items.length === 1 ? '' : 's'}`, fontSize: 6.6, color: GRIS_CAB }] },
-    { width: bw, canvas: [{ type: 'rect', x: 0, y: 6, w: bw, h: 5, r: 2.5, color: '#ECECEA' }, { type: 'rect', x: 0, y: 6, w: Math.max(4, bw * n(g.subtotal) / maxG), h: 5, r: 2.5, linearGradient: ['#00A3CB', '#00758F'] }] },
-    { width: 84, stack: [{ text: cop(g.subtotal), font: 'Stolzl', bold: true, fontSize: 7.8, alignment: 'right' }, { text: `${num(Math.round(n(g.subtotal) / sumaG * 1000) / 10)} %`, fontSize: 6.6, color: GRIS_CAB, alignment: 'right' }] },
+    { width: bw, canvas: barras(g, bw) },
+    { width: 84, stack: cifra(g, 7.8, 6.6) },
   ], columnGap: 0, margin: [12, 3, 12, 3] });
   // En la última página el peso va en dos columnas cuando hay muchos grupos, para que todo quepa en una sola hoja
   const dosCol = grupos.length > 8;
@@ -89,41 +122,70 @@ export function docPresupuesto(P, o) {
   const bw2 = (WR - 24) / 2 - 12 - 76 - 66;
   const barra2 = g => ({ unbreakable: true, columns: [
     { width: 76, stack: [{ text: g.nombre, fontSize: 7, maxHeight: 9 }, { text: `${g.items.length} ítem${g.items.length === 1 ? '' : 's'}`, fontSize: 6, color: GRIS_CAB }] },
-    { width: bw2, canvas: [{ type: 'rect', x: 0, y: 6, w: bw2, h: 5, r: 2.5, color: '#ECECEA' }, { type: 'rect', x: 0, y: 6, w: Math.max(4, bw2 * n(g.subtotal) / maxG), h: 5, r: 2.5, linearGradient: ['#00A3CB', '#00758F'] }] },
-    { width: 66, stack: [{ text: cop(g.subtotal), font: 'Stolzl', bold: true, fontSize: 6.8, alignment: 'right' }, { text: `${num(Math.round(n(g.subtotal) / sumaG * 1000) / 10)} %`, fontSize: 6, color: GRIS_CAB, alignment: 'right' }] },
+    { width: bw2, canvas: barras(g, bw2) },
+    { width: 66, stack: cifra(g, 6.8, 6) },
   ], columnGap: 0, margin: [12, 1, 6, 1] });
   const pesos = grupos.length ? { unbreakable: true, margin: [0, 0, 0, 0], stack: [
     { canvas: [{ type: 'rect', x: 0, y: 0, w: WR, h: ph, r: R, lineColor: '#E4E4E0', lineWidth: 0.8 }] },
-    { stack: [{ text: [caps(`Peso de cada ${tipo === 'capitulos' ? 'capítulo' : 'espacio'}`, { color: TINTA }), { text: '   costo directo', fontSize: 7.5, color: GRIS_CAB }], margin: [12, 0, 12, 6] },
+    { stack: [{ text: obra
+      ? [caps(`Previsto contra ejecutado por ${tipo === 'capitulos' ? 'capítulo' : 'espacio'}`, { color: TINTA }), { text: '   gris: previsto · azul: ejecutado', fontSize: 7.5, color: GRIS_CAB }]
+      : [caps(`Peso de cada ${tipo === 'capitulos' ? 'capítulo' : 'espacio'}`, { color: TINTA }), { text: '   costo directo', fontSize: 7.5, color: GRIS_CAB }], margin: [12, 0, 12, 6] },
       ...(dosCol ? (() => { const l = [...grupos].sort((a, b) => n(b.subtotal) - n(a.subtotal)), m = Math.ceil(l.length / 2);
         return [{ columns: [{ stack: l.slice(0, m).map(barra2) }, { stack: l.slice(m).map(barra2) }], columnGap: 0 }]; })()
         : [...grupos].sort((a, b) => n(b.subtotal) - n(a.subtotal)).map(barra))], margin: [0, -ph + 12, 0, 0] },
   ] } : null;
 
   // Tabla: encabezado gris redondeado, grupo en negrilla, ítems con línea punteada, subtotal
-  // La publicación interna es la hoja PRESUPUESTO INTERNO de la plantilla: suma el contratista de cada ítem y sus observaciones.
-  // La del cliente es la hoja CLIENTE: sin contratista ni observaciones.
-  const C = interno ? [36, '*', 66, 30, 26, 76, 76] : [40, '*', 36, 40, 74, 82];
-  const der = interno ? 4 : 3;   // desde esta columna las cifras van a la derecha
-  const fila = celdas => ({ columns: celdas.map((t, i) => ({ width: C[i], alignment: i >= der ? 'right' : 'left', ...(typeof t === 'object' ? t : { text: t }) })), columnGap: 6 });
+  // Cuatro tablas según la fase y la publicación:
+  // · diseño cliente: el presupuesto previsto (la hoja CLIENTE de la plantilla)
+  // · diseño interno: lo mismo, más el costo del contratista y el margen de cada ítem (hoja PRESUPUESTO INTERNO)
+  // · obra cliente: comparativo de lo previsto contra lo ejecutado, ítem por ítem
+  // · obra interno: el comparativo, más el contratista, el estado y la observación de obra de cada ítem
+  const cabT = obra ? ['Ítem', 'Descripción', 'Und.', 'Cant. prevista', 'Cant. ejecutada', 'Previsto', 'Ejecutado', 'Diferencia']
+    : interno ? ['Ítem', 'Descripción', 'Und.', 'Cant.', 'Valor unitario', 'Valor total', 'Costo contratista', 'Margen']
+    : ['Ítem', 'Descripción', 'Unidad', 'Cant.', 'Valor unitario', 'Valor total'];
+  const C = obra ? [32, '*', 24, 40, 40, 64, 64, 60] : interno ? [32, '*', 24, 26, 60, 64, 66, 60] : [40, '*', 36, 40, 74, 82];
+  const ancha = C.length > 6, fs = ancha ? 8 : 8.5;
+  const fila = celdas => ({ columns: celdas.map((t, i) => ({ width: C[i], alignment: i >= 3 ? 'right' : 'left', ...(typeof t === 'object' ? t : { text: t }) })), columnGap: ancha ? 5 : 6 });
   const tabla = [{ unbreakable: true, stack: [
-    { canvas: [{ type: 'rect', x: 0, y: 0, w: W, h: 19, r: R, color: GRIS_TABLA }] },
-    { ...fila((interno ? ['Ítem', 'Descripción', 'Contratista', 'Unidad', 'Cant.', 'Valor unitario', 'Valor total'] : ['Ítem', 'Descripción', 'Unidad', 'Cant.', 'Valor unitario', 'Valor total']).map(t => caps(t, { color: TINTA }))), margin: [6, -13.5, 6, 8] },
+    { canvas: [{ type: 'rect', x: 0, y: 0, w: W, h: ancha ? 25 : 19, r: R, color: GRIS_TABLA }] },
+    { ...fila(cabT.map(t => caps(t, { color: TINTA, ...(ancha ? { fontSize: 6, characterSpacing: 0.4 } : {}) }))), margin: [6, ancha ? -19 : -13.5, 6, 8] },
   ] }];
+  const gris = (t, extra = {}) => ({ text: t, fontSize: 7, color: GRIS_CAB, margin: [0, 1, 0, 0], ...extra });
+  const dif = (a, b) => (a == null ? null : a - n(b));
   grupos.forEach(g => {
     const titulo = [{ text: `${g.cod ? g.cod + ' ' : ''}${g.nombre}`, font: 'Stolzl', bold: true, fontSize: 9, margin: [6, 6, 6, 5] }, punteada()];
     // el título del grupo nunca queda solo al final de una página: va pegado a su primer ítem
-    g.items.forEach((it, k) => tabla.push({ unbreakable: true, stack: [...(k ? [] : titulo),
-      { ...fila([
-        { text: it.item || '', fontSize: 8.5 },
-        { stack: [{ text: it.descripcion || '', fontSize: 8.5 }, { text: tipo === 'capitulos' ? esp(it) : (it.capitulo || ''), fontSize: 7, color: GRIS_CAB, margin: [0, 1, 0, 0] },
-          ...(interno && it.obs ? [{ text: it.obs, fontSize: 7, color: GRIS_CAB, italics: true, margin: [0, 1, 0, 0] }] : [])] },
-        ...(interno ? [{ text: it.contratista || '—', fontSize: 7.5, color: it.contratista ? TINTA : GRIS_CAB }] : []),
-        { text: it.unidad || '', fontSize: 8.5 }, { text: num(it.cant), fontSize: 8.5 }, { text: cop(it.unitario), fontSize: 8.5 }, { text: cop(it.total), fontSize: 8.5 },
-      ]), margin: [6, 5, 6, 5] },
-      punteada(),
-    ] }));
-    tabla.push({ columns: [{ text: `Subtotal ${g.nombre}`, font: 'Stolzl', bold: true, fontSize: 9 }, { text: cop(g.subtotal), font: 'Stolzl', bold: true, fontSize: 9, alignment: 'right', width: 130 }], margin: [6, 6, 6, 10] });
+    g.items.forEach((it, k) => {
+      const donde = tipo === 'capitulos' ? esp(it) : (it.capitulo || '');
+      const sub = [gris(donde)];
+      if (interno && it.contratista) sub.push(gris(`Contratista: ${it.contratista}`));
+      if (interno && obra && it.ej && it.ej.estado && it.ej.estado !== 'sin_registrar') sub.push(gris(ESTADO[it.ej.estado] || it.ej.estado));
+      if (interno && obra && it.ej?.observacion) sub.push(gris(it.ej.observacion, { italics: true }));
+      if (interno && it.obs) sub.push(gris(it.obs, { italics: true }));
+      const desc = { stack: [{ text: it.descripcion || '', fontSize: fs }, ...sub] };
+      const e = ejec(it), m = margen(it);
+      const celdas = obra
+        ? [{ text: it.item || '', fontSize: fs }, desc, { text: it.unidad || '', fontSize: fs }, { text: num(it.cant), fontSize: fs },
+          { text: it.ej?.cant_ejec == null ? (it.ej?.estado === 'no_ejecutado' ? '0' : '—') : num(it.ej.cant_ejec), fontSize: fs },
+          { text: cop(it.total), fontSize: fs }, { text: copO(e), fontSize: fs }, { text: copO(dif(e, it.total)), fontSize: fs }]
+        : interno
+        ? [{ text: it.item || '', fontSize: fs }, desc, { text: it.unidad || '', fontSize: fs }, { text: num(it.cant), fontSize: fs },
+          { text: cop(it.unitario), fontSize: fs }, { text: cop(it.total), fontSize: fs }, { text: copO(costo(it)), fontSize: fs },
+          { stack: [{ text: copO(m), fontSize: fs }, ...(m == null ? [] : [gris(pctDe(m, it.total), { alignment: 'right' })])] }]
+        : [{ text: it.item || '', fontSize: fs }, desc, { text: it.unidad || '', fontSize: fs }, { text: num(it.cant), fontSize: fs }, { text: cop(it.unitario), fontSize: fs }, { text: cop(it.total), fontSize: fs }];
+      tabla.push({ unbreakable: true, stack: [...(k ? [] : titulo), { ...fila(celdas), margin: [6, 5, 6, 5] }, punteada()] });
+    });
+    // Subtotal del grupo: en obra, previsto, ejecutado y diferencia; en el interno de diseño, también costo y margen
+    const b9 = t => ({ text: t, font: 'Stolzl', bold: true, fontSize: ancha ? 8 : 9 });
+    const st = `Subtotal ${g.nombre}`;
+    // el nombre ocupa el ancho libre y las tres cifras quedan bajo sus columnas
+    const tres = (t, v) => ({ columns: [{ ...t, width: '*' }, ...v.map((x, i) => ({ ...x, width: C[5 + i], alignment: 'right' }))], columnGap: 5 });
+    if (obra) { const e = suma(g.items, ejec);
+      tabla.push({ ...tres(b9(st), [b9(cop(g.subtotal)), b9(copO(e)), b9(copO(dif(e, g.subtotal)))]), margin: [6, 6, 6, 10] });
+    } else if (interno) { const c = suma(g.items, costo), mm = suma(g.items, margen);
+      tabla.push({ ...tres(b9(st), [b9(cop(g.subtotal)), b9(copO(c)), b9(copO(mm))]), margin: [6, 6, 6, 10] });
+    } else tabla.push({ columns: [{ text: st, font: 'Stolzl', bold: true, fontSize: 9 }, { text: cop(g.subtotal), font: 'Stolzl', bold: true, fontSize: 9, alignment: 'right', width: 130 }], margin: [6, 6, 6, 10] });
   });
 
   // Cierre a la derecha; el total del encargo en gris redondeado
@@ -134,7 +196,12 @@ export function docPresupuesto(P, o) {
     return total
       ? { stack: [{ canvas: [{ type: 'rect', x: 0, y: 0, w: cw, h: 25, r: R, color: GRIS_TABLA }], margin: [0, 5, 0, 0] }, { ...f, margin: [8, -18, 8, 0] }] }
       : { stack: [{ ...f, margin: [0, 5, 0, 5] }, punteada(cw)] };
-  }) };
+  }).concat(interno ? [
+    // Solo en el interno: lo que el cliente no ve
+    { text: 'Interno', font: 'MetronicLight', fontSize: 9, color: '#999999', margin: [0, 14, 0, 0] },
+    ...[['Costo de contratistas', copO(cTot)], ['Margen sobre contratistas', copO(mTot)], ['Utilidad total del encargo (margen + utilidad)', cop(n(mTot) + utilidad)]]
+      .map(([t, v], i) => ({ stack: [{ columns: [{ text: t, fontSize: 9, bold: i === 2 }, { text: v, fontSize: 9, bold: i === 2, alignment: 'right', width: 110 }], margin: [0, 5, 0, 5] }, punteada(cw)] })),
+  ] : []) };
 
 
   // Condiciones técnicas y comerciales al final, como en la propuesta económica (se editan desde el portal)
@@ -165,7 +232,7 @@ export function docPresupuesto(P, o) {
 
   return {
     pageSize: 'LEGAL',
-    pageMargins: [MI, 92, MD, 104],
+    pageMargins: [MI, 106, MD, 104],
     header: membrete,
     info: { title: (o.nombre || `Presupuesto ${codigo}`).replace(/\.pdf$/i, ''), author: 'regenerativo' },
     defaultStyle: { font: 'Stolzl', fontSize: 9, color: TINTA, lineHeight: 1.2 },
@@ -182,7 +249,7 @@ export function docPresupuesto(P, o) {
     ], margin: [MI, 18, MD, 0] }),
     // Arriba el presupuesto; la última página siempre lleva el resumen: cifras, peso, condiciones y cierre
     content: [...cab, datos, ...tabla, cierre,
-      { pageBreak: 'before', columns: [{ text: 'RESUMEN DEL PRESUPUESTO', font: 'Stolzl', bold: true, fontSize: 11, width: ET, margin: [0, 2, 8, 0] }, { width: WR, stack: [kpis, pesos].filter(Boolean) }] },
+      { pageBreak: 'before', columns: [{ text: obra ? 'COMPARATIVO DEL PRESUPUESTO' : 'RESUMEN DEL PRESUPUESTO', font: 'Stolzl', bold: true, fontSize: 11, width: ET, margin: [0, 2, 8, 0] }, { width: WR, stack: [kpis, pesos].filter(Boolean) }] },
       condiciones, despedida].filter(Boolean),
   };
 }
