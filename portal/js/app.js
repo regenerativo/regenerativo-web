@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=409';
-import * as M from './modulos.js?v=409';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=409';
-import { vistaPersonal } from './personal.js?v=409';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=409';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=409';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=409';
-import { leerPropuestaXml } from './leer-propuesta.js?v=409';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion } from './presupuesto.js?v=409';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=409';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=409';
-import './campos.js?v=409';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=410';
+import * as M from './modulos.js?v=410';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=410';
+import { vistaPersonal } from './personal.js?v=410';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=410';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=410';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=410';
+import { leerPropuestaXml } from './leer-propuesta.js?v=410';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion } from './presupuesto.js?v=410';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=410';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=410';
+import './campos.js?v=410';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -743,6 +743,11 @@ async function cerrarSesion(ev) {
 
 // ---------------- Marco general ----------------
 let firmaMarco = '', hashMarco = '';
+// Saludo según la hora de Bogotá (Andrés, 31 dic 2026): de 5:00 a. m. a 11:59 a. m. «Buenos días»,
+// de 12:00 m. a 6:59 p. m. «Buenas tardes», y desde las 7:00 p. m. hasta las 4:59 a. m. «Buenas noches»
+const horaBogota = () => Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Bogota' }).format(new Date())) % 24;
+const saludoHora = (h = horaBogota()) => h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches';
+let relojSaludo = 0;
 function marco(s, { titulo, ruta = '', acciones = '', html, menu = null, activo = '', enc = null, h1 = '', bajada = '', eyebrow = '' }) {
   D.escucharCambios(programarRefresco).catch(() => {});
   if (!s.email.endsWith('@clientes.portal.regenerativo.co')) refrescarAvisos();
@@ -1263,8 +1268,7 @@ async function vistaInicio(s) {
   // Encargos vigentes: en curso y por iniciar (aprobados que aún no empiezan)
   const activos = lista.filter(e => e.estado === 'activo' || e.estado === 'por_iniciar').map(e => ({ ...e, tiempo: tiempoTranscurrido(e, fest) }));
   const espera = props.filter(p => p.estado === 'en_espera'), borrador = props.filter(p => p.estado === 'borrador');
-  const h = new Date().getHours();
-  const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+  const saludo = saludoHora();
   // Cifras de la empresa
   const ok = movs.filter(x => (x.estado || 'confirmado') === 'confirmado');
   const pend = movs.filter(x => x.estado === 'por_confirmar');
@@ -1375,6 +1379,10 @@ async function vistaInicio(s) {
       </div>
     </div>`;
   marco(s, { titulo: 'Inicio', ruta: 'Portal', activo: 'inicio', html, h1: `${saludo}, equipo.`, eyebrow: fechaLarga.charAt(0).toUpperCase() + fechaLarga.slice(1) });
+  // Si el Inicio queda abierto, el saludo cambia solo con la hora
+  clearInterval(relojSaludo);
+  const h1Ini = document.querySelector('h1');
+  relojSaludo = setInterval(() => { if (!h1Ini?.isConnected) { clearInterval(relojSaludo); return; } const t = `${saludoHora()}, equipo.`; if (h1Ini.textContent !== t) h1Ini.textContent = t; }, 60000);
   document.querySelectorAll('.necesita [data-ir]').forEach(b => b.onclick = () => { location.hash = b.dataset.ir; });
   const nm = $('#necesita-mas'); if (nm) nm.onclick = () => { nm.closest('.necesita').classList.add('todas'); nm.remove(); };
   const bn = $('#rec-nuevo'); if (bn) bn.onclick = () => modalRecordatorio();
@@ -1746,7 +1754,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=409');
+      const { descargarPDF } = await import('./pdf.js?v=410');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3915,7 +3923,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=409'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=410'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -4010,7 +4018,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=409'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=410'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4601,7 +4609,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
     try {
       const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
-      let r = {}; try { const { leerRut } = await import('./rut.js?v=409'); r = await leerRut(a); } catch (_) { r = {}; }
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=410'); r = await leerRut(a); } catch (_) { r = {}; }
       const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
       const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
       const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };
