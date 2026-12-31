@@ -1,18 +1,17 @@
-// Avisos al cliente (solo de lo que él ve en su portal), cada hora con pg_cron (clave 'cron'):
-// · documentos de DOC _ ENV y PDF de LEGALES que se ACTUALIZARON (los nuevos de DOC _ ENV los avisa revisar_envios)
-// · PDF nuevos de LEGALES
-// · PRESUPUESTO, PROGRAMACIÓN y el cronograma ya no se avisan (30 dic 2026): Andrés los publica y los envía desde «Publicar cliente»
-// Máximo un correo al día por encargo: lo que cambie después se junta en el correo del día siguiente.
+// Resumen semanal al cliente (Andrés, 31 dic 2026): ya no hay avisos de cada hora. Cada hora (pg_cron, clave 'cron') se anota lo nuevo
+// o actualizado que el cliente ve en su portal (LEGALES, DOC _ ENV, DOC _ REC y la carpeta DOC _ CLIENTE de PRESUPUESTO y PROGRAMACIÓN),
+// y solo el domingo entre las 7 y las 8 p. m. (hora de Bogotá) sale un correo con esa lista, sin adjuntos. Si no hubo nada, no sale.
+// Lo que Andrés manda con «Enviar» sale en el momento desde la ventana de envío, aparte de esto.
 // No avisa nada de carpetas internas (COOR…, carpetas ZL_), ni Word de legales, ni datos del resumen.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { encodeBase64 } from "jsr:@std/encoding@1/base64";
-import { correoActualizacionCliente } from "../_shared/correo.ts";
+import { correoResumenSemanalCliente } from "../_shared/correo.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
 const PORTAL = "https://regenerativo.co/portal/";
 const CORREO_PROYECTOS = "proyectos@regenerativo.co";   // remitente de todo correo que le llega al cliente
 const ENVIADOS = ["DOC _ ENV", "DOC _ ENVIADOS"];
+const RECIBIDOS = ["DOC _ REC", "DOC _ RECIBIDOS"];
 // Legales que ve el cliente en su portal (solo PDF)
 const LEGALES = [["LEGALES/00 PROPUESTA", "LEGALES/PROP _ ECONOMICAS"], ["LEGALES/01 CONTRATOS", "LEGALES/OPS CONTRATOS"], ["LEGALES/02 ADENDAS"],
   ["LEGALES/03 ACTAS DE ENTREGA", "LEGALES/04 ACTAS DE ENTREGA"], ["LEGALES/04 CUENTAS DE COBRO", "LEGALES/05 CUENTAS DE COBRO", "LEGALES/CUENTAS DE COBRO"], ["LEGALES/05 FACTURACION"]];
@@ -46,11 +45,12 @@ async function documentos(at: string, base: string) {
       else if (h.folder && prof > 0) await andar(r, (await hijos(at, `${base}/${r}`)) || [], prof - 1, soloPdf); }
   };
   for (const c of ENVIADOS) { const raiz = await hijos(at, `${base}/${c}`); if (!raiz) continue; await andar(c, raiz, 3, false); break; }
+  for (const c of RECIBIDOS) { const raiz = await hijos(at, `${base}/${c}`); if (!raiz) continue; await andar(c, raiz, 3, false); break; }
   for (const g of LEGALES) for (const c of g) { const raiz = await hijos(at, `${base}/${c}`); if (!raiz) continue; await andar(c, raiz, 3, true); break; }
   for (const g of CARPETAS_OBRA) for (const c of g) { const raiz = await hijos(at, `${base}/${c}`); if (!raiz) continue; await andar(c, raiz, 3, false); break; }
   // Lo interno no se avisa: lo mismo que el portal le esconde al cliente (enlace-onedrive)
   const oculto = (n: string) => /^ZL_/i.test(n) || n.startsWith("~") || n.startsWith(".") || /PRESUPUESTO INTERNO/i.test(n) || (/\.xlsx$/i.test(n) && /PPTO/i.test(n)) || /^SOPORTES DE OBRA$/i.test(n)
-    || (/\.xlsx$/i.test(n) && (/^REGCRO_/i.test(n) || /CRONOGRAMA DE OBRA/i.test(n)));
+    || (/\.xlsx$/i.test(n) && (/^(\d{6}_)?REGCRO_/i.test(n) || /CRONOGRAMA DE OBRA/i.test(n)));
   return out.filter((d) => !/XXXX/.test(d.ruta) && !d.ruta.split("/").some(oculto));
 }
 // La plantilla de los correos está en ../_shared/correo.ts (una sola para todo el portal).
@@ -60,33 +60,6 @@ const CORREO_APARDO = "apardo@regenerativo.co";
 let comoProyectos: boolean | null = null;
 // «26  I  CASA E» → «REG  I  CASA E  I  texto» (formato de asunto de Andrés)
 const asuntoREG = (encargo: string, texto: string) => `REG  I  ${String(encargo || "").replace(/^\s*\d{2}\s+I\s+/, "").trim()}  I  ${texto}`;
-// Con cada cuenta de cobro nueva van también el RUT y la certificación de la cuenta de ahorros de regenerativo (Andrés, 23 dic 2026):
-// los PDF de siempre en REG  I  LEGALES, tal cual están en el Drive
-const LEGALES_REG = "REG/REG  I  GESTION INTEGRAL/REG  I  LEGALES";
-const ANEXOS_COBRO = [`${LEGALES_REG}/REG_RUT_REGENERATIVO.pdf`, `${LEGALES_REG}/REG_CUENTA BANCOLOMBIA.pdf`];
-const esCuentaCobro = (r: string) => /^LEGALES\/(04 |05 )?CUENTAS DE COBRO\//i.test(r) && /\.pdf$/i.test(r);
-async function anexosCobro(at: string) {
-  const out: any[] = [];
-  for (const r of ANEXOS_COBRO) {
-    const res = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(r)}:/content`, { headers: { Authorization: `Bearer ${at}` } });
-    if (!res.ok) continue;
-    out.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: r.split("/").pop(), contentType: "application/pdf", contentBytes: encodeBase64(new Uint8Array(await res.arrayBuffer())) });
-  }
-  return out;
-}
-// PDF nuevos que se adjuntan al aviso (máximo ~3 MB en total; lo demás lo abre en el portal)
-async function adjuntosPdf(at: string, base: string, rutas: string[]) {
-  const out: any[] = []; let total = 0;
-  for (const r of rutas.filter((x) => /\.pdf$/i.test(x))) {
-    const res = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${base}/${r}`)}:/content`, { headers: { Authorization: `Bearer ${at}` } });
-    if (!res.ok) continue;
-    const b = new Uint8Array(await res.arrayBuffer());
-    if (total + b.length > 3_000_000) continue;
-    total += b.length;
-    out.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: r.split("/").pop(), contentType: "application/pdf", contentBytes: encodeBase64(b) });
-  }
-  return out;
-}
 async function enviarCliente(at: string, para: string[], asunto: string, html: string, adjuntos: any[] = []) {
   const dir = (l: string[]) => l.map((a) => ({ emailAddress: { address: a } }));
   const intento = (desde: boolean) => fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
@@ -115,56 +88,47 @@ async function revisar() {
     const est = (e.avisos_cliente && typeof e.avisos_cliente === "object") ? e.avisos_cliente : {};
     const primera = !est.docs;
     const docsAntes: Record<string, string> = est.docs || {};
-    // 1. Documentos que ve el cliente actualizados (misma ruta, fecha nueva)
     let docs: any[] = [];
     try { docs = await documentos(at, e.onedrive_carpeta); } catch (_) { continue; }
-    // La trazabilidad de costos y pagos nunca se avisa ni se adjunta (Andrés, 31 dic 2026): solo la envía él, a quien la necesite
+    // La trazabilidad de costos y pagos nunca se avisa (Andrés, 31 dic 2026): solo la envía él, a quien la necesite
     docs = docs.filter((d) => !/TRAZABILIDAD/i.test(d.ruta));
-    // Presupuesto y Programación no se avisan nunca: los publica y los envía Andrés desde «Publicar cliente» (30 dic 2026)
-    const esObra0 = (r: string) => /^(PRESUPUESTO|PROGRAMACI[OÓ]N)\//.test(r);
-    const actualizados = primera ? [] : docs.filter((d) => !esObra0(d.ruta) && docsAntes[d.ruta] && new Date(d.fecha).getTime() - new Date(docsAntes[d.ruta]).getTime() > 60000);
-    // PDF nuevos de LEGALES (los nuevos de DOC _ ENV ya los avisa revisar_envios). La primera vez con legales se toma como base.
-    const conLegalesAntes = Object.keys(docsAntes).some((r) => r.startsWith("LEGALES/")) || est.legales_base;
-    // Primera revisión de un encargo nuevo (despegó hace poco): se avisan los PDF de legales que ya están, menos la propuesta (la envía Andrés)
+    // De PRESUPUESTO y PROGRAMACIÓN solo entra lo de su carpeta DOC _ CLIENTE (lo que el cliente ve); la propuesta la envía Andrés
+    docs = docs.filter((d) => !/^(PRESUPUESTO|PROGRAMACI[OÓ]N)\//.test(d.ruta) || /\/DOC _ CLIENTE\//i.test(d.ruta));
     const esPropuesta = (d: any) => /^LEGALES\/(00 PROPUESTA|PROP _ ECONOMICAS)\//.test(d.ruta) || /PROPUESTA ECON[OÓ]MICA/i.test(d.ruta);
-    const nuevosLegales = primera ? docs.filter((d) => d.ruta.startsWith("LEGALES/") && !esPropuesta(d))
-      : !conLegalesAntes ? [] : docs.filter((d) => d.ruta.startsWith("LEGALES/") && !docsAntes[d.ruta]);
-    const enEnv = new Set(docs.filter((d) => !d.ruta.startsWith("LEGALES/")).map((d) => d.nombre.toLowerCase()));
-    // Documentos nuevos que ve el cliente en DOC _ ENV (antes salían en otro correo, «Nuevos documentos»): ahora van aquí, en un solo correo.
-    // La primera vez se toman como base, menos la propuesta (la envía Andrés).
-    const nuevosEnv = primera ? [] : docs.filter((d) => !d.ruta.startsWith("LEGALES/") && !esObra0(d.ruta) && !docsAntes[d.ruta] && !esPropuesta(d));
-    const nuevosAll = [...nuevosLegales.filter((d) => !enEnv.has(d.nombre.toLowerCase())), ...nuevosEnv];
-    const docsAhora = Object.fromEntries(docs.map((d) => [d.ruta, d.fecha]));
-    const nuevo: any = { legales_base: true, obra_base: true, docs: docsAhora };
-    let enviado = false;
-    // Máximo un correo de actualización al día por encargo: si ya salió uno en las últimas 20 h, lo nuevo espera
-    // (no se guarda el estado, así la próxima revisión lo vuelve a encontrar y lo manda junto)
-    const hay = actualizados.length || nuevosAll.length;
-    if (hay && para.length && est.ultimo_aviso && Date.now() - new Date(est.ultimo_aviso).getTime() < 20 * 3600e3) {
-      res.push({ encargo: e.nombre, en_espera: true, siguiente: new Date(new Date(est.ultimo_aviso).getTime() + 20 * 3600e3).toISOString() });
-      continue;
+    // Lo nuevo o actualizado desde la revisión anterior se anota para el resumen del domingo (la primera vez solo se toma como base)
+    const semana: Record<string, string> = primera || !para.length ? {} : { ...(est.semana || {}) };
+    if (!primera) for (const d of docs) {
+      if (esPropuesta(d)) continue;
+      const antes = docsAntes[d.ruta];
+      if (!antes && !est.rec_base && /^DOC _ REC/i.test(d.ruta)) continue;   // DOC _ REC entró al resumen el 31 dic: lo que ya estaba es la base
+      if (!antes || new Date(d.fecha).getTime() - new Date(antes).getTime() > 60000) semana[d.ruta] = d.fecha;
     }
-    if (hay && para.length) {
+    const docsAhora = Object.fromEntries(docs.map((d) => [d.ruta, d.fecha]));
+    const nuevo: any = { legales_base: true, obra_base: true, rec_base: true, docs: docsAhora, semana };
+    if (est.ultimo_resumen) nuevo.ultimo_resumen = est.ultimo_resumen;
+    let enviado = false;
+    const bog = new Date(Date.now() - 5 * 3600e3);
+    const esDomingo = bog.getUTCDay() === 0 && bog.getUTCHours() === 19;
+    const yaSalio = est.ultimo_resumen && Date.now() - new Date(est.ultimo_resumen).getTime() < 20 * 3600e3;
+    if (esDomingo && !yaSalio && para.length && Object.keys(semana).length) {
       atCorreo = atCorreo || await token("offline_access Mail.Send");
-      // Por cada carpeta del portal (Presupuesto, Legales…) arriba su nombre y abajo las subcarpetas con algo nuevo o actualizado
-      const RAIZ: Record<string, string> = { LEGALES: "Legales", PRESUPUESTO: "Presupuesto", "PROGRAMACIÓN": "Programación", PROGRAMACION: "Programación", "DOC _ ENV": "Documentos", "DOC _ ENVIADOS": "Documentos" };
+      // Por cada carpeta del portal, su nombre y abajo los documentos de la semana
+      const RAIZ: Record<string, string> = { LEGALES: "Legales", PRESUPUESTO: "Presupuesto", "PROGRAMACIÓN": "Programación", PROGRAMACION: "Programación",
+        "DOC _ ENV": "Documentos enviados", "DOC _ ENVIADOS": "Documentos enviados", "DOC _ REC": "Documentos recibidos", "DOC _ RECIBIDOS": "Documentos recibidos" };
       const grupos = new Map<string, Set<string>>();
-      for (const d of [...nuevosAll, ...actualizados]) {
-        const s = d.ruta.split("/"); const r = RAIZ[s[0]] || s[0];
-        if (!grupos.has(r)) grupos.set(r, new Set());
-        grupos.get(r)!.add(s.length > 2 ? s.slice(1, -1).join(" / ") : d.nombre);
+      for (const r of Object.keys(semana).sort()) {
+        const s0 = r.split("/"); const t = RAIZ[s0[0]] || s0[0];
+        if (!grupos.has(t)) grupos.set(t, new Set());
+        grupos.get(t)!.add(s0[s0.length - 1]);
       }
-      const adj = await adjuntosPdf(at, e.onedrive_carpeta, [...nuevosAll, ...actualizados].map((d) => d.ruta)).catch(() => []);
-      if (nuevosAll.some((d) => esCuentaCobro(d.ruta))) adj.push(...await anexosCobro(at).catch(() => []));
       const cli = String((e as any).cliente?.nombre || "");
-      const html = correoActualizacionCliente({ encargo: e.nombre, cliente: cli, correos: para, grupos: [...grupos].map(([titulo, l]) => ({ titulo, items: [...l] })) });
-      enviado = await enviarCliente(atCorreo, para, asuntoREG(e.nombre, primera ? "Documentos del encargo" : "Actualización"), html, adj);
-      if (!enviado) continue;   // se reintenta en la próxima revisión (no se guarda el estado)
-      nuevo.ultimo_aviso = new Date().toISOString();
-    } else if (est.ultimo_aviso) nuevo.ultimo_aviso = est.ultimo_aviso;
+      const html = correoResumenSemanalCliente({ encargo: e.nombre, cliente: cli, correos: para, grupos: [...grupos].map(([titulo, l]) => ({ titulo, items: [...l] })) });
+      enviado = await enviarCliente(atCorreo, para, asuntoREG(e.nombre, "Resumen semanal de documentos"), html);
+      if (enviado) { nuevo.semana = {}; nuevo.ultimo_resumen = new Date().toISOString(); }
+    }
     // Sin correo del cliente: se toma lo actual como base, para no avisar cosas viejas cuando se agregue el correo
     await admin.from("encargos").update({ avisos_cliente: nuevo }).eq("id", e.id);
-    res.push({ encargo: e.nombre, base: primera, actualizados: actualizados.length, nuevos_legales: nuevosAll.length, enviado, sin_correo: !para.length });
+    res.push({ encargo: e.nombre, base: primera, en_la_semana: Object.keys(nuevo.semana).length, enviado, sin_correo: !para.length });
   }
   return { revisados: res.length, desde: comoProyectos === false ? CORREO_APARDO : comoProyectos ? CORREO_PROYECTOS : null, detalle: res };
 }

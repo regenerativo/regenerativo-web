@@ -70,6 +70,10 @@ export const correoPausaCliente = (o: Cli) => plantillaCliente({ ...o, ceja: "Av
 export const correoActualizacionCliente = (o: Cli & { grupos: { titulo: string; items: string[] }[]; extra?: string }) => plantillaCliente({ ...o, ceja: "Actualización",
   cuerpo: P(conNombre(o.cliente || "", "hay novedades en tu encargo.", "Hay novedades en tu encargo.") + (o.grupos.length ? " Revisa los archivos nuevos en:" : ""), 14)
     + o.grupos.map((g) => LISTA(g.titulo.toUpperCase(), g.items)).join("") + (o.extra || "") });
+// Resumen semanal (Andrés, 31 dic 2026): los domingos en la noche, lo que se cargó esa semana en su portal, sin adjuntos
+export const correoResumenSemanalCliente = (o: Cli & { grupos: { titulo: string; items: string[] }[] }) => plantillaCliente({ ...o, ceja: "Resumen semanal",
+  cuerpo: P(conNombre(o.cliente || "", "esta semana se cargaron estos documentos en tu portal.", "Esta semana se cargaron estos documentos en tu portal."), 14)
+    + o.grupos.map((g) => LISTA(g.titulo.toUpperCase(), g.items)).join("") });
 export const correoMensajeCliente = (o: Cli & { mensaje: string; pregunta?: string }) => plantillaCliente({ ...o, ceja: "Mensaje de regenerativo",
   cuerpo: o.pregunta
     ? P(conNombre(o.cliente || "", "te respondimos en el portal.", "Te respondimos en el portal."), 16) + GRIS_P("Tu mensaje") + P(esc(o.pregunta).replace(/\n/g, "<br>"), 16) + GRIS_P("Respuesta") + CAJA(o.mensaje)

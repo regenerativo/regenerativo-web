@@ -67,7 +67,7 @@ const ESTRUCTURA = [
   "DOC _ ENV", "DOC _ REC", "IMAGEN _ VISUAL",
   "LEGALES", "LEGALES/00 PROPUESTA", "LEGALES/01 CONTRATOS", "LEGALES/02 ADENDAS",
   "LEGALES/03 ACTAS DE ENTREGA", "LEGALES/04 CUENTAS DE COBRO", "LEGALES/05 FACTURACION",
-  "PRESUPUESTO", "PROGRAMACIÓN", "ZL_OBSOLETOS",
+  "PRESUPUESTO", "PRESUPUESTO/DOC _ CLIENTE", "PROGRAMACIÓN", "PROGRAMACIÓN/DOC _ CLIENTE", "ZL_OBSOLETOS",   // DOC _ CLIENTE: lo único que ve el cliente ahí (31 dic 2026)
 ];
 const CARPETA_PROPUESTA = "LEGALES/00 PROPUESTA";
 // Paquete de carpetas de proyecto: primero el de REG  I  GESTION DOCUMENTAL; si no está, el de LIBRERIAS; si tampoco, la lista fija ESTRUCTURA
@@ -213,7 +213,7 @@ async function subirRutPropuesta(at: string, propuestaId: string, cliente: strin
   const { data: p } = await admin.from("propuestas").select("encargo_id").eq("id", propuestaId).single();
   if (p?.encargo_id) throw new Error("La propuesta ya despegó: el RUT va en LEGALES del encargo.");
   const carpeta = await carpetaDocs(at, propuestaId);
-  const nombre = `REG_RUT_${String(cliente || "CLIENTE").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().toUpperCase()}.pdf`;
+  const nombre = `${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_REG_RUT_${String(cliente || "CLIENTE").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().toUpperCase()}.pdf`;
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${carpeta}/${nombre}`)}:/content`, {
     method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/pdf" }, body: bytes,
@@ -238,10 +238,10 @@ async function pdfDesdeWord(at: string, word: any, destinoId: string) {
 async function propuestaEnviados(at: string, encargoId: string, ap?: Awaited<ReturnType<typeof propuestaAprobada>>) {
   ap = ap || await propuestaAprobada(at, encargoId);
   const base = await baseEncargo(encargoId);
-  const fecha = String(ap.fecha || new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" })).slice(0, 10).replaceAll("-", " ");
+  const fecha = String(ap.fecha || new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" })).slice(2, 10).replaceAll("-", "");
   const env = (await primeraCarpeta(at, base, CARPETAS_CLIENTE)) || "DOC _ ENV";
   await asegurarCarpeta(at, `${base}/${env}`);
-  const nombre = `${fecha} _ PROPUESTA ECONÓMICA`;
+  const nombre = `${fecha}_PROPUESTA ECONÓMICA`;
   const destino = await asegurarCarpeta(at, `${base}/${env}/${nombre}`);
   const archivo = ap.pdf ? await copiarItem(at, ap.pdf, destino.id) : ap.word ? await pdfDesdeWord(at, ap.word, destino.id) : null;
   return { carpeta: `${env}/${nombre}`, archivo };
@@ -260,7 +260,7 @@ async function carpetaPropuesta(at: string, propuestaId: string) {
       const z = unzipSync(new Uint8Array(await t.arrayBuffer()));
       const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);
       for (const [k, v] of Object.entries(llenarDocx(textos, resolverComun(datosPropuesta(p, c || {}))))) z[k] = strToU8(v);
-      const nombre = `${p.codigo.toUpperCase()}_${p.nombre.toUpperCase()}.docx`;
+      const nombre = `${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_${p.codigo.toUpperCase()}_${p.nombre.toUpperCase()}.docx`;
       const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${ruta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=fail`, {
         method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/octet-stream" }, body: zipSync(z),
       });
@@ -565,6 +565,8 @@ async function enviarCorreo(at: string, para: string[], asunto: string, html: st
 }
 // Cada hora: documentos nuevos en DOC _ ENV de cada encargo → correo al cliente. La primera vez solo toma la línea base.
 async function revisarEnvios() {
+  // Apagado (Andrés, 31 dic 2026): ya no salen avisos de cada hora; el cliente recibe un resumen semanal los domingos (avisos-cliente)
+  if (Date.now() > 0) return { omitido: "Los avisos de cada hora se apagaron: el resumen semanal de los domingos los reemplaza." } as any;
   const at = await accesoGraph();
   let atCorreo: string | null = null;
   const { data: encs } = await admin.from("encargos").select("id,nombre,docs_avisados,onedrive_carpeta").not("onedrive_carpeta", "is", null).neq("estado", "cerrado");
@@ -660,7 +662,7 @@ async function excelCronograma(at: string, encargoId: string, crear: boolean) {
   const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${at}` } });
   if (!bin.ok) throw new Error("No se pudo leer la plantilla del cronograma.");
   const { data: e } = await admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
-  const nombre = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_CRONOGRAMA.xlsx`.replace(/[\\/:*?"<>|]/g, " ");
+  const nombre = `${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_CRONOGRAMA.xlsx`.replace(/[\\/:*?"<>|]/g, " ");
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${base}/${carpeta}/${nombre}`)}:/content`, {
     method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/octet-stream" }, body: await bin.arrayBuffer(),
   });

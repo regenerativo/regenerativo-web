@@ -86,6 +86,8 @@ const enviar = enviarCliente;
 
 // Cada hora: documentos nuevos en DOC _ ENV → correo al cliente. La primera vez solo se toma la línea base.
 async function revisarEnvios() {
+  // Apagado (Andrés, 31 dic 2026): ya no salen avisos de cada hora; el cliente recibe un resumen semanal los domingos (avisos-cliente)
+  if (Date.now() > 0) return { omitido: "Los avisos de cada hora se apagaron: el resumen semanal de los domingos los reemplaza." } as any;
   const at = await token("offline_access Files.ReadWrite User.Read");
   let atCorreo: string | null = null;
   const { data: encs } = await admin.from("encargos").select("id,nombre,docs_avisados,onedrive_carpeta").not("onedrive_carpeta", "is", null).neq("estado", "cerrado");   // cancelado: sin avisos al cliente

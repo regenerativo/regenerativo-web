@@ -169,7 +169,7 @@ export async function excelCronograma(at: string, encargoId: string, crear: bool
   const { data: e } = await admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
   // Cronograma de obra: código REGCRO + el número del encargo (REGPE_26014 → REGCRO_26014)
   const num = String(e?.codigo || "REGPE_2XXXX").replace(/^REG[A-Z]*_?/i, "") || "2XXXX";
-  const nombre = `REGCRO_${num}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUF_CRONO(tipo)}.xlsx`.replace(/[\\/:*?"<>|]/g, " ");
+  const nombre = `${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_REGCRO_${num}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUF_CRONO(tipo)}.xlsx`.replace(/[\\/:*?"<>|]/g, " ");
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${base}/${carpeta}/${nombre}`)}:/content`, {
     method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/octet-stream" }, body: await bin.arrayBuffer(),
   });

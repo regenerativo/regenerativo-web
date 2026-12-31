@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     // Versión de la programación: el Excel REGCRO de PROGRAMACIÓN (solo su nombre y fecha; el cliente no recibe el archivo)
     let programacion: any = null;
     for (const c of ["PROGRAMACIÓN/FASE OBRA", "PROGRAMACIÓN", "PROGRAMACION"]) {   // cada fase en su carpeta (30 dic 2026); lo suelto de antes también
-      const x = (await hijosDe(`${base}/${c}`)).filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && (/^REGCRO_/i.test(f.name) || /CRONOGRAMA DE OBRA/i.test(f.name)) && !/CRONOGRAMA DE DISE(Ñ|N)O/i.test(f.name))
+      const x = (await hijosDe(`${base}/${c}`)).filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && (/^(\d{6}_)?REGCRO_/i.test(f.name) || /CRONOGRAMA DE OBRA/i.test(f.name)) && !/CRONOGRAMA DE DISE(Ñ|N)O/i.test(f.name))
         .sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1))[0];
       if (x) { programacion = { nombre: x.name.replace(/\.xlsx$/i, ""), fecha: x.lastModifiedDateTime, v: vTxt(verDe(x.name) || 1) }; break; }
     }
@@ -72,7 +72,8 @@ Deno.serve(async (req) => {
     const FASE = `${base}/PRESUPUESTO/${diseno ? "FASE DISEÑO" : "FASE OBRA"}`;
     // Cada archivo lleva su ruta dentro del encargo, para que el cliente baje el presupuesto detallado desde su portal
     const conRuta = (l: any[], r: string) => l.map((f: any) => ({ ...f, ruta: `${r}/${f.name}` }));
-    const deAmbas = async () => [...conRuta(await hijosDe(FASE), FASE.slice(base.length + 1)), ...conRuta(await hijosDe(`${base}/PRESUPUESTO`), "PRESUPUESTO")];
+    // Lo publicado al cliente va en PRESUPUESTO/DOC _ CLIENTE (31 dic 2026); lo de antes, en la fase o suelto, también cuenta
+    const deAmbas = async () => [...conRuta(await hijosDe(`${base}/PRESUPUESTO/DOC _ CLIENTE`), "PRESUPUESTO/DOC _ CLIENTE"), ...conRuta(await hijosDe(FASE), FASE.slice(base.length + 1)), ...conRuta(await hijosDe(`${base}/PRESUPUESTO`), "PRESUPUESTO")];
     if (b.accion === "pres_versionar") {
       // Recién publicado desde el portal: al PDF sin versión en el nombre se le pone la siguiente (…_v02.pdf)
       if (!esAdmin && rol !== "equipo") return json({ error: "Sin acceso." }, 403);

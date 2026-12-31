@@ -80,10 +80,10 @@ Deno.serve(async (req) => {
       if (data?.length) archivos["clientes.json"] = strToU8(JSON.stringify(data, null, 1));
     }
     const ahora = new Date(Date.now() - 5 * 3600e3);   // hora de Bogotá
-    const dia = ahora.toISOString().slice(0, 10).replace(/-/g, " ");
+    const dia = ahora.toISOString().slice(2, 10).replace(/-/g, "");
     archivos["LEEME.txt"] = strToU8(`Copia del encargo ${(e as any).codigo} · ${(e as any).nombre}, guardada antes de eliminarlo del portal de regenerativo.\nFecha: ${ahora.toISOString().slice(0, 16).replace("T", " ")} (Bogotá)\nUn archivo JSON por tabla. Los movimientos de finanzas siguen en el portal, en regenerativo (general).\n\nFilas por tabla:\n${Object.entries(resumen).map(([t, n]) => `${t}: ${n}`).join("\n")}\n`);
     const zip = zipSync(archivos, { level: 9 });
-    const nombre = `${dia} _ ENCARGO ELIMINADO _ ${limpio((e as any).codigo)} _ ${limpio(String((e as any).nombre).replace(/^\s*\d{2}\s+I\s+/, ""))}.zip`;
+    const nombre = `${dia}_ENCARGO ELIMINADO _ ${limpio((e as any).codigo)} _ ${limpio(String((e as any).nombre).replace(/^\s*\d{2}\s+I\s+/, ""))}.zip`;
     try {
       const at = await token("offline_access Files.ReadWrite User.Read");
       await asegurarCarpeta(at, CARPETA);

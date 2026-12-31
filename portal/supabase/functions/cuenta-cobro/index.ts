@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
       cliente: { nombre: c.nombre || "", documento: docCliente(c, p), email: c.email || "", telefono: c.telefono || "", direccion: [c.direccion, c.ciudad].filter(Boolean).join(", ") } });
     if (b.accion === "pdf") {
       const nombre = String(b.nombre || "").replace(/\.(docx|pdf)$/i, "");
-      if (!/^(REGCC_|CCREG_|CUENTA DE COBRO)[^/\\]+$/i.test(nombre)) return json({ error: "Cuenta de cobro no válida." }, 400);
+      if (!/^(\d{6}_)?(REGCC_|CCREG_|CUENTA DE COBRO)[^/\\]+$/i.test(nombre)) return json({ error: "Cuenta de cobro no válida." }, 400);
       const x = await pdfDesdeWord(at, e.id, CARPETA, base, nombre);
       await guardarCuenta(e.id, nombre, { valor: x.valor, ...(x.concepto ? { concepto: x.concepto } : {}), word_web: x.word.webUrl, pdf_web: x.pdf.webUrl });
       return json({ ok: true, nombre, valor: x.valor, concepto: x.concepto, pdf: x.pdf.webUrl, word: x.word.webUrl, fuentes: x.fuentes });
@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
       if (cl.documento && cl.documento !== docCliente(c, p)) { cambios.documento = cl.documento; cambios.tipo_documento = ""; }
       if (Object.keys(cambios).length) await admin.from("clientes").update(cambios).eq("id", c.id); }
     if (!manual && /\[[^\]]*[A-ZÁÉÍÓÚ]{2}[^\]]*\]/.test(concepto)) return json({ error: "Completa en el concepto lo que sigue entre corchetes (o bórralo)." }, 400);
-    const nombre = `REGCC_${cod}_${corto(e.nombre)}_${numero}`;
+    const nombre = `${fecha.slice(2).replaceAll("-", "")}_REGCC_${cod}_${corto(e.nombre)}_${numero}`;
     const r0 = await G(at, `/me/drive/root:/${enc(PLANTILLA)}:/content`); if (!r0.ok) throw new Error("No encontré la plantilla de la cuenta de cobro en REG  I  GESTION DOCUMENTAL.");
     const z = unzipSync(new Uint8Array(await r0.arrayBuffer()));
     const textos: Record<string, string> = {}; for (const k of Object.keys(z)) if (/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)) textos[k] = strFromU8(z[k]);

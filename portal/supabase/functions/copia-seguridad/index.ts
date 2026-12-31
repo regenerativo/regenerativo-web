@@ -70,12 +70,12 @@ Deno.serve(async (req) => {
       archivos[`${t === "auth.users" ? "auth_usuarios" : t}.json`] = strToU8(JSON.stringify(filas, null, 1));
     }
     const ahora = new Date(Date.now() - 5 * 3600e3); // hora de Bogotá
-    const dia = ahora.toISOString().slice(0, 10).replace(/-/g, " ");
+    const dia = ahora.toISOString().slice(2, 10).replace(/-/g, "");
     archivos["LEEME.txt"] = strToU8(`Copia de seguridad de la base de datos del portal de regenerativo\nFecha: ${ahora.toISOString().slice(0, 16).replace("T", " ")} (Bogotá)\nUn archivo JSON por tabla. auth_usuarios.json trae solo id, correo, fecha y estado de cada usuario (sin contraseñas).\n\nFilas por tabla:\n${Object.entries(resumen).map(([t, n]) => `${t}: ${n}`).join("\n")}\n`);
     const zip = zipSync(archivos, { level: 9 });
     const at = await token("offline_access Files.ReadWrite User.Read");
     await asegurarCarpeta(at, CARPETA);
-    const nombre = `${dia} _ COPIA BASE DE DATOS.zip`;
+    const nombre = `${dia}_COPIA BASE DE DATOS.zip`;
     await subir(at, `${CARPETA}/${nombre}`, zip);
     return json({ ok: true, archivo: nombre, tablas: Object.keys(resumen).length, filas: Object.values(resumen).reduce((a, n) => a + n, 0), bytes: zip.length });
   } catch (e) {

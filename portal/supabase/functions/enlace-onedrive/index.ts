@@ -64,11 +64,14 @@ Deno.serve(async (req) => {
       // ZL_ (obsoletos y temporales), el Excel interno del presupuesto ("PRESUPUESTO INTERNO", "PPTO OBRA", "PPTO DISEÑO"), el Excel del cronograma (REGCRO, lleva
       // la hoja DETALLE con observaciones) y los soportes de obra de cada actividad son internos: no se muestran al cliente
       const oculto = (n: string) => /^ZL_/i.test(n) || n.startsWith("~") || n.startsWith(".") || /PRESUPUESTO INTERNO/i.test(n) || (/\.xlsx$/i.test(n) && /PPTO/i.test(n))
-        || /^SOPORTES DE OBRA$/i.test(n) || (/\.xlsx$/i.test(n) && (/^REGCRO_/i.test(n) || /CRONOGRAMA DE OBRA/i.test(n)));
+        || /^SOPORTES DE OBRA$/i.test(n) || (/\.xlsx$/i.test(n) && (/^(\d{6}_)?REGCRO_/i.test(n) || /CRONOGRAMA DE OBRA/i.test(n)));
+      const soloCliente = rol === "cliente" && !esAdmin;
       if (b.accion === "archivo") {
         const ruta = String(b.ruta || "");
         const partes = ruta.split("/");
         if (!/^(PRESUPUESTO|PROGRAMACI[OÓ]N)\//.test(ruta) || partes.some((x) => !x || x === ".." || oculto(x))) return json({ error: "Sin acceso." }, 403);
+        // El cliente solo abre lo de DOC _ CLIENTE (Andrés, 31 dic 2026): ni Excel ni PDF internos de presupuesto y programación
+        if (soloCliente && !/^(PRESUPUESTO|PROGRAMACI[OÓ]N)\/DOC _ CLIENTE\//i.test(ruta)) return json({ error: "Sin acceso." }, 403);
         const it = await G(ruta);
         if (!it?.file || !it["@microsoft.graph.downloadUrl"]) return json({ error: "No se encontró el archivo." }, 404);
         if (!esAdmin && !(k?.refresh_token && b.clave === k.refresh_token)) await avisoDescarga(b.encargo_id, it.name, partes.slice(0, -1).join(" / "), it.webUrl || "");
@@ -76,6 +79,11 @@ Deno.serve(async (req) => {
       }
       const raices = b.modulo === "presupuesto" ? ["PRESUPUESTO"] : ["PROGRAMACIÓN", "PROGRAMACION"];
       for (const raiz of raices) {
+        if (soloCliente) {   // el cliente ve solo los archivos de DOC _ CLIENTE
+          const c = await G(`${raiz}/DOC _ CLIENTE`, ":/children?$top=200&$select=name,file,folder,lastModifiedDateTime");
+          const archivos = (c?.value || []).filter((x: any) => x.file && !oculto(x.name)).map((x: any) => ({ nombre: x.name, ruta: `${raiz}/DOC _ CLIENTE/${x.name}`, fecha: x.lastModifiedDateTime }));
+          return json({ secciones: archivos.length ? [{ titulo: raiz, archivos }] : [] });
+        }
         const l = await G(raiz, ":/children?$top=200&$select=name,file,folder,lastModifiedDateTime");
         if (!l) continue;
         const sueltos: any[] = [], secciones: any[] = [];

@@ -102,7 +102,8 @@ export async function excelPresupuesto(h: H, encargoId: string, crear: boolean, 
   const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${h.at}` } });
   if (!bin.ok) throw new Error(`No se pudo leer ${origen ? "el " + SUFIJO(desde!) : "la plantilla " + pl.name}.`);
   const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
-  const nombre = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)}.xlsx`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
+  // Todo lo que genera el portal empieza con la fecha AAMMDD_ (Andrés, 31 dic 2026), también el Excel de trabajo
+  const nombre = `${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)}.xlsx`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=fail`, {
     method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/octet-stream" }, body: await bin.arrayBuffer(),
   });
@@ -603,6 +604,7 @@ async function apuNuevo(g: any, a: any) {
 // Cada una lleva fecha del día y versión siguiente (v01, v02…) por vista y por tipo de presupuesto.
 const verDe = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})(?:_PUBLICACION (?:CLIENTE|INTERNA))?\.pdf$/i); return m ? Number(m[1]) : 0; };
 const INTERNA = "ZL_PUBLICACION INTERNA";
+const DOC_CLIENTE = "DOC _ CLIENTE";   // lo único de PRESUPUESTO que ve el cliente
 // publicacion 'pdf_cliente' (Publicar cliente › Generar PDF): en ZL_PUBLICACION INTERNA de la fase, guardado pero sin cargarlo al portal.
 // version: la del Excel guardado en el Drive (v01, v02…); con ella el PDF se guarda encima si ya existe esa versión.
 export async function guardarPdfPresupuesto(h: H, encargoId: string, vista: string, tipo: Tipo, publicacion: string, base64: string, version = "") {
@@ -610,8 +612,8 @@ export async function guardarPdfPresupuesto(h: H, encargoId: string, vista: stri
   if (!x) throw new Error("Este encargo todavía no tiene presupuesto.");
   if (!base64 || base64.length < 100) throw new Error("No llegó el PDF.");
   const interna = publicacion === "interna", oculto = interna || publicacion === "pdf_cliente";
-  // Lo que ve el cliente va en la carpeta de la fase; lo interno y el PDF del cliente sin cargar, en su ZL_PUBLICACION INTERNA
-  const carpeta = oculto ? `${x.fase}/${INTERNA}` : x.fase;
+  // Lo que ve el cliente va en PRESUPUESTO/DOC _ CLIENTE (Andrés, 31 dic 2026); lo interno y el PDF del cliente sin cargar, en ZL_PUBLICACION INTERNA de la fase
+  const carpeta = oculto ? `${x.fase}/${INTERNA}` : `${x.base}/PRESUPUESTO/${DOC_CLIENTE}`;
   await h.asegurarCarpeta(h.at, carpeta);
   const SUF = interna ? "_PUBLICACION INTERNA" : oculto ? "_PUBLICACION CLIENTE" : "";
   const VISTA = vista === "espacios" ? "ESPACIOS" : "CAPITULOS";
@@ -641,7 +643,7 @@ export async function publicacionesPresupuesto(h: H, encargoId: string, tipo: Ti
     .filter((f: any) => f.file && /\.pdf$/i.test(f.name) && f.name.toUpperCase().includes(`${SUFIJO(tipo)} POR`))
     .map((f: any) => ({ id: f.id, nombre: f.name, web: f.webUrl, fecha: f.lastModifiedDateTime, publicacion: pub, vista: /ESPACIOS/i.test(f.name) ? "espacios" : "capitulos" }));
   const internas = (await lee(`${x.fase}/${INTERNA}`, "interna")).filter((f: any) => !/_PUBLICACION CLIENTE\.pdf$/i.test(f.nombre));
-  const documentos = [...internas, ...await lee(x.fase, "cliente"), ...await lee(`${x.base}/PRESUPUESTO`, "cliente")]
+  const documentos = [...internas, ...await lee(`${x.base}/PRESUPUESTO/${DOC_CLIENTE}`, "cliente"), ...await lee(x.fase, "cliente"), ...await lee(`${x.base}/PRESUPUESTO`, "cliente")]
     .sort((a: any, b: any) => (a.fecha < b.fecha ? 1 : -1));
   return { documentos };
 }
@@ -678,7 +680,8 @@ export async function pdfPresupuesto(h: H, encargoId: string, vista: string, pub
     const nombre = `${fecha}_${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)} POR ${vista === "espacios" ? "ESPACIOS" : "CAPITULOS"}.pdf`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
     let web = "";
     if (publicar) {
-      const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${x.fase}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, {
+      await h.asegurarCarpeta(h.at, `${x.base}/PRESUPUESTO/${DOC_CLIENTE}`);
+      const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${x.base}/PRESUPUESTO/${DOC_CLIENTE}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, {
         method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/pdf" }, body: pdf,
       });
       const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d?.error?.message || "No se pudo guardar el PDF en PRESUPUESTO.");

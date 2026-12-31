@@ -191,7 +191,7 @@ async function pdfDeWord(at: string, ruta: string, soloTerminado = false) {
 async function despuesDelPdf(encargoId: string | null, ruta: string, x: { pdf: any; word: any; xml: string }) {
   if (!encargoId || !CUENTAS.some((c) => ruta.includes(`/${c}/`))) return null;
   const nombre = ruta.split("/").pop()!.replace(/\.docx$/i, "");
-  if (!/^(REGCC_|CCREG_|CUENTA DE COBRO)/i.test(nombre)) return null;
+  if (!/^(\d{6}_)?(REGCC_|CCREG_|CUENTA DE COBRO)/i.test(nombre)) return null;
   const d = leerCuenta(x.xml);
   const numero = (nombre.match(/_ ?(\d{1,3})$/) || [])[1] || null;
   await admin.from("cuentas_cobro").upsert({ encargo_id: encargoId, nombre, numero, valor: d.valor, ...(d.concepto ? { concepto: d.concepto } : {}),
@@ -508,7 +508,7 @@ async function crearNuevo(at: string, b: any) {
     nums = ya.map((n) => Number((n.replace(/\.\w+$/, "").match(/_(\d{1,3})$/) || [])[1] || 1));
   }
   const nn = String(Math.max(0, ...nums) + 1).padStart(2, "0");
-  const nombre = nombreArchivo(tipo === "carta" ? `REGCT_${nn}_${asunto}` : `${t.prefijo}_${cod}_${nom}_${nn}`);
+  const nombre = nombreArchivo(`${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_` + (tipo === "carta" ? `REGCT_${nn}_${asunto}` : `${t.prefijo}_${cod}_${nom}_${nn}`));
   const r = await G(at, `/me/drive/root:/${enc(`${GESTION}/${PLANTILLAS_REG[tipo]}`)}:/content`);
   if (!r.ok) throw new Error(`No encontré la plantilla ${PLANTILLAS_REG[tipo]} en REG  I  GESTION DOCUMENTAL.`);
   const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
@@ -551,7 +551,7 @@ Deno.serve(async (req) => {
       if (!interno) for (const c of t.carpetas) if (await GJ(at, `/me/drive/root:/${enc(`${base}/${c}`)}?$select=id`)) { carpeta = c; break; }
       await asegurarCarpeta(at, `${base}/${carpeta}`);
       const ya = ((await hijos(at, `${base}/${carpeta}`)) || []).map((x) => x.name.toUpperCase());
-      const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).replaceAll("-", " ");
+      const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
       const r = await G(at, `/me/drive/root:/${enc(`${PLANTILLAS}/${plantilla}`)}:/content`); if (!r.ok) throw new Error("No encontré la plantilla en OneDrive.");
       const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
       // Plantilla nueva (REGCD_, REGCO_, …): REGXX_CÓDIGO_NOMBRE con los datos del encargo; lo que falte queda entre corchetes
@@ -572,9 +572,9 @@ Deno.serve(async (req) => {
         const w = await subir(at, `${base}/${carpeta}/${nombre}`, zipSync(z), "fail");
         return json({ ok: true, nombre, carpeta, web: w.webUrl, faltan });
       }
-      const re = new RegExp(`_ ${t.nombre} (\\d{1,3}) _`);
+      const re = new RegExp(`_ ?${t.nombre} (\\d{1,3}) _`);
       const numero = String(Math.max(0, ...ya.map((n) => Number((n.match(re) || [])[1] || 0))) + 1).padStart(2, "0");
-      const nombre = `${hoy} _ ${t.nombre} ${numero} _ ${corto(e.nombre)}.docx`.replace(/[\\/:*?"<>|]/g, " ");
+      const nombre = `${hoy}_${t.nombre} ${numero} _ ${corto(e.nombre)}.docx`.replace(/[\\/:*?"<>|]/g, " ");
       // Código del documento en el encabezado de la plantilla (si lo tiene)
       const cod = `REGPE_${String(e.codigo || "2XXXX").replace(/^(REGPE|SCREG)_/i, "")}_${corto(e.nombre)} _ ${hoy}`;
       for (const kk of Object.keys(z)) if (/^word\/(header\d*|footer\d*|document)\.xml$/.test(kk)) {
