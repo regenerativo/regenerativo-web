@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "pres_guardar") return json(await guardarPresupuesto(h, b.encargo_id, b));
     if (b.accion === "pres_pdf_guardar") {
-      if (b.publicacion === "cliente" && !esAdmin && !conClave) return json({ error: "Solo administración publica al cliente." }, 403);
+      if ((b.publicacion === "cliente" || b.publicacion === "enviado") && !esAdmin && !conClave) return json({ error: "Solo administración publica al cliente." }, 403);
       return json(await guardarPdfPresupuesto(h, b.encargo_id, String(b.vista || "capitulos"), tipo, String(b.publicacion || "interna"), String(b.base64 || ""), String(b.version || "")));
     }
     if (b.accion === "pres_publicaciones") return json(await publicacionesPresupuesto(h, b.encargo_id, tipo));

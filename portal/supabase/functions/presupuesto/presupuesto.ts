@@ -102,8 +102,9 @@ export async function excelPresupuesto(h: H, encargoId: string, crear: boolean, 
   const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${h.at}` } });
   if (!bin.ok) throw new Error(`No se pudo leer ${origen ? "el " + SUFIJO(desde!) : "la plantilla " + pl.name}.`);
   const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
-  // Todo lo que genera el portal empieza con la fecha AAMMDD_ (Andrés, 31 dic 2026), también el Excel de trabajo
-  const nombre = `${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)}.xlsx`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
+  // Todo lo que genera el portal empieza con la fecha AAMMDD_ (Andrés, 31 dic 2026), también el Excel de trabajo.
+  // Nombre: AAMMDD_REGPE_26018_PPTO DISEÑO_v01.xlsx, sin el nombre del proyecto (el código ya lo dice)
+  const nombre = `${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_${e?.codigo || "REGPE_2XXXX"}_${SUFIJO(tipo)}_v01.xlsx`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=fail`, {
     method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/octet-stream" }, body: await bin.arrayBuffer(),
   });
@@ -602,7 +603,8 @@ async function apuNuevo(g: any, a: any) {
 // ---- Documentos visuales del presupuesto, armados en el portal (la hoja del portal con el membrete de regenerativo) ----
 // publicacion 'cliente': PRESUPUESTO/FASE …/ (lo ve el cliente). 'interna': PRESUPUESTO/FASE …/ZL_PUBLICACION INTERNA/ (oculto al cliente).
 // Cada una lleva fecha del día y versión siguiente (v01, v02…) por vista y por tipo de presupuesto.
-const verDe = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})(?:_PUBLICACION (?:CLIENTE|INTERNA))?\.pdf$/i); return m ? Number(m[1]) : 0; };
+const verDe = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})(?:_INTERNO|_PUBLICACION (?:CLIENTE|INTERNA))?\.pdf$/i); return m ? Number(m[1]) : 0; };
+const esInternoPdf = (n: string) => /(_INTERNO|_PUBLICACION INTERNA)\.pdf$/i.test(n || "");
 const INTERNA = "ZL_PUBLICACION INTERNA";
 const DOC_CLIENTE = "DOC _ CLIENTE";   // lo único de PRESUPUESTO que ve el cliente
 // publicacion 'pdf_cliente' (Publicar cliente › Generar PDF): en ZL_PUBLICACION INTERNA de la fase, guardado pero sin cargarlo al portal.
@@ -611,21 +613,23 @@ export async function guardarPdfPresupuesto(h: H, encargoId: string, vista: stri
   const x = await excelPresupuesto(h, encargoId, false, tipo);
   if (!x) throw new Error("Este encargo todavía no tiene presupuesto.");
   if (!base64 || base64.length < 100) throw new Error("No llegó el PDF.");
-  const interna = publicacion === "interna", oculto = interna || publicacion === "pdf_cliente";
-  // Lo que ve el cliente va en PRESUPUESTO/DOC _ CLIENTE (Andrés, 31 dic 2026); lo interno y el PDF del cliente sin cargar, en ZL_PUBLICACION INTERNA de la fase
-  const carpeta = oculto ? `${x.fase}/${INTERNA}` : `${x.base}/PRESUPUESTO/${DOC_CLIENTE}`;
+  const interna = publicacion === "interna", enviado = publicacion === "enviado", oculto = interna || publicacion === "pdf_cliente";
+  // Cliente cargado al portal: PRESUPUESTO/DOC _ CLIENTE. Enviado por correo: DOC _ ENV del encargo (Andrés, 31 dic 2026).
+  // Interno y PDF del cliente sin cargar: ZL_PUBLICACION INTERNA de la fase.
+  const carpeta = oculto ? `${x.fase}/${INTERNA}` : enviado ? `${x.base}/DOC _ ENV` : `${x.base}/PRESUPUESTO/${DOC_CLIENTE}`;
   await h.asegurarCarpeta(h.at, carpeta);
-  const SUF = interna ? "_PUBLICACION INTERNA" : oculto ? "_PUBLICACION CLIENTE" : "";
+  const SUF = interna ? "_INTERNO" : "";
   const VISTA = vista === "espacios" ? "ESPACIOS" : "CAPITULOS";
-  const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
-  const raiz = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)} POR ${VISTA}`.replace(/[\\/:*?"<>|]/g, " ");
+  const { data: e } = await h.admin.from("encargos").select("codigo").eq("id", encargoId).single();
+  // Sin el nombre del proyecto: AAMMDD_REGPE_26018_PPTO DISEÑO POR CAPITULOS_v01(_INTERNO).pdf
+  const raiz = `${e?.codigo || "REGPE_2XXXX"}_${SUFIJO(tipo)} POR ${VISTA}`.replace(/[\\/:*?"<>|]/g, " ");
   const hijos = ((await h.graph(h.at, `/me/drive/root:/${h.enc(carpeta)}:/children?$top=200&$select=id,name,file`))?.value || [])
-    .filter((f: any) => f.file && /\.pdf$/i.test(f.name) && f.name.toUpperCase().includes(`${SUFIJO(tipo)} POR ${VISTA}`) && (SUF ? f.name.toUpperCase().includes(SUF) : !/_PUBLICACION (CLIENTE|INTERNA)\.pdf$/i.test(f.name)));
+    .filter((f: any) => f.file && /\.pdf$/i.test(f.name) && f.name.toUpperCase().includes(`${SUFIJO(tipo)} POR ${VISTA}`) && (interna ? esInternoPdf(f.name) : !esInternoPdf(f.name)));
   const v = /^v\d{2,3}$/.test(version) ? version : `v${String(Math.max(0, ...hijos.map((f: any) => verDe(f.name))) + 1).padStart(2, "0")}`;
   const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
   const nombre = `${fecha}_${raiz}_${v}${SUF}.pdf`;
   // La misma versión ya guardada (otro día u otra hora): se guarda encima, con el nombre de hoy, para que quede una sola por versión
-  const misma = version ? hijos.find((f: any) => verDe(f.name) === Number(v.slice(1))) : null;
+  const misma = version && !enviado ? hijos.find((f: any) => verDe(f.name) === Number(v.slice(1))) : null;
   const bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const destino = misma ? `/me/drive/items/${misma.id}/content` : `/me/drive/root:/${h.enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=rename`;
   const r = await fetch(`https://graph.microsoft.com/v1.0${destino}`, {
@@ -633,7 +637,7 @@ export async function guardarPdfPresupuesto(h: H, encargoId: string, vista: stri
   });
   let d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d?.error?.message || "No se pudo guardar el PDF.");
   if (misma && misma.name !== nombre) d = await h.graph(h.at, `/me/drive/items/${misma.id}`, { method: "PATCH", body: JSON.stringify({ name: nombre }) }).catch(() => d);
-  return { nombre: d.name || nombre, v, web: d.webUrl || "", publicacion: interna ? "interna" : publicacion === "pdf_cliente" ? "pdf_cliente" : "cliente" };
+  return { nombre: d.name || nombre, v, web: d.webUrl || "", publicacion: interna ? "interna" : enviado ? "enviado" : publicacion === "pdf_cliente" ? "pdf_cliente" : "cliente" };
 }
 // Lo publicado de este presupuesto, para verlo y descargarlo desde el portal (lo interno y lo del cliente)
 export async function publicacionesPresupuesto(h: H, encargoId: string, tipo: Tipo) {
@@ -642,7 +646,7 @@ export async function publicacionesPresupuesto(h: H, encargoId: string, tipo: Ti
   const lee = async (c: string, pub: string) => ((await h.graph(h.at, `/me/drive/root:/${h.enc(c)}:/children?$top=200&$select=id,name,file,webUrl,lastModifiedDateTime`).catch(() => null))?.value || [])
     .filter((f: any) => f.file && /\.pdf$/i.test(f.name) && f.name.toUpperCase().includes(`${SUFIJO(tipo)} POR`))
     .map((f: any) => ({ id: f.id, nombre: f.name, web: f.webUrl, fecha: f.lastModifiedDateTime, publicacion: pub, vista: /ESPACIOS/i.test(f.name) ? "espacios" : "capitulos" }));
-  const internas = (await lee(`${x.fase}/${INTERNA}`, "interna")).filter((f: any) => !/_PUBLICACION CLIENTE\.pdf$/i.test(f.nombre));
+  const internas = (await lee(`${x.fase}/${INTERNA}`, "interna")).filter((f: any) => esInternoPdf(f.nombre));
   const documentos = [...internas, ...await lee(`${x.base}/PRESUPUESTO/${DOC_CLIENTE}`, "cliente"), ...await lee(x.fase, "cliente"), ...await lee(`${x.base}/PRESUPUESTO`, "cliente")]
     .sort((a: any, b: any) => (a.fecha < b.fecha ? 1 : -1));
   return { documentos };
@@ -675,9 +679,9 @@ export async function pdfPresupuesto(h: H, encargoId: string, vista: string, pub
       if (r.ok) pdf = await r.arrayBuffer(); else await new Promise((ok) => setTimeout(ok, 2000 * (i + 1)));
     }
     if (!pdf) throw new Error("Microsoft no pudo convertir el presupuesto a PDF. Intenta de nuevo en un minuto.");
-    const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
+    const { data: e } = await h.admin.from("encargos").select("codigo").eq("id", encargoId).single();
     const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
-    const nombre = `${fecha}_${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)} POR ${vista === "espacios" ? "ESPACIOS" : "CAPITULOS"}.pdf`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
+    const nombre = `${fecha}_${e?.codigo || "REGPE_2XXXX"}_${SUFIJO(tipo)} POR ${vista === "espacios" ? "ESPACIOS" : "CAPITULOS"}.pdf`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
     let web = "";
     if (publicar) {
       await h.asegurarCarpeta(h.at, `${x.base}/PRESUPUESTO/${DOC_CLIENTE}`);
@@ -701,10 +705,18 @@ const VERSIONES = "ZL_PUBLICACION INTERNA";   // las copias del Excel van con lo
 const tallo = (n: string) => String(n || "").replace(/\.xlsx$/i, "").replace(/^\d{6}_/, "").replace(/[_\s-]v\d{1,3}$/i, "").trim();
 const verXlsx = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})\.xlsx$/i); return m ? Number(m[1]) : 0; };
 const vTxt = (k: number) => `v${String(k).padStart(2, "0")}`;
+// Clase del Excel: PPTO DISEÑO, PPTO OBRA, CRO DISEÑO o CRO OBRA (con los nombres de antes también)
+const claseXlsx = (n: string) => /CRO(NOGRAMA DE)? DISE(Ñ|N)O/i.test(n) ? "CRO DISEÑO" : /REGCRO|CRONOGRAMA|CRO OBRA/i.test(n) ? "CRO OBRA"
+  : esDiseno(n) ? "PPTO DISEÑO" : esObraInt(n) ? "PPTO OBRA" : tallo(n).toUpperCase();
+// Nombre del Excel de trabajo (Andrés, 31 dic 2026): AAMMDD_REGPE_26018_PPTO DISEÑO_v01.xlsx / AAMMDD_REGCRO_26015_CRO OBRA_v01.xlsx
+const nombreXlsx = (n: string, fecha: string, v: string) => {
+  const c = claseXlsx(n), cod = (tallo(n).match(/^(REG[A-Z]*_[0-9X]+)/i) || [])[1];
+  return cod && /^(PPTO|CRO) /.test(c) ? `${fecha}_${cod.toUpperCase()}_${c}_${v}.xlsx` : `${fecha}_${tallo(n)}_${v}.xlsx`;
+};
 async function copiasExcel(h: H, carpeta: string, item: any) {
-  const t = tallo(item.name).toUpperCase();
+  const t = claseXlsx(item.name);
   return ((await h.graph(h.at, `/me/drive/root:/${h.enc(`${carpeta}/${VERSIONES}`)}:/children?$top=200&$select=id,name,file,webUrl,lastModifiedDateTime`).catch(() => null))?.value || [])
-    .filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && tallo(f.name).toUpperCase() === t)
+    .filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && claseXlsx(f.name) === t)
     .sort((a: any, b: any) => verXlsx(b.name) - verXlsx(a.name));
 }
 export async function versionExcel(h: H, carpeta: string, item: any) {
@@ -721,7 +733,9 @@ export async function guardarVersionExcel(h: H, carpeta: string, item: any) {
   const igual = ult ? (await huella(bin)) === (await huella(await leer(ult.id))) : false;
   const k = !ult ? 1 : igual ? verXlsx(ult.name) : verXlsx(ult.name) + 1;
   const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
-  const nombre = `${fecha}_${tallo(item.name)}_${vTxt(k)}.xlsx`;
+  const nombre = nombreXlsx(item.name, fecha, vTxt(k));
+  // El Excel de trabajo lleva la versión vigente en su nombre; la copia de cada versión queda en ZL_PUBLICACION INTERNA
+  if (item.name !== nombre) await h.graph(h.at, `/me/drive/items/${item.id}`, { method: "PATCH", body: JSON.stringify({ name: nombre }) }).catch(() => null);
   let d: any;
   if (ult && igual) {
     // Sin cambios: misma versión, guardada encima con la fecha de hoy

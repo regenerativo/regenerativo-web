@@ -10,8 +10,8 @@ function preparar(h: any) {
 // en PROGRAMACIÓN y sus actividades en gantt_tareas (columna tipo). El de obra también se reconoce con los nombres de antes.
 export type TipoCrono = "obra" | "diseno";
 export const tipoCrono = (t: unknown): TipoCrono => (t === "diseno" ? "diseno" : "obra");
-const esCronoDiseno = (n: string) => /CRONOGRAMA DE DISE(Ñ|N)O/i.test(n || "");
-const SUF_CRONO = (t: TipoCrono) => (t === "diseno" ? "CRONOGRAMA DE DISEÑO" : "CRONOGRAMA DE OBRA");
+const esCronoDiseno = (n: string) => /CRO(NOGRAMA DE)? DISE(Ñ|N)O/i.test(n || "");
+const SUF_CRONO = (t: TipoCrono) => (t === "diseno" ? "CRO DISEÑO" : "CRO OBRA");   // Andrés, 31 dic 2026
 const MOD_SYNC = (t: TipoCrono) => (t === "diseno" ? "gantt_diseno" : "gantt");
 // desde: al pasar el encargo a obra, el CRO OBRA nace copiando las actividades del CRO DISEÑO, con lo planeado
 // (actividad, capítulo, responsable, peso, inicio y días) y sin lo real (avance, inicio y fin reales), que es de la obra.
@@ -169,7 +169,7 @@ export async function excelCronograma(at: string, encargoId: string, crear: bool
   const { data: e } = await admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
   // Cronograma de obra: código REGCRO + el número del encargo (REGPE_26014 → REGCRO_26014)
   const num = String(e?.codigo || "REGPE_2XXXX").replace(/^REG[A-Z]*_?/i, "") || "2XXXX";
-  const nombre = `${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_REGCRO_${num}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUF_CRONO(tipo)}.xlsx`.replace(/[\\/:*?"<>|]/g, " ");
+  const nombre = `${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_REGCRO_${num}_${SUF_CRONO(tipo)}_v01.xlsx`.replace(/[\\/:*?"<>|]/g, " ");
   const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(`${base}/${carpeta}/${nombre}`)}:/content`, {
     method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/octet-stream" }, body: await bin.arrayBuffer(),
   });

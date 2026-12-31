@@ -623,7 +623,7 @@ async function visorCarpeta(at: string, encargoId: string, modulo: string, tipo 
   if (!carpeta) return { archivo: null };
   const sel = "$top=200&$select=id,name,file,webUrl,size,lastModifiedDateTime";
   // Programación tiene dos Excel REGCRO: el de diseño (…_CRONOGRAMA DE DISEÑO) y el de obra; cada uno se abre con su tipo
-  const delTipo = (n: string) => modulo !== "gantt" || !/\.xlsx$/i.test(n) || (/CRONOGRAMA DE DISE(Ñ|N)O/i.test(n) ? "diseno" : "obra") === tipo;
+  const delTipo = (n: string) => modulo !== "gantt" || !/\.xlsx$/i.test(n) || (/CRO(NOGRAMA DE)? DISE(Ñ|N)O/i.test(n) ? "diseno" : "obra") === tipo;
   const peso = (n: string) => modulo === "gantt" ? (/\.xlsx$/i.test(n) ? 0 : /\.pdf$/i.test(n) ? 1 : 2) : (/\.pdf$/i.test(n) ? 0 : /\.xlsx?$/i.test(n) ? 1 : 2);
   const lista = async (c: string) => {
     const l = ((await graph(at, `/me/drive/root:/${enc(`${base}/${c}`)}:/children?${sel}`).catch(() => null))?.value || []).filter((x: any) => x.file && !esInterno(x.name) && !/^ZL_/i.test(x.name) && delTipo(x.name));

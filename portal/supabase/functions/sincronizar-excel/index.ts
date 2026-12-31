@@ -101,7 +101,7 @@ async function revisar(todo = false, seco = false) {
     }
     // Dos cronogramas por encargo: el de obra (REGCRO_…_CRONOGRAMA DE OBRA, o los de antes) y el de diseño (…_CRONOGRAMA DE DISEÑO)
     for (const tipo of ["obra", "diseno"]) {
-      const delTipo = (n: string) => (/CRONOGRAMA DE DISE(Ñ|N)O/i.test(n) ? "diseno" : "obra") === tipo;
+      const delTipo = (n: string) => (/CRO(NOGRAMA DE)? DISE(Ñ|N)O/i.test(n) ? "diseno" : "obra") === tipo;
       const item = (l || []).filter((x: any) => x.file && /\.xlsx$/i.test(x.name) && !x.name.startsWith("~") && !/^ZL_/i.test(x.name) && delTipo(x.name))
         .sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1))[0];
       if (!item) continue;
