@@ -24,6 +24,13 @@ const FILA0 = 11, FILA1 = 208, NFILAS = FILA1 - FILA0 + 1;
 const HOJAS_APU = ["APU REDES ELECTRICAS", "APU OBRA CIVIL", "APU INDIRECTOS"];
 const COD = /^\d+(\.\d+)*-\d+$/;
 const CAP = /^\d+(\.\d+)+$/;
+// Fórmulas de la plantilla en E (descripción), F (unidad) y H (V/ unitario): salen del APU por el código. Un ítem sin APU
+// (Andrés, 31 dic 2026) las reemplaza por sus valores; al vaciar o reusar su fila se devuelven las fórmulas.
+const HAPU = ["APU REDES ELECTRICAS", "APU OBRA CIVIL", "APU INDIRECTOS"];
+const formulaApu = (r: number, col: number, colFin: string, sinDato: string) =>
+  `=IF(A${r}="","",` + HAPU.map((hh) => `IFERROR(VLOOKUP(A${r},'${hh}'!$A:$${colFin},${col},0),`).join("") + sinDato + "))))";
+const formulasFila = (r: number) => [[formulaApu(r, 2, "D", '""'), formulaApu(r, 4, "D", '""')]];
+const formulaPrecio = (r: number) => [[formulaApu(r, 5, "E", "0")]];
 // Celdas de DATOS que se editan desde el portal
 const DATOS_EDITABLES: Record<string, string> = {
   B4: "codigo", B5: "encargo", B6: "servicio", B7: "cliente", B8: "contacto", B9: "ubicacion", B10: "area", B11: "fecha",
@@ -341,7 +348,7 @@ export async function guardarPresupuesto(h: H, encargoId: string, b: any) {
     if (Array.isArray(b.items)) {
       const actual = await leerRango(g, "PRESUPUESTO", `A${FILA0}:G${FILA1}`);
       const A = actual.map((r: unknown[]) => [r[0] ?? ""]), D = actual.map((r: unknown[]) => [r[3] ?? ""]), G = actual.map((r: unknown[]) => [r[6] ?? ""]);
-      const nuevos: any[] = [], limpiar: number[] = [];
+      const nuevos: any[] = [], sinApu: any[] = [], limpiar: number[] = [];
       for (const it of b.items) {
         const f = Number(it.fila);
         if (f >= FILA0 && f <= FILA1) {
@@ -349,16 +356,31 @@ export async function guardarPresupuesto(h: H, encargoId: string, b: any) {
           if (it.antes != null && txt(A[i][0]) !== txt(it.antes)) throw new Error(`El ítem ${it.antes} ya no está en la fila ${f} del Excel (lo movieron a mano). Vuelve a cargar el presupuesto.`);
           if (it.borrar) { A[i] = [""]; D[i] = [""]; G[i] = [""]; limpiar.push(i); continue; }
           A[i] = [txt(it.item)]; D[i] = [txt(it.espacio)]; G[i] = [it.cant === "" || it.cant == null ? "" : numero(it.cant)];
-        } else if (!it.borrar && txt(it.item)) nuevos.push(it);
+        } else if (!it.borrar && it.sin_apu) sinApu.push(it);
+        else if (!it.borrar && txt(it.item)) nuevos.push(it);
       }
       for (const it of nuevos) {
         const i = A.findIndex((r: unknown[]) => !txt(r[0]));
         if (i < 0) throw new Error(`La hoja PRESUPUESTO tiene ${NFILAS} filas y ya están todas ocupadas.`);
         A[i] = [txt(it.item)]; D[i] = [txt(it.espacio)]; G[i] = [it.cant === "" || it.cant == null ? "" : numero(it.cant)]; limpiar.push(i);
       }
+      // Ítems sin APU: van a las últimas filas libres (al final del Excel), con código «capítulo-S1», «capítulo-S2»…
+      const conValores: { i: number; it: any }[] = [];
+      for (const it of sinApu) {
+        if (!CAP.test(txt(it.cap)) || !txt(it.descripcion) || !(numero(it.unitario) > 0)) throw new Error("El ítem sin APU necesita capítulo, descripción y valor unitario.");
+        let i = -1; for (let k = A.length - 1; k >= 0; k--) if (!txt(A[k][0])) { i = k; break; }
+        if (i < 0) throw new Error(`La hoja PRESUPUESTO tiene ${NFILAS} filas y ya están todas ocupadas.`);
+        const pre = `${txt(it.cap)}-S`, usados = A.map((r: unknown[]) => txt(r[0])).filter((c: string) => c.startsWith(pre)).map((c: string) => Number(c.slice(pre.length)) || 0);
+        A[i] = [`${pre}${Math.max(0, ...usados) + 1}`]; D[i] = [txt(it.espacio)]; G[i] = [it.cant === "" || it.cant == null ? "" : numero(it.cant)];
+        limpiar.push(i); conValores.push({ i, it });
+      }
       await ponerRango(g, "PRESUPUESTO", `A${FILA0}:A${FILA1}`, A);
       await ponerRango(g, "PRESUPUESTO", `D${FILA0}:D${FILA1}`, D);
       await ponerRango(g, "PRESUPUESTO", `G${FILA0}:G${FILA1}`, G);
+      // Filas vaciadas o reusadas: vuelven las fórmulas de la plantilla; las de ítems sin APU llevan sus valores
+      const propias = new Set(conValores.map((x) => x.i));
+      for (const i of limpiar) if (!propias.has(i)) { const r = FILA0 + i; await ponerRango(g, "PRESUPUESTO", `E${r}:F${r}`, formulasFila(r)); await ponerRango(g, "PRESUPUESTO", `H${r}:H${r}`, formulaPrecio(r)); }
+      for (const { i, it } of conValores) { const r = FILA0 + i; await ponerRango(g, "PRESUPUESTO", `E${r}:F${r}`, [[txt(it.descripcion), txt(it.unidad)]]); await ponerRango(g, "PRESUPUESTO", `H${r}:H${r}`, [[numero(it.unitario)]]); }
       // Una fila que se vacía o se reusa para un ítem nuevo no se queda con el ejecutado del ítem anterior
       if (conEj) for (const i of limpiar) { const r = FILA0 + i; await ponerRango(g, "PRESUPUESTO", `P${r}:Q${r}`, [["", ""]]); await ponerRango(g, "PRESUPUESTO", `T${r}:V${r}`, [["", "", ""]]); 
       const conCo = txt((await leerRango(g, "PRESUPUESTO", "W10:W10"))[0]?.[0]).toUpperCase() === CO_CAB[0];

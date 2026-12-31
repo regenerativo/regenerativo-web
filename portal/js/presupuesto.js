@@ -1,14 +1,14 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=408';
-import { cop, esc, fecha } from './formato.js?v=408';
-import { ico, btnIco } from './iconos.js?v=408';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=408';
-import { datosGantt, conDetalle } from './modulos.js?v=408';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=408';
-import { docPresupuesto } from './pdf-presupuesto.js?v=408';
-import { pdfDeDefinicion } from './pdf.js?v=408';
+import * as D from './datos.js?v=409';
+import { cop, esc, fecha } from './formato.js?v=409';
+import { ico, btnIco } from './iconos.js?v=409';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=409';
+import { datosGantt, conDetalle } from './modulos.js?v=409';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=409';
+import { docPresupuesto } from './pdf-presupuesto.js?v=409';
+import { pdfDeDefinicion } from './pdf.js?v=409';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -156,9 +156,9 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
       <div class="ppto-items pg-items">
         <div class="ppto-fila pg-fila cab"><span>Ítem</span><span>Descripción</span><span>Und</span><span class="num">Cant.</span><span class="num pg-vu">V/ unitario</span><span class="num">Total</span><span>${SOLO_EST ? '' : 'Ejecutado'}</span></div>
         ${porCap.map(g => `<div class="pg-grupo" data-g="${esc(g.cap)}"><span>${esc(g.cap || 'Sin capítulo')}</span><span class="num">${cop(subCap(g.cap))}</span></div>${g.its.map(fila).join('')}`).join('')}
-        ${nuevos.map((it, i) => `<div class="ppto-fila pg-fila nueva" data-nuevo="${i}"><span class="pg-cod">${esc(it.item)}</span><span class="ppto-it">${esc(apuDe(it.item)?.descripcion || 'Código sin APU: escribe descripción y precio en el Excel')}<span class="sub">${esc(it.espacio || 'General')} · nuevo, sin guardar</span></span>
-          <span class="pg-u">${esc(apuDe(it.item)?.unidad || '—')}</span><span class="num">${num(it.cant)}</span><span class="num pg-vu">${cop(apuDe(it.item)?.costo)}</span><span class="num">${cop(n(it.cant) * (apuDe(it.item)?.costo || 0))}</span>
-          <span>${btnIco('borrar', 'Quitar', `data-quitar-nuevo="${i}"`)}</span></div>`).join('')}
+        ${nuevos.map((it, i) => { const d = it.sin_apu ? { descripcion: it.descripcion, unidad: it.unidad, costo: it.unitario } : apuDe(it.item); return `<div class="ppto-fila pg-fila nueva" data-nuevo="${i}"><span class="pg-cod">${esc(it.sin_apu ? it.cap : it.item)}</span><span class="ppto-it">${esc(d?.descripcion || 'Código sin APU: escribe descripción y precio en el Excel')}<span class="sub">${esc(it.espacio || 'General')} · ${it.sin_apu ? 'sin APU · ' : ''}nuevo, sin guardar</span></span>
+          <span class="pg-u">${esc(d?.unidad || '—')}</span><span class="num">${num(it.cant)}</span><span class="num pg-vu">${cop(d?.costo)}</span><span class="num">${cop(n(it.cant) * (d?.costo || 0))}</span>
+          <span>${btnIco('borrar', 'Quitar', `data-quitar-nuevo="${i}"`)}</span></div>`; }).join('')}
         ${!filas.length && !nuevos.length ? '<p class="sub">Todavía no hay ítems. Agrega el primero aquí abajo.</p>' : ''}
       </div>`;
     const conTot = porCap.filter(g => g.cap && subCap(g.cap) > 0), maxC = Math.max(1, ...conTot.map(g => subCap(g.cap))), totC = conTot.reduce((t, g) => t + subCap(g.cap), 0) || 1;
@@ -189,8 +189,9 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
       <div class="ppto-agregar"><label>Ítem de la base de precios<input list="ppto-cat" id="pn-item" placeholder="Busca por nombre o código (ej.: 2.1-1)" autocomplete="off"></label>
         <label>Tipo de espacio${selEsp('', 'id="pn-esp"')}</label>
         <label>Cantidad<input id="pn-cant" inputmode="decimal" placeholder="0"></label>
-        <button type="button" class="btn sec" id="pn-mas">+ Agregar</button></div>
-      <p class="sub ppto-ayuda">Un ítem que va en varios espacios se agrega una vez por espacio. Descripción, unidad y precio salen de la base de precios (APU); los cambias en la pestaña APU.</p>
+        <button type="button" class="btn sec" id="pn-mas">Agregar - desde APU</button>
+        <button type="button" class="btn sec" id="pn-sin">Agregar - sin APU</button></div>
+      <p class="sub ppto-ayuda">Un ítem que va en varios espacios se agrega una vez por espacio. Descripción, unidad y precio salen de la base de precios (APU); los cambias en la pestaña APU. Un ítem sin APU lleva su propio precio y va al final del Excel.</p>
       <div class="pie-ppto"${sucio() ? ' data-sin-guardar' : ''}><button type="button" class="btn" id="pi-guardar" ${sucio() ? '' : 'disabled'}>Guardar en el Excel</button>${sucio() ? `<span class="sub">${pend.size + nuevos.length} cambio${pend.size + nuevos.length === 1 ? '' : 's'} sin guardar</span>` : ''}</div>
       ${resumenEc}`;
     const caja = $('#pg-act');
@@ -264,6 +265,30 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
       nuevos.push({ item: cod, espacio: $('#pn-esp').value, cant: dec($('#pn-cant').value) || '' }); vItems();
       setTimeout(() => $('#pn-item')?.focus(), 30);
     };
+    // Ítem sin APU (Andrés, 31 dic 2026): descripción, unidad y precio propios; capítulo, espacio y cantidad. En el Excel va al final.
+    $('#pn-sin').onclick = () => {
+      const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+      const capsOpc = (P.capitulos || []).map(x => `<option value="${esc(x.codigo)}">${esc(x.titulo)}</option>`).join('');
+      fondo.innerHTML = `<form class="modal modal-apu"><h2>Agregar - sin APU</h2>
+        <p class="sub">El ítem va al final del Excel con su propio precio, sin análisis de precio. Su código sale solo del capítulo.</p>
+        <label>Capítulo<select name="cap" required><option value="">Elige el capítulo</option>${capsOpc}</select></label>
+        <label>Descripción<textarea name="descripcion" rows="2" required></textarea></label>
+        <label class="apu-und">Unidad${selUnidad(unidades(), 'Un', 'name="unidad" required')}</label>
+        <label>Valor unitario<input name="unitario" inputmode="numeric" placeholder="0" required></label>
+        <label>Tipo de espacio${selEsp('', 'name="espacio"')}</label>
+        <label>Cantidad<input name="cant" inputmode="decimal" placeholder="0"></label>
+        <div class="pie-modal"><button class="btn" type="submit">Agregar</button><button type="button" class="btn sec" data-cerrar>Cancelar</button></div></form>`;
+      document.body.appendChild(fondo);
+      const f = fondo.querySelector('form'), cerrar = () => fondo.remove();
+      fondo.onclick = ev => { if (ev.target === fondo) cerrar(); };
+      f.querySelector('[data-cerrar]').onclick = cerrar;
+      f.onsubmit = ev => { ev.preventDefault();
+        const v = Object.fromEntries(new FormData(f)), pu = Number(String(v.unitario).replace(/\D/g, ''));
+        if (!pu) { alert('Escribe el valor unitario.'); return; }
+        nuevos.push({ sin_apu: true, item: '', cap: v.cap, descripcion: v.descripcion.trim(), unidad: v.unidad, unitario: pu, espacio: v.espacio, cant: dec(v.cant) || '' });
+        cerrar(); vItems(); };
+      f.querySelector('select[name="cap"]').focus();
+    };
     $('#pi-guardar').onclick = ev => guardar({ items: [...[...pend.entries()].map(([fila, v]) => ({ fila, ...v })), ...nuevos] }, ev.currentTarget, 'Ítems guardados en el Excel. Totales recalculados.');
   }
 
@@ -330,7 +355,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
     const usados = new Set((P.items || []).filter(it => n(it.cant) > 0).map(it => it.item));
     c.innerHTML = `<div class="ppto-apu-filtros"><select id="apu-cap" aria-label="Capítulo"><option value="">Todos los capítulos</option>${caps.map(x => `<option ${x === capApu ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
         ${selUnidad(unidades(), uniApu, 'id="apu-uni" aria-label="Unidad"', 'Todas las unidades')}
-      <button type="button" class="btn" id="apu-nuevo">+ Nuevo APU</button></div>
+      <button type="button" class="btn" id="apu-nuevo">Agregar - Nuevo APU</button></div>
       <p class="sub">${l.length} de ${P.apu.length} APU · el costo incluye materia prima, mano de obra y el ajuste a la centena</p>
       <ul class="ppto-lista ppto-apus">${l.slice(0, 200).map(a => `<li class="clic" data-apu="${esc(a.codigo)}" tabindex="0"><span><b>${esc(a.codigo)}</b> ${esc(a.descripcion)}<span class="sub">${esc(a.capitulo)} · ${esc(a.unidad)}${usados.has(a.codigo) ? ' · en el presupuesto' : ''}</span></span><span class="num">${cop(a.costo)}</span></li>`).join('')}</ul>`;
     $('#apu-cap').onchange = ev => { capApu = ev.target.value; vApu(); };
