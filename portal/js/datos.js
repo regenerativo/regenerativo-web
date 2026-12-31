@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=407';
-import { clienteDemo } from './demo-finanzas.js?v=407';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=408';
+import { clienteDemo } from './demo-finanzas.js?v=408';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -744,6 +744,7 @@ export async function odAccion(accion, extra = {}) {
 
 /** Trazabilidad del cliente en PDF (la arma el servidor con el Word de trazabilidad como molde). */
 export async function trazabilidadPDF(encargoId) {
+  if (MODO_DEMO) return { nombre: '261231_REGAD_20000_TRAZABILIDAD.pdf', web: '', base64: '' };
   const { data, error } = await (await funciones()).invoke('trazabilidad', { body: { encargo_id: encargoId } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw enEspanol(new Error(m)); }
   if (data?.error) throw enEspanol(new Error(data.error));
@@ -792,7 +793,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=407')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=408')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'version_actual') return { version: null };
     if (accion === 'version_guardar') return { v: 'v01', nueva: false, nombre: '(demostración)' };
@@ -819,7 +820,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=407')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=408')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

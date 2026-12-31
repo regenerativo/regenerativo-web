@@ -1,5 +1,5 @@
 // Trazabilidad del cliente en PDF, armada con lo registrado en el portal y con el Word de trazabilidad del equipo como molde
-// (mismo membrete, letra, tamaños y tablas). No guarda ningún Word: el PDF queda en COOR _ ADMIN/00 INFORMES ADMIN (interno).
+// (mismo membrete, letra, tamaños y tablas). No guarda ningún Word: el PDF queda en LEGALES/02 ADENDAS.
 //   POST {encargo_id} → {nombre, base64, web}   (administración o asociado del encargo, cuando lo pide desde el portal)
 //   POST {clave, encargo_id, guardar:true} → ya no hace nada (31 dic 2026): antes la base la llamaba sola al cambiar un ingreso
 // Molde: la trazabilidad en Word más reciente (…TRAZABILIDAD….docx) en LEGALES/02 ADENDAS de los encargos del cliente.
@@ -303,8 +303,9 @@ Deno.serve(async (req) => {
     if (!molde) return falla(b, encargoId, "No encontré ninguna trazabilidad en Word (LEGALES / 02 ADENDAS) para usar de molde.", 400);
     // Siempre se guarda en el encargo que se pidió, con el nombre nuevo: AAMMDD_REGAD_<código>_TRAZABILIDAD.pdf
     const base0 = baseDe(e);
-    // Queda en lo interno de administración (el cliente no ve COOR _ ADMIN ni recibe aviso de ahí); nunca en LEGALES
-    const carpeta = `${base0}/COOR _ ADMIN/00 INFORMES ADMIN`;
+    // Es un documento legal (Andrés, 31 dic 2026): queda en LEGALES/02 ADENDAS. Los avisos automáticos al cliente lo saltan;
+    // solo le llega si Andrés lo envía desde la ventana del informe.
+    const carpeta = `${base0}/LEGALES/02 ADENDAS`;
     const r = await G(at, `/me/drive/items/${molde.id}/content`); if (!r.ok) throw new Error("No se pudo leer el Word de trazabilidad.");
     const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
     const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }), periodo = hoy.replaceAll("-", " ");

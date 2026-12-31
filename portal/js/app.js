@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=407';
-import * as M from './modulos.js?v=407';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=407';
-import { vistaPersonal } from './personal.js?v=407';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=407';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=407';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=407';
-import { leerPropuestaXml } from './leer-propuesta.js?v=407';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion } from './presupuesto.js?v=407';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=407';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=407';
-import './campos.js?v=407';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=408';
+import * as M from './modulos.js?v=408';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=408';
+import { vistaPersonal } from './personal.js?v=408';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=408';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=408';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=408';
+import { leerPropuestaXml } from './leer-propuesta.js?v=408';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion } from './presupuesto.js?v=408';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=408';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=408';
+import './campos.js?v=408';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1746,7 +1746,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=407');
+      const { descargarPDF } = await import('./pdf.js?v=408');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3095,21 +3095,46 @@ async function finanzasEncargo(ctx, movs, valor, pintar, plan, prop) {
 
 // ---------------- Trazabilidad del cliente: PDF armado con lo registrado en el portal (siempre al día) ----------------
 // Ingresos y costos de inversión (honorarios de las propuestas + adicionales) de TODOS los encargos del mismo cliente.
-const panelTrazabilidad = e => `<section class="panel traz"><div class="od-cab"><h3>Trazabilidad</h3><span class="sub">Un PDF con los ingresos y adicionales de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}</span><button type="button" class="btn sec mini" data-traz title="Ingresos y adicionales de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}; el PDF queda en LEGALES / 02 ADENDAS y se rehace solo">Descargar PDF</button></div>
-  <p class="aviso traz-aviso" role="status">${e.trazabilidad_error ? esc('La última vez que se rehízo sola (' + fechaHora(e.trazabilidad_en) + ') falló: ' + e.trazabilidad_error) : ''}</p></section>`;
+const panelTrazabilidad = e => `<section class="panel traz"><div class="od-cab"><h3>Trazabilidad</h3><span class="sub">Informe con los ingresos y adicionales de todos los encargos de ${esc(e.cliente?.nombre || 'este cliente')}</span><button type="button" class="btn sec mini" data-traz>Informe de trazabilidad</button></div></section>`;
 function armarTrazabilidad(e) {
-  document.querySelectorAll('[data-traz]').forEach(b => b.onclick = async () => {
-    const av = b.closest('.traz')?.querySelector('.traz-aviso'), t = b.innerHTML;
-    b.disabled = true; b.textContent = 'Armando PDF…'; if (av) av.textContent = '';
-    try { await descargarTrazabilidad(e); e.trazabilidad_error = null; }
-    catch (err) { if (av) av.textContent = 'No se pudo armar el PDF: ' + msg(err); }
-    finally { b.disabled = false; b.innerHTML = t; }
-  });
+  document.querySelectorAll('[data-traz]').forEach(b => b.onclick = () => modalTrazabilidad(e));
 }
-async function descargarTrazabilidad(e) {
-  // El PDF lo arma el servidor desde el Word de trazabilidad del equipo (mismo membrete, letra y tablas), con los datos del portal
-  const r = await conLimite(D.trazabilidadPDF(e.id), 120000);
-  bajarBase64(r.base64, r.nombre);
+// Informe de trazabilidad (Andrés, 31 dic 2026): solo cuando se pide, nunca solo. La misma ventana de Publicar del presupuesto
+// y la programación: «Generar PDF» lo arma y lo deja en LEGALES / 02 ADENDAS (sin descargarlo), y el ícono de envío lo manda
+// al cliente después de mostrar el correo.
+async function modalTrazabilidad(e) {
+  const admin = await D.esAdmin().catch(() => false);   // solo administración envía al cliente
+  const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+  const $f = s => fondo.querySelector(s);
+  const cerrar = () => { fondo.remove(); removeEventListener('hashchange', cerrar); };
+  addEventListener('hashchange', cerrar);
+  const fila = (k, txt, btn) => `<div class="pub-fila" data-fila="${k}"><p>${txt}</p>${btn}</div>`;
+  fondo.innerHTML = `<div class="modal modal-ajustes modal-publicar" role="dialog" aria-label="Informe de trazabilidad">
+    <div class="aj-cab"><div><h2>Informe de trazabilidad</h2><p class="sub">${esc(e.cliente?.nombre || 'Cliente')} · ${esc(e.nombre)}</p></div>${btnIco('x', 'Cerrar', 'id="traz-cerrar"')}</div>
+    <div class="pub-filas">
+      ${fila('pdf', `Arma el PDF con los ingresos y adicionales de todos los encargos del cliente y lo guarda en LEGALES / 02 ADENDAS.<span class="sub" data-traz-pdf></span>`, `<button type="button" class="btn sec" data-paso="pdf">Generar PDF</button>`)}
+      ${admin ? fila('enviar', 'Envía el PDF al cliente desde proyectos@regenerativo.co. Antes te muestro el correo.', btnIco('enviar', 'Enviar el informe al cliente', 'data-paso="enviar"')) : ''}
+    </div>
+    <div class="pub-correo" hidden></div></div>`;
+  document.body.appendChild(fondo);
+  fondo.onclick = ev => { if (ev.target === fondo) cerrar(); };
+  $f('#traz-cerrar').onclick = cerrar;
+  let hecho = null;   // { nombre, web, base64 } del PDF generado en esta ventana
+  const generar = async () => {
+    if (hecho) return hecho;
+    hecho = await conLimite(D.trazabilidadPDF(e.id), 120000);
+    $f('[data-traz-pdf]').innerHTML = ` Guardado: ${esc(hecho.nombre)}${hecho.web ? ` · <a class="lv-link" href="${esc(hecho.web)}" target="_blank" rel="noopener">Abrir en el Drive</a>` : ''}`;
+    return hecho;
+  };
+  const pasos = {
+    pdf: async () => { await generar(); },
+    enviar: async () => { const r = await generar(); await vistaEnvio(fondo, { encargo_id: e.id, documento: 'Informe de trazabilidad', nombre: r.nombre }, r.base64, cerrar); },
+  };
+  fondo.querySelectorAll('[data-paso]').forEach(b => b.onclick = async () => {
+    const t = b.innerHTML; b.disabled = true; if (!b.classList.contains('ico')) b.textContent = 'Armando PDF…';
+    try { await pasos[b.dataset.paso](); } catch (err) { alert('No se pudo: ' + msg(err)); }
+    b.disabled = false; b.innerHTML = t;
+  });
 }
 
 // ---------------- Cuenta de cobro: formulario corto; el documento se arma en el servidor ----------------
@@ -3182,7 +3207,7 @@ const INFORME_DE = { informes: ['admin', 'Informe administrativo', 'COOR _ ADMIN
 // Sin «sub» (botón «Informe» del Inicio) lo primero es elegir el tipo: Obra, Técnico o Administrativo; cada uno va a su carpeta de Coordinación
 function modalInforme(e, sub, alCrear) {
   const elegir = !sub; let k = sub || (e.tiene_obra ? 'obra' : 'tecnica');
-  const TIPOS_INF = [['obra', 'Obra'], ['tecnica', 'Técnico'], ['informes', 'Administrativo']];
+  const TIPOS_INF = [['obra', 'Obra'], ['tecnica', 'Técnico'], ['informes', 'Administrativo'], ['trazabilidad', 'Trazabilidad']];
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
   fondo.innerHTML = `<form class="modal" style="max-width:520px"><h2>${elegir ? 'Nuevo informe' : INFORME_DE[k][1]}</h2>
     ${elegir ? `<label>Tipo de informe<select name="tipo">${TIPOS_INF.map(([v, t]) => `<option value="${v}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
@@ -3192,7 +3217,8 @@ function modalInforme(e, sub, alCrear) {
     <div class="pie-modal"><button class="btn" type="submit">Crear informe</button><button type="button" class="btn sec" data-cerrar>Cancelar</button></div></form>`;
   document.body.appendChild(fondo);
   const f = fondo.querySelector('form'), av = t => { fondo.querySelector('[data-av]').textContent = t; };
-  if (f.tipo) f.tipo.onchange = () => { k = f.tipo.value; fondo.querySelector('[data-carpeta-inf]').textContent = INFORME_DE[k][2]; };
+  // Trazabilidad no es un Word: abre su propia ventana (Generar PDF / enviar al cliente)
+  if (f.tipo) f.tipo.onchange = () => { if (f.tipo.value === 'trazabilidad') { fondo.remove(); return modalTrazabilidad(e); } k = f.tipo.value; fondo.querySelector('[data-carpeta-inf]').textContent = INFORME_DE[k][2]; };
   fondo.querySelector('[data-cerrar]').onclick = () => fondo.remove();
   setTimeout(() => f.asunto.focus(), 50);
   f.onsubmit = async ev => {
@@ -3687,21 +3713,7 @@ async function modalPublicar({ e, mod, tipo, ctx, cliente, nombre, alCargar }) {
     },
     enviar: async () => {
       const r = await pdfCliente();
-      const cuerpo = { encargo_id: e.id, documento: docNombre(), version: ver.v, nombre: r.nombre };
-      const p = await D.correoCliente('enviar_documento', { ...cuerpo, previa: true });
-      if (!p?.previa) throw new Error(p?.motivo || 'No se pudo armar el correo.');
-      const c = $f('.pub-correo'); $f('.pub-filas').hidden = true; c.hidden = false;
-      c.innerHTML = `<dl class="pub-datos"><div><dt>De</dt><dd>${esc(p.desde)}</dd></div><div><dt>Para</dt><dd>${esc(p.para)}</dd></div><div><dt>Copia</dt><dd>${esc(p.copia)}</dd></div>
-        <div><dt>Asunto</dt><dd>${esc(p.asunto)}</dd></div><div><dt>Adjunto</dt><dd>${esc(r.nombre)}</dd></div></dl>
-        <iframe class="pub-vista-correo" title="Vista del correo" sandbox></iframe>
-        <div class="pie-modal"><button type="button" class="btn sec" data-volver>Volver</button><button type="button" class="btn" data-mandar>Enviar a ${esc(p.para)}</button></div>`;
-      $f('.pub-vista-correo').srcdoc = p.html;
-      $f('[data-volver]').onclick = () => { c.hidden = true; c.innerHTML = ''; $f('.pub-filas').hidden = false; };
-      $f('[data-mandar]').onclick = async ev => {
-        const b = ev.currentTarget; b.disabled = true; b.textContent = 'Enviando…';
-        try { const s = await D.correoCliente('enviar_documento', { ...cuerpo, base64: r.base64 }); if (!s?.enviado) throw new Error(s?.motivo || 'No se envió.'); alert(`Enviado a ${s.para}.`); cerrar(); }
-        catch (err) { alert('No se pudo enviar: ' + msg(err)); b.disabled = false; b.textContent = `Enviar a ${p.para}`; }
-      };
+      await vistaEnvio(fondo, { encargo_id: e.id, documento: docNombre(), version: ver.v, nombre: r.nombre }, r.base64, cerrar);
     },
   };
   fondo.querySelectorAll('[data-paso]').forEach(b => b.onclick = async () => {
@@ -3709,6 +3721,26 @@ async function modalPublicar({ e, mod, tipo, ctx, cliente, nombre, alCargar }) {
     try { const m = await pasos[b.dataset.paso](); if (m) alert(m); } catch (err) { alert(msg(err)); }
     b.disabled = false; b.innerHTML = t;
   });
+}
+
+// Envío de un documento al cliente con vista previa (Publicar cliente y el informe de trazabilidad): primero el correo
+// tal como saldrá (de, para, copia, asunto y adjunto); solo sale al tocar «Enviar a …»
+async function vistaEnvio(fondo, cuerpo, base64, cerrar) {
+  const $f = s => fondo.querySelector(s);
+  const p = await D.correoCliente('enviar_documento', { ...cuerpo, previa: true });
+  if (!p?.previa) throw new Error(p?.motivo || 'No se pudo armar el correo.');
+  const c = $f('.pub-correo'); $f('.pub-filas').hidden = true; c.hidden = false;
+  c.innerHTML = `<dl class="pub-datos"><div><dt>De</dt><dd>${esc(p.desde)}</dd></div><div><dt>Para</dt><dd>${esc(p.para)}</dd></div><div><dt>Copia</dt><dd>${esc(p.copia)}</dd></div>
+    <div><dt>Asunto</dt><dd>${esc(p.asunto)}</dd></div><div><dt>Adjunto</dt><dd>${esc(cuerpo.nombre)}</dd></div></dl>
+    <iframe class="pub-vista-correo" title="Vista del correo" sandbox></iframe>
+    <div class="pie-modal"><button type="button" class="btn sec" data-volver>Volver</button><button type="button" class="btn" data-mandar>Enviar a ${esc(p.para)}</button></div>`;
+  $f('.pub-vista-correo').srcdoc = p.html;
+  $f('[data-volver]').onclick = () => { c.hidden = true; c.innerHTML = ''; $f('.pub-filas').hidden = false; };
+  $f('[data-mandar]').onclick = async ev => {
+    const b = ev.currentTarget; b.disabled = true; b.textContent = 'Enviando…';
+    try { const s = await D.correoCliente('enviar_documento', { ...cuerpo, base64 }); if (!s?.enviado) throw new Error(s?.motivo || 'No se envió.'); alert(`Enviado a ${s.para}.`); cerrar(); }
+    catch (err) { alert('No se pudo enviar: ' + msg(err)); b.disabled = false; b.textContent = `Enviar a ${p.para}`; }
+  };
 }
 
 // ---------------- Ajustes generales ----------------
@@ -3897,7 +3929,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=407'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=408'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -3992,7 +4024,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=407'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=408'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4583,7 +4615,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
     try {
       const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
-      let r = {}; try { const { leerRut } = await import('./rut.js?v=407'); r = await leerRut(a); } catch (_) { r = {}; }
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=408'); r = await leerRut(a); } catch (_) { r = {}; }
       const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
       const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
       const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };
