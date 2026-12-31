@@ -11695,3 +11695,7 @@ body.ingreso .lv-acc-card label {
 @media (max-width: 600px) {
   .pub-fila:not([data-fila="drive"]):not([data-fila="enviar"]) { flex-direction: column; align-items: stretch; gap: 8px; }
 }
+/* Vista del cliente: el documento detallado se descarga con su versión y fecha debajo (Andrés, 30 dic 2026) */
+.pp-det { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.pp-det .btn svg { width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; }
+.pp-det b { font-weight: 500; }

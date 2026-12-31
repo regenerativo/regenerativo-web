@@ -91,7 +91,14 @@ async function revisar(todo = false, seco = false) {
   const res: any[] = [];
   for (const e of encs || []) {
     let l: any[] | null = null;
-    for (const c of CARPETAS) { const x = await G(at, `/me/drive/root:/${enc(`${e.onedrive_carpeta}/${c}`)}:/children?$top=200&$select=id,name,file,lastModifiedDateTime`); if (x) { l = x.value || []; break; } }
+    for (const c of CARPETAS) {
+      const x = await G(at, `/me/drive/root:/${enc(`${e.onedrive_carpeta}/${c}`)}:/children?$top=200&$select=id,name,file,lastModifiedDateTime`);
+      if (!x) continue;
+      // Cada fase en su carpeta (30 dic 2026): FASE DISEÑO y FASE OBRA; lo suelto de antes también cuenta
+      l = x.value || [];
+      for (const f of ["FASE DISEÑO", "FASE OBRA"]) { const y = await G(at, `/me/drive/root:/${enc(`${e.onedrive_carpeta}/${c}/${f}`)}:/children?$top=200&$select=id,name,file,lastModifiedDateTime`); if (y) l.push(...(y.value || [])); }
+      break;
+    }
     // Dos cronogramas por encargo: el de obra (REGCRO_…_CRONOGRAMA DE OBRA, o los de antes) y el de diseño (…_CRONOGRAMA DE DISEÑO)
     for (const tipo of ["obra", "diseno"]) {
       const delTipo = (n: string) => (/CRONOGRAMA DE DISE(Ñ|N)O/i.test(n) ? "diseno" : "obra") === tipo;

@@ -617,15 +617,21 @@ async function primeraCarpeta(at: string, base: string, opciones: string[]) {
 }
 async function visorCarpeta(at: string, encargoId: string, modulo: string, tipo = "obra") {
   const base = await baseEncargo(encargoId);
-  const carpeta = await primeraCarpeta(at, base, CARPETAS_VISOR[modulo] || []);
+  let carpeta = await primeraCarpeta(at, base, CARPETAS_VISOR[modulo] || []);
   if (!carpeta) return { archivo: null };
   const sel = "$top=200&$select=id,name,file,webUrl,size,lastModifiedDateTime";
   // Programación tiene dos Excel REGCRO: el de diseño (…_CRONOGRAMA DE DISEÑO) y el de obra; cada uno se abre con su tipo
   const delTipo = (n: string) => modulo !== "gantt" || !/\.xlsx$/i.test(n) || (/CRONOGRAMA DE DISE(Ñ|N)O/i.test(n) ? "diseno" : "obra") === tipo;
-  const l = ((await graph(at, `/me/drive/root:/${enc(`${base}/${carpeta}`)}:/children?${sel}`))?.value || []).filter((x: any) => x.file && !esInterno(x.name) && !/^ZL_/i.test(x.name) && delTipo(x.name));
   const peso = (n: string) => modulo === "gantt" ? (/\.xlsx$/i.test(n) ? 0 : /\.pdf$/i.test(n) ? 1 : 2) : (/\.pdf$/i.test(n) ? 0 : /\.xlsx?$/i.test(n) ? 1 : 2);
-  l.sort((a: any, b: any) => (peso(a.name) - peso(b.name)) || (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
-  const f = l.find((x: any) => peso(x.name) < 2) || l[0];
+  const lista = async (c: string) => {
+    const l = ((await graph(at, `/me/drive/root:/${enc(`${base}/${c}`)}:/children?${sel}`).catch(() => null))?.value || []).filter((x: any) => x.file && !esInterno(x.name) && !/^ZL_/i.test(x.name) && delTipo(x.name));
+    l.sort((a: any, b: any) => (peso(a.name) - peso(b.name)) || (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
+    return l.find((x: any) => peso(x.name) < 2) || l[0];
+  };
+  // Cada fase en su carpeta (30 dic 2026): primero FASE DISEÑO / FASE OBRA; lo suelto de antes, si no hay nada ahí
+  const fase = `${carpeta}/${tipo === "diseno" ? "FASE DISEÑO" : "FASE OBRA"}`;
+  let f = await lista(fase);
+  if (f) carpeta = fase; else f = await lista(carpeta);
   if (!f) return { archivo: null, carpeta };
   let vista = "";
   try { vista = (await graph(at, `/me/drive/items/${f.id}/preview`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }))?.getUrl || ""; } catch (_) { /* sin vista previa */ }

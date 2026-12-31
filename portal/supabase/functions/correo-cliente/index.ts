@@ -4,6 +4,7 @@
 //   {accion:'aviso_mensaje', comentario_id}   → (administración) «Mensaje al cliente» escrito en el encargo
 //   {accion:'bienvenida', encargo_id}         → (administración, al activar el encargo para el cliente) bienvenida con su acceso al portal
 //   {accion:'pausa', encargo_id}              → (administración, al desactivarlo) avisos del portal en pausa
+//   {accion:'aviso_ajuste', encargo_id, documento, version} → (administración, al cargar el presupuesto al portal) aviso sin adjunto
 //   {accion:'enviar_documento', encargo_id, documento, version, nombre, base64, previa?} → (administración) PDF al cliente, con vista previa
 // Al cliente solo le llegan correos mientras el encargo está activo para él (encargos.activo_cliente).
 // Asunto de todo correo al cliente: «REG  I  NOMBRE DE PROYECTO  I  texto» (formato de Andrés).
@@ -238,6 +239,24 @@ async function enviarDocumento(b: any) {
   return ok ? { enviado: true, para: para.join(", "), desde: comoProyectos === false ? CORREO_APARDO : CORREO_PROYECTOS } : { enviado: false, motivo: "Microsoft no aceptó el envío del correo." };
 }
 
+// «Cargar al portal del cliente» (30 dic 2026, presupuesto y programación): aviso corto de que se publicó un ajuste, sin documento adjunto; el cliente lo revisa
+// y lo descarga en su portal. Solo si el encargo está activo para el cliente.
+async function avisoAjuste(b: any) {
+  const { data: e } = await admin.from("encargos").select("id,nombre,codigo").eq("id", String(b.encargo_id || "")).maybeSingle();
+  if (!e) return { enviado: false, motivo: "No encontré el encargo." };
+  const { para, nombre: cli } = await datosCliente(e.id);
+  if (!para.length) return { enviado: false, motivo: "El encargo no está activo para el cliente, o el cliente no tiene correo." };
+  const doc = String(b.documento || "Presupuesto").trim(), v = String(b.version || "").trim();
+  const que = b.modulo === "gantt" ? "Ajuste de la programación" : "Ajuste del presupuesto";
+  const hola = saludo(cli) ? `${escC(saludo(cli))}, publicamos` : "Publicamos";
+  const html = plantillaCliente({ encargo: e.nombre, cliente: cli, correos: para, ceja: que,
+    cuerpo: P(`${hola} un ajuste del ${escC(doc.charAt(0).toLowerCase() + doc.slice(1))}${v ? ` (${escC(v)})` : ""}.`)
+      + P("Puedes revisarlo y descargarlo en tu portal.", 0) });
+  const at = await token("offline_access Mail.Send");
+  const ok = await enviar(at, para, asuntoREG(e.nombre, `${[e.codigo, v].filter(Boolean).join(" ")} · ${que}`), html);
+  return ok ? { enviado: true, para: para.join(", ") } : { enviado: false, motivo: "Microsoft no aceptó el envío del correo." };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -265,11 +284,11 @@ Deno.serve(async (req) => {
       if (!esAdmin) return json({ error: "Solo administración." }, 403);
       return json(await avisoRespuesta(String(b.comentario_id || "")));
     }
-    if (b.accion === "enviar_documento") {
+    if (b.accion === "enviar_documento" || b.accion === "aviso_ajuste") {
       const usuario = createClient(URL_SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
       const { data: esAdmin } = await usuario.rpc("es_admin");
       if (!esAdmin) return json({ error: "Solo administración envía documentos al cliente." }, 403);
-      return json(await enviarDocumento(b));
+      return json(b.accion === "aviso_ajuste" ? await avisoAjuste(b) : await enviarDocumento(b));
     }
     if (b.accion === "aviso_mensaje" || b.accion === "bienvenida" || b.accion === "pausa") {
       const usuario = createClient(URL_SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });

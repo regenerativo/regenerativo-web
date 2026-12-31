@@ -64,7 +64,7 @@ export async function detalleCronograma(h: any, encargoId: string, tipo: TipoCro
   if (!x) return { archivo: null, filas: [] };
   const hojaD = await hojaDetalle(h.at, x.item.id, {}, false);
   const m = hojaD ? await leerDetalle(h.at, hojaD, {}) : new Map();
-  return { archivo: { nombre: x.item.name, web: x.item.webUrl, carpeta: x.carpeta }, carpeta_soportes: `${x.carpeta}/${CARPETA_SOP}`,
+  return { archivo: { nombre: x.item.name, web: x.item.webUrl, carpeta: x.carpeta }, carpeta_soportes: `${x.fase}/${CARPETA_SOP}`,
     detalle: Object.fromEntries([...m.entries()].map(([k, d]) => [k, { capitulo: d.capitulo, observacion: d.observacion, soportes: soportesDeTexto(d.soporte), quitada: d.fila >= HUE0 }])) };
 }
 // Guarda capítulo, observación y un soporte (archivo) de una actividad. No pisa lo editado a mano: si el Excel cambió desde que el
@@ -80,8 +80,8 @@ export async function guardarDetalleCronograma(h: any, encargoId: string, b: any
   let soporte: { nombre: string; web: string } | null = null;
   if (b.archivo?.base64 && b.archivo?.nombre) {
     const base = await baseEncargo(encargoId);
-    const ruta = `${base}/${x.carpeta}/${CARPETA_SOP}/${limpio(actividad).slice(0, 80)}`;
-    await asegurarCarpeta(at, `${base}/${x.carpeta}/${CARPETA_SOP}`);
+    const ruta = `${base}/${x.fase}/${CARPETA_SOP}/${limpio(actividad).slice(0, 80)}`;
+    await asegurarCarpeta(at, `${base}/${x.fase}/${CARPETA_SOP}`);
     await asegurarCarpeta(at, ruta);
     const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
     const nom = `${hoy}_${limpio(String(b.archivo.nombre).replace(/\.[^.]+$/, ""))}${(String(b.archivo.nombre).match(/\.[^.]+$/)?.[0] || "").toLowerCase()}`;
@@ -137,15 +137,24 @@ async function primeraCarpeta(at: string, base: string, opciones: string[]) {
 }
 const DIAS_TXT: Record<string, string> = { lv: "Lunes a viernes", ls: "Lunes a sábado", todos: "Todos los días" };
 const serial = (f: string | null) => { if (!f) return ""; const [y, m, d] = f.slice(0, 10).split("-").map(Number); return (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5; };
+// Cada fase en su carpeta (Andrés, 30 dic 2026): PROGRAMACIÓN/FASE DISEÑO y PROGRAMACIÓN/FASE OBRA (FASE OBRA nace al pasar a obra).
+// carpeta: donde está el Excel (relativa al encargo); fase: la carpeta de la fase. Lo suelto en PROGRAMACIÓN (de antes) se sigue leyendo.
+export const FASE_CRONO = (t: TipoCrono) => (t === "diseno" ? "FASE DISEÑO" : "FASE OBRA");
 export async function excelCronograma(at: string, encargoId: string, crear: boolean, tipo: TipoCrono = "obra") {
   const base = await baseEncargo(encargoId);
-  let carpeta = await primeraCarpeta(at, base, CARPETAS_VISOR.gantt);
-  if (!carpeta) { if (!crear) return null; await asegurarCarpeta(at, base); carpeta = "PROGRAMACIÓN"; await asegurarCarpeta(at, `${base}/${carpeta}`); }
-  const l = ((await graph(at, `/me/drive/root:/${enc(`${base}/${carpeta}`)}:/children?$top=200&$select=id,name,file,webUrl,lastModifiedDateTime`))?.value || [])
+  let raizP = await primeraCarpeta(at, base, CARPETAS_VISOR.gantt);
+  if (!raizP) { if (!crear) return null; await asegurarCarpeta(at, base); raizP = "PROGRAMACIÓN"; await asegurarCarpeta(at, `${base}/${raizP}`); }
+  const fase = `${raizP}/${FASE_CRONO(tipo)}`;
+  const xlsx = async (c: string) => ((await graph(at, `/me/drive/root:/${enc(`${base}/${c}`)}:/children?$top=200&$select=id,name,file,webUrl,lastModifiedDateTime`).catch(() => null))?.value || [])
     .filter((x: any) => x.file && /\.xlsx$/i.test(x.name) && !/^ZL_/i.test(x.name) && (tipo === "diseno" ? esCronoDiseno(x.name) : !esCronoDiseno(x.name)))
     .sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
-  if (l[0]) return { item: l[0], carpeta };
+  const enFase = (await xlsx(fase))[0];
+  if (enFase) return { item: enFase, carpeta: fase, fase };
+  const suelto = (await xlsx(raizP))[0];
+  if (suelto) return { item: suelto, carpeta: raizP, fase };
+  const carpeta = fase;
   if (!crear) return null;
+  await asegurarCarpeta(at, `${base}/${fase}`);
   let pl: any = null;
   for (const raiz of PLANTILLAS_CARPETAS) {
     try {
@@ -165,7 +174,7 @@ export async function excelCronograma(at: string, encargoId: string, crear: bool
     method: "PUT", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/octet-stream" }, body: await bin.arrayBuffer(),
   });
   const d = await r.json(); if (!r.ok) throw new Error(d?.error?.message || "No se pudo crear el Excel del cronograma.");
-  return { item: d, carpeta };
+  return { item: d, carpeta, fase };
 }
 // Para no pisar: se guarda lo último que el portal escribió en el Excel (excel_sincronia). Al guardar se compara, actividad por
 // actividad y dato por dato, el Excel de hoy, esa copia y el portal: lo cambiado a mano en el Excel pasa al portal, lo cambiado

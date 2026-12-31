@@ -83,8 +83,8 @@ Deno.serve(async (req) => {
     // Publicar cliente / Publicar interno: copia del Excel con fecha y versión en ZL_VERSIONES (nueva solo si el Excel cambió)
     if (b.accion === "version_guardar" || b.accion === "version_actual") {
       let carpeta = "", item: any = null;
-      if (b.modulo === "gantt") { const c = await excelCronograma(h.at, b.encargo_id, false, tipoCrono(b.tipo)); if (c) { carpeta = `${await baseEncargo(b.encargo_id)}/${c.carpeta}`; item = c.item; } }
-      else { const x = await excelPresupuesto(h, b.encargo_id, false, tipoDe(b.tipo)); if (x) { carpeta = `${x.base}/PRESUPUESTO`; item = x.item; } }
+      if (b.modulo === "gantt") { const c = await excelCronograma(h.at, b.encargo_id, false, tipoCrono(b.tipo)); if (c) { carpeta = `${await baseEncargo(b.encargo_id)}/${c.fase}`; item = c.item; } }
+      else { const x = await excelPresupuesto(h, b.encargo_id, false, tipoDe(b.tipo)); if (x) { carpeta = x.fase; item = x.item; } }
       if (!item) return json(b.accion === "version_actual" ? { version: null } : { error: "Este encargo todavía no tiene el Excel de esa fase." }, b.accion === "version_actual" ? 200 : 400);
       if (b.accion === "version_actual") return json({ version: await versionExcel(h, carpeta, item) });
       return json(await guardarVersionExcel(h, carpeta, item));
@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
       return json({ presupuesto: pp?.name || null, programacion: pc?.name || null });
     }
     const tipo = tipoDe(b.tipo);
-    if (b.accion === "pres_archivo") { const x = await excelPresupuesto(h, b.encargo_id, false, tipo); return json({ archivo: x ? { nombre: x.item.name, web: x.item.webUrl } : null }); }
+    if (b.accion === "pres_archivo") { const x = await excelPresupuesto(h, b.encargo_id, false, tipo); return json({ archivo: x ? { nombre: x.item.name, web: x.item.webUrl, ruta: `${x.carpeta.slice(x.base.length + 1)}/${x.item.name}` } : null }); }
     if (b.accion === "pres_leer") return json(await leerPresupuesto(h, b.encargo_id, tipo));
     if (b.accion === "pres_crear") {
       const x = await excelPresupuesto(h, b.encargo_id, true, tipo, b.desde === "diseno" ? "diseno" : null);

@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     const hijosDe = async (ruta: string) => { try { return (await graph(at, `/me/drive/root:/${enc(ruta)}:/children?$top=200&$select=id,name,file,lastModifiedDateTime`))?.value || []; } catch (_) { return []; } };
     // Versión de la programación: el Excel REGCRO de PROGRAMACIÓN (solo su nombre y fecha; el cliente no recibe el archivo)
     let programacion: any = null;
-    for (const c of ["PROGRAMACIÓN", "PROGRAMACION"]) {
+    for (const c of ["PROGRAMACIÓN/FASE OBRA", "PROGRAMACIÓN", "PROGRAMACION"]) {   // cada fase en su carpeta (30 dic 2026); lo suelto de antes también
       const x = (await hijosDe(`${base}/${c}`)).filter((f: any) => f.file && /\.xlsx$/i.test(f.name) && (/^REGCRO_/i.test(f.name) || /CRONOGRAMA DE OBRA/i.test(f.name)) && !/CRONOGRAMA DE DISE(Ñ|N)O/i.test(f.name))
         .sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1))[0];
       if (x) { programacion = { nombre: x.name.replace(/\.xlsx$/i, ""), fecha: x.lastModifiedDateTime, v: vTxt(verDe(x.name) || 1) }; break; }
@@ -68,11 +68,16 @@ Deno.serve(async (req) => {
     const esDis = (n: string) => /PPTO DISE(Ñ|N)O/i.test(n);
     const pdfDelTipo = (n: string) => /\.pdf$/i.test(n) && !/^ZL_/i.test(n) && (diseno ? esDis(n) : !esDis(n));
     const xlsDelTipo = (n: string) => /\.xlsx$/i.test(n) && (diseno ? esDis(n) : /PRESUPUESTO INTERNO|PPTO INTERNO|PPTO OBRA/i.test(n) && !esDis(n));
+    // Cada fase en su carpeta (Andrés, 30 dic 2026): PRESUPUESTO/FASE DISEÑO y PRESUPUESTO/FASE OBRA; lo suelto en PRESUPUESTO (de antes) también cuenta
+    const FASE = `${base}/PRESUPUESTO/${diseno ? "FASE DISEÑO" : "FASE OBRA"}`;
+    // Cada archivo lleva su ruta dentro del encargo, para que el cliente baje el presupuesto detallado desde su portal
+    const conRuta = (l: any[], r: string) => l.map((f: any) => ({ ...f, ruta: `${r}/${f.name}` }));
+    const deAmbas = async () => [...conRuta(await hijosDe(FASE), FASE.slice(base.length + 1)), ...conRuta(await hijosDe(`${base}/PRESUPUESTO`), "PRESUPUESTO")];
     if (b.accion === "pres_versionar") {
       // Recién publicado desde el portal: al PDF sin versión en el nombre se le pone la siguiente (…_v02.pdf)
       if (!esAdmin && rol !== "equipo") return json({ error: "Sin acceso." }, 403);
       const vista = b.vista === "espacios" ? /POR ESPACIOS/i : /POR CAPITULOS/i;
-      const l = (await hijosDe(`${base}/PRESUPUESTO`)).filter((f: any) => f.file && pdfDelTipo(f.name) && vista.test(f.name));
+      const l = (await deAmbas()).filter((f: any) => f.file && pdfDelTipo(f.name) && vista.test(f.name));
       const sinV = l.filter((f: any) => !verDe(f.name)).sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1))[0];
       if (!sinV) return json({ ok: true });
       const sig = Math.max(0, ...l.map((f: any) => verDe(f.name))) + 1;
@@ -80,7 +85,7 @@ Deno.serve(async (req) => {
       await graph(at, `/me/drive/items/${sinV.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ name: nuevo }) });
       return json({ ok: true, nombre: nuevo, v: vTxt(sig) });
     }
-    const hijos = await hijosDe(`${base}/PRESUPUESTO`);
+    const hijos = await deAmbas();
     const pdfs = hijos.filter((f: any) => f.file && pdfDelTipo(f.name) && /(PRESUPUESTO|PPTO OBRA|PPTO DISE(Ñ|N)O) POR (CAPITULOS|ESPACIOS)([_\s-]v\d{1,3})?\.pdf$/i.test(f.name))
       .sort((p1: any, p2: any) => (p2.lastModifiedDateTime > p1.lastModifiedDateTime ? 1 : -1));
     const xls = hijos.filter((f: any) => f.file && xlsDelTipo(f.name))
@@ -91,12 +96,16 @@ Deno.serve(async (req) => {
     // viendo las cifras de la versión publicada hasta que se publique otra.
     const ultimo = pdfs[0];
     const mismaVista = pdfs.filter((f: any) => /ESPACIOS/i.test(f.name) === /ESPACIOS/i.test(ultimo.name)).reverse();   // de la más vieja a la más nueva
-    const version = { nombre: ultimo.name.replace(/\.pdf$/i, ""), fecha: ultimo.lastModifiedDateTime, v: vTxt(verDe(ultimo.name) || (mismaVista.findIndex((f: any) => f.id === ultimo.id) + 1)) };
+    const version = { nombre: ultimo.name.replace(/\.pdf$/i, ""), ruta: ultimo.ruta, fecha: ultimo.lastModifiedDateTime, v: vTxt(verDe(ultimo.name) || (mismaVista.findIndex((f: any) => f.id === ultimo.id) + 1)) };
     const documentos = pdfs.map((f: any) => ({ nombre: f.name, fecha: f.lastModifiedDateTime, vista: /ESPACIOS/i.test(f.name) ? "espacios" : "capitulos" }));
     const excelCambio = new Date(xls.lastModifiedDateTime).getTime() > new Date(ultimo.lastModifiedDateTime).getTime() + 120000;
-    const SNAP = `${base}/PRESUPUESTO/${diseno ? "ZL_PPTO DISEÑO_VERSION CLIENTE.json" : "ZL_PRESUPUESTO INTERNO_VERSION CLIENTE.json"}`;
+    // Las cifras de la versión publicada van con lo interno de la fase; si no están ahí, se leen donde quedaron antes (suelto en PRESUPUESTO)
+    const NSNAP = diseno ? "ZL_PPTO DISEÑO_VERSION CLIENTE.json" : "ZL_PRESUPUESTO INTERNO_VERSION CLIENTE.json";
+    const SNAP = `${FASE}/ZL_PUBLICACION INTERNA/${NSNAP}`;
     let snap: any = null;
-    try { const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(SNAP)}:/content`, { headers: { Authorization: `Bearer ${at}` } }); if (r.ok) snap = await r.json(); } catch (_) { snap = null; }
+    for (const ruta of [SNAP, `${base}/PRESUPUESTO/${NSNAP}`]) {
+      try { const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${enc(ruta)}:/content`, { headers: { Authorization: `Bearer ${at}` } }); if (r.ok) { snap = await r.json(); break; } } catch (_) { snap = null; }
+    }
     if (b.solo_version) return json({ publicado: true, version, programacion, documentos, excel_cambio: excelCambio, excel_fecha: xls.lastModifiedDateTime });
     if (excelCambio && snap?.version?.nombre === version.nombre && snap?.datos) return json({ publicado: true, version, programacion, documentos, excel_cambio: true, ...snap.datos });
     // Lectura sin guardar cambios (sesión que no persiste)

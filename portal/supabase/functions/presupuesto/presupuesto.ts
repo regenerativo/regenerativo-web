@@ -69,17 +69,27 @@ async function hijosXlsx(h: H, ruta: string) {
   } catch (_) { return []; }
 }
 // desde: al pasar el encargo a obra, el PPTO OBRA nace como copia del PPTO DISEÑO (el de diseño se queda como está)
+// Cada fase en su carpeta (Andrés, 30 dic 2026): PRESUPUESTO/FASE DISEÑO y PRESUPUESTO/FASE OBRA, con su Excel, sus PDF y su
+// carpeta interna ZL_PUBLICACION INTERNA. FASE OBRA se crea solo al crear el PPTO OBRA. Lo suelto en PRESUPUESTO (de antes) se sigue leyendo.
+export const FASE = (t: Tipo) => (t === "diseno" ? "FASE DISEÑO" : "FASE OBRA");
+export const carpetaFase = (base: string, t: Tipo) => `${base}/PRESUPUESTO/${FASE(t)}`;
+async function excelDeFase(h: H, base: string, t: Tipo) {
+  const orden = (l: any[]) => l.filter((x: any) => esInterno(x.name, t)).sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
+  const enFase = orden(await hijosXlsx(h, carpetaFase(base, t)))[0];
+  if (enFase) return { item: enFase, carpeta: carpetaFase(base, t) };
+  const suelto = orden(await hijosXlsx(h, `${base}/PRESUPUESTO`))[0];
+  return suelto ? { item: suelto, carpeta: `${base}/PRESUPUESTO` } : null;
+}
 export async function excelPresupuesto(h: H, encargoId: string, crear: boolean, tipo: Tipo = "obra", desde: Tipo | null = null) {
   const base = await h.baseEncargo(encargoId);
-  const carpeta = `${base}/PRESUPUESTO`;
-  const l = (await hijosXlsx(h, carpeta)).filter((x: any) => esInterno(x.name, tipo))
-    .sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1));
-  if (l[0]) return { item: l[0], base, nuevo: false };
+  const hay = await excelDeFase(h, base, tipo);
+  if (hay) return { item: hay.item, base, carpeta: hay.carpeta, fase: carpetaFase(base, tipo), nuevo: false };
   if (!crear) return null;
-  await h.asegurarCarpeta(h.at, base);   // encargo sin carpeta todavía: se crea la base y su PRESUPUESTO
+  await h.asegurarCarpeta(h.at, base);   // encargo sin carpeta todavía: se crea la base, su PRESUPUESTO y la carpeta de la fase
+  await h.asegurarCarpeta(h.at, `${base}/PRESUPUESTO`);
+  const carpeta = carpetaFase(base, tipo);
   await h.asegurarCarpeta(h.at, carpeta);
-  const origen = desde && desde !== tipo ? (await hijosXlsx(h, carpeta)).filter((x: any) => esInterno(x.name, desde))
-    .sort((a: any, b: any) => (b.lastModifiedDateTime > a.lastModifiedDateTime ? 1 : -1))[0] : null;
+  const origen = desde && desde !== tipo ? (await excelDeFase(h, base, desde))?.item || null : null;
   const pl = origen || await plantillaPresupuesto(h);
   if (!pl) throw new Error(`No encontré la plantilla ${PLANTILLA_PPTO} en REG  I  GESTION DOCUMENTAL.`);
   const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${h.at}` } });
@@ -97,7 +107,7 @@ export async function excelPresupuesto(h: H, encargoId: string, crear: boolean, 
     await asegurarEjecutado(g);
     for (const cols of ["P", "Q", "T", "U", "V"]) await g(`${hoja("PRESUPUESTO")}/range(address='${cols}${FILA0}:${cols}${FILA1}')/clear`, { method: "POST", body: JSON.stringify({ applyTo: "Contents" }) });
   });
-  return { item: d, base, nuevo: true, copia: !!origen };
+  return { item: d, base, carpeta, fase: carpeta, nuevo: true, copia: !!origen };
 }
 
 async function sesion<T>(h: H, itemId: string, persistir: boolean, fn: (g: (ruta: string, init?: RequestInit) => Promise<any>) => Promise<T>) {
@@ -275,6 +285,7 @@ export async function leerPresupuesto(h: H, encargoId: string, tipo: Tipo = "obr
       plantillaLista = true;
     } catch (_) { /* se intenta en la próxima lectura */ }
   }
+  if (P?.archivo) P.archivo.ruta = `${x.carpeta.slice(x.base.length + 1)}/${x.item.name}`;   // dentro de la carpeta del encargo (PRESUPUESTO/FASE …/)
   return P;
 }
 async function leerTodo(g: any, item: any) {
@@ -566,28 +577,29 @@ async function apuNuevo(g: any, a: any) {
 }
 
 // ---- Documentos visuales del presupuesto, armados en el portal (la hoja del portal con el membrete de regenerativo) ----
-// publicacion 'cliente': PRESUPUESTO/ (lo ve el cliente). 'interna': PRESUPUESTO/ZL_PUBLICACION INTERNA/ (oculto al cliente).
+// publicacion 'cliente': PRESUPUESTO/FASE …/ (lo ve el cliente). 'interna': PRESUPUESTO/FASE …/ZL_PUBLICACION INTERNA/ (oculto al cliente).
 // Cada una lleva fecha del día y versión siguiente (v01, v02…) por vista y por tipo de presupuesto.
-const verDe = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})\.pdf$/i); return m ? Number(m[1]) : 0; };
+const verDe = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})(?:_PUBLICACION (?:CLIENTE|INTERNA))?\.pdf$/i); return m ? Number(m[1]) : 0; };
 const INTERNA = "ZL_PUBLICACION INTERNA";
-// publicacion 'pdf_cliente' (Publicar cliente › Generar PDF): PRESUPUESTO/ZL_PUBLICACION CLIENTE/, guardado pero sin cargarlo al portal.
+// publicacion 'pdf_cliente' (Publicar cliente › Generar PDF): en ZL_PUBLICACION INTERNA de la fase, guardado pero sin cargarlo al portal.
 // version: la del Excel guardado en el Drive (v01, v02…); con ella el PDF se guarda encima si ya existe esa versión.
-const CLIENTE_PDF = "ZL_PUBLICACION CLIENTE";
 export async function guardarPdfPresupuesto(h: H, encargoId: string, vista: string, tipo: Tipo, publicacion: string, base64: string, version = "") {
   const x = await excelPresupuesto(h, encargoId, false, tipo);
   if (!x) throw new Error("Este encargo todavía no tiene presupuesto.");
   if (!base64 || base64.length < 100) throw new Error("No llegó el PDF.");
   const interna = publicacion === "interna", oculto = interna || publicacion === "pdf_cliente";
-  const carpeta = interna ? `${x.base}/PRESUPUESTO/${INTERNA}` : oculto ? `${x.base}/PRESUPUESTO/${CLIENTE_PDF}` : `${x.base}/PRESUPUESTO`;
-  if (oculto) await h.asegurarCarpeta(h.at, carpeta);
+  // Lo que ve el cliente va en la carpeta de la fase; lo interno y el PDF del cliente sin cargar, en su ZL_PUBLICACION INTERNA
+  const carpeta = oculto ? `${x.fase}/${INTERNA}` : x.fase;
+  await h.asegurarCarpeta(h.at, carpeta);
+  const SUF = interna ? "_PUBLICACION INTERNA" : oculto ? "_PUBLICACION CLIENTE" : "";
   const VISTA = vista === "espacios" ? "ESPACIOS" : "CAPITULOS";
   const { data: e } = await h.admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
   const raiz = `${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)} POR ${VISTA}`.replace(/[\\/:*?"<>|]/g, " ");
   const hijos = ((await h.graph(h.at, `/me/drive/root:/${h.enc(carpeta)}:/children?$top=200&$select=id,name,file`))?.value || [])
-    .filter((f: any) => f.file && /\.pdf$/i.test(f.name) && f.name.toUpperCase().includes(`${SUFIJO(tipo)} POR ${VISTA}`));
+    .filter((f: any) => f.file && /\.pdf$/i.test(f.name) && f.name.toUpperCase().includes(`${SUFIJO(tipo)} POR ${VISTA}`) && (SUF ? f.name.toUpperCase().includes(SUF) : !/_PUBLICACION (CLIENTE|INTERNA)\.pdf$/i.test(f.name)));
   const v = /^v\d{2,3}$/.test(version) ? version : `v${String(Math.max(0, ...hijos.map((f: any) => verDe(f.name))) + 1).padStart(2, "0")}`;
   const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
-  const nombre = `${fecha}_${raiz}_${v}.pdf`;
+  const nombre = `${fecha}_${raiz}_${v}${SUF}.pdf`;
   // La misma versión ya guardada (otro día u otra hora): se guarda encima, con el nombre de hoy, para que quede una sola por versión
   const misma = version ? hijos.find((f: any) => verDe(f.name) === Number(v.slice(1))) : null;
   const bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
@@ -606,7 +618,8 @@ export async function publicacionesPresupuesto(h: H, encargoId: string, tipo: Ti
   const lee = async (c: string, pub: string) => ((await h.graph(h.at, `/me/drive/root:/${h.enc(c)}:/children?$top=200&$select=id,name,file,webUrl,lastModifiedDateTime`).catch(() => null))?.value || [])
     .filter((f: any) => f.file && /\.pdf$/i.test(f.name) && f.name.toUpperCase().includes(`${SUFIJO(tipo)} POR`))
     .map((f: any) => ({ id: f.id, nombre: f.name, web: f.webUrl, fecha: f.lastModifiedDateTime, publicacion: pub, vista: /ESPACIOS/i.test(f.name) ? "espacios" : "capitulos" }));
-  const documentos = [...await lee(`${x.base}/PRESUPUESTO/${INTERNA}`, "interna"), ...await lee(`${x.base}/PRESUPUESTO`, "cliente")]
+  const internas = (await lee(`${x.fase}/${INTERNA}`, "interna")).filter((f: any) => !/_PUBLICACION CLIENTE\.pdf$/i.test(f.nombre));
+  const documentos = [...internas, ...await lee(x.fase, "cliente"), ...await lee(`${x.base}/PRESUPUESTO`, "cliente")]
     .sort((a: any, b: any) => (a.fecha < b.fecha ? 1 : -1));
   return { documentos };
 }
@@ -643,7 +656,7 @@ export async function pdfPresupuesto(h: H, encargoId: string, vista: string, pub
     const nombre = `${fecha}_${e?.codigo || "REGPE_2XXXX"}_${String(e?.nombre || "").replace(/^\d{2}\s+I\s+/i, "").toUpperCase()}_${SUFIJO(tipo)} POR ${vista === "espacios" ? "ESPACIOS" : "CAPITULOS"}.pdf`.replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ");
     let web = "";
     if (publicar) {
-      const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${x.base}/PRESUPUESTO/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, {
+      const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${x.fase}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, {
         method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/pdf" }, body: pdf,
       });
       const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d?.error?.message || "No se pudo guardar el PDF en PRESUPUESTO.");
@@ -657,9 +670,9 @@ export async function pdfPresupuesto(h: H, encargoId: string, vista: string, pub
 }
 
 // ---- Versiones del Excel en el Drive (Publicar cliente / Publicar interno, Andrés 30 dic 2026) ----
-// Al abrir la ventana se guarda una copia del Excel con la fecha del día y su versión en <carpeta>/ZL_VERSIONES (oculta al cliente):
+// Al abrir la ventana se guarda una copia del Excel con la fecha del día y su versión en <fase>/ZL_PUBLICACION INTERNA (oculta al cliente):
 // si el Excel cambió desde la última copia, versión nueva (v02, v03…); si no, se guarda encima de la versión actual con la fecha de hoy.
-const VERSIONES = "ZL_VERSIONES";
+const VERSIONES = "ZL_PUBLICACION INTERNA";   // las copias del Excel van con lo interno de la fase
 const tallo = (n: string) => String(n || "").replace(/\.xlsx$/i, "").replace(/^\d{6}_/, "").replace(/[_\s-]v\d{1,3}$/i, "").trim();
 const verXlsx = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})\.xlsx$/i); return m ? Number(m[1]) : 0; };
 const vTxt = (k: number) => `v${String(k).padStart(2, "0")}`;
