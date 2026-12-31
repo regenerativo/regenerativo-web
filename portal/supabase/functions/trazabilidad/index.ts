@@ -1,7 +1,7 @@
 // Trazabilidad del cliente en PDF, armada con lo registrado en el portal y con el Word de trazabilidad del equipo como molde
-// (mismo membrete, letra, tamaños y tablas). No guarda ningún Word: el PDF queda en LEGALES/02 ADENDAS junto al molde.
-//   POST {encargo_id} → {nombre, base64, web}   (administración o asociado del encargo; la descarga y el Drive llevan el mismo PDF)
-//   POST {clave, encargo_id, guardar:true} → solo lo guarda en el Drive (lo llama la base de datos cuando cambia un ingreso o un adicional)
+// (mismo membrete, letra, tamaños y tablas). No guarda ningún Word: el PDF queda en COOR _ ADMIN/00 INFORMES ADMIN (interno).
+//   POST {encargo_id} → {nombre, base64, web}   (administración o asociado del encargo, cuando lo pide desde el portal)
+//   POST {clave, encargo_id, guardar:true} → ya no hace nada (31 dic 2026): antes la base la llamaba sola al cambiar un ingreso
 // Molde: la trazabilidad en Word más reciente (…TRAZABILIDAD….docx) en LEGALES/02 ADENDAS de los encargos del cliente.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "npm:fflate@0.8.2";
@@ -249,6 +249,9 @@ Deno.serve(async (req) => {
     const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
     const conClave = !!k?.refresh_token && b.clave === k.refresh_token;
     const encargoId = String(b.encargo_id || "");
+    // Andrés, 31 dic 2026: la trazabilidad ya no se arma sola cuando cambia un ingreso o un adicional (la llamada de la base llega
+    // con guardar:true y aquí termina, sin tocar el Drive). Solo se arma cuando alguien del equipo la pide desde el portal.
+    if (b.guardar) return json({ ok: true, omitido: "La trazabilidad solo se arma cuando se pide desde el portal." });
     if (!conClave) {
       const usuario = createClient(URL_SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
       const { data: esAdmin } = await usuario.rpc("es_admin");
@@ -300,7 +303,8 @@ Deno.serve(async (req) => {
     if (!molde) return falla(b, encargoId, "No encontré ninguna trazabilidad en Word (LEGALES / 02 ADENDAS) para usar de molde.", 400);
     // Siempre se guarda en el encargo que se pidió, con el nombre nuevo: AAMMDD_REGAD_<código>_TRAZABILIDAD.pdf
     const base0 = baseDe(e);
-    const carpeta = `${base0}/LEGALES/02 ADENDAS`;
+    // Queda en lo interno de administración (el cliente no ve COOR _ ADMIN ni recibe aviso de ahí); nunca en LEGALES
+    const carpeta = `${base0}/COOR _ ADMIN/00 INFORMES ADMIN`;
     const r = await G(at, `/me/drive/items/${molde.id}/content`); if (!r.ok) throw new Error("No se pudo leer el Word de trazabilidad.");
     const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
     const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }), periodo = hoy.replaceAll("-", " ");

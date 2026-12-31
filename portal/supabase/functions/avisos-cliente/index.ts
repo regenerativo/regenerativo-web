@@ -118,6 +118,8 @@ async function revisar() {
     // 1. Documentos que ve el cliente actualizados (misma ruta, fecha nueva)
     let docs: any[] = [];
     try { docs = await documentos(at, e.onedrive_carpeta); } catch (_) { continue; }
+    // La trazabilidad de costos y pagos nunca se avisa ni se adjunta (Andrés, 31 dic 2026): solo la envía él, a quien la necesite
+    docs = docs.filter((d) => !/TRAZABILIDAD/i.test(d.ruta));
     // Presupuesto y Programación no se avisan nunca: los publica y los envía Andrés desde «Publicar cliente» (30 dic 2026)
     const esObra0 = (r: string) => /^(PRESUPUESTO|PROGRAMACI[OÓ]N)\//.test(r);
     const actualizados = primera ? [] : docs.filter((d) => !esObra0(d.ruta) && docsAntes[d.ruta] && new Date(d.fecha).getTime() - new Date(docsAntes[d.ruta]).getTime() > 60000);
