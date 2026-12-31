@@ -4,8 +4,8 @@
 // · las cuentas de cobro viven dentro del plan (28 dic 2026): cada una se asocia a la cuota que cobra; la cuota queda
 //   «Cuenta de cobro enviada», toma el valor y el % de su cuenta de cobro, y si no cuadra con lo planeado las cuotas que faltan
 //   se reajustan solas (ponderado) y se avisa.
-import * as D from './datos.js?v=412';
-import { cop, fecha, esc } from './formato.js?v=412';
+import * as D from './datos.js?v=413';
+import { cop, fecha, esc } from './formato.js?v=413';
 
 export const PLAN_BASE = [
   { codigo: '1', pct: 60, hito: 'Inicio del proyecto' },
