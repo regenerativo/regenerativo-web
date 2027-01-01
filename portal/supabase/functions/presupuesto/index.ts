@@ -13,7 +13,7 @@
 //   'crono_excel'  → {crear?}: pasa el cronograma del portal al Excel de PROGRAMACIÓN (REGCRO_…_CRONOGRAMA DE OBRA.xlsx) sin pisar lo editado a mano
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto, guardarPdfPresupuesto, publicacionesPresupuesto, tipoDe, guardarVersionExcel, versionExcel } from "./presupuesto.ts";
-import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma, guardarPdfCronograma, tipoCrono, excelCronograma, plantillaCrono } from "./cronograma.ts";
+import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma, guardarPdfCronograma, tipoCrono, excelCronograma, plantillaCrono, preparar as prepararCrono } from "./cronograma.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -67,6 +67,7 @@ Deno.serve(async (req) => {
     const conClave = !!(k?.refresh_token && b.clave === k.refresh_token);
     if (!esAdmin && rol !== "equipo" && !conClave) return json({ error: "Sin acceso." }, 403);   // el cliente nunca ve el presupuesto interno
     const h = { at: await accesoGraph(), graph, enc, admin, baseEncargo, asegurarCarpeta, GESTION };
+    prepararCrono(h);   // el cronograma usa estas herramientas en toda acción (antes faltaban si la primera llamada era version_guardar)
     // Paso de diseño a obra (presupuesto o programación): queda en el historial del encargo, así el aviso de cambios de cada hora
     // se lo cuenta a los asociados del encargo. Al cliente no le llega nada (Andrés, 30 dic 2026).
     const aObra = async (tabla: string, registro: string) => {

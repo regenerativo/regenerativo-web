@@ -2,7 +2,7 @@
 // en REG  I  GESTION DOCUMENTAL, junto a las demás plantillas de documentos). Lo usa la función presupuesto con la acción 'crono_excel'.
 let graph: any, admin: any, enc: any, baseEncargo: any, asegurarCarpeta: any, GESTION = "", PLANTILLAS_CARPETAS: string[] = [];
 const CARPETAS_VISOR: Record<string, string[]> = { gantt: ["PROGRAMACIÓN", "PROGRAMACION"] };
-function preparar(h: any) {
+export function preparar(h: any) {
   graph = h.graph; admin = h.admin; enc = h.enc; baseEncargo = h.baseEncargo; asegurarCarpeta = h.asegurarCarpeta;
   GESTION = h.GESTION;
   PLANTILLAS_CARPETAS = [`${h.GESTION}/REG_TEM DOCUMENTAL`, "REG/REG  I  GESTION INTEGRAL/REG  I  LIBRERIAS/REG_TEM DOCUMENTAL"];
