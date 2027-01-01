@@ -303,9 +303,9 @@ async function ganttExcel(at: string, encargoId: string, crear = false, tipo: Ti
     const serv = (Array.isArray((e as any)?.servicios) ? (e as any).servicios : []).map((x: any) => typeof x === "string" ? x : x?.nombre).filter((x: string) => x && x !== "Otro").join("  I  ");
     await poner("J4:J7", [[serv], [serial(e?.inicio)], [serial(e?.fin)], [DIAS_TXT[e?.dias_trabajo || "ls"] || "Lunes a sábado"]]);
     await poner("C13:D27", col((t) => [t.nombre, num.get(t.responsable_id) ?? ""], 2));
-    // Peso por días (Andrés, 31 dic 2026): los días de la actividad sobre los días de todas
-    const totDias = (tareas || []).reduce((s: number, t: any) => s + (Number(t.dias_esperados) || 0), 0);
-    await poner("F13:H27", col((t) => [totDias ? (Number(t.dias_esperados) || 0) / totDias : (n ? 1 / n : ""), serial(t.inicio_esperado), t.dias_esperados ?? ""], 3));
+    // El peso queda como fórmula (sus días sobre los de todas) para que el Excel funcione solo, sin el portal (Andrés, 1 ene 2027)
+    await poner("G13:H27", col((t) => [serial(t.inicio_esperado), t.dias_esperados ?? ""], 2));
+    await graph(at, `${hojaG}/range(address='F13:F27')`, { method: "PATCH", headers: h, body: JSON.stringify({ formulas: Array.from({ length: 15 }, (_, i) => [`=IF(N($H${13 + i})=0,"",$H${13 + i}/SUM($H$13:$H$27))`]) }) });
     await poner("J13:K27", col((t) => [serial(t.inicio_real), serial(t.fin_real)], 2));
     await poner("M13:M27", col((t) => [Number(t.avance) || 0]));
     // Lo que se llena en obra (inicio real, fin real y avance) en el morado claro de la marca (Andrés, 1 ene 2027)
