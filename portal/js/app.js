@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=413';
-import * as M from './modulos.js?v=413';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=413';
-import { vistaPersonal } from './personal.js?v=413';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=413';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=413';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=413';
-import { leerPropuestaXml } from './leer-propuesta.js?v=413';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=413';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=413';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=413';
-import './campos.js?v=413';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=414';
+import * as M from './modulos.js?v=414';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=414';
+import { vistaPersonal } from './personal.js?v=414';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=414';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=414';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=414';
+import { leerPropuestaXml } from './leer-propuesta.js?v=414';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=414';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=414';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=414';
+import './campos.js?v=414';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1754,7 +1754,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=413');
+      const { descargarPDF } = await import('./pdf.js?v=414');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3687,7 +3687,7 @@ async function modalPublicar({ e, mod, tipo, ctx, nombre, alCargar }) {
   // Pasos según la publicación elegida: interno solo genera el PDF; cliente además lo carga al portal o lo envía
   const pintarPasos = () => {
     $f('[data-pasos]').innerHTML = (cliente ? fila('portal', `Lo deja en el portal del cliente y le llega un aviso corto para revisarlo y descargarlo allí, sin el documento adjunto.<span class="sub" data-portal></span>`, `<button type="button" class="btn" data-paso="portal"${ver ? '' : ' disabled'}>Cargar al portal del cliente</button>`) : '')
-      + (cliente && ppto ? fila('enviar', 'Envía el PDF al cliente desde proyectos@regenerativo.co y lo guarda en DOC _ ENV.', btnIco('enviar', 'Enviar documento al cliente', `data-paso="enviar"${ver ? '' : ' disabled'}`)) : '');
+      + (cliente ? fila('enviar', 'Envía el PDF al cliente desde proyectos@regenerativo.co y lo guarda en DOC _ ENV.', btnIco('enviar', 'Enviar documento al cliente', `data-paso="enviar"${ver ? '' : ' disabled'}`)) : '');
     fondo.querySelectorAll('[data-paso]').forEach(b => b.onclick = async () => {
       const t = b.innerHTML; b.disabled = true; if (!b.classList.contains('ico')) b.textContent = 'Un momento…';
       try { const m = await pasos[b.dataset.paso](); if (m) alert(m); } catch (err) { alert(msg(err)); }
@@ -3706,6 +3706,8 @@ async function modalPublicar({ e, mod, tipo, ctx, nombre, alCargar }) {
   const pasos = {
     portal: async () => {
       const r = mod === 'gantt' ? await M.publicarGanttCliente({ ...ctx, ganttTipo: tipo }) : await publicarPresupuesto(e, vista(), tipo, ver.v);
+      // Programación: además, el PDF queda en PROGRAMACIÓN/DOC _ CLIENTE, lo único de esa carpeta que el cliente ve
+      if (mod === 'gantt') { const p = await M.pdfCrono({ ...ctx, ganttTipo: tipo }, ver.v); await D.presupuesto('crono_pdf_guardar', { encargo_id: e.id, tipo, publicacion: 'cliente', base64: p.base64, version: ver.v }).catch(() => null); }
       await enPortal(); alCargar?.();
       // Aviso al cliente de que hay un ajuste para revisar en su portal (sin adjunto), si el encargo está activo para él
       const av = await D.correoCliente('aviso_ajuste', { encargo_id: e.id, modulo: mod, documento: ppto ? docNombre() : (tipo === 'diseno' ? 'Cronograma de diseño' : 'Cronograma de obra'), version: ver.v }).catch(err => ({ enviado: false, motivo: msg(err) }));
@@ -3713,9 +3715,9 @@ async function modalPublicar({ e, mod, tipo, ctx, nombre, alCargar }) {
     },
     // Se envía y, si salió, queda guardado en DOC _ ENV con su fecha (Andrés, 31 dic 2026)
     enviar: async () => {
-      const r = await pdfParaEnviar(e, vista(), tipo, ver.v);
+      const r = ppto ? await pdfParaEnviar(e, vista(), tipo, ver.v) : await M.pdfCrono({ ...ctx, ganttTipo: tipo }, ver.v);
       const m = await enviarDirecto({ encargo_id: e.id, documento: docNombre(), version: ver.v, nombre: r.nombre }, r.base64, () => {});
-      const g = await D.presupuesto('pres_pdf_guardar', { encargo_id: e.id, tipo, vista: vista(), publicacion: 'enviado', base64: r.base64, version: ver.v }).catch(err => ({ error: msg(err) }));
+      const g = await D.presupuesto(ppto ? 'pres_pdf_guardar' : 'crono_pdf_guardar', { encargo_id: e.id, tipo, vista: vista(), publicacion: 'enviado', base64: r.base64, version: ver.v }).catch(err => ({ error: msg(err) }));
       cerrar();
       return m + (g?.nombre ? ` Guardado en DOC _ ENV: ${g.nombre}.` : ` No quedó en DOC _ ENV: ${g?.error || 'sin respuesta'}.`);
     },
@@ -3923,7 +3925,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=413'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=414'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -4018,7 +4020,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=413'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=414'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4609,7 +4611,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
     try {
       const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
-      let r = {}; try { const { leerRut } = await import('./rut.js?v=413'); r = await leerRut(a); } catch (_) { r = {}; }
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=414'); r = await leerRut(a); } catch (_) { r = {}; }
       const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
       const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
       const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };

@@ -7,12 +7,13 @@
 //   'pres_guardar' → {items?, datos?, apu?, apu_nuevo?, capitulo_nuevo?, ejecutado?}: escribe en el Excel y devuelve la lectura nueva
 //   'pres_pdf'     → {vista:'capitulos'|'espacios', publicar?}: PDF de la hoja del cliente; publicar lo deja en PRESUPUESTO (lo ve el cliente)
 //   'crono_detalle'         → capítulo, observación y soportes de cada actividad, leídos de la hoja DETALLE del Excel REGCRO
-//   'crono_detalle_guardar' → {actividad, antes, capitulo?, observacion?, archivo?:{nombre,base64}}: lo escribe en el Excel y sube el soporte a PROGRAMACIÓN/SOPORTES DE OBRA
+//   'crono_detalle_guardar' → {actividad, antes, capitulo?, observacion?, espacio?, archivo?:{nombre,base64}}: lo escribe en el Excel y sube el soporte a PROGRAMACIÓN/SOPORTES DE OBRA
+//   'crono_pdf_guardar'     → {tipo, publicacion: interna|cliente|enviado, base64, version}: guarda el PDF del cronograma en su carpeta
 //   {tipo:'obra'|'diseno'} en las acciones crono_*: CRONOGRAMA DE OBRA (por defecto) o CRONOGRAMA DE DISEÑO
 //   'crono_excel'  → {crear?}: pasa el cronograma del portal al Excel de PROGRAMACIÓN (REGCRO_…_CRONOGRAMA DE OBRA.xlsx) sin pisar lo editado a mano
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto, guardarPdfPresupuesto, publicacionesPresupuesto, tipoDe, guardarVersionExcel, versionExcel } from "./presupuesto.ts";
-import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma, tipoCrono, excelCronograma } from "./cronograma.ts";
+import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma, guardarPdfCronograma, tipoCrono, excelCronograma } from "./cronograma.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -91,6 +92,10 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "crono_detalle") return json(await detalleCronograma(h, b.encargo_id, tipoCrono(b.tipo)));
     if (b.accion === "crono_detalle_guardar") return json(await guardarDetalleCronograma(h, b.encargo_id, b));
+    if (b.accion === "crono_pdf_guardar") {
+      if ((b.publicacion === "cliente" || b.publicacion === "enviado") && !esAdmin) return json({ error: "Solo administración publica al cliente." }, 403);
+      return json(await guardarPdfCronograma(h, b.encargo_id, tipoCrono(b.tipo), String(b.publicacion || "interna"), String(b.base64 || ""), String(b.version || "")));
+    }
     if (b.accion === "plantillas") {
       // Solo lectura: de qué plantillas (y en qué versión) salen los presupuestos y cronogramas nuevos
       const pp = await plantillaPresupuesto(h).catch(() => null);

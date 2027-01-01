@@ -28,7 +28,7 @@ export async function cronogramaExcel(h: any, encargoId: string, crear: boolean,
   return await ganttExcel(h.at, encargoId, crear, tipo);
 }
 // ---- Detalle de cada actividad: vive solo en el Excel REGCRO (hoja DETALLE) y en la carpeta de PROGRAMACIÓN del Drive ----
-// Filas 4 a 18: actividades del cronograma (N°, ACTIVIDAD, CAPÍTULO, OBSERVACIÓN, SOPORTES). Se buscan por el nombre de la actividad,
+// Filas 4 a 18: actividades del cronograma (N°, ACTIVIDAD, CAPÍTULO, OBSERVACIÓN, SOPORTES, ESPACIO; el espacio desde el 1 ene 2027). Se buscan por el nombre de la actividad,
 // así que si el orden cambia el detalle sigue a su actividad. Filas 21 a 35: detalle de actividades que ya no están (no se pierde).
 // Los soportes son archivos en PROGRAMACIÓN/SOPORTES DE OBRA/<ACTIVIDAD>/ y la columna SOPORTES guarda «NOMBRE | enlace», uno por línea.
 const DET0 = 4, DET1 = 18, HUE0 = 21, HUE1 = 35;
@@ -39,21 +39,21 @@ async function hojaDetalle(at: string, itemId: string, h: Record<string, string>
   try { await graph(at, `${hojaD}?$select=name`, { headers: h }); return hojaD; } catch (_) { if (!crear) return null; }
   await graph(at, `/me/drive/items/${itemId}/workbook/worksheets/add`, { method: "POST", headers: h, body: JSON.stringify({ name: "DETALLE" }) });
   const pon = (dir: string, body: unknown) => graph(at, `${hojaD}/range(address='${dir}')`, { method: "PATCH", headers: h, body: JSON.stringify(body) });
-  await pon("B2:F3", { values: [["DETALLE DE LAS ACTIVIDADES  ·  INTERNO DE REGENERATIVO (el cliente no lo ve)", "", "", "", ""], ["N°", "ACTIVIDAD", "CAPÍTULO DEL PRESUPUESTO", "OBSERVACIÓN DE OBRA", "SOPORTES (NOMBRE | enlace, uno por línea)"]] });
-  await pon("B20:F20", { values: [["DETALLE DE ACTIVIDADES QUE YA NO ESTÁN EN EL CRONOGRAMA", "", "", "", ""]] });
-  await pon("B3:F3", { format: { font: { bold: true, color: "#1E221D", size: 9 }, fill: { color: "#F3EFE6" } } }).catch(() => {});
+  await pon("B2:G3", { values: [["DETALLE DE LAS ACTIVIDADES  ·  INTERNO DE REGENERATIVO (el cliente no lo ve)", "", "", "", "", ""], ["N°", "ACTIVIDAD", "CAPÍTULO DEL PRESUPUESTO", "OBSERVACIÓN DE OBRA", "SOPORTES (NOMBRE | enlace, uno por línea)", "ESPACIO"]] });
+  await pon("B20:G20", { values: [["DETALLE DE ACTIVIDADES QUE YA NO ESTÁN EN EL CRONOGRAMA", "", "", "", "", ""]] });
+  await pon("B3:G3", { format: { font: { bold: true, color: "#1E221D", size: 9 }, fill: { color: "#F3EFE6" } } }).catch(() => {});
   await pon("B2", { format: { font: { bold: true, size: 11, color: "#1E221D" } } }).catch(() => {});
   await pon("B20", { format: { font: { bold: true, size: 9, color: "#800000" } } }).catch(() => {});
-  await pon(`D${DET0}:F${HUE1}`, { format: { fill: { color: "#FBF8F1" }, wrapText: true, verticalAlignment: "Top" } }).catch(() => {});
-  for (const [c, w] of [["A", 12], ["B", 30], ["C", 220], ["D", 200], ["E", 320], ["F", 320]] as [string, number][]) await pon(`${c}:${c}`, { format: { columnWidth: w } }).catch(() => {});
+  await pon(`D${DET0}:G${HUE1}`, { format: { fill: { color: "#FBF8F1" }, wrapText: true, verticalAlignment: "Top" } }).catch(() => {});
+  for (const [c, w] of [["A", 12], ["B", 30], ["C", 220], ["D", 200], ["E", 320], ["F", 320], ["G", 140]] as [string, number][]) await pon(`${c}:${c}`, { format: { columnWidth: w } }).catch(() => {});
   return hojaD;
 }
-type Det = { capitulo: string; observacion: string; soporte: string; nombre?: string };
+type Det = { capitulo: string; observacion: string; soporte: string; espacio?: string; nombre?: string };
 const leerDetalle = async (at: string, hojaD: string, h: Record<string, string>) => {
-  const v = (await graph(at, `${hojaD}/range(address='C${DET0}:F${HUE1}')?$select=values`, { headers: h }))?.values || [];
+  const v = (await graph(at, `${hojaD}/range(address='C${DET0}:G${HUE1}')?$select=values`, { headers: h }))?.values || [];
   const m = new Map<string, Det & { fila: number }>();
   v.forEach((r: unknown[], i: number) => { const n = String(r[0] ?? "").trim(); if (!n) return;
-    const k = n.toLowerCase(); if (!m.has(k)) m.set(k, { fila: DET0 + i, nombre: n, capitulo: String(r[1] ?? "").trim(), observacion: String(r[2] ?? "").trim(), soporte: String(r[3] ?? "").trim() }); });
+    const k = n.toLowerCase(); if (!m.has(k)) m.set(k, { fila: DET0 + i, nombre: n, capitulo: String(r[1] ?? "").trim(), observacion: String(r[2] ?? "").trim(), soporte: String(r[3] ?? "").trim(), espacio: String(r[4] ?? "").trim() }); });
   return m;
 };
 const soportesDeTexto = (t: string) => String(t || "").split(/\s*\n\s*/).filter(Boolean).map((l) => { const u = l.match(/https?:\/\/\S+/)?.[0] || "";
@@ -65,7 +65,7 @@ export async function detalleCronograma(h: any, encargoId: string, tipo: TipoCro
   const hojaD = await hojaDetalle(h.at, x.item.id, {}, false);
   const m = hojaD ? await leerDetalle(h.at, hojaD, {}) : new Map();
   return { archivo: { nombre: x.item.name, web: x.item.webUrl, carpeta: x.carpeta }, carpeta_soportes: `${x.fase}/${CARPETA_SOP}`,
-    detalle: Object.fromEntries([...m.entries()].map(([k, d]) => [k, { capitulo: d.capitulo, observacion: d.observacion, soportes: soportesDeTexto(d.soporte), quitada: d.fila >= HUE0 }])) };
+    detalle: Object.fromEntries([...m.entries()].map(([k, d]) => [k, { capitulo: d.capitulo, observacion: d.observacion, espacio: d.espacio || "", soportes: soportesDeTexto(d.soporte), quitada: d.fila >= HUE0 }])) };
 }
 // Guarda capítulo, observación y un soporte (archivo) de una actividad. No pisa lo editado a mano: si el Excel cambió desde que el
 // portal lo leyó, devuelve lo que hay en el Excel para decidir.
@@ -96,6 +96,8 @@ export async function guardarDetalleCronograma(h: any, encargoId: string, b: any
   const hd = { "workbook-session-id": ses.id };
   try {
     const hojaD = (await hojaDetalle(at, x.item.id, hd, true))!;
+    // Los Excel de antes no tenían la columna ESPACIO: se le pone su título
+    await graph(at, `${hojaD}/range(address='G3')`, { method: "PATCH", headers: hd, body: JSON.stringify({ values: [["ESPACIO"]] }) }).catch(() => {});
     const m = await leerDetalle(at, hojaD, hd);
     let d = m.get(actividad.toLowerCase());
     let fila = d && d.fila < HUE0 ? d.fila : 0;
@@ -106,28 +108,58 @@ export async function guardarDetalleCronograma(h: any, encargoId: string, b: any
       if (i < 0) throw new Error(`La actividad «${actividad}» no está en la hoja GANTT del Excel. Guarda primero el cronograma.`);
       fila = DET0 + i;
       // Si esa fila tiene el detalle de otra actividad, ese detalle pasa abajo (actividades que ya no están) y no se pierde
-      const otra = (await graph(at, `${hojaD}/range(address='C${fila}:F${fila}')?$select=values`, { headers: hd }))?.values?.[0] || [];
+      const otra = (await graph(at, `${hojaD}/range(address='C${fila}:G${fila}')?$select=values`, { headers: hd }))?.values?.[0] || [];
       if (String(otra[0] ?? "").trim() && otra.slice(1).some((v: unknown) => String(v ?? "").trim())) {
         const hue = (await graph(at, `${hojaD}/range(address='C${HUE0}:C${HUE1}')?$select=values`, { headers: hd }))?.values || [];
         const j = hue.findIndex((v: unknown[]) => !String(v[0] ?? "").trim());
-        if (j >= 0) await graph(at, `${hojaD}/range(address='B${HUE0 + j}:F${HUE0 + j}')`, { method: "PATCH", headers: hd, body: JSON.stringify({ values: [["", ...otra]] }) });
+        if (j >= 0) await graph(at, `${hojaD}/range(address='B${HUE0 + j}:G${HUE0 + j}')`, { method: "PATCH", headers: hd, body: JSON.stringify({ values: [["", ...otra]] }) });
       }
-      d = { fila, capitulo: traer?.capitulo || "", observacion: traer?.observacion || "", soporte: traer?.soporte || "" };
-      await graph(at, `${hojaD}/range(address='B${fila}:F${fila}')`, { method: "PATCH", headers: hd, body: JSON.stringify({ values: [[g[i][0] ?? i + 1, actividad, d.capitulo, d.observacion, d.soporte]] }) });
-      if (traer) await graph(at, `${hojaD}/range(address='B${traer.fila}:F${traer.fila}')`, { method: "PATCH", headers: hd, body: JSON.stringify({ values: [["", "", "", "", ""]] }) });
+      d = { fila, capitulo: traer?.capitulo || "", observacion: traer?.observacion || "", soporte: traer?.soporte || "", espacio: traer?.espacio || "" };
+      await graph(at, `${hojaD}/range(address='B${fila}:G${fila}')`, { method: "PATCH", headers: hd, body: JSON.stringify({ values: [[g[i][0] ?? i + 1, actividad, d.capitulo, d.observacion, d.soporte, d.espacio]] }) });
+      if (traer) await graph(at, `${hojaD}/range(address='B${traer.fila}:G${traer.fila}')`, { method: "PATCH", headers: hd, body: JSON.stringify({ values: [["", "", "", "", "", ""]] }) });
     }
     const antes = b.antes || {};
     const cambiaCap = b.capitulo !== undefined && String(b.capitulo || "").trim() !== d!.capitulo;
     const cambiaObs = b.observacion !== undefined && String(b.observacion || "").trim() !== d!.observacion;
+    const cambiaEsp = b.espacio !== undefined && String(b.espacio || "").trim() !== (d!.espacio || "");
     if ((cambiaCap && String(antes.capitulo || "").trim() !== d!.capitulo) || (cambiaObs && String(antes.observacion || "").trim() !== d!.observacion))
       return { conflicto: { actividad, excel: { capitulo: d!.capitulo, observacion: d!.observacion } }, soporte };
     const sop = soporte ? [d!.soporte, `${soporte.nombre} | ${soporte.web}`].filter(Boolean).join("\n") : d!.soporte;
-    await graph(at, `${hojaD}/range(address='D${fila}:F${fila}')`, { method: "PATCH", headers: hd, body: JSON.stringify({ values: [[
-      cambiaCap ? String(b.capitulo || "").trim() : d!.capitulo, cambiaObs ? String(b.observacion || "").trim() : d!.observacion, sop]] }) });
+    await graph(at, `${hojaD}/range(address='D${fila}:G${fila}')`, { method: "PATCH", headers: hd, body: JSON.stringify({ values: [[
+      cambiaCap ? String(b.capitulo || "").trim() : d!.capitulo, cambiaObs ? String(b.observacion || "").trim() : d!.observacion, sop,
+      cambiaEsp ? String(b.espacio || "").trim() : d!.espacio || ""]] }) });
     return { ok: true, soporte, archivo: { nombre: x.item.name, web: x.item.webUrl } };
   } finally {
     await graph(at, `/me/drive/items/${x.item.id}/workbook/closeSession`, { method: "POST", headers: hd, body: "{}" }).catch(() => {});
   }
+}
+// PDF del cronograma (Andrés, 31 dic 2026 y 1 ene 2027): AAMMDD_REGCRO_26015_CRO OBRA_v01.pdf, con la versión del Excel.
+// interna (descargado desde la página): PROGRAMACIÓN/FASE …/ZL_PUBLICACION INTERNA · cliente (cargado a su portal): PROGRAMACIÓN/DOC _ CLIENTE
+// · enviado (por correo): DOC _ ENV del encargo. La misma versión se guarda encima, salvo lo enviado, que queda como registro.
+export async function guardarPdfCronograma(h: any, encargoId: string, tipo: TipoCrono, publicacion: string, base64: string, version = "") {
+  preparar(h);
+  if (!base64 || base64.length < 100) throw new Error("No llegó el PDF.");
+  const x = await excelCronograma(h.at, encargoId, false, tipo);
+  if (!x) throw new Error("Este encargo todavía no tiene el Excel del cronograma.");
+  const base = await baseEncargo(encargoId), raiz = String(x.fase).split("/")[0];
+  const enviado = publicacion === "enviado", cliente = publicacion === "cliente";
+  const carpeta = enviado ? `${base}/DOC _ ENV` : cliente ? `${base}/${raiz}/DOC _ CLIENTE` : `${base}/${x.fase}/ZL_PUBLICACION INTERNA`;
+  await asegurarCarpeta(h.at, carpeta);
+  const { data: e } = await admin.from("encargos").select("codigo").eq("id", encargoId).single();
+  const num = String(e?.codigo || "REGPE_2XXXX").replace(/^REG[A-Z]*_?/i, "") || "2XXXX";
+  const v = /^v\d{2,3}$/.test(version) ? version : "v01";
+  const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
+  const nombre = `${fecha}_REGCRO_${num}_${SUF_CRONO(tipo)}_${v}.pdf`;
+  const bin = Uint8Array.from(atob(String(base64).replace(/^data:[^,]*,/, "")), (c) => c.charCodeAt(0));
+  // Misma versión ya guardada en esa carpeta (otro día): se reemplaza con el nombre de hoy
+  const hijos = enviado ? [] : ((await graph(h.at, `/me/drive/root:/${enc(carpeta)}:/children?$top=200&$select=id,name,file`).catch(() => null))?.value || [])
+    .filter((f: any) => f.file && new RegExp(`REGCRO_${num}_${SUF_CRONO(tipo)}_${v}\\.pdf$`, "i").test(f.name));
+  const misma = hijos[0];
+  const destino = misma ? `/me/drive/items/${misma.id}/content` : `/me/drive/root:/${enc(`${carpeta}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=${enviado ? "rename" : "replace"}`;
+  const r = await fetch(`https://graph.microsoft.com/v1.0${destino}`, { method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/pdf" }, body: bin });
+  let d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d?.error?.message || "No se pudo guardar el PDF del cronograma.");
+  if (misma && misma.name !== nombre) d = await graph(h.at, `/me/drive/items/${misma.id}`, { method: "PATCH", body: JSON.stringify({ name: nombre }) }).catch(() => d);
+  return { nombre: d.name || nombre, web: d.webUrl || "", v };
 }
 async function primeraCarpeta(at: string, base: string, opciones: string[]) {
   for (const c of opciones) {
@@ -271,18 +303,21 @@ async function ganttExcel(at: string, encargoId: string, crear = false, tipo: Ti
     const serv = (Array.isArray((e as any)?.servicios) ? (e as any).servicios : []).map((x: any) => typeof x === "string" ? x : x?.nombre).filter((x: string) => x && x !== "Otro").join("  I  ");
     await poner("J4:J7", [[serv], [serial(e?.inicio)], [serial(e?.fin)], [DIAS_TXT[e?.dias_trabajo || "ls"] || "Lunes a sábado"]]);
     await poner("C13:D27", col((t) => [t.nombre, num.get(t.responsable_id) ?? ""], 2));
-    await poner("F13:H27", col((t) => [t.peso_manual != null ? Number(t.peso_manual) : (n ? 1 / n : ""), serial(t.inicio_esperado), t.dias_esperados ?? ""], 3));
+    // Peso por días (Andrés, 31 dic 2026): los días de la actividad sobre los días de todas
+    const totDias = (tareas || []).reduce((s: number, t: any) => s + (Number(t.dias_esperados) || 0), 0);
+    await poner("F13:H27", col((t) => [totDias ? (Number(t.dias_esperados) || 0) / totDias : (n ? 1 / n : ""), serial(t.inicio_esperado), t.dias_esperados ?? ""], 3));
     await poner("J13:K27", col((t) => [serial(t.inicio_real), serial(t.fin_real)], 2));
     await poner("M13:M27", col((t) => [Number(t.avance) || 0]));
     if (hojaD) {
       const usados = new Set<string>();
-      const filasD = Array.from({ length: 15 }, (_, i) => { const t = fila(i); if (!t) return ["", "", "", "", ""];
+      const filasD = Array.from({ length: 15 }, (_, i) => { const t = fila(i); if (!t) return ["", "", "", "", "", ""];
         const k = String(t.nombre || "").trim().toLowerCase(); usados.add(k); const d = detAntes.get(k);
-        return [i + 1, String(t.nombre || "").trim(), d?.capitulo || "", d?.observacion || "", d?.soporte || ""]; });
-      const hue = [...detAntes.entries()].filter(([k, d]) => !usados.has(k) && (d.capitulo || d.observacion || d.soporte)).slice(0, HUE1 - HUE0 + 1)
-        .map(([, d]) => ["", d.nombre || "", d.capitulo, d.observacion, d.soporte]);
-      await graph(at, `${hojaD}/range(address='B${DET0}:F${DET1}')`, { method: "PATCH", headers: h, body: JSON.stringify({ values: filasD }) });
-      await graph(at, `${hojaD}/range(address='B${HUE0}:F${HUE1}')`, { method: "PATCH", headers: h, body: JSON.stringify({ values: Array.from({ length: HUE1 - HUE0 + 1 }, (_, i) => hue[i] || ["", "", "", "", ""]) }) });
+        return [i + 1, String(t.nombre || "").trim(), d?.capitulo || "", d?.observacion || "", d?.soporte || "", d?.espacio || ""]; });
+      const hue = [...detAntes.entries()].filter(([k, d]) => !usados.has(k) && (d.capitulo || d.observacion || d.soporte || d.espacio)).slice(0, HUE1 - HUE0 + 1)
+        .map(([, d]) => ["", d.nombre || "", d.capitulo, d.observacion, d.soporte, d.espacio || ""]);
+      await graph(at, `${hojaD}/range(address='G3')`, { method: "PATCH", headers: h, body: JSON.stringify({ values: [["ESPACIO"]] }) }).catch(() => {});
+      await graph(at, `${hojaD}/range(address='B${DET0}:G${DET1}')`, { method: "PATCH", headers: h, body: JSON.stringify({ values: filasD }) });
+      await graph(at, `${hojaD}/range(address='B${HUE0}:G${HUE1}')`, { method: "PATCH", headers: h, body: JSON.stringify({ values: Array.from({ length: HUE1 - HUE0 + 1 }, (_, i) => hue[i] || ["", "", "", "", "", ""]) }) });
     }
     await poner("C35:D44", Array.from({ length: 10 }, (_, i) => { const r = (resp || [])[i]; return r ? [r.nombre, r.cargo || ""] : ["", ""]; }));
     // 3. Copia de lo escrito, para la próxima comparación

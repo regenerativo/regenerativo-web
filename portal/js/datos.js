@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=413';
-import { clienteDemo } from './demo-finanzas.js?v=413';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=414';
+import { clienteDemo } from './demo-finanzas.js?v=414';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -648,13 +648,13 @@ export const ganttTareas = (encargoId, tipo = 'obra') => MODO_DEMO ? Promise.res
  *  PROGRAMACIÓN/SOPORTES DE OBRA). Devuelve { detalle: { 'nombre en minúsculas': {capitulo, observacion, soportes:[{nombre, web}]} } }. */
 let detDemo = null;
 export async function ganttDetalle(encargoId, tipo = 'obra') {
-  if (MODO_DEMO) return { demo: true, detalle: JSON.parse(JSON.stringify(detDemo = detDemo || { 'pañetes y estucos': { capitulo: '2.3 Muros y techos', observacion: 'Se reprogramó porque el estuco llegó tarde; el contratista pide 3 días más.', soportes: [{ nombre: '261218_FOTO AVANCE ESTUCO.jpg', web: 'https://example.com/foto' }] } })) };
+  if (MODO_DEMO) return { demo: true, detalle: JSON.parse(JSON.stringify(detDemo = detDemo || { 'pañetes y estucos': { capitulo: '2.3 Muros y techos', espacio: 'Sala comedor', observacion: 'Se reprogramó porque el estuco llegó tarde; el contratista pide 3 días más.', soportes: [{ nombre: '261218_FOTO AVANCE ESTUCO.jpg', web: 'https://example.com/foto' }] } })) };
   return presupuesto('crono_detalle', { encargo_id: encargoId, tipo });
 }
 /** Guarda en el Excel REGCRO (hoja DETALLE) el capítulo y la observación de una actividad, y sube un soporte a su carpeta del Drive. */
 export async function guardarDetalleCrono(encargoId, cambios) {
   if (MODO_DEMO) { detDemo = detDemo || {}; const k = cambios.actividad.toLowerCase(); const d = detDemo[k] = detDemo[k] || { capitulo: '', observacion: '', soportes: [] };
-    if (cambios.capitulo !== undefined) d.capitulo = cambios.capitulo; if (cambios.observacion !== undefined) d.observacion = cambios.observacion;
+    if (cambios.capitulo !== undefined) d.capitulo = cambios.capitulo; if (cambios.observacion !== undefined) d.observacion = cambios.observacion; if (cambios.espacio !== undefined) d.espacio = cambios.espacio;
     if (cambios.archivo) d.soportes.push({ nombre: cambios.archivo.nombre.toUpperCase(), web: '#' }); return { ok: true }; }
   return presupuesto('crono_detalle_guardar', { encargo_id: encargoId, ...cambios });
 }
@@ -793,7 +793,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=413')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=414')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'version_actual') return { version: null };
     if (accion === 'version_guardar') return { v: 'v01', nueva: false, nombre: '(demostración)' };
@@ -820,7 +820,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=413')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=414')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
