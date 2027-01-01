@@ -654,11 +654,12 @@ async function excelCronograma(at: string, encargoId: string, crear: boolean) {
   if (l[0]) return { item: l[0], carpeta };
   if (!crear) return null;
   let pl: any = null;
-  for (const raiz of PLANTILLAS_CARPETAS) {
-    try { pl = ((await graph(at, `/me/drive/root:/${enc(`${raiz}/PROGRAMACIÓN`)}:/children?$select=id,name,file`))?.value || []).find((x: any) => x.file && /\.xlsx$/i.test(x.name)); } catch (_) { /* siguiente */ }
+  // La plantilla REGCRO va en REG  I  GESTION DOCUMENTAL con las demás (1 ene 2027); antes estaba en REG_TEM DOCUMENTAL/PROGRAMACIÓN
+  for (const c of [GESTION, ...PLANTILLAS_CARPETAS.map((r) => `${r}/PROGRAMACIÓN`)]) {
+    try { pl = ((await graph(at, `/me/drive/root:/${enc(c)}:/children?$top=200&$select=id,name,file`))?.value || []).find((x: any) => x.file && /^REGCRO_.*PLANTILLA.*\.xlsx$/i.test(x.name)); } catch (_) { /* siguiente */ }
     if (pl) break;
   }
-  if (!pl) throw new Error("No encontré la plantilla del cronograma en REG_TEM DOCUMENTAL/PROGRAMACIÓN.");
+  if (!pl) throw new Error("No encontré la plantilla REGCRO del cronograma en REG  I  GESTION DOCUMENTAL.");
   const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${at}` } });
   if (!bin.ok) throw new Error("No se pudo leer la plantilla del cronograma.");
   const { data: e } = await admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();

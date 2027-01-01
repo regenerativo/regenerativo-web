@@ -6,7 +6,7 @@
 //        (plantilla REGXX_: se llama REGXX_CÓDIGO_NOMBRE, con los datos del encargo, y espera a no tener [CAMPOS] para sacar PDF)
 //   {accion:'crear', encargo_id, tipo, asunto?, subtipo?} → adenda, acta, informe o carta: Word desde la plantilla de REG  I  GESTION DOCUMENTAL
 //        con sus [CAMPOS] llenos con los datos del encargo (lo que no se sabe queda entre corchetes para terminarlo a mano)
-//        adenda → LEGALES/02 ADENDAS (REGAD_CÓDIGO_NOMBRE_NN, también la primera con _01) · acta → LEGALES/03 ACTAS DE ENTREGA (REGAC_CÓDIGO_NOMBRE_NN)
+//        adenda → LEGALES/02 ADENDAS (REGAD_CÓDIGO_NOMBRE_NN_v01, también la primera con _01) · acta → COOR _ ADMIN (REGAC_CÓDIGO_NOMBRE_NN_v01)
 //        informe → {area:'admin'|'obra'|'tecnica'} COOR _ ADMIN/00 INFORMES ADMIN, COOR _ OBRA/00 INFORMES OBRA o COOR _ TÉCNICA/00 INFORMES TÉCNICOS (REGIN_CÓDIGO_NOMBRE_NN, un solo consecutivo) · carta → COOR _ ADMIN (REGCT_NN_ASUNTO; nunca en DOC _ ENV, que se le manda al cliente)
 //   {accion:'pdf', encargo_id, ruta} | {propuesta_id, nombre} → PDF de ese Word ahora
 //   {accion:'sincronizar_propuestas', propuesta_id?, forzar?} → el portal toma los datos del Word de cada propuesta que cambió en OneDrive
@@ -42,7 +42,8 @@ const INTERNOS = /^REG(SB|PS|JV)$/;
 // Documentos con plantilla nueva: carpeta (la primera que exista) y prefijo del nombre
 const NUEVOS: Record<string, { carpetas: string[]; prefijo: string }> = {
   adenda: { carpetas: ["LEGALES/02 ADENDAS"], prefijo: "REGAD" },
-  acta: { carpetas: ["LEGALES/03 ACTAS DE ENTREGA", "LEGALES/04 ACTAS DE ENTREGA"], prefijo: "REGAC" },
+  // Acta: en COORDINACIÓN ADMINISTRATIVA desde «Otros documentos» (Andrés, 1 ene 2027); las de antes en LEGALES siguen contando para el número
+  acta: { carpetas: ["COOR _ ADMIN"], prefijo: "REGAC" },
   informe: { carpetas: ["COOR _ ADMIN/00 INFORMES ADMIN"], prefijo: "REGIN" },
   carta: { carpetas: ["COOR _ ADMIN"], prefijo: "REGCT" },
 };
@@ -503,12 +504,12 @@ async function crearNuevo(at: string, b: any) {
   } else {
     // Cuenta también los del formato anterior (ADREG_, ACREG_…) y deja fuera la trazabilidad, que vive en la misma carpeta
     const viejo = t.prefijo.replace(/^REG(..)$/, "$1REG");
-    const donde = area ? Object.values(INFORMES).map((l) => l[0]) : [carpeta];
+    const donde = area ? Object.values(INFORMES).map((l) => l[0]) : tipo === "acta" ? [carpeta, ...CARPETAS.acta.carpetas] : [carpeta];
     const ya = (await Promise.all(donde.map((c) => hijos(at, `${base}/${c}`).catch(() => [])))).flat().filter(Boolean).map((x: any) => x.name.toUpperCase()).filter((n) => (n.includes(`${t.prefijo}_${cod}_`) || n.includes(`${viejo}_${cod}_`)) && !/TRAZABILIDAD/.test(n));
-    nums = ya.map((n) => Number((n.replace(/\.\w+$/, "").match(/_(\d{1,3})$/) || [])[1] || 1));
+    nums = ya.map((n) => Number((n.replace(/\.\w+$/, "").replace(/_V\d{2}$/, "").match(/_(\d{1,3})$/) || [])[1] || 1));
   }
   const nn = String(Math.max(0, ...nums) + 1).padStart(2, "0");
-  const nombre = nombreArchivo(`${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_` + (tipo === "carta" ? `REGCT_${nn}_${asunto}` : `${t.prefijo}_${cod}_${nom}_${nn}`));
+  const nombre = nombreArchivo(`${new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "")}_` + (tipo === "carta" ? `REGCT_${nn}_${asunto}` : `${t.prefijo}_${cod}_${nom}_${nn}`) + (tipo === "informe" ? "" : "_v01"));   // acta, adenda y carta: versión v01 (Andrés, 1 ene 2027)
   const r = await G(at, `/me/drive/root:/${enc(`${GESTION}/${PLANTILLAS_REG[tipo]}`)}:/content`);
   if (!r.ok) throw new Error(`No encontré la plantilla ${PLANTILLAS_REG[tipo]} en REG  I  GESTION DOCUMENTAL.`);
   const z = unzipSync(new Uint8Array(await r.arrayBuffer()));

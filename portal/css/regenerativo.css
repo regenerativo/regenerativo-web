@@ -11700,6 +11700,12 @@ body.ingreso .lv-acc-card label {
 /* Vista del cliente: el documento detallado se descarga con su versión y fecha debajo (Andrés, 30 dic 2026) */
 /* Ventana de envío al cliente: asunto, mensaje, links y archivos editables (Andrés, 31 dic 2026) */
 .modal.modal-envio { max-width: 620px; }
+/* Otros documentos: Acta, Adenda y Carta; abajo la lista para enviar (Andrés, 1 ene 2027) */
+.modal.modal-otros { max-width: 600px; }
+.otros-env { margin-top: 22px; padding-top: 16px; border-top: 1px dotted #D0D0D0; }
+.otros-env h3 { margin: 0 0 4px; }
+.otros-env .od-lista { margin-top: 10px; }
+.prop-docs-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .env-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .env-form > p { margin: 0; }
 .env-campo { display: grid; gap: 6px; }

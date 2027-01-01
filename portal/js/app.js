@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=416';
-import * as M from './modulos.js?v=416';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=416';
-import { vistaPersonal } from './personal.js?v=416';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=416';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=416';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=416';
-import { leerPropuestaXml } from './leer-propuesta.js?v=416';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=416';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=416';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=416';
-import './campos.js?v=416';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=417';
+import * as M from './modulos.js?v=417';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=417';
+import { vistaPersonal } from './personal.js?v=417';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=417';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=417';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=417';
+import { leerPropuestaXml } from './leer-propuesta.js?v=417';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=417';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=417';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=417';
+import './campos.js?v=417';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1754,7 +1754,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=416');
+      const { descargarPDF } = await import('./pdf.js?v=417');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2759,6 +2759,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       return `<span class="enc-tog"><b><span class="largo">${nom}</span><span class="corto" aria-hidden="true">${corto}</span></b><button type="button" class="enc-switch" role="switch" aria-checked="${on}" aria-label="${acc}" title="${acc}" data-modulo="${k}" data-on="${on ? 1 : 0}"><i></i></button></span>`; };
     const filaAcc = interno ? `<section class="enc-acciones" aria-label="Acciones del encargo"><div class="enc-acciones-fila">
       ${admin ? `<button type="button" class="btn" data-rapido="informe" aria-label="Nuevo informe" title="Nuevo informe: obra, técnico o administrativo">${ico('mas')}<span class="txt">Informe</span></button>` : ''}
+      ${admin ? `<button type="button" class="btn" data-rapido="otros" aria-label="Otros documentos: acta, adenda o carta" title="Otros documentos: acta, adenda o carta">${ico('mas')}<span class="txt">Otros documentos</span></button>` : ''}
       <button type="button" class="btn sec" data-rapido="pendiente" aria-label="Agregar pendiente" title="Agregar pendiente">${ico('pendiente')}<span class="txt">Pendiente</span></button>
       ${admin ? togMod('presupuesto', 'modulo_presupuesto', 'Presupuesto', 'Ppto') + togMod('gantt', 'modulo_programacion', 'Programación', 'Prog') : ''}
       ${webCarpeta(e) ? enlaceFolder(esc(webCarpeta(e)), 'Abrir el folder del proyecto en OneDrive') : ''}</div></section>` : '';
@@ -2815,6 +2816,7 @@ async function vistaExpediente(s, codigo, seccion, sub) {
     document.querySelectorAll('.lo-sigue [data-ir-pend]').forEach(b => b.onclick = () => { const p = $('#pendientes') || $('#comentarios'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     document.querySelectorAll('[data-rapido]').forEach(b => b.onclick = () => {
       if (b.dataset.rapido === 'informe') return modalInforme(e, null, () => { olvidarConteos(); });
+      if (b.dataset.rapido === 'otros') return modalOtrosDocs(e, () => { olvidarConteos(); });
       $('#seguimiento [data-seg="pend"]')?.click();   // «Pendiente» abre la pestaña Pendientes y lleva al campo
       const i = $('#f-pend input'); if (i) { i.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => i.focus(), 350); }
     });
@@ -3238,6 +3240,76 @@ function modalInforme(e, sub, alCrear) {
       f.querySelector('[data-ok]').onclick = () => { fondo.remove(); if (alCrear) alCrear(); };
     } catch (err) { b.disabled = false; b.textContent = 'Crear informe'; av(msg(err)); }
   };
+}
+
+// ---------------- Otros documentos (Andrés, 1 ene 2027): Acta, Adenda y Carta desde su plantilla, y Enviar con la ventana editable ----------------
+// Acta (REGAC) y Carta (REGCT) quedan en COOR _ ADMIN; la Adenda (REGAD) en LEGALES / 02 ADENDAS. Nada sale al cliente hasta tocar Enviar.
+const OTROS_DOCS = [['acta', 'Acta', 'REGAC', 'COOR _ ADMIN'], ['adenda', 'Adenda', 'REGAD', 'LEGALES / 02 ADENDAS'], ['carta', 'Carta', 'REGCT', 'COOR _ ADMIN']];
+const OTROS_CARPETAS = ['COOR _ ADMIN', 'LEGALES/02 ADENDAS', 'LEGALES/03 ACTAS DE ENTREGA'];
+const otroDe = n => ({ AC: 'Acta', AD: 'Adenda', CT: 'Carta' })[(String(n).match(/^(?:\d{6}_)?REG(AC|AD|CT)_/i) || [])[1]?.toUpperCase()] || '';
+function modalOtrosDocs(e, alCrear) {
+  const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+  fondo.innerHTML = `<div class="modal modal-otros" role="dialog" aria-label="Otros documentos">
+    <form id="fod"><h2>Otros documentos</h2>
+      <p class="sub">Se crea el Word desde su plantilla de regenerativo con los datos del encargo; lo que falte queda entre corchetes para terminarlo en Word. Cuando lo guardes completo, el PDF se arma solo.</p>
+      <label>Documento<select name="tipo">${OTROS_DOCS.map(([k, n, c, d]) => `<option value="${k}">${n} · ${c}</option>`).join('')}</select></label>
+      <label data-od-sub>Acta de<select name="subtipo"><option value="ENTREGA">Entrega</option><option value="INICIO">Inicio</option><option value="REUNIÓN">Reunión</option></select></label>
+      <label data-od-asunto><span></span><input name="asunto" maxlength="80" autocomplete="off"></label>
+      <p class="sub" data-od-dest></p>
+      <div class="aviso" data-av></div>
+      <div class="pie-modal"><button class="btn" type="submit">Crear Word</button><button type="button" class="btn sec" data-cerrar>Cerrar</button></div>
+    </form>
+    <section class="otros-env"><h3>Enviar al cliente</h3><p class="sub">Actas, adendas y cartas del encargo. Salen en PDF por la ventana de envío; nada sale hasta que tocas Enviar.</p><div data-od-lista><p class="sub">Buscando documentos…</p></div><div class="aviso" data-av2></div></section></div>`;
+  document.body.appendChild(fondo);
+  const f = fondo.querySelector('#fod'), av = t => { const x = f.querySelector('[data-av]'); if (x) x.textContent = t; }, av2 = t => { fondo.querySelector('[data-av2]').textContent = t; };
+  const cerrar = () => fondo.remove();
+  f.querySelector('[data-cerrar]').onclick = cerrar;
+  fondo.onclick = ev => { if (ev.target === fondo) cerrar(); };
+  const ver = (sel, si) => { const x = fondo.querySelector(sel); x.hidden = !si; x.style.display = si ? '' : 'none'; };
+  const elegir = () => {
+    const t = OTROS_DOCS.find(x => x[0] === f.tipo.value); av('');
+    ver('[data-od-sub]', t[0] === 'acta'); ver('[data-od-asunto]', t[0] !== 'acta');
+    fondo.querySelector('[data-od-asunto] span').textContent = t[0] === 'carta' ? 'Asunto de la carta' : 'Asunto de la adenda (opcional)';
+    fondo.querySelector('[data-od-dest]').textContent = `Queda en ${t[3]} como AAMMDD_${t[2]}_…_v01.`;
+  };
+  f.tipo.onchange = elegir; elegir();
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    if (f.tipo.value === 'carta' && !f.asunto.value.trim()) return av('Escribe el asunto de la carta.');
+    const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Creando…'; av('');
+    try {
+      const acta = f.tipo.value === 'acta';
+      const r = await D.docsWord('crear', { encargo_id: e.id, tipo: f.tipo.value, asunto: acta ? '' : f.asunto.value.trim(), subtipo: acta ? f.subtipo.value : '' });
+      const falta = (r.faltan || []).length ? ` Quedan ${r.faltan.length} campos entre corchetes por llenar.` : '';
+      f.innerHTML = `<h2>Word listo</h2><p class="sub">«${esc(r.nombre)}» quedó en ${esc(String(r.carpeta).replace(/\//g, ' / '))}.${esc(falta)} Termínalo en Word: el PDF se arma solo cuando lo guardes completo, y desde aquí lo envías.</p>
+        <div class="pie-modal"><a class="btn" href="${esc(r.web)}" target="_blank" rel="noopener">Abrir en Word</a><button type="button" class="btn sec" data-ok>Cerrar</button></div>`;
+      f.querySelector('[data-ok]').onclick = cerrar;
+      if (alCrear) alCrear();
+      listar();
+    } catch (err) { b.disabled = false; b.textContent = 'Crear Word'; av(msg(err)); }
+  };
+  // Lista para enviar: el PDF si ya está armado; si no, el Word (se convierte a PDF al enviarlo)
+  const caja = fondo.querySelector('[data-od-lista]');
+  async function listar() {
+    if (D.MODO_DEMO) { caja.innerHTML = '<p class="sub">Disponible con la cuenta real.</p>'; return; }
+    const res = await Promise.all(OTROS_CARPETAS.map(c => D.onedrive('explorar', { encargo_id: e.id, ruta: c })
+      .then(r => (r.items || []).filter(a => !a.carpeta && otroDe(a.nombre) && /\.(docx|pdf)$/i.test(a.nombre)).map(a => ({ ...a, ruta: `${c}/${a.nombre}` }))).catch(() => [])));
+    const porBase = new Map();
+    for (const a of res.flat()) { const k = a.nombre.replace(/\.[^.]+$/, '').toUpperCase(); if (!porBase.has(k) || /\.pdf$/i.test(a.nombre)) porBase.set(k, a); }
+    const l = [...porBase.values()].sort((a, b) => b.nombre.localeCompare(a.nombre)).slice(0, 15);
+    if (!fondo.isConnected) return;
+    caja.innerHTML = l.length ? `<div class="od-lista">${l.map((a, i) => `<div class="od-fila"><div class="od-nom"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b><span class="sub">${otroDe(a.nombre)} · ${/\.pdf$/i.test(a.nombre) ? 'PDF' : 'Word, sale en PDF'}</span></div>
+      <div class="od-acc">${a.web ? enlaceFolder(esc(a.web), 'Abrir en OneDrive') : ''}<button type="button" class="btn sec mini" data-od-env="${i}">Enviar</button></div></div>`).join('')}</div>`
+      : '<p class="sub">Todavía no hay actas, adendas ni cartas en este encargo.</p>';
+    caja.querySelectorAll('[data-od-env]').forEach(b => b.onclick = async () => {
+      const a = l[+b.dataset.odEnv], pdf = !/\.pdf$/i.test(a.nombre); b.disabled = true; b.textContent = 'Preparando…'; av2('');
+      try {
+        const r = await D.onedrive('archivo_encargo', { encargo_id: e.id, carpeta: '', ruta: a.ruta, pdf });
+        await ventanaEnvio({ encargo_id: e.id, documento: otroDe(a.nombre), version: (a.nombre.match(/_(v\d{2})\./i) || [])[1] || '', nombre: r.nombre }, r.base64);
+      } catch (err) { av2(msg(err)); } finally { b.disabled = false; b.textContent = 'Enviar'; }
+    });
+  }
+  listar();
 }
 
 // ---------------- Documento legal nuevo: se arma el Word desde la plantilla y se termina a mano ----------------
@@ -3991,7 +4063,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=416'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=417'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -4086,7 +4158,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=416'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=417'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4591,7 +4663,10 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
   if (p?.archivo_nombre) {
     const tipo = n => /\.pdf$/i.test(n) ? 'PDF' : /\.xlsx?$/i.test(n) ? 'Excel' : 'Word';
     const pintarDocs = lista => {
-      docs.innerHTML = `<h3 style="margin:8px 0 6px">Documentos de la propuesta</h3>
+      // Enviar la propuesta económica al cliente (Andrés, 1 ene 2027): la misma ventana editable; sale el PDF armado o, si aún no está, el Word en PDF
+      const w = lista.find(a => a.nombre === p.archivo_nombre) || lista.find(a => /\.docx$/i.test(a.nombre));
+      const pdfListo = w && lista.find(a => a.nombre.toLowerCase() === w.nombre.replace(/\.docx$/i, '.pdf').toLowerCase());
+      docs.innerHTML = `<div class="prop-docs-cab"><h3 style="margin:8px 0 6px">Documentos de la propuesta</h3>${w && !D.MODO_DEMO ? '<button type="button" class="btn mini" data-prop-enviar>Enviar al cliente</button>' : ''}</div>
         <div class="od-lista prop-docs">${lista.map((a, i) => `<div class="od-fila"><div class="od-nom"><b>${esc(a.nombre)}</b><span class="sub">${tipo(a.nombre)}</span></div>
           <div class="od-acc">${a.web ? enlaceFolder(esc(a.web)) : ''}${btnIco('descargar', 'Descargar ' + tipo(a.nombre), `data-bajar="${i}"`)}</div></div>`).join('')}</div>
         <p class="sub" id="sinc" style="margin-top:8px"></p>`;
@@ -4604,6 +4679,14 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
       };
       docs.querySelectorAll('[data-bajar]').forEach(b => b.onclick = () => bajar(b, false));
       docs.querySelectorAll('[data-pdf]').forEach(b => b.onclick = () => bajar(b, true));
+      const be = docs.querySelector('[data-prop-enviar]');
+      if (be) be.onclick = async () => {
+        const a = pdfListo || w; be.disabled = true; be.textContent = 'Preparando…';
+        try {
+          const r = await D.onedrive('archivo_propuesta', { propuesta_id: p.id, nombre: a.nombre, pdf: !pdfListo });
+          await ventanaEnvio({ propuesta_id: p.id, ...(p.encargo_id ? { encargo_id: p.encargo_id } : {}), documento: 'Propuesta económica', version: (a.nombre.match(/_(v\d{2})\./i) || [])[1] || '', nombre: r.nombre }, r.base64);
+        } catch (err) { alert(msg(err)); } finally { be.disabled = false; be.textContent = 'Enviar al cliente'; }
+      };
     };
     if (D.MODO_DEMO) pintarDocs([{ nombre: p.archivo_nombre, web: '' }]);
     else {
@@ -4677,7 +4760,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
     try {
       const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
-      let r = {}; try { const { leerRut } = await import('./rut.js?v=416'); r = await leerRut(a); } catch (_) { r = {}; }
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=417'); r = await leerRut(a); } catch (_) { r = {}; }
       const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
       const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
       const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };

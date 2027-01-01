@@ -5,7 +5,7 @@
 //   {accion:'bienvenida', encargo_id}         → (administración, al activar el encargo para el cliente) bienvenida con su acceso al portal
 //   {accion:'pausa', encargo_id}              → (administración, al desactivarlo) avisos del portal en pausa
 //   {accion:'aviso_ajuste', encargo_id, documento, version} → (administración, al cargar el presupuesto al portal) aviso sin adjunto
-//   {accion:'enviar_documento', encargo_id, documento, version, nombre, base64, previa?, asunto?, mensaje?, links?, anexos?} → (administración) PDF al cliente; previa devuelve la sugerencia para la ventana de envío
+//   {accion:'enviar_documento', encargo_id | propuesta_id, documento, version, nombre, base64, previa?, asunto?, mensaje?, links?, anexos?} → (administración) PDF al cliente; previa devuelve la sugerencia para la ventana de envío; con propuesta_id (sin encargo) va al cliente de la propuesta
 // Al cliente solo le llegan correos mientras el encargo está activo para él (encargos.activo_cliente).
 // Asunto de todo correo al cliente: «REG  I  NOMBRE DE PROYECTO  I  texto» (formato de Andrés).
 // Salen como proyectos@regenerativo.co (con copia a apardo@) desde la cuenta conectada a OneDrive.
@@ -225,15 +225,31 @@ async function pausa(encargoId: string) {
 // editar el asunto y el mensaje, agregar links y anexar archivos; si no se edita nada, sale la sugerencia tal cual.
 // mensaje: texto plano; un renglón en blanco separa párrafos. links: [{texto, url https}]. anexos: [{nombre, base64, tipo}].
 const MAX_CORREO = 3_900_000;   // base64 de todo lo adjunto: Microsoft recibe hasta ~4 MB por correo con adjuntos en línea
+// Propuesta económica todavía sin encargo (Andrés, 1 ene 2027): el correo va al cliente de la propuesta
+async function destinoPropuesta(propuestaId: string) {
+  const { data: p } = await admin.from("propuestas").select("id,nombre,codigo,encargo_id,cliente:clientes(email,nombre)").eq("id", propuestaId).maybeSingle();
+  if (!p) return null;
+  const para = String((p as any).cliente?.email || "").split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+  return { e: { id: (p as any).encargo_id, nombre: (p as any).nombre, codigo: (p as any).codigo }, para, cli: String((p as any).cliente?.nombre || "") };
+}
 async function enviarDocumento(b: any) {
-  const { data: e } = await admin.from("encargos").select("id,nombre,codigo,estado").eq("id", String(b.encargo_id || "")).maybeSingle();
-  if (!e) return { enviado: false, motivo: "No encontré el encargo." };
-  const { para, nombre: cli } = await datosCliente(e.id, true);
-  if (!para.length) return { enviado: false, motivo: "Este cliente no tiene correo registrado. Agrégalo en Ajustes › Accesos de clientes." };
+  let e: any, para: string[], cli: string;
+  if (b.propuesta_id && !b.encargo_id) {
+    const d = await destinoPropuesta(String(b.propuesta_id));
+    if (!d) return { enviado: false, motivo: "No encontré la propuesta." };
+    ({ e, para, cli } = d);
+    if (!para.length) return { enviado: false, motivo: "El cliente de esta propuesta no tiene correo registrado. Agrégalo en los datos del cliente." };
+  } else {
+    ({ data: e } = await admin.from("encargos").select("id,nombre,codigo,estado").eq("id", String(b.encargo_id || "")).maybeSingle());
+    if (!e) return { enviado: false, motivo: "No encontré el encargo." };
+    ({ para, nombre: cli } = await datosCliente(e.id, true));
+    if (!para.length) return { enviado: false, motivo: "Este cliente no tiene correo registrado. Agrégalo en Ajustes › Accesos de clientes." };
+  }
   const doc = String(b.documento || "Documento").trim(), v = String(b.version || "").trim();
   const asuntoSug = asuntoREG(e.nombre, `${[e.codigo, v].filter(Boolean).join(" ")} · ${doc}`);
   const hola = saludo(cli) ? `${saludo(cli)}, te` : "Te";
-  const mensajeSug = `${hola} enviamos el ${doc.charAt(0).toLowerCase() + doc.slice(1)}${v ? ` (${v})` : ""}. Lo encuentras adjunto a este correo.\n\nSi tienes una duda, escríbenos a proyectos@regenerativo.co.`;
+  const fem = /^(carta|adenda|propuesta|cuenta|programaci)/i.test(doc);   // «la carta», «la adenda»; «el acta» va con el
+  const mensajeSug = `${hola} enviamos ${fem ? "la" : "el"} ${doc.charAt(0).toLowerCase() + doc.slice(1)}${v ? ` (${v})` : ""}. ${fem ? "La" : "Lo"} encuentras adjunt${fem ? "a" : "o"} a este correo.\n\nSi tienes una duda, escríbenos a proyectos@regenerativo.co.`;
   if (b.previa) return { previa: true, para: para.join(", "), copia: CORREO_APARDO, desde: CORREO_PROYECTOS, asunto: asuntoSug, mensaje: mensajeSug, adjunto: String(b.nombre || "") };
   const asunto = String(b.asunto || "").replace(/[\r\n]+/g, " ").trim().slice(0, 250) || asuntoSug;
   const parrafos = String(b.mensaje || "").trim() ? String(b.mensaje).trim().split(/\n\s*\n/) : mensajeSug.split("\n\n");

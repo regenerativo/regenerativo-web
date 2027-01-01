@@ -13,7 +13,7 @@
 //   'crono_excel'  → {crear?}: pasa el cronograma del portal al Excel de PROGRAMACIÓN (REGCRO_…_CRONOGRAMA DE OBRA.xlsx) sin pisar lo editado a mano
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { excelPresupuesto, plantillaPresupuesto, leerPresupuesto, guardarPresupuesto, pdfPresupuesto, guardarPdfPresupuesto, publicacionesPresupuesto, tipoDe, guardarVersionExcel, versionExcel } from "./presupuesto.ts";
-import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma, guardarPdfCronograma, tipoCrono, excelCronograma } from "./cronograma.ts";
+import { cronogramaExcel, detalleCronograma, guardarDetalleCronograma, guardarPdfCronograma, tipoCrono, excelCronograma, plantillaCrono } from "./cronograma.ts";
 
 const TENANT = "d5bde326-cff3-4067-b8ed-8821209cee21";
 const CLIENTE = "5fb20396-2b10-470b-b028-86f4b6e9d9ca";
@@ -99,11 +99,7 @@ Deno.serve(async (req) => {
     if (b.accion === "plantillas") {
       // Solo lectura: de qué plantillas (y en qué versión) salen los presupuestos y cronogramas nuevos
       const pp = await plantillaPresupuesto(h).catch(() => null);
-      let pc: any = null;
-      for (const raiz of [`${GESTION}/REG_TEM DOCUMENTAL`, "REG/REG  I  GESTION INTEGRAL/REG  I  LIBRERIAS/REG_TEM DOCUMENTAL"]) {
-        try { const xs = ((await graph(h.at, `/me/drive/root:/${enc(`${raiz}/PROGRAMACIÓN`)}:/children?$select=id,name,file`))?.value || []).filter((x: any) => x.file && /\.xlsx$/i.test(x.name)); pc = xs.find((x: any) => /^REGCRO_.*PLANTILLA/i.test(x.name)) || xs[0] || null; } catch (_) { /* siguiente */ }
-        if (pc) break;
-      }
+      const pc: any = await plantillaCrono(h.at, h).catch(() => null);
       return json({ presupuesto: pp?.name || null, programacion: pc?.name || null });
     }
     const tipo = tipoDe(b.tipo);

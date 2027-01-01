@@ -1,10 +1,21 @@
-// Cronograma de obra del encargo ⇄ Excel de la carpeta PROGRAMACIÓN (plantilla REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA.xlsx
-// en REG  I  GESTION DOCUMENTAL/REG_TEM DOCUMENTAL/PROGRAMACIÓN). Lo usa la función presupuesto con la acción 'crono_excel'.
-let graph: any, admin: any, enc: any, baseEncargo: any, asegurarCarpeta: any, PLANTILLAS_CARPETAS: string[] = [];
+// Cronograma de obra del encargo ⇄ Excel de la carpeta PROGRAMACIÓN (plantilla REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA_v00.xlsx
+// en REG  I  GESTION DOCUMENTAL, junto a las demás plantillas de documentos). Lo usa la función presupuesto con la acción 'crono_excel'.
+let graph: any, admin: any, enc: any, baseEncargo: any, asegurarCarpeta: any, GESTION = "", PLANTILLAS_CARPETAS: string[] = [];
 const CARPETAS_VISOR: Record<string, string[]> = { gantt: ["PROGRAMACIÓN", "PROGRAMACION"] };
 function preparar(h: any) {
   graph = h.graph; admin = h.admin; enc = h.enc; baseEncargo = h.baseEncargo; asegurarCarpeta = h.asegurarCarpeta;
+  GESTION = h.GESTION;
   PLANTILLAS_CARPETAS = [`${h.GESTION}/REG_TEM DOCUMENTAL`, "REG/REG  I  GESTION INTEGRAL/REG  I  LIBRERIAS/REG_TEM DOCUMENTAL"];
+}
+// Plantilla del cronograma (Andrés, 1 ene 2027): en la raíz de REG  I  GESTION DOCUMENTAL con las demás plantillas de documentos;
+// REG_TEM DOCUMENTAL es solo la plantilla de carpetas. Si no está allá, se busca donde estaba antes (REG_TEM DOCUMENTAL/PROGRAMACIÓN).
+export async function plantillaCrono(at: string, h?: any) {
+  if (h) preparar(h);
+  const esPl = (x: any) => x.file && /^REGCRO_.*PLANTILLA.*\.xlsx$/i.test(x.name);
+  for (const c of [GESTION, ...PLANTILLAS_CARPETAS.map((r) => `${r}/PROGRAMACIÓN`)]) {
+    try { const pl = ((await graph(at, `/me/drive/root:/${enc(c)}:/children?$top=200&$select=id,name,file`))?.value || []).find(esPl); if (pl) return pl; } catch (_) { /* siguiente */ }
+  }
+  return null;
 }
 // Dos cronogramas por encargo (Andrés, 25 dic 2026): CRONOGRAMA DE DISEÑO y CRONOGRAMA DE OBRA, cada uno con su Excel REGCRO
 // en PROGRAMACIÓN y sus actividades en gantt_tareas (columna tipo). El de obra también se reconoce con los nombres de antes.
@@ -187,15 +198,8 @@ export async function excelCronograma(at: string, encargoId: string, crear: bool
   const carpeta = fase;
   if (!crear) return null;
   await asegurarCarpeta(at, `${base}/${fase}`);
-  let pl: any = null;
-  for (const raiz of PLANTILLAS_CARPETAS) {
-    try {
-      const xs = ((await graph(at, `/me/drive/root:/${enc(`${raiz}/PROGRAMACIÓN`)}:/children?$select=id,name,file`))?.value || []).filter((x: any) => x.file && /\.xlsx$/i.test(x.name));
-      pl = xs.find((x: any) => /^REGCRO_.*PLANTILLA/i.test(x.name)) || xs[0];   // REGCRO_2XXXX_PLANTILLA CRONOGRAMA DE OBRA.xlsx
-    } catch (_) { /* siguiente */ }
-    if (pl) break;
-  }
-  if (!pl) throw new Error("No encontré la plantilla del cronograma en REG_TEM DOCUMENTAL/PROGRAMACIÓN.");
+  const pl: any = await plantillaCrono(at);
+  if (!pl) throw new Error("No encontré la plantilla REGCRO del cronograma en REG  I  GESTION DOCUMENTAL.");
   const bin = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${pl.id}/content`, { headers: { Authorization: `Bearer ${at}` } });
   if (!bin.ok) throw new Error("No se pudo leer la plantilla del cronograma.");
   const { data: e } = await admin.from("encargos").select("codigo,nombre").eq("id", encargoId).single();
