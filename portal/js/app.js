@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=414';
-import * as M from './modulos.js?v=414';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=414';
-import { vistaPersonal } from './personal.js?v=414';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=414';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=414';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=414';
-import { leerPropuestaXml } from './leer-propuesta.js?v=414';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=414';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=414';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=414';
-import './campos.js?v=414';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=415';
+import * as M from './modulos.js?v=415';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=415';
+import { vistaPersonal } from './personal.js?v=415';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=415';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=415';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=415';
+import { leerPropuestaXml } from './leer-propuesta.js?v=415';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=415';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=415';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=415';
+import './campos.js?v=415';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1754,7 +1754,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=414');
+      const { descargarPDF } = await import('./pdf.js?v=415');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3119,7 +3119,7 @@ async function modalTrazabilidad(e) {
     <div class="aj-cab"><div><h2>Informe de trazabilidad</h2><p class="sub">${esc(e.cliente?.nombre || 'Cliente')} · ${esc(e.nombre)}</p></div>${btnIco('x', 'Cerrar', 'id="traz-cerrar"')}</div>
     <div class="pub-filas">
       ${fila('pdf', `Arma el PDF con los ingresos y adicionales de todos los encargos del cliente y lo guarda en LEGALES / 02 ADENDAS.<span class="sub" data-traz-pdf></span>`, `<button type="button" class="btn sec" data-paso="pdf">Generar PDF</button>`)}
-      ${admin ? fila('enviar', 'Envía el PDF al cliente desde proyectos@regenerativo.co.', btnIco('enviar', 'Enviar el informe al cliente', 'data-paso="enviar"')) : ''}
+      ${admin ? fila('enviar', 'Abre el correo para revisarlo y enviarlo desde proyectos@regenerativo.co.', btnIco('enviar', 'Enviar el informe al cliente', 'data-paso="enviar"')) : ''}
     </div></div>`;
   document.body.appendChild(fondo);
   fondo.onclick = ev => { if (ev.target === fondo) cerrar(); };
@@ -3133,7 +3133,7 @@ async function modalTrazabilidad(e) {
   };
   const pasos = {
     pdf: async () => { await generar(); },
-    enviar: async () => { const r = await generar(); return enviarDirecto({ encargo_id: e.id, documento: 'Informe de trazabilidad', nombre: r.nombre }, r.base64, cerrar); },
+    enviar: async () => { const r = await generar(); const m = await ventanaEnvio({ encargo_id: e.id, documento: 'Informe de trazabilidad', nombre: r.nombre }, r.base64); if (m) cerrar(); return m; },
   };
   fondo.querySelectorAll('[data-paso]').forEach(b => b.onclick = async () => {
     const t = b.innerHTML; b.disabled = true; if (!b.classList.contains('ico')) b.textContent = 'Armando PDF…';
@@ -3687,7 +3687,7 @@ async function modalPublicar({ e, mod, tipo, ctx, nombre, alCargar }) {
   // Pasos según la publicación elegida: interno solo genera el PDF; cliente además lo carga al portal o lo envía
   const pintarPasos = () => {
     $f('[data-pasos]').innerHTML = (cliente ? fila('portal', `Lo deja en el portal del cliente y le llega un aviso corto para revisarlo y descargarlo allí, sin el documento adjunto.<span class="sub" data-portal></span>`, `<button type="button" class="btn" data-paso="portal"${ver ? '' : ' disabled'}>Cargar al portal del cliente</button>`) : '')
-      + (cliente ? fila('enviar', 'Envía el PDF al cliente desde proyectos@regenerativo.co y lo guarda en DOC _ ENV.', btnIco('enviar', 'Enviar documento al cliente', `data-paso="enviar"${ver ? '' : ' disabled'}`)) : '');
+      + (cliente ? fila('enviar', 'Abre el correo para revisar el asunto, el mensaje, los links y los archivos antes de enviarlo desde proyectos@regenerativo.co. Lo enviado queda en DOC _ ENV.', btnIco('enviar', 'Enviar documento al cliente', `data-paso="enviar"${ver ? '' : ' disabled'}`)) : '');
     fondo.querySelectorAll('[data-paso]').forEach(b => b.onclick = async () => {
       const t = b.innerHTML; b.disabled = true; if (!b.classList.contains('ico')) b.textContent = 'Un momento…';
       try { const m = await pasos[b.dataset.paso](); if (m) alert(m); } catch (err) { alert(msg(err)); }
@@ -3716,7 +3716,8 @@ async function modalPublicar({ e, mod, tipo, ctx, nombre, alCargar }) {
     // Se envía y, si salió, queda guardado en DOC _ ENV con su fecha (Andrés, 31 dic 2026)
     enviar: async () => {
       const r = ppto ? await pdfParaEnviar(e, vista(), tipo, ver.v) : await M.pdfCrono({ ...ctx, ganttTipo: tipo }, ver.v);
-      const m = await enviarDirecto({ encargo_id: e.id, documento: docNombre(), version: ver.v, nombre: r.nombre }, r.base64, () => {});
+      const m = await ventanaEnvio({ encargo_id: e.id, documento: docNombre(), version: ver.v, nombre: r.nombre }, r.base64);
+      if (!m) return;   // se cerró la ventana de envío sin enviar
       const g = await D.presupuesto(ppto ? 'pres_pdf_guardar' : 'crono_pdf_guardar', { encargo_id: e.id, tipo, vista: vista(), publicacion: 'enviado', base64: r.base64, version: ver.v }).catch(err => ({ error: msg(err) }));
       cerrar();
       return m + (g?.nombre ? ` Guardado en DOC _ ENV: ${g.nombre}.` : ` No quedó en DOC _ ENV: ${g?.error || 'sin respuesta'}.`);
@@ -3731,12 +3732,77 @@ async function modalPublicar({ e, mod, tipo, ctx, nombre, alCargar }) {
   } catch (err) { $f('[data-drive]').textContent = 'No se pudo guardar en el Drive: ' + msg(err); }
 }
 
-// Envío de un documento al cliente (Publicar cliente y el informe de trazabilidad): sale directo con la tarjeta de envío
-// ya diseñada, desde proyectos@ (Andrés, 31 dic 2026: «ENVIAR DIRECTO», sin mostrar el correo antes)
-async function enviarDirecto(cuerpo, base64, cerrar) {
-  const s = await D.correoCliente('enviar_documento', { ...cuerpo, base64 });
-  if (!s?.enviado) throw new Error(s?.motivo || 'No se envió.');
-  cerrar(); return `Enviado a ${s.para}.`;
+// Ventana de envío al cliente (Andrés, 31 dic 2026: «si necesito el cuerpo del correo y el asunto poder editarlos… anexar o
+// agregar links y agregar archivos»): asunto y mensaje con la sugerencia ya escrita, links y archivos anexos. Si no se toca nada,
+// solo Enviar. Nada sale hasta tocar Enviar. Devuelve el texto de confirmación, o null si se cerró sin enviar.
+const MB = n => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toLocaleString('es-CO', { maximumFractionDigits: 1 })} MB`;
+function ventanaEnvio(cuerpo, base64) {
+  return new Promise(resolve => {
+    const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+    const $f = s => fondo.querySelector(s);
+    let fin = false;
+    const cerrar = (m = null) => { if (fin) return; fin = true; fondo.remove(); removeEventListener('hashchange', alNav); resolve(m); };
+    const alNav = () => cerrar(null);
+    addEventListener('hashchange', alNav);
+    const anexos = [], bytes = b => Math.floor(String(b).length * 3 / 4);
+    fondo.innerHTML = `<div class="modal modal-ajustes modal-envio" role="dialog" aria-label="Enviar al cliente">
+      <div class="aj-cab"><div><h2>Enviar al cliente</h2><p class="sub">${esc(cuerpo.documento || 'Documento')}${cuerpo.version ? ' · ' + esc(cuerpo.version) : ''}</p></div>${btnIco('x', 'Cerrar sin enviar', 'id="env-x"')}</div>
+      <div class="env-form">
+        <p class="sub" data-env-para>Preparando el correo…</p>
+        <label class="env-campo"><span class="env-et">Asunto</span><input type="text" id="env-asunto" disabled></label>
+        <label class="env-campo"><span class="env-et">Mensaje</span><textarea id="env-msj" rows="6" disabled></textarea></label>
+        <div class="env-campo"><span class="env-et">Links</span><div data-env-links></div><button type="button" class="btn sec mini" id="env-link">Agregar link</button></div>
+        <div class="env-campo"><span class="env-et">Archivos</span><div data-env-arch></div><p class="sub" data-env-peso></p>
+          <button type="button" class="btn sec mini" id="env-add">Agregar archivo</button><input type="file" id="env-file" multiple hidden></div>
+        <div class="env-pie"><button type="button" class="btn sec" id="env-cancelar">Cancelar</button><button type="button" class="btn" id="env-ok" disabled>Enviar</button></div>
+      </div></div>`;
+    document.body.appendChild(fondo);
+    fondo.onclick = ev => { if (ev.target === fondo) cerrar(null); };
+    $f('#env-x').onclick = () => cerrar(null); $f('#env-cancelar').onclick = () => cerrar(null);
+    const filaLink = () => { const d = document.createElement('div'); d.className = 'env-fila';
+      d.innerHTML = `<input type="text" placeholder="Texto del link" aria-label="Texto del link" data-lt><input type="url" placeholder="https://…" aria-label="Dirección del link" data-lu>${btnIco('x', 'Quitar link')}`;
+      d.querySelector('button').onclick = () => d.remove(); $f('[data-env-links]').appendChild(d); d.querySelector('[data-lt]').focus(); };
+    $f('#env-link').onclick = filaLink;
+    const pintarArch = () => {
+      const total = bytes(base64) + anexos.reduce((t, a) => t + bytes(a.base64), 0);
+      $f('[data-env-arch]').innerHTML = `<div class="env-arch"><span>${esc(cuerpo.nombre || 'documento.pdf')}</span><span class="sub">${MB(bytes(base64))}</span></div>`
+        + anexos.map((a, i) => `<div class="env-arch"><span>${esc(a.nombre)}</span><span class="sub">${MB(bytes(a.base64))}</span>${btnIco('x', 'Quitar archivo', `data-quitar="${i}"`)}</div>`).join('');
+      fondo.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => { anexos.splice(+b.dataset.quitar, 1); pintarArch(); });
+      const pasa = total > 3 * 1048576;
+      $f('[data-env-peso]').textContent = `Total adjunto: ${MB(total)}${pasa ? ' · pasa de 3 MB y el correo no saldría: quita archivos o compártelos como link' : ''}`;
+      $f('[data-env-peso]').classList.toggle('env-aviso', pasa);
+      return !pasa;
+    };
+    $f('#env-add').onclick = () => $f('#env-file').click();
+    $f('#env-file').onchange = async ev => {
+      for (const f of ev.target.files) {
+        const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).replace(/^data:[^,]*,/, '')); r.onerror = no; r.readAsDataURL(f); });
+        anexos.push({ nombre: f.name, base64: b64, tipo: f.type || 'application/octet-stream' });
+      }
+      ev.target.value = ''; pintarArch();
+    };
+    pintarArch();
+    // La sugerencia la arma el servidor (asunto REG  I  PROYECTO  I …, saludo y texto); aquí solo se edita
+    D.correoCliente('enviar_documento', { ...cuerpo, previa: true }).then(pv => {
+      if (fin) return;
+      if (pv?.enviado === false) { $f('[data-env-para]').textContent = pv.motivo || 'No se puede enviar.'; return; }
+      $f('[data-env-para]').innerHTML = `Para <b>${esc(pv.para)}</b> · copia ${esc(pv.copia || '')} · desde ${esc(pv.desde || '')}`;
+      $f('#env-asunto').value = pv.asunto || ''; $f('#env-msj').value = pv.mensaje || '';
+      ['#env-asunto', '#env-msj', '#env-ok'].forEach(k => { $f(k).disabled = false; });
+    }).catch(err => { if (!fin) $f('[data-env-para]').textContent = 'No se pudo preparar el correo: ' + msg(err); });
+    $f('#env-ok').onclick = async () => {
+      if (!pintarArch()) return;
+      const links = [...fondo.querySelectorAll('.env-fila')].map(d => ({ texto: d.querySelector('[data-lt]').value.trim(), url: d.querySelector('[data-lu]').value.trim() })).filter(l => l.url);
+      const malo = links.find(l => !/^https:\/\/\S+$/i.test(l.url));
+      if (malo) { alert(`El link «${malo.url}» debe empezar por https://`); return; }
+      const b = $f('#env-ok'); b.disabled = true; b.textContent = 'Enviando…';
+      try {
+        const s = await D.correoCliente('enviar_documento', { ...cuerpo, base64, asunto: $f('#env-asunto').value, mensaje: $f('#env-msj').value, links, anexos });
+        if (!s?.enviado) throw new Error(s?.motivo || 'No se envió.');
+        cerrar(`Enviado a ${s.para}.`);
+      } catch (err) { alert('No se envió: ' + msg(err)); b.disabled = false; b.textContent = 'Enviar'; }
+    };
+  });
 }
 
 // ---------------- Ajustes generales ----------------
@@ -3925,7 +3991,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=414'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=415'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -4020,7 +4086,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=414'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=415'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4611,7 +4677,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
     try {
       const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
-      let r = {}; try { const { leerRut } = await import('./rut.js?v=414'); r = await leerRut(a); } catch (_) { r = {}; }
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=415'); r = await leerRut(a); } catch (_) { r = {}; }
       const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
       const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
       const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };

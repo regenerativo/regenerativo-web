@@ -5,7 +5,7 @@
 //   {accion:'bienvenida', encargo_id}         → (administración, al activar el encargo para el cliente) bienvenida con su acceso al portal
 //   {accion:'pausa', encargo_id}              → (administración, al desactivarlo) avisos del portal en pausa
 //   {accion:'aviso_ajuste', encargo_id, documento, version} → (administración, al cargar el presupuesto al portal) aviso sin adjunto
-//   {accion:'enviar_documento', encargo_id, documento, version, nombre, base64, previa?} → (administración) PDF al cliente, con vista previa
+//   {accion:'enviar_documento', encargo_id, documento, version, nombre, base64, previa?, asunto?, mensaje?, links?, anexos?} → (administración) PDF al cliente; previa devuelve la sugerencia para la ventana de envío
 // Al cliente solo le llegan correos mientras el encargo está activo para él (encargos.activo_cliente).
 // Asunto de todo correo al cliente: «REG  I  NOMBRE DE PROYECTO  I  texto» (formato de Andrés).
 // Salen como proyectos@regenerativo.co (con copia a apardo@) desde la cuenta conectada a OneDrive.
@@ -221,23 +221,39 @@ async function pausa(encargoId: string) {
 // «Enviar documento al cliente» (Publicar cliente, 30 dic 2026): solo cuando administración lo pide, y primero la vista previa
 // para aprobarla. Sale de proyectos@ con copia a apardo@ y el PDF adjunto. Va aunque el encargo no esté activo para el cliente,
 // porque es un envío que Andrés decide uno por uno.
+// Envío de un documento al cliente (Andrés, 31 dic 2026): la ventana del portal pide primero la sugerencia (previa) y deja
+// editar el asunto y el mensaje, agregar links y anexar archivos; si no se edita nada, sale la sugerencia tal cual.
+// mensaje: texto plano; un renglón en blanco separa párrafos. links: [{texto, url https}]. anexos: [{nombre, base64, tipo}].
+const MAX_CORREO = 3_900_000;   // base64 de todo lo adjunto: Microsoft recibe hasta ~4 MB por correo con adjuntos en línea
 async function enviarDocumento(b: any) {
   const { data: e } = await admin.from("encargos").select("id,nombre,codigo,estado").eq("id", String(b.encargo_id || "")).maybeSingle();
   if (!e) return { enviado: false, motivo: "No encontré el encargo." };
   const { para, nombre: cli } = await datosCliente(e.id, true);
   if (!para.length) return { enviado: false, motivo: "Este cliente no tiene correo registrado. Agrégalo en Ajustes › Accesos de clientes." };
   const doc = String(b.documento || "Documento").trim(), v = String(b.version || "").trim();
-  const asunto = asuntoREG(e.nombre, `${[e.codigo, v].filter(Boolean).join(" ")} · ${doc}`);
-  const hola = saludo(cli) ? `${escC(saludo(cli))}, te` : "Te";
+  const asuntoSug = asuntoREG(e.nombre, `${[e.codigo, v].filter(Boolean).join(" ")} · ${doc}`);
+  const hola = saludo(cli) ? `${saludo(cli)}, te` : "Te";
+  const mensajeSug = `${hola} enviamos el ${doc.charAt(0).toLowerCase() + doc.slice(1)}${v ? ` (${v})` : ""}. Lo encuentras adjunto a este correo.\n\nSi tienes una duda, escríbenos a proyectos@regenerativo.co.`;
+  if (b.previa) return { previa: true, para: para.join(", "), copia: CORREO_APARDO, desde: CORREO_PROYECTOS, asunto: asuntoSug, mensaje: mensajeSug, adjunto: String(b.nombre || "") };
+  const asunto = String(b.asunto || "").replace(/[\r\n]+/g, " ").trim().slice(0, 250) || asuntoSug;
+  const parrafos = String(b.mensaje || "").trim() ? String(b.mensaje).trim().split(/\n\s*\n/) : mensajeSug.split("\n\n");
+  const links = (Array.isArray(b.links) ? b.links : []).slice(0, 10)
+    .map((l: any) => ({ texto: String(l?.texto || "").trim().slice(0, 120), url: String(l?.url || "").trim() }))
+    .filter((l: any) => /^https:\/\/[^\s"<>]+$/i.test(l.url));
   const html = plantillaCliente({ encargo: e.nombre, cliente: cli, correos: para, ceja: doc, boton: false,
-    cuerpo: P(`${hola} enviamos el ${escC(doc.charAt(0).toLowerCase() + doc.slice(1))}${v ? ` (${escC(v)})` : ""}. Lo encuentras adjunto a este correo.`)
-      + P("Si tienes una duda, escríbenos a proyectos@regenerativo.co.", 0) });
-  if (b.previa) return { previa: true, para: para.join(", "), copia: CORREO_APARDO, desde: CORREO_PROYECTOS, asunto, html, adjunto: String(b.nombre || "") };
+    cuerpo: parrafos.map((t, i) => P(escC(t.trim()).replace(/\n/g, "<br>"), i === parrafos.length - 1 && !links.length ? 0 : 12)).join("")
+      + (links.length ? P(links.map((l: any) => `<a href="${escC(l.url)}" style="color:#00758F">${escC(l.texto || l.url)}</a>`).join("<br>"), 0) : "") });
   const pdf = String(b.base64 || "");
   if (pdf.length < 100) return { enviado: false, motivo: "No llegó el PDF." };
-  if (pdf.length > 3_900_000) return { enviado: false, motivo: "El PDF pesa demasiado para adjuntarlo al correo." };
+  const anexos = (Array.isArray(b.anexos) ? b.anexos : []).slice(0, 8)
+    .map((a: any) => ({ nombre: String(a?.nombre || "anexo").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 150) || "anexo", base64: String(a?.base64 || "").replace(/^data:[^,]*,/, ""), tipo: String(a?.tipo || "application/octet-stream") }))
+    .filter((a: any) => a.base64.length > 0);
+  const peso = pdf.length + anexos.reduce((t: number, a: any) => t + a.base64.length, 0);
+  if (peso > MAX_CORREO) return { enviado: false, motivo: "Lo adjunto pesa demasiado para un correo (más de 3 MB). Quita anexos o compártelos como link." };
   const at = await token("offline_access Mail.Send");
-  const ok = await enviar(at, para, asunto, html, [{ "@odata.type": "#microsoft.graph.fileAttachment", name: String(b.nombre || "documento.pdf"), contentType: "application/pdf", contentBytes: pdf }]);
+  const adj = [{ "@odata.type": "#microsoft.graph.fileAttachment", name: String(b.nombre || "documento.pdf"), contentType: "application/pdf", contentBytes: pdf },
+    ...anexos.map((a: any) => ({ "@odata.type": "#microsoft.graph.fileAttachment", name: a.nombre, contentType: a.tipo, contentBytes: a.base64 }))];
+  const ok = await enviar(at, para, asunto, html, adj);
   return ok ? { enviado: true, para: para.join(", "), desde: comoProyectos === false ? CORREO_APARDO : CORREO_PROYECTOS } : { enviado: false, motivo: "Microsoft no aceptó el envío del correo." };
 }
 

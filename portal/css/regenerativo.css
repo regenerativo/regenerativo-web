@@ -11695,6 +11695,20 @@ body.ingreso .lv-acc-card label {
   .pub-fila:not([data-fila="drive"]):not([data-fila="enviar"]) { flex-direction: column; align-items: stretch; gap: 8px; }
 }
 /* Vista del cliente: el documento detallado se descarga con su versión y fecha debajo (Andrés, 30 dic 2026) */
+/* Ventana de envío al cliente: asunto, mensaje, links y archivos editables (Andrés, 31 dic 2026) */
+.modal.modal-envio { max-width: 620px; }
+.env-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.env-form > p { margin: 0; }
+.env-campo { display: grid; gap: 6px; }
+.env-et { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7A7A7A; }
+.env-campo input, .env-campo textarea { width: 100%; min-width: 0; }
+.env-campo > .btn { justify-self: start; }
+.env-fila { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.env-fila input { flex: 1 1 0; min-width: 0; }
+.env-arch { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; border-bottom: 1px dotted rgba(153, 153, 153, 0.55); }
+.env-arch > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.env-aviso { color: #800000; }
+.env-pie { display: flex; justify-content: flex-end; gap: 8px; }
 .pp-det { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .pp-det .btn svg { width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; }
 .pp-det b { font-weight: 500; }
