@@ -1,14 +1,14 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=415';
-import { cop, esc, fecha } from './formato.js?v=415';
-import { ico, btnIco } from './iconos.js?v=415';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=415';
-import { datosGantt, conDetalle } from './modulos.js?v=415';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=415';
-import { docPresupuesto } from './pdf-presupuesto.js?v=415';
-import { pdfDeDefinicion } from './pdf.js?v=415';
+import * as D from './datos.js?v=416';
+import { cop, esc, fecha } from './formato.js?v=416';
+import { ico, btnIco } from './iconos.js?v=416';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=416';
+import { datosGantt, conDetalle } from './modulos.js?v=416';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=416';
+import { docPresupuesto } from './pdf-presupuesto.js?v=416';
+import { pdfDeDefinicion } from './pdf.js?v=416';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -523,7 +523,8 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
 
 // Arma el PDF de una vista (capítulos o espacios) con la versión que le toca a esa publicación (interna o cliente)
 const hoyDoc = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }).replaceAll('-', ' ');
-export async function armarPdfPresupuesto(e, P, tipo, vista, publicacion, versionExcel = '') {
+// destino: dónde queda guardado el PDF, para la ruta del pie: 'portal' (DOC _ CLIENTE), 'enviado' (DOC _ ENV) o 'interna' (ZL_PUBLICACION INTERNA de la fase)
+export async function armarPdfPresupuesto(e, P, tipo, vista, publicacion, versionExcel = '', destino = 'interna') {
   // Con la versión del Excel guardado en el Drive (Publicar cliente / interno) el PDF lleva esa misma; sin ella, la siguiente publicada
   let version = versionExcel;
   if (!version) {
@@ -535,7 +536,9 @@ export async function armarPdfPresupuesto(e, P, tipo, vista, publicacion, versio
   // Sin el nombre del proyecto (Andrés, 31 dic 2026): AAMMDD_REGPE_26018_PPTO DISEÑO POR CAPITULOS_v01(_INTERNO).pdf
   const nombre = `${fecha.replaceAll(' ', '').slice(2)}_${e.codigo}_${tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA'} POR ${vista === 'espacios' ? 'ESPACIOS' : 'CAPITULOS'}_${version}${publicacion === 'interna' ? '_INTERNO' : ''}.pdf`;
   const def = docPresupuesto(P, { tipo: vista, encargo: d.encargo || e.nombre, codigo: d.codigo || e.codigo, cliente: d.cliente || e.cliente?.nombre, version, fecha, nombre,
-    publicacion: publicacion === 'cliente' ? 'Publicación cliente' : 'Publicación interna', fase: tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA' });
+    publicacion: publicacion === 'cliente' ? 'Publicación cliente' : 'Publicación interna', fase: tipo === 'diseno' ? 'PPTO DISEÑO' : 'PPTO OBRA',
+    ruta: [D.carpetaEncargo(e), ...(destino === 'enviado' ? ['DOC _ ENV'] : destino === 'portal' ? ['PRESUPUESTO', 'DOC _ CLIENTE'] : ['PRESUPUESTO', tipo === 'diseno' ? 'FASE DISEÑO' : 'FASE OBRA', 'ZL_PUBLICACION INTERNA'])].join(' _ '),
+    autor: await D.autorPdf(), generado: D.momentoPdf() });
   return { base64: await pdfDeDefinicion(def), nombre, version };
 }
 
@@ -549,7 +552,7 @@ export async function publicarPresupuesto(e, vista, tipo = 'obra', version = '')
   const marcas = Object.entries(P?.datos || {}).filter(([, v]) => /^\s*\[[^\]]*\]\s*$/.test(String(v ?? '')));
   if (marcas.length) await D.presupuesto('pres_guardar', { encargo_id: e.id, tipo, datos: Object.fromEntries(marcas.map(([k]) => [k, ''])) });
   const P2 = marcas.length ? await D.presupuesto('pres_leer', { encargo_id: e.id, tipo }) : P;
-  const pdf = await armarPdfPresupuesto(e, P2, tipo, vista, 'cliente', version);
+  const pdf = await armarPdfPresupuesto(e, P2, tipo, vista, 'cliente', version, 'portal');
   const r = await D.presupuesto('pres_pdf_guardar', { encargo_id: e.id, tipo, vista, publicacion: 'cliente', base64: pdf.base64, version });
   if (!r?.nombre) throw new Error('El PDF no quedó en la carpeta PRESUPUESTO.');
   await D.presupuesto('pres_cliente', { encargo_id: e.id, tipo }).catch(() => {});
@@ -568,6 +571,6 @@ export async function pdfPublicacion(e, vista, tipo, publicacion, version) {
 // PDF del cliente para enviarlo por correo: se arma con la versión del Excel, sin guardarlo; si el envío sale, se guarda en DOC _ ENV
 export async function pdfParaEnviar(e, vista, tipo, version) {
   const P = await D.presupuesto('pres_leer', { encargo_id: e.id, tipo });
-  const pdf = await armarPdfPresupuesto(e, P, tipo, vista, 'cliente', version);
+  const pdf = await armarPdfPresupuesto(e, P, tipo, vista, 'cliente', version, 'enviado');
   return { base64: pdf.base64, nombre: pdf.nombre };
 }

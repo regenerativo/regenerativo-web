@@ -1,10 +1,10 @@
 // Módulos del expediente: Brief, Propuesta, Contrato, Adendas, Presupuesto, Gantt, Informes y Base de precios.
-import * as D from './datos.js?v=415';
-import { descargarPDF, pdfDeDefinicion } from './pdf.js?v=415';
-import { docProgramacion } from './pdf-programacion.js?v=415';
-import { btnIco, btnTxt, enlaceFolder } from './iconos.js?v=415';
-import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=415';
-import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=415';
+import * as D from './datos.js?v=416';
+import { descargarPDF, pdfDeDefinicion } from './pdf.js?v=416';
+import { docProgramacion } from './pdf-programacion.js?v=416';
+import { btnIco, btnTxt, enlaceFolder } from './iconos.js?v=416';
+import { buscarEnPantalla, mostrarEnPagina } from './buscador-local.js?v=416';
+import { cop, fecha, fechaCodigo, pct, aFecha, iso, diasDeTrabajo, finDeTrabajo, fechaCorte, ESTADOS_TAREA, DIAS_TRABAJO, esc } from './formato.js?v=416';
 
 const $ = (s, r = document) => r.querySelector(s);
 const xxx = v => (v === null || v === undefined || v === '' || v === 'XXX') ? '<span class="xxx">XXX</span>' : esc(v);
@@ -476,16 +476,16 @@ async function gantt(ctx) {
   const selResp = f => !resp.length ? `<a class="btn mini sec" href="${ctx.base}/ajustes" title="El encargo todavía no tiene responsables: agrégalos en los ajustes del encargo">Agregar</a>` : `<select data-t="${f.id}" data-k="responsable_id"><option value="">—</option>${resp.map(r => `<option value="${r.id}"${r.id === f.responsable_id ? ' selected' : ''}>${r.numero}. ${esc(r.nombre)}</option>`).join('')}</select>`;
   const ed = todo ? '' : 'col-opc';
   const tabla = `<div class="tabla-cont"><table class="tabla-gantt"><thead><tr><th>N°</th><th>Actividad</th><th class="${ed}">Resp.</th><th class="num">Peso</th>
-    <th class="${ed}">Inicio esp.</th><th class="num ${ed}">Días</th><th class="col-opc">Fin esp.</th>${PLAN ? '' : '<th>Inicio real</th><th>Fin real</th><th class="num">Avance</th><th class="num col-opc">Esperado</th><th>Estado</th>'}${todo ? '<th></th>' : ''}</tr></thead><tbody>
+    <th class="${ed}">Inicio esp.</th><th class="num ${ed}">Días</th><th class="col-opc">Fin esp.</th>${PLAN ? '' : '<th class="g-llenar">Inicio real</th><th class="g-llenar">Fin real</th><th class="num g-llenar">Avance</th><th class="num col-opc">Esperado</th><th>Estado</th>'}${todo ? '<th></th>' : ''}</tr></thead><tbody>
     ${filas.map(f => `<tr data-est="${f.estado}" data-id="${f.id}"><td>${f.n}</td>
       <td>${todo ? `<input class="g-nom" data-t="${f.id}" data-k="nombre" value="${esc(f.nombre)}">` : esc(f.nombre)}</td>
       <td class="${ed}">${todo ? selResp(f) : (f.resp ? `${f.resp.numero}. ${esc(f.resp.nombre)}` : '—')}</td>
       <td class="num" title="Sus días sobre los días de todas las actividades">${(Math.round(f.peso * 1000) / 10).toLocaleString('es-CO')} %</td>
       <td class="${ed}">${todo ? `<input type="date" data-t="${f.id}" data-k="inicio_esperado" value="${f.inicio_esperado || ''}">` : fecha(f.inicio_esperado)}</td>
       <td class="num ${ed}">${todo ? `<input class="cant" data-t="${f.id}" data-k="dias_esperados" value="${f.dias_esperados || ''}" inputmode="numeric">` : f.dias_esperados}</td><td class="col-opc">${fecha(f.finEsp)}</td>
-      ${PLAN ? '' : `<td>${editable ? `<input type="date" data-t="${f.id}" data-k="inicio_real" value="${f.inicio_real || ''}">` : fecha(f.inicio_real)}</td>
-      <td>${editable ? `<input type="date" data-t="${f.id}" data-k="fin_real" value="${f.fin_real || ''}">` : fecha(f.fin_real)}</td>
-      <td class="num">${editable ? `<input class="cant" data-t="${f.id}" data-k="avance" value="${Math.round(f.avance * 100)}" inputmode="numeric">%` : pct(f.avance)}</td>
+      ${PLAN ? '' : `<td class="g-llenar">${editable ? `<input type="date" data-t="${f.id}" data-k="inicio_real" value="${f.inicio_real || ''}">` : fecha(f.inicio_real)}</td>
+      <td class="g-llenar">${editable ? `<input type="date" data-t="${f.id}" data-k="fin_real" value="${f.fin_real || ''}">` : fecha(f.fin_real)}</td>
+      <td class="num g-llenar">${editable ? `<input class="cant" data-t="${f.id}" data-k="avance" value="${Math.round(f.avance * 100)}" inputmode="numeric">%` : pct(f.avance)}</td>
       <td class="num col-opc">${pct(f.esperado)}</td><td><span class="etiqueta t-${f.estado}">${ESTADOS_TAREA[f.estado]}</span></td>`}
       ${todo ? `<td><button class="g-borrar" data-borrar="${f.id}" title="Quitar actividad" aria-label="Quitar ${esc(f.nombre)}">×</button></td>` : ''}</tr>`).join('')}
     </tbody></table></div>`;
@@ -793,7 +793,7 @@ async function informes(ctx) {
 // ---- PDF de la programación (1 ene 2027): el mismo documento de las muestras aprobadas (CRO DISEÑO y CRO OBRA v07) ----
 // Agrupa por capítulo (el de la hoja DETALLE); cada actividad lleva su espacio, responsable, días de trabajo, peso por días,
 // lo esperado al corte, lo real y sus observaciones.
-export async function pdfCrono(ctx, version = 'v01') {
+export async function pdfCrono(ctx, version = 'v01', destino = 'interna') {
   const g = await datosGantt({ ...ctx, esCliente: false });
   await conDetalle(ctx, g).catch(() => null);
   const T = tipoG(ctx), e = ctx.e;
@@ -807,7 +807,8 @@ export async function pdfCrono(ctx, version = 'v01') {
   const nombre = `${hoy.slice(2).replaceAll('-', '')}_REGCRO_${num}_${T === 'diseno' ? 'CRO DISEÑO' : 'CRO OBRA'}_${version}.pdf`;
   const def = docProgramacion({ capitulos: [...grupos].map(([nombre, actividades]) => ({ nombre: String(nombre).toUpperCase(), actividades })) }, {
     encargo: e.nombre, codigo: `REGCRO_${num}`, codigoEncargo: e.codigo, cliente: e.cliente?.nombre || '', contacto: e.contacto || e.cliente?.representante || '',
-    version, fecha: hoy.replaceAll('-', ' '), nombre, fase: T, corte: iso(g.corte) });
+    version, fecha: hoy.replaceAll('-', ' '), nombre, fase: T, corte: iso(g.corte), autor: await D.autorPdf(), generado: D.momentoPdf(),
+    ruta: [D.carpetaEncargo(e), ...(destino === 'enviado' ? ['DOC _ ENV'] : destino === 'cliente' ? ['PROGRAMACIÓN', 'DOC _ CLIENTE'] : ['PROGRAMACIÓN', T === 'diseno' ? 'FASE DISEÑO' : 'FASE OBRA', 'ZL_PUBLICACION INTERNA'])].join(' _ ') });
   return { base64: await pdfDeDefinicion(def), nombre };
 }
 function bajarPdf(base64, nombre) {

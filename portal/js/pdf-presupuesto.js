@@ -240,7 +240,9 @@ export function docPresupuesto(P, o) {
     footer: pag => ({ stack: [
       // Igual que en las plantillas de REG  I  GESTION DOCUMENTAL: Metronic Pro Light 8,5, gris #999999, a la derecha
       { text: 'GESTIÓN DOCUMENTAL', font: 'MetronicLight', fontSize: 8.5, color: '#999999', alignment: 'right', lineHeight: 1.15 },
-      { text: `${o.publicacion || 'Publicación interna'}: ${o.nombre || ''}`, font: 'MetronicLight', fontSize: 8.5, color: '#999999', alignment: 'right', lineHeight: 1.15, margin: [0, 0, 0, 12] },
+      // Original (ruta en el Drive, como en las plantillas) y, debajo, quién lo generó en el portal y cuándo (Andrés, 1 ene 2027)
+      { text: `Original: ${[o.ruta, o.nombre].filter(Boolean).join(' _ ')}`, font: 'MetronicLight', fontSize: 8.5, color: '#999999', alignment: 'right', lineHeight: 1.15 },
+      { text: [o.autor ? `Generado por ${o.autor}` : '', o.generado || ''].filter(Boolean).join(' · '), font: 'MetronicLight', fontSize: 8.5, color: '#999999', alignment: 'right', lineHeight: 1.15, margin: [0, 0, 0, 12] },
       { columns: [
         { ...firma(9.5), width: 'auto' },
         { text: 'info@regenerativo.co   |   www.regenerativo.co   |   +57 320 215 0932', font: 'StolzlLight', fontSize: 9, color: '#999999', alignment: 'right', marginTop: 1.5, width: '*' },

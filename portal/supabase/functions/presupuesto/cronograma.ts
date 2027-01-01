@@ -308,6 +308,9 @@ async function ganttExcel(at: string, encargoId: string, crear = false, tipo: Ti
     await poner("F13:H27", col((t) => [totDias ? (Number(t.dias_esperados) || 0) / totDias : (n ? 1 / n : ""), serial(t.inicio_esperado), t.dias_esperados ?? ""], 3));
     await poner("J13:K27", col((t) => [serial(t.inicio_real), serial(t.fin_real)], 2));
     await poner("M13:M27", col((t) => [Number(t.avance) || 0]));
+    // Lo que se llena en obra (inicio real, fin real y avance) en el morado claro de la marca (Andrés, 1 ene 2027)
+    if (tipo === "obra") for (const dir of ["J11:K11", "M10:M11", "J13:K27", "M13:M27"])
+      await graph(at, `${hojaG}/range(address='${dir}')/format/fill`, { method: "PATCH", headers: h, body: JSON.stringify({ color: "#E7DCE3" }) }).catch(() => {});
     if (hojaD) {
       const usados = new Set<string>();
       const filasD = Array.from({ length: 15 }, (_, i) => { const t = fila(i); if (!t) return ["", "", "", "", "", ""];

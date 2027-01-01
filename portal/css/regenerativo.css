@@ -9622,6 +9622,9 @@ select {
   padding: 10px 14px;
   border: 0;
 }
+/* Lo que se llena en obra (inicio real, fin real y avance) va en el morado claro de la marca (Andrés, 1 ene 2027); en la capa
+   de las tablas del portal, para que pese más que el gris del encabezado */
+.tabla-gantt th.g-llenar, .tabla-gantt td.g-llenar { background: #E7DCE3; }
 .lv td {
   padding: 14px;
   border: 0;

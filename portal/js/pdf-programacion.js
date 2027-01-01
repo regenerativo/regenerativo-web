@@ -133,8 +133,11 @@ export function docProgramacion(G, o) {
     { type: 'line', x1: xc, y1: 0, x2: xc, y2: h, lineWidth: 1.2, lineColor: TINTA },
   ];
   // Cada fila mide lo mismo en la tabla, la barra y el cronograma, para que la barra y el corte sigan sin cortes
+  // La diferencia resaltada (Andrés, 1 ene 2027): la columna Dif. lleva un fondo gris claro en cada fila de la fase obra
+  const xDif = PAD + COLS.slice(0, -1).reduce((t, w) => t + w + GAP, 0);
+  const fondoDif = h => obra ? [{ type: 'rect', x: xDif - 4, y: 1.5, w: COLS[COLS.length - 1] + 8, h: h - 3.5, r: 3, color: '#ECEDEB' }] : [];
   const celdaT = (l, h, top, extra) => ({ width: TW, stack: [
-    { canvas: [{ type: 'line', x1: 0, y1: h - 0.3, x2: TW, y2: h - 0.3, lineWidth: 0.6, lineColor: LINEA, dash: { length: 1, space: 1.6 } }] },
+    { canvas: [...fondoDif(h), { type: 'line', x1: 0, y1: h - 0.3, x2: TW, y2: h - 0.3, lineWidth: 0.6, lineColor: LINEA, dash: { length: 1, space: 1.6 } }] },
     { ...celdas(l, extra), margin: [PAD, -h + top, PAD, 0] }] });
   // Lo programado va delgado y lo real grueso (fase obra); en diseño solo lo programado
   // Lo real de una actividad o de un capítulo: inicio real más temprano y fin real solo si todo terminó
@@ -145,13 +148,13 @@ export function docProgramacion(G, o) {
     return t ? l.reduce((s, a, i) => s + f(a) * w[i], 0) / t : 0; };
   // Diferencia entre lo real y lo que debía llevar al corte: en rojo si va atrás, en azul si va adelante
   const dif = (r, e, extra = {}) => { const d = Math.round(n(r) * 100) - Math.round(n(e) * 100);   // con las cifras ya redondeadas, para que cuadre a la vista
-    return { text: `${d > 0 ? '+' : ''}${d} %`, color: d < 0 ? '#800000' : d > 0 ? '#00758F' : '#6E716D', ...extra }; };
+    return { text: `${d > 0 ? '+' : ''}${d} %`, color: d < 0 ? '#800000' : d > 0 ? '#00758F' : '#6E716D', font: 'Stolzl', bold: true, ...extra }; };
   const filas = []; let k = 0;
   for (const c of G.capitulos) {
     const ci = dia(Math.min(...c.actividades.map(a => +dia(a.inicio)))), cf = dia(Math.max(...c.actividades.map(a => +dia(a.fin))));
     const neg = { font: 'Stolzl', bold: true, fontSize: 7.6 };
     filas.push({ columns: [
-      celdaT(['', { text: c.nombre, ...neg, fontSize: 8, noWrap: true }, '', '', { text: ddmm(ci), ...neg }, { text: ddmm(cf), ...neg }, { text: String(Math.round((cf - ci) / 864e5) + 1), ...neg },
+      celdaT(['', { text: c.nombre, ...neg, fontSize: 8, noWrap: true }, '', '', { text: ddmm(ci), ...neg }, { text: ddmm(cf), ...neg }, { text: String(c.actividades.reduce((t, a) => t + diasDe(a), 0)), ...neg },   // los días de sus actividades: con ellos se pesa
         { text: pct1(c.actividades.reduce((t, a) => t + pesoDe(a), 0)), ...neg },
         ...(obra ? (r => { const e = ponderado(c.actividades, esperadoDe), av = ponderado(c.actividades, a => n(a.avance));
           return [{ text: pct(e), ...neg }, { text: r.i ? ddmm(r.i) : '—', ...neg }, { text: r.f ? ddmm(r.f) : '—', ...neg }, { text: r.i && r.f ? String(Math.round((r.f - r.i) / 864e5) + 1) : '—', ...neg },
@@ -176,7 +179,7 @@ export function docProgramacion(G, o) {
   // Total: el peso suma 100 %; en obra, lo que debía llevar todo el encargo al corte y lo que lleva, ponderado por días
   { const neg = { font: 'Stolzl', bold: true, fontSize: 7.8 };
     filas.push({ columns: [
-      celdaT(['', { text: 'TOTAL', ...neg }, '', '', { text: ddmm(iniPlan), ...neg }, { text: ddmm(finPlan), ...neg }, { text: String(Math.round((finPlan - iniPlan) / 864e5) + 1), ...neg }, { text: pct(1), ...neg },
+      celdaT(['', { text: 'TOTAL', ...neg }, '', '', { text: ddmm(iniPlan), ...neg }, { text: ddmm(finPlan), ...neg }, { text: String(TD), ...neg }, { text: pct(1), ...neg },
         ...(obra ? [{ text: pct(espTot), ...neg }, '', '', '', { text: pct(realTot), ...neg }, dif(realTot, espTot, neg)] : [])], CH, 9),
       barra(CH), { width: GW, canvas: rejilla(CH) },
     ], columnGap: 0 }); }
@@ -292,7 +295,9 @@ export function docProgramacion(G, o) {
     defaultStyle: { font: 'Stolzl', fontSize: 9, color: TINTA, lineHeight: 1.2 },
     footer: pag => ({ stack: [
       { text: 'GESTIÓN DOCUMENTAL', font: 'MetronicLight', fontSize: 8.5, color: '#999999', alignment: 'right', lineHeight: 1.15 },
-      { text: `Publicación: ${o.nombre || ''}`, font: 'MetronicLight', fontSize: 8.5, color: '#999999', alignment: 'right', lineHeight: 1.15, margin: [0, 0, 0, 12] },
+      // Original (ruta en el Drive, como en las plantillas) y, debajo, quién lo generó en el portal y cuándo (Andrés, 1 ene 2027)
+      { text: `Original: ${[o.ruta, o.nombre].filter(Boolean).join(' _ ')}`, font: 'MetronicLight', fontSize: 8.5, color: '#999999', alignment: 'right', lineHeight: 1.15 },
+      { text: [o.autor ? `Generado por ${o.autor}` : '', o.generado || ''].filter(Boolean).join(' · '), font: 'MetronicLight', fontSize: 8.5, color: '#999999', alignment: 'right', lineHeight: 1.15, margin: [0, 0, 0, 12] },
       { columns: [
         { ...firma(9.5), width: 'auto' },
         { text: 'info@regenerativo.co   |   www.regenerativo.co   |   +57 320 215 0932', font: 'StolzlLight', fontSize: 9, color: '#999999', alignment: 'right', marginTop: 1.5, width: '*' },

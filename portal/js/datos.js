@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=415';
-import { clienteDemo } from './demo-finanzas.js?v=415';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=416';
+import { clienteDemo } from './demo-finanzas.js?v=416';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -793,7 +793,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=415')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=416')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'version_actual') return { version: null };
     if (accion === 'version_guardar') return { v: 'v01', nueva: false, nombre: '(demostración)' };
@@ -820,7 +820,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=415')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=416')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);
@@ -958,6 +958,19 @@ export async function comentar(encargoId, texto, tipo = 'comentario', autorNombr
   return { comentario: data, aviso };
 }
 /** Acciones de correo al cliente que dispara administración (bienvenida, …). */
+// Pie de los PDF que genera el portal: quién lo generó (nombre de su perfil, o su correo) y la fecha y hora de Bogotá
+let _autor = null;
+export async function autorPdf() {
+  if (MODO_DEMO) return 'Equipo demo';
+  if (_autor) return _autor;
+  try { const c = await cliente(); const { data: u } = await c.auth.getUser(); const id = u?.user?.id;
+    const { data: p } = id ? await c.from('perfiles').select('nombre,email').eq('id', id).maybeSingle() : { data: null };
+    _autor = String(p?.nombre || '').trim() || p?.email || u?.user?.email || ''; } catch (_) { _autor = ''; }
+  return _autor;
+}
+export const momentoPdf = () => new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }).replace(/[\u00a0\u202f]/g, ' ');   // «a. m.» trae espacios especiales que la fuente del PDF no tiene
+// Carpeta del encargo en el Drive (su último nombre), para la ruta «Original» del pie
+export const carpetaEncargo = e => String(e?.onedrive_carpeta || '').split('/').filter(Boolean).pop() || e?.nombre || '';
 export async function correoCliente(accion, cuerpo = {}) {
   if (MODO_DEMO) return accion === 'enviar_documento' && cuerpo.previa   // la ventana de envío se puede ver en la demo; nada sale
     ? { previa: true, para: 'cliente@ejemplo.com', copia: 'copia@ejemplo.com', desde: 'proyectos@regenerativo.co', asunto: `REG  I  PROYECTO  I  ${cuerpo.documento || 'Documento'}`,
