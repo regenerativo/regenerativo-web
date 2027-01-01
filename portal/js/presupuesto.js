@@ -1,14 +1,14 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=419';
-import { cop, esc, fecha } from './formato.js?v=419';
-import { ico, btnIco } from './iconos.js?v=419';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=419';
-import { datosGantt, conDetalle } from './modulos.js?v=419';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=419';
-import { docPresupuesto } from './pdf-presupuesto.js?v=419';
-import { pdfDeDefinicion } from './pdf.js?v=419';
+import * as D from './datos.js?v=420';
+import { cop, esc, fecha } from './formato.js?v=420';
+import { ico, btnIco } from './iconos.js?v=420';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=420';
+import { datosGantt, conDetalle } from './modulos.js?v=420';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=420';
+import { docPresupuesto } from './pdf-presupuesto.js?v=420';
+import { pdfDeDefinicion } from './pdf.js?v=420';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
