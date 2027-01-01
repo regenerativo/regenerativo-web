@@ -1,6 +1,6 @@
 // Capa de datos: Supabase cuando está configurado; si no, modo demostración (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=417';
-import { clienteDemo } from './demo-finanzas.js?v=417';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=418';
+import { clienteDemo } from './demo-finanzas.js?v=418';
 // Todo error que sale de la base de datos sale ya en español (antes llegaban textos técnicos en inglés a las ventanas)
 const TRAD = [
   [/failed to fetch|networkerror|load failed|network request failed/i, 'Sin conexión. Revisa el internet y vuelve a intentarlo.'],
@@ -793,7 +793,7 @@ export async function enlaceOneDrive(url) {
 export async function presupuesto(accion, extra = {}) {
   if (MODO_DEMO) {
     if (accion === 'pres_pdf') throw new Error('El PDF se arma con el portal conectado a OneDrive.');
-    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=417')).default));
+    const P = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=418')).default));
     if (accion === 'pres_versionar') return { ok: true, v: 'v01' };
     if (accion === 'version_actual') return { version: null };
     if (accion === 'version_guardar') return { v: 'v01', nueva: false, nombre: '(demostración)' };
@@ -820,7 +820,7 @@ export async function presupuesto(accion, extra = {}) {
 let ejecDemo = null;
 export async function ejecutadoLeer(encargoId) {
   if (MODO_DEMO) {
-    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=417')).default.ejecutado || []));
+    if (!ejecDemo) ejecDemo = JSON.parse(JSON.stringify((await import('./demo-presupuesto.js?v=418')).default.ejecutado || []));
     return ejecDemo.map(x => ({ ...x }));
   }
   return q(c => c.from('presupuesto_ejecutado').select('*').eq('encargo_id', encargoId)).then(ok);

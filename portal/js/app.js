@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=417';
-import * as M from './modulos.js?v=417';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=417';
-import { vistaPersonal } from './personal.js?v=417';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=417';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=417';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=417';
-import { leerPropuestaXml } from './leer-propuesta.js?v=417';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=417';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=417';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=417';
-import './campos.js?v=417';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=418';
+import * as M from './modulos.js?v=418';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=418';
+import { vistaPersonal } from './personal.js?v=418';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=418';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=418';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=418';
+import { leerPropuestaXml } from './leer-propuesta.js?v=418';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=418';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=418';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=418';
+import './campos.js?v=418';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1754,7 +1754,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=417');
+      const { descargarPDF } = await import('./pdf.js?v=418');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -3293,12 +3293,12 @@ function modalOtrosDocs(e, alCrear) {
   async function listar() {
     if (D.MODO_DEMO) { caja.innerHTML = '<p class="sub">Disponible con la cuenta real.</p>'; return; }
     const res = await Promise.all(OTROS_CARPETAS.map(c => D.onedrive('explorar', { encargo_id: e.id, ruta: c })
-      .then(r => (r.items || []).filter(a => !a.carpeta && otroDe(a.nombre) && /\.(docx|pdf)$/i.test(a.nombre)).map(a => ({ ...a, ruta: `${c}/${a.nombre}` }))).catch(() => [])));
+      .then(r => (r.items || []).filter(a => !a.carpeta && otroDe(a.nombre) && /\.(docx|pdf)$/i.test(a.nombre) && !/TRAZABILIDAD/i.test(a.nombre)).map(a => ({ ...a, ruta: `${c}/${a.nombre}` }))).catch(() => [])));
     const porBase = new Map();
     for (const a of res.flat()) { const k = a.nombre.replace(/\.[^.]+$/, '').toUpperCase(); if (!porBase.has(k) || /\.pdf$/i.test(a.nombre)) porBase.set(k, a); }
     const l = [...porBase.values()].sort((a, b) => b.nombre.localeCompare(a.nombre)).slice(0, 15);
     if (!fondo.isConnected) return;
-    caja.innerHTML = l.length ? `<div class="od-lista">${l.map((a, i) => `<div class="od-fila"><div class="od-nom"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b><span class="sub">${otroDe(a.nombre)} · ${/\.pdf$/i.test(a.nombre) ? 'PDF' : 'Word, sale en PDF'}</span></div>
+    caja.innerHTML = l.length ? `<div class="od-lista prop-docs">${l.map((a, i) => `<div class="od-fila"><div class="od-nom"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b><span class="sub">${otroDe(a.nombre)} · ${/\.pdf$/i.test(a.nombre) ? 'PDF' : 'Word, sale en PDF'}</span></div>
       <div class="od-acc">${a.web ? enlaceFolder(esc(a.web), 'Abrir en OneDrive') : ''}<button type="button" class="btn sec mini" data-od-env="${i}">Enviar</button></div></div>`).join('')}</div>`
       : '<p class="sub">Todavía no hay actas, adendas ni cartas en este encargo.</p>';
     caja.querySelectorAll('[data-od-env]').forEach(b => b.onclick = async () => {
@@ -4063,7 +4063,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=417'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=418'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -4158,7 +4158,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=417'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=418'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4760,7 +4760,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
     try {
       const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
-      let r = {}; try { const { leerRut } = await import('./rut.js?v=417'); r = await leerRut(a); } catch (_) { r = {}; }
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=418'); r = await leerRut(a); } catch (_) { r = {}; }
       const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
       const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
       const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };
