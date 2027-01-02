@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=420';
-import * as M from './modulos.js?v=420';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=420';
-import { vistaPersonal } from './personal.js?v=420';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=420';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=420';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=420';
-import { leerPropuestaXml } from './leer-propuesta.js?v=420';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=420';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=420';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=420';
-import './campos.js?v=420';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=421';
+import * as M from './modulos.js?v=421';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=421';
+import { vistaPersonal } from './personal.js?v=421';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=421';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=421';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=421';
+import { leerPropuestaXml } from './leer-propuesta.js?v=421';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=421';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=421';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=421';
+import './campos.js?v=421';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -1754,7 +1754,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=420');
+      const { descargarPDF } = await import('./pdf.js?v=421');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -2010,7 +2010,13 @@ async function programacionExcel(ctx, pintar, alArchivo = () => {}) {
   alArchivo({ nombre: a.nombre, ruta: `${r.carpeta}/${a.ruta}` });
   const vProg = (String(a.nombre).replace(/\.[^.]+$/, '').match(/(?:^|[_\s-])v(\d{1,3})$/i) || [, '1'])[1];
   const vDrive = (await D.presupuesto('version_actual', { encargo_id: ctx.e.id, modulo: 'gantt', tipo }).catch(() => null))?.version?.v;   // el último guardado en el Drive
-  const cab = `<div class="visor-cab"><div class="pp-ver sin-borde"><span class="pp-v">${vDrive || 'v' + String(vProg).padStart(2, '0')}</span><span class="pp-vn"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b> Actualizado ${a.fecha ? fecha(a.fecha.slice(0, 10)) : ''} · lo que cambies aquí o en el Excel queda en los dos</span></div>${a.web ? `<a class="acc-folder" href="${esc(a.web)}" target="_blank" rel="noopener" title="Abrir en Excel" aria-label="Abrir en Excel">${ico('excel')}</a>` : ''}</div>`;
+  const cab = `<div class="visor-cab"><div class="pp-ver sin-borde"><span class="pp-v">${vDrive || 'v' + String(vProg).padStart(2, '0')}</span><span class="pp-vn"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b> Actualizado ${a.fecha ? fecha(a.fecha.slice(0, 10)) : ''} · lo que cambies aquí o en el Excel queda en los dos</span></div><button type="button" class="btn sec mini" data-guardar-ver title="Guardar el Excel en la misma versión o como nueva versión" aria-label="Guardar el Excel en la misma versión o como nueva versión">Guardar</button>${a.web ? `<a class="acc-folder" href="${esc(a.web)}" target="_blank" rel="noopener" title="Abrir en Excel" aria-label="Abrir en Excel">${ico('excel')}</a>` : ''}</div>`;
+  // Guardar (misma o nueva versión) en la tarjeta del cronograma, delegado porque la cabecera se vuelve a pintar
+  el.onclick = async ev => {
+    if (!ev.target.closest('[data-guardar-ver]')) return;
+    const g = await guardarVersion({ e: ctx.e, mod: 'gantt', tipo, v: el.querySelector('.pp-v')?.textContent });
+    if (g) { const b = el.querySelector('.pp-v'); if (b) b.textContent = g.v; const n = el.querySelector('.pp-vn b'); if (n) n.textContent = g.nombre.replace(/\.[^.]+$/, ''); }
+  };
   let x = { tareas: [] };
   try { const f = await D.onedrive('archivo_encargo', { encargo_id: ctx.e.id, carpeta: r.carpeta, ruta: a.ruta }); x = await leerCronograma(f.base64); } catch (_) { x = null; }
   if (!x) return pintarGantt(cab, '<p class="sub">No se pudo leer el Excel; se muestra lo que hay en el portal.</p>');
@@ -3020,6 +3026,10 @@ async function vistaExpediente(s, codigo, seccion, sub) {
       c.innerHTML = `<section class="panel visor-cab pp-doc"><div class="pp-ver sin-borde"><span class="pp-v">v${String(v).padStart(2, '0')}</span><span class="pp-vn"><b>${esc(a.nombre.replace(/\.[^.]+$/, ''))}</b> Actualizado ${a.fecha ? fecha(String(a.fecha).slice(0, 10)) : ''} · lo que cambies aquí queda en el Excel</span></div>${a.web ? `<a class="acc-folder" href="${esc(a.web)}" target="_blank" rel="noopener" title="Abrir en Excel" aria-label="Abrir en Excel">${ico('excel')}</a>` : ''}</section>`;
       // La versión es la del último guardado en el Drive (Publicar cliente / interno); sin guardados, la del nombre del Excel
       D.presupuesto('version_actual', { encargo_id: e.id, modulo: 'presupuesto', tipo: sel }).then(r => { const b = c.querySelector('.pp-v'); if (b && r?.version?.v) b.textContent = r.version.v; }).catch(() => {});
+      const bg = document.createElement('button'); bg.type = 'button'; bg.className = 'btn sec mini'; bg.textContent = 'Guardar';
+      bg.title = bg.ariaLabel = 'Guardar el Excel en la misma versión o como nueva versión';
+      bg.onclick = async () => { const g = await guardarVersion({ e, mod: 'presupuesto', tipo: sel, v: c.querySelector('.pp-v')?.textContent }); if (g) { const b = c.querySelector('.pp-v'); if (b) b.textContent = g.v; const n = c.querySelector('.pp-vn b'); if (n) n.textContent = g.nombre.replace(/\.[^.]+$/, ''); } };
+      c.querySelector('.visor-cab')?.insertBefore(bg, c.querySelector('.visor-cab > a.acc-folder'));
     };
     montarPresupuesto(ctx, $('#ppto'), { bajarBase64, tipo: sel, alArchivo: a => { estadoComp('presupuesto', aRuta(a), sel); docCard(a); } });
     return;
@@ -3732,8 +3742,32 @@ async function modalAccesoCliente(slug, cambio = false) {
   montarAccesoCliente(e, $f, () => { quitar(); modalAccesoCliente(slug, true); });
 }
 
-// Publicar (Andrés, 30 y 31 dic 2026): ventana central, solo para el cliente. Al abrirla guarda el Excel en el Drive con la fecha del
-// día y su versión (nueva solo si cambió). Luego: cargarlo a su portal o enviárselo por correo; el PDF enviado queda en DOC _ ENV del
+// Guardar versión (Andrés, 1 ene 2027): «cuando le dé guardar debería decirme, guardar como una siguiente versión o en la misma».
+// La misma sobrescribe la copia de la versión vigente; la nueva crea la siguiente y la anterior pasa a ZL_OBSOLETOS.
+function guardarVersion({ e, mod, tipo, v }) {
+  return new Promise(resolve => {
+    const n = Number(String(v || 'v01').replace(/\D/g, '')) || 1, sig = `v${String(n + 1).padStart(2, '0')}`, act = `v${String(n).padStart(2, '0')}`;
+    const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
+    fondo.innerHTML = `<div class="modal modal-ajustes modal-guardar-ver" role="dialog" aria-label="Guardar">
+      <div class="aj-cab"><div><h2>Guardar</h2><p class="sub">${esc(e.nombre)} · hoy va en ${act}</p></div>${btnIco('x', 'Cerrar sin guardar', 'data-g="cerrar"')}</div>
+      <div class="pub-filas">
+        <div class="pub-fila"><p>Sobrescribe la copia de ${act} en el Drive con lo que tiene hoy el Excel.</p><button type="button" class="btn sec" data-g="misma">Guardar en la misma versión (${act})</button></div>
+        <div class="pub-fila"><p>Crea ${sig} con lo que tiene hoy el Excel; la copia de ${act} pasa a ZL_OBSOLETOS.</p><button type="button" class="btn" data-g="nueva">Guardar como nueva versión (${sig})</button></div>
+      </div></div>`;
+    document.body.appendChild(fondo);
+    const fin = r => { fondo.remove(); resolve(r); };
+    fondo.onclick = ev => { if (ev.target === fondo) fin(null); };
+    fondo.querySelector('[data-g="cerrar"]').onclick = () => fin(null);
+    fondo.querySelectorAll('[data-g="misma"], [data-g="nueva"]').forEach(b => b.onclick = async () => {
+      fondo.querySelectorAll('button').forEach(x => { x.disabled = true; }); b.textContent = 'Guardando…';
+      try { fin(await D.presupuesto('version_guardar', { encargo_id: e.id, modulo: mod, tipo, modo: b.dataset.g })); }
+      catch (err) { alert(msg(err)); fin(null); }
+    });
+  });
+}
+
+// Publicar (Andrés, 30 y 31 dic 2026): ventana central, solo para el cliente. Publica la versión vigente del Excel (desde el 1 ene 2027
+// abrirla no crea versiones; «Guardar» pregunta misma o nueva). Luego: cargarlo a su portal o enviárselo por correo; el PDF enviado queda en DOC _ ENV del
 // encargo. Nada le llega al cliente por su cuenta. El PDF cliente o interno para descargar está en la hoja (Por espacios / capítulos).
 async function modalPublicar({ e, mod, tipo, ctx, nombre, alCargar }) {
   const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
@@ -3746,7 +3780,7 @@ async function modalPublicar({ e, mod, tipo, ctx, nombre, alCargar }) {
   fondo.innerHTML = `<div class="modal modal-ajustes modal-publicar" role="dialog" aria-label="Publicar">
     <div class="aj-cab"><div><h2>Publicar</h2><p class="sub">${esc(nombre)} · ${esc(e.nombre)}</p></div>${btnIco('x', 'Cerrar', 'id="pub-cerrar"')}</div>
     <div class="pub-filas">
-      ${fila('drive', '<b>Guardado en el Drive</b><span class="sub" data-drive>Guardando el Excel con la fecha de hoy…</span>', '')}
+      ${fila('drive', '<b>Versión que se publica</b><span class="sub" data-drive>Leyendo la versión del Excel…</span>', '<button type="button" class="btn sec" data-guardar-ver disabled>Guardar</button>')}
       ${ppto ? `<label class="pub-vista"><span class="sub">Cómo se organiza el PDF</span><select data-vista aria-label="Cómo se organiza el PDF"><option value="capitulos">Por capítulos</option><option value="espacios">Por espacios</option></select></label>` : ''}
       <div data-pasos></div>
     </div></div>`;
@@ -3796,12 +3830,17 @@ async function modalPublicar({ e, mod, tipo, ctx, nombre, alCargar }) {
     },
   };
   pintarPasos();
-  // 1. Guardar el Excel en el Drive con fecha y versión
+  // 1. La versión vigente del Excel (abrir Publicar no crea versiones; Guardar pregunta misma o nueva, Andrés 1 ene 2027)
+  const pintarVer = (r, txt) => { ver = r; $f('[data-drive]').textContent = `${r.v}${txt ? ' · ' + txt : ''}`; fondo.querySelectorAll('[data-paso], [data-guardar-ver]').forEach(b => { b.disabled = false; }); };
   try {
-    ver = await D.presupuesto('version_guardar', { encargo_id: e.id, modulo: mod, tipo });
-    $f('[data-drive]').textContent = `${ver.v} · ${fecha(iso(new Date()))} · ${ver.nueva ? 'versión nueva' : 'sin cambios, se guardó en la versión actual'}`;
-    fondo.querySelectorAll('[data-paso]').forEach(b => { b.disabled = false; });
-  } catch (err) { $f('[data-drive]').textContent = 'No se pudo guardar en el Drive: ' + msg(err); }
+    const r = (await D.presupuesto('version_actual', { encargo_id: e.id, modulo: mod, tipo }))?.version;
+    if (!r) throw new Error('Este encargo todavía no tiene el Excel de esa fase.');
+    pintarVer(r, r.fecha ? `guardada el ${fecha(String(r.fecha).slice(0, 10))}` : '');
+  } catch (err) { $f('[data-drive]').textContent = 'No se pudo leer la versión: ' + msg(err); }
+  $f('[data-guardar-ver]').onclick = async () => {
+    const g = await guardarVersion({ e, mod, tipo, v: ver?.v });
+    if (g) { pintarVer(g, g.nueva ? 'versión nueva, guardada hoy' : 'guardada hoy en la misma versión'); alCargar?.(); }
+  };
 }
 
 // Ventana de envío al cliente (Andrés, 31 dic 2026: «si necesito el cuerpo del correo y el asunto poder editarlos… anexar o
@@ -4063,7 +4102,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=420'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=421'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -4158,7 +4197,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=420'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=421'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4760,7 +4799,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
     try {
       const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
-      let r = {}; try { const { leerRut } = await import('./rut.js?v=420'); r = await leerRut(a); } catch (_) { r = {}; }
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=421'); r = await leerRut(a); } catch (_) { r = {}; }
       const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
       const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
       const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };

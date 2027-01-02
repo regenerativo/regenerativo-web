@@ -82,14 +82,14 @@ Deno.serve(async (req) => {
       if (pasa && !antes) await aObra("gantt_tareas", "CRO OBRA").catch(() => {});
       return json(r);
     }
-    // Publicar cliente / Publicar interno: copia del Excel con fecha y versión en ZL_VERSIONES (nueva solo si el Excel cambió)
+    // Guardar la versión del Excel (misma o nueva, la elige Andrés) y leer la versión vigente
     if (b.accion === "version_guardar" || b.accion === "version_actual") {
       let carpeta = "", item: any = null;
       if (b.modulo === "gantt") { const c = await excelCronograma(h.at, b.encargo_id, false, tipoCrono(b.tipo)); if (c) { carpeta = `${await baseEncargo(b.encargo_id)}/${c.fase}`; item = c.item; } }
       else { const x = await excelPresupuesto(h, b.encargo_id, false, tipoDe(b.tipo)); if (x) { carpeta = x.fase; item = x.item; } }
       if (!item) return json(b.accion === "version_actual" ? { version: null } : { error: "Este encargo todavía no tiene el Excel de esa fase." }, b.accion === "version_actual" ? 200 : 400);
       if (b.accion === "version_actual") return json({ version: await versionExcel(h, carpeta, item) });
-      return json(await guardarVersionExcel(h, carpeta, item));
+      return json(await guardarVersionExcel(h, carpeta, item, b.modo === "nueva" ? "nueva" : "misma"));
     }
     if (b.accion === "crono_detalle") return json(await detalleCronograma(h, b.encargo_id, tipoCrono(b.tipo)));
     if (b.accion === "crono_detalle_guardar") return json(await guardarDetalleCronograma(h, b.encargo_id, b));

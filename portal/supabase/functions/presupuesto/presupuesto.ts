@@ -699,8 +699,8 @@ export async function pdfPresupuesto(h: H, encargoId: string, vista: string, pub
 }
 
 // ---- Versiones del Excel en el Drive (Publicar cliente / Publicar interno, Andrés 30 dic 2026) ----
-// Al abrir la ventana se guarda una copia del Excel con la fecha del día y su versión en <fase>/ZL_PUBLICACION INTERNA (oculta al cliente):
-// si el Excel cambió desde la última copia, versión nueva (v02, v03…); si no, se guarda encima de la versión actual con la fecha de hoy.
+// Las copias de cada versión del Excel quedan en <fase>/ZL_PUBLICACION INTERNA (oculta al cliente). Publicar ya no crea versiones:
+// la versión solo cambia cuando se elige «Guardar como nueva versión» (Andrés, 1 ene 2027).
 const VERSIONES = "ZL_PUBLICACION INTERNA";   // las copias del Excel van con lo interno de la fase
 const tallo = (n: string) => String(n || "").replace(/\.xlsx$/i, "").replace(/^\d{6}_/, "").replace(/[_\s-]v\d{1,3}$/i, "").trim();
 const verXlsx = (n: string) => { const m = String(n || "").match(/_v(\d{1,3})\.xlsx$/i); return m ? Number(m[1]) : 0; };
@@ -721,30 +721,40 @@ async function copiasExcel(h: H, carpeta: string, item: any) {
 }
 export async function versionExcel(h: H, carpeta: string, item: any) {
   const c = await copiasExcel(h, carpeta, item);
-  return c[0] ? { v: vTxt(verXlsx(c[0].name)), nombre: c[0].name, fecha: c[0].lastModifiedDateTime } : null;
+  // Sin copias guardadas, la versión es la del nombre del Excel de trabajo
+  return c[0] ? { v: vTxt(verXlsx(c[0].name)), nombre: c[0].name, fecha: c[0].lastModifiedDateTime } : { v: vTxt(verXlsx(item.name) || 1), nombre: item.name, fecha: item.lastModifiedDateTime || null };
 }
 const huella = async (b: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", b))).map((x) => x.toString(16).padStart(2, "0")).join("");
-export async function guardarVersionExcel(h: H, carpeta: string, item: any) {
+// Guardar (Andrés, 1 ene 2027): «cuando le dé guardar debería decirme, guardar como una siguiente versión o en la misma».
+// modo "misma": la copia de la versión vigente se sobrescribe con el Excel de hoy. modo "nueva": se crea la siguiente versión y la
+// copia anterior pasa a <fase>/ZL_OBSOLETOS (no se borra nada). El Excel de trabajo lleva en su nombre la versión vigente.
+export async function guardarVersionExcel(h: H, carpeta: string, item: any, modo: "misma" | "nueva" = "misma") {
   const leer = async (id: string) => { const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${id}/content`, { headers: { Authorization: `Bearer ${h.at}` } });
     if (!r.ok) throw new Error("No se pudo leer el Excel del Drive."); return await r.arrayBuffer(); };
   await h.asegurarCarpeta(h.at, `${carpeta}/${VERSIONES}`);
   const bin = await leer(item.id);
   const ult = (await copiasExcel(h, carpeta, item))[0];
-  const igual = ult ? (await huella(bin)) === (await huella(await leer(ult.id))) : false;
-  const k = !ult ? 1 : igual ? verXlsx(ult.name) : verXlsx(ult.name) + 1;
+  const vigente = ult ? verXlsx(ult.name) : (verXlsx(item.name) || 1);
+  const k = modo === "nueva" ? vigente + 1 : vigente;
   const fecha = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" }).slice(2).replaceAll("-", "");
   const nombre = nombreXlsx(item.name, fecha, vTxt(k));
-  // El Excel de trabajo lleva la versión vigente en su nombre; la copia de cada versión queda en ZL_PUBLICACION INTERNA
   if (item.name !== nombre) await h.graph(h.at, `/me/drive/items/${item.id}`, { method: "PATCH", body: JSON.stringify({ name: nombre }) }).catch(() => null);
+  if (ult && modo === "nueva") {
+    // La copia anterior va a obsoletos de la fase
+    const obs = await h.asegurarCarpeta(h.at, `${carpeta}/ZL_OBSOLETOS`);
+    const dest = obs?.id || (await h.graph(h.at, `/me/drive/root:/${h.enc(`${carpeta}/ZL_OBSOLETOS`)}`).catch(() => null))?.id;
+    if (dest) await h.graph(h.at, `/me/drive/items/${ult.id}?@microsoft.graph.conflictBehavior=rename`, { method: "PATCH", body: JSON.stringify({ parentReference: { id: dest } }) }).catch(() => null);
+  }
   let d: any;
-  if (ult && igual) {
-    // Sin cambios: misma versión, guardada encima con la fecha de hoy
-    if (ult.name !== nombre) d = await h.graph(h.at, `/me/drive/items/${ult.id}`, { method: "PATCH", body: JSON.stringify({ name: nombre }) });
-    else d = ult;
+  if (ult && modo === "misma") {
+    // Misma versión: se sobrescribe su copia (con la fecha de hoy en el nombre)
+    if (ult.name !== nombre) await h.graph(h.at, `/me/drive/items/${ult.id}`, { method: "PATCH", body: JSON.stringify({ name: nombre }) }).catch(() => null);
+    const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${ult.id}/content`, { method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/octet-stream" }, body: bin });
+    d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d?.error?.message || "No se pudo guardar la versión en el Drive.");
   } else {
     const r = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${h.enc(`${carpeta}/${VERSIONES}/${nombre}`)}:/content?@microsoft.graph.conflictBehavior=replace`, {
       method: "PUT", headers: { Authorization: `Bearer ${h.at}`, "Content-Type": "application/octet-stream" }, body: bin });
     d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d?.error?.message || "No se pudo guardar la versión en el Drive.");
   }
-  return { v: vTxt(k), nombre, nueva: !(ult && igual), web: d?.webUrl || "", fecha };
+  return { v: vTxt(k), nombre, nueva: modo === "nueva", web: d?.webUrl || "", fecha };
 }

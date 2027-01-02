@@ -8655,6 +8655,7 @@ th {
 .lv .visor-acc { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 .lv .visor-cab { flex-wrap: nowrap; align-items: flex-start; }
 .lv .visor-cab > .sub { margin: 0; }
+.lv .visor-cab > .btn { margin-left: auto; flex: none; align-self: center; }   /* «Guardar» (misma o nueva versión) junto al ícono del Excel */
 .lv .cli-acceso .cli-docs-cab { cursor: default; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .modal.buscador { width: min(640px, calc(100vw - 32px)); max-width: none; padding: 14px; }
 .lv .lv-buscar-top { display: none; }
