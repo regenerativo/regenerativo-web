@@ -1,14 +1,14 @@
 // Presupuesto del encargo en el portal ⇄ Excel interno de la carpeta PRESUPUESTO (OneDrive).
 // Todo lo que se cambia aquí se escribe en el Excel; los cálculos los hacen las fórmulas del Excel y se leen de vuelta.
 // Solo administración y equipo: el cliente no ve el Excel interno, solo los PDF que se publiquen en PRESUPUESTO.
-import * as D from './datos.js?v=421';
-import { cop, esc, fecha } from './formato.js?v=421';
-import { ico, btnIco } from './iconos.js?v=421';
-import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=421';
-import { datosGantt, conDetalle } from './modulos.js?v=421';
-import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=421';
-import { docPresupuesto } from './pdf-presupuesto.js?v=421';
-import { pdfDeDefinicion } from './pdf.js?v=421';
+import * as D from './datos.js?v=422';
+import { cop, esc, fecha } from './formato.js?v=422';
+import { ico, btnIco } from './iconos.js?v=422';
+import { vistaEjecutado, chip as chipEj } from './ejecutado.js?v=422';
+import { datosGantt, conDetalle } from './modulos.js?v=422';
+import { buscarEnPantalla, olvidarPantalla, mostrarEnPagina } from './buscador-local.js?v=422';
+import { docPresupuesto } from './pdf-presupuesto.js?v=422';
+import { pdfDeDefinicion } from './pdf.js?v=422';
 
 const n = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 // Cantidades y coeficientes: decimal con coma o punto (0,33 · 0.33). Precios: entero con punto de miles (43.200).
@@ -195,6 +195,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
         <label>Tipo de espacio${selEsp('', 'id="pn-esp"')}</label>
         <label>Cantidad<input id="pn-cant" inputmode="decimal" placeholder="0"></label>
         <button type="button" class="btn sec" id="pn-mas">Agregar - desde APU</button>
+        <button type="button" class="btn sec" id="pn-nuevo">Agregar - Nuevo APU</button>
         <button type="button" class="btn sec" id="pn-sin">Agregar - sin APU</button></div>
       <p class="sub ppto-ayuda">Un ítem que va en varios espacios se agrega una vez por espacio. Descripción, unidad y precio salen de la base de precios (APU); los cambias en la pestaña APU. Un ítem sin APU lleva su propio precio y va al final del Excel.</p>
       <div class="pie-ppto"${sucio() ? ' data-sin-guardar' : ''}><button type="button" class="btn" id="pi-guardar" ${sucio() ? '' : 'disabled'}>Guardar en el Excel</button>${sucio() ? `<span class="sub">${pend.size + nuevos.length} cambio${pend.size + nuevos.length === 1 ? '' : 's'} sin guardar</span>` : ''}</div>
@@ -271,6 +272,7 @@ export async function montarPresupuesto(ctx, el, { bajarBase64, alArchivo = () =
       setTimeout(() => $('#pn-item')?.focus(), 30);
     };
     // Ítem sin APU (Andrés, 31 dic 2026): descripción, unidad y precio propios; capítulo, espacio y cantidad. En el Excel va al final.
+    $('#pn-nuevo').onclick = () => modalApu(null);   // los tres botones de ítems (Andrés, 31 dic 2026): desde APU, Nuevo APU, sin APU
     $('#pn-sin').onclick = () => {
       const fondo = document.createElement('div'); fondo.className = 'modal-fondo';
       const capsOpc = (P.capitulos || []).map(x => `<option value="${esc(x.codigo)}">${esc(x.titulo)}</option>`).join('');

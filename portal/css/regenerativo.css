@@ -259,6 +259,13 @@ th.num {
   place-items: center;
   padding: 20px;
   z-index: 20;
+  overscroll-behavior: contain;
+}
+/* Con una ventana abierta la página de atrás no se desplaza (iPad: «el fondo se mueve y no me deja trabajar encima», Andrés 2 ene 2027).
+   El panel lateral (modal-lado) no bloquea: se trabaja en la lista junto a él. */
+html:has(body > .modal-fondo:not(.modal-lado)),
+html:has(body > .modal-fondo:not(.modal-lado)) body {
+  overflow: hidden;
 }
 /* Celular: la ventana nunca tapa toda la pantalla; arriba queda una franja libre para tocar afuera y salir */
 @media (max-width: 600px) {
@@ -274,6 +281,7 @@ th.num {
   max-width: 640px;
   max-height: 90vh;
   overflow: auto;
+  overscroll-behavior: contain;   /* el desplazamiento dentro de la ventana no pasa a la página */
 }
 .modal h2 {
   margin-bottom: 6px;
@@ -4495,7 +4503,7 @@ body.ingreso .lv-claude {
 .ley-aho { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #a8a832; vertical-align: -1px; margin-right: 4px; }
 .mov-val.ahorro, td.num.ahorro, .mc-tot.ahorro { color: #77771a; }
 .ms-chip { border: 0; cursor: pointer; font: inherit; }
-.per-etis-ed { display: flex; flex-wrap: wrap; gap: 6px; max-height: 170px; overflow-y: auto; padding: 2px; }
+.per-etis-ed { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px; }   /* sin caja con su propio scroll: las etiquetas no quedan cortadas a media fila; se desplaza la ventana */
 .per-eti-t { border: 1px solid var(--gris-reg); background: #fff; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; color: var(--negro); display: inline-flex; align-items: center; gap: 6px; }
 .per-eti-t.on { background: var(--petroleo); border-color: var(--petroleo); color: #fff; }
 .per-eti-t small { color: var(--gris); }
@@ -4744,7 +4752,7 @@ input.clave-oculta { -webkit-text-security: disc; text-security: disc; font-fami
 .ppto .ppto-fila.cambiada { background: rgba(231, 220, 227, .35); }
 .ppto .ppto-fila.nueva { background: rgba(217, 217, 217, .3); }
 .ppto .ppto-fila.borrada .ppto-it, .ppto .ppto-fila.borrada .num { text-decoration: line-through; opacity: .5; }
-.ppto .ppto-agregar { display: grid; grid-template-columns: 1fr 190px 110px auto auto; gap: 10px; align-items: end; margin: 16px 0 6px; }
+.ppto .ppto-agregar { display: grid; grid-template-columns: minmax(180px, 1fr) 170px 100px auto auto auto; gap: 10px; align-items: end; margin: 16px 0 6px; }
 .ppto .ppto-agregar label { margin: 0; }
 .ppto .ppto-ayuda { margin: 8px 0 0; font-size: 12px; }
 .ppto .pie-ppto { display: flex; gap: 12px; align-items: center; margin-top: 16px; flex-wrap: wrap; }

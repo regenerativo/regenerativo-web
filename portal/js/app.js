@@ -1,15 +1,15 @@
-import * as D from './datos.js?v=421';
-import * as M from './modulos.js?v=421';
-import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=421';
-import { vistaPersonal } from './personal.js?v=421';
-import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=421';
-import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=421';
-import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=421';
-import { leerPropuestaXml } from './leer-propuesta.js?v=421';
-import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=421';
-import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=421';
-import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=421';
-import './campos.js?v=421';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
+import * as D from './datos.js?v=422';
+import * as M from './modulos.js?v=422';
+import { vistaFinanzas, modalMov, icoCat as icoCatF, cuentasEncargo, informeFinanzas } from './finanzas.js?v=422';
+import { vistaPersonal } from './personal.js?v=422';
+import { MK_TABS, planHTML, enlazarPlan } from './marketing.js?v=422';
+import { cop, fecha, pct, iso, diasDeTrabajo, fechaCorte, DIAS_TRABAJO, ESTADOS_TAREA as ESTADOS_TAREA_TXT, ESTADOS_ENCARGO, AYUDA_ESTADOS, faseEncargo, esc } from './formato.js?v=422';
+import { ico, icoMenu, icoNav, icoSol, btnIco, enlaceFolder, btnFolder } from './iconos.js?v=422';
+import { leerPropuestaXml } from './leer-propuesta.js?v=422';
+import { montarPresupuesto, estadoPublicacion, publicarPresupuesto, pdfPublicacion, pdfParaEnviar } from './presupuesto.js?v=422';
+import { fuenteActual, olvidarPantalla, enPantalla } from './buscador-local.js?v=422';
+import { armarPlan, panelPlan, modalEditarPlan, nombreCuota, asociarCuentaCobro } from './cuotas.js?v=422';
+import './campos.js?v=422';   // selectores propios de mes, año, fecha y hora en Finanzas, Finanzas personales y Presupuesto
 
 // Avisos con la gráfica de regenerativo (no la ventana gris del sistema): aparecen abajo y se van solos
 window.alert = m => {
@@ -203,7 +203,10 @@ async function vistaAvisos(s) {
   const sinLeer = lista.filter(a => !a.leido).length;
   marco(s, { titulo: 'Notificaciones', ruta: 'Notificaciones', activo: 'avisos', eyebrow: sinLeer ? `${sinLeer} sin ver` : 'Al día',
     acciones: `${s.admin ? '<a class="btn sec" href="#/ajustes">Elegir qué notificaciones recibo</a>' : ''}`,
-    html: `<section class="panel avisos-lista">${lista.length ? `<ul>${filas}</ul>` : '<p class="sub">No tienes notificaciones nuevas. Las que ya viste no vuelven a aparecer.</p>'}</section>` });
+    // Activar o apagar las notificaciones de este dispositivo, a la vista en la página de la campana (Andrés, 2 ene 2027:
+    // «no veo ninguna opción para activarlas en ninguno de los 3 equipos»); antes solo estaba escondida en Ajustes
+    html: `<section class="panel" id="avisos-disp-pag"></section><section class="panel avisos-lista">${lista.length ? `<ul>${filas}</ul>` : '<p class="sub">No tienes notificaciones nuevas. Las que ya viste no vuelven a aparecer.</p>'}</section>` });
+  panelAvisos($('#avisos-disp-pag'));
   document.querySelectorAll('[data-aviso]').forEach(a => a.addEventListener('click', ev => {
     const u = a.getAttribute('href') || '';
     if (u.startsWith('/portal/#') || u === '/portal/') { ev.preventDefault(); location.hash = u.replace(/^\/portal\/?/, '').replace(/^#?/, '#') || '#/'; }
@@ -1754,7 +1757,7 @@ async function vistaPPCliente(ctx, pintar, web, listaCarpeta, seccion) {
   $('#pp-pdf').onclick = async ev => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
     try {
-      const { descargarPDF } = await import('./pdf.js?v=421');
+      const { descargarPDF } = await import('./pdf.js?v=422');
       const g = gOn && pubG?.tareas?.length ? await M.datosGantt(ctxG).catch(() => null) : null;
       const caps = Pdoc?.publicado ? Pdoc.capitulos.filter(c => c.subtotal > 0) : [];
       const tot = Number(Pdoc?.resumen?.total) || 0, totCap = Number(Pdoc?.resumen?.capitulos) || 0;
@@ -4102,7 +4105,7 @@ async function leerRutPersona(ev, lista, recargar) {
   const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
   const l = $('#rh-rut-l'); l?.classList.add('cargando');
   let datos = {}, aviso = '';
-  try { const { leerRut } = await import('./rut.js?v=421'); datos = await leerRut(a); }
+  try { const { leerRut } = await import('./rut.js?v=422'); datos = await leerRut(a); }
   catch (e) { console.error(e); aviso = 'No se pudo leer el PDF.'; }
   l?.classList.remove('cargando');
   const n = Object.keys(datos).length;
@@ -4197,7 +4200,7 @@ function modalCliente(c, alListo = null, nombreInicial = '') {
     const a = ev.target.files[0]; ev.target.value = ''; if (!a) return;
     const f = $('#fcli', fondo), av = $('#aviso', fondo); $('#cli-rut-l', fondo).classList.add('cargando');
     try {
-      const { leerRut } = await import('./rut.js?v=421'); const r = await leerRut(a);
+      const { leerRut } = await import('./rut.js?v=422'); const r = await leerRut(a);
       const pon = (k, x) => { if (x && f[k]) f[k].value = x; };
       pon('nombre', r.nombre); pon('email', r.correo); pon('telefono', r.telefono); pon('ciudad', r.ciudad); pon('direccion', r.direccion);
       if (r.nit) { f.tipo_documento.value = 'NIT'; f.documento.value = r.nit + (r.dv ? '-' + r.dv : ''); }
@@ -4799,7 +4802,7 @@ async function modalPropuesta(p = null, { correos = false } = {}) {
     lab.classList.add('cargando'); av.textContent = 'Guardando el RUT en OneDrive…'; dif.innerHTML = '';
     try {
       const sub = await D.onedrive('subir_rut_propuesta', { propuesta_id: p.id, cliente: c.nombre, base64: await aBase64(a) });
-      let r = {}; try { const { leerRut } = await import('./rut.js?v=421'); r = await leerRut(a); } catch (_) { r = {}; }
+      let r = {}; try { const { leerRut } = await import('./rut.js?v=422'); r = await leerRut(a); } catch (_) { r = {}; }
       const doc = r.nit ? r.nit + (r.dv ? '-' + r.dv : '') : '';
       const nuevo = { email: r.correo, telefono: r.telefono, ciudad: r.ciudad, direccion: r.direccion, ...(doc ? { tipo_documento: 'NIT', documento: doc } : {}) };
       const NOM = { email: 'Correo', telefono: 'Teléfono', ciudad: 'Ciudad', direccion: 'Dirección', tipo_documento: 'Tipo de documento', documento: 'Documento' };

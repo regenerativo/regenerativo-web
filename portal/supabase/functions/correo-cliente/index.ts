@@ -147,7 +147,9 @@ async function avisoMensaje(id: string, uid: string) {
   return ok ? { enviado: true, para: para.join(", ") } : { enviado: false, motivo: "Microsoft no aceptó el envío del correo." };
 }
 // Bienvenida al despegar: el cliente sabe que su encargo ya está en el portal y cómo entrar (sin la propuesta, que la envía Andrés)
-// Cada hora: lo que cambió cada persona del equipo en un encargo → un correo por persona y encargo a quienes deben saberlo
+// Una vez al día, en la noche (Andrés, 2 ene 2027: «deberían agruparse todos los ajustes de un solo día y llegar en la noche, no un correo
+// por ajuste»): lo que cambió el equipo en cada encargo durante el día → un solo correo por encargo, con los cambios de todos, a quienes deben saberlo.
+// Corre con la revisión de cada hora, pero solo envía en la de las 8 p. m. de Bogotá; el resto del día no manda nada.
 const TABLA_ES: Record<string, string> = { encargos: "Encargo", encargo_adicionales: "Adicional", fin_movimientos: "Finanzas", documentos: "Documento", gantt_tareas: "Cronograma",
   cuentas_cobro: "Cuenta de cobro", cuotas: "Plan de pagos", plan_pagos: "Plan de pagos", miembros_encargo: "Acceso", encargo_responsables: "Responsable", presupuestos: "Presupuesto",
   presupuesto_capitulos: "Presupuesto", comentarios: "Comentario", encargo_dias_no_laborables: "Día no laborable" };
@@ -169,24 +171,28 @@ async function cambiosAsociados() {
     const { data: pers } = ids.length ? await admin.from("perfiles").select("id,email").in("id", ids) : { data: [] };
     const asociados = (pers || []).map((m: any) => ({ id: m.id, email: String(m.email || "").toLowerCase() })).filter((m: any) => m.email);
     if ((h || []).length) {
-      const porQuien = new Map<string, any[]>();
-      for (const x of deAsoc) { if (!porQuien.has(x.usuario)) porQuien.set(x.usuario, []); porQuien.get(x.usuario)!.push(x); }
+      // Un solo correo por encargo con los cambios del día de todas las personas
       let ok = true;
-      for (const [, l] of porQuien) {
-        const quien = l[0].usuario_nombre || "Un asociado";
+      const l = deAsoc;
+      if (l.length) {
+        const autores = [...new Set(l.map((x: any) => x.usuario))];
+        const nombres = [...new Set(l.map((x: any) => x.usuario_nombre || "Un asociado"))];
+        const quien = nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
         const lineas = l.map((x: any) => {
-          const base = `${TABLA_ES[x.tabla] || x.tabla}: ${x.registro ? "«" + corto(x.registro) + "» " : ""}${ACCION_ES[x.accion] || x.accion}`;
+          const base = `${nombres.length > 1 ? (x.usuario_nombre || "Un asociado") + " · " : ""}${TABLA_ES[x.tabla] || x.tabla}: ${x.registro ? "«" + corto(x.registro) + "» " : ""}${ACCION_ES[x.accion] || x.accion}`;
           const c = x.cambios && typeof x.cambios === "object" ? Object.entries(x.cambios).slice(0, 3).map(([k, v]: any) => `${k.replace(/_/g, " ")} de ${corto(v?.[0])} a ${corto(v?.[1])}`).join("; ") : "";
           return c ? `${base} (${c})` : base;
         });
-        const lista = lineas.length > 30 ? [...lineas.slice(0, 30), `Y ${lineas.length - 30} cambios más (míralos en el historial del encargo)`] : lineas;
-        at = at || await token("offline_access Mail.Send");
-        const html = correoCambiosAsociado({ encargo: e.nombre, cliente: (e as any).cliente?.nombre, quien, cuando: l[l.length - 1].fecha, cambios: lista });
-        const autor = l[0].usuario;
-        const para = [...new Set([...(esAdm.has(autor) ? [] : [PROYECTOS]), ...asociados.filter((m: any) => m.id !== autor).map((m: any) => m.email)])];
-        if (!para.length) continue;   // encargo sin asociados: los cambios de administración no se avisan a nadie
-        const enviado = await enviar(at, para, asuntoREG(e.nombre, `Cambios de ${quien}`), html);
-        ok = ok && enviado; res.push({ encargo: e.nombre, quien, cambios: l.length, enviado });
+        const lista = lineas.length > 40 ? [...lineas.slice(0, 40), `Y ${lineas.length - 40} cambios más (míralos en el historial del encargo)`] : lineas;
+        // proyectos@ se entera si algún cambio es de un asociado; cada asociado recibe el resumen salvo que todos los cambios sean suyos
+        const deAsociado = autores.some((a: string) => !esAdm.has(a));
+        const para = [...new Set([...(deAsociado ? [PROYECTOS] : []), ...asociados.filter((m: any) => !(autores.length === 1 && m.id === autores[0])).map((m: any) => m.email)])];
+        if (para.length) {   // encargo sin asociados: los cambios de administración no se avisan a nadie
+          at = at || await token("offline_access Mail.Send");
+          const html = correoCambiosAsociado({ encargo: e.nombre, cliente: (e as any).cliente?.nombre, quien, cuando: l[l.length - 1].fecha, cambios: lista });
+          const enviado = await enviar(at, para, asuntoREG(e.nombre, "Cambios del día en el portal"), html);
+          ok = enviado; res.push({ encargo: e.nombre, quien, cambios: l.length, enviado });
+        }
       }
       if (ok) await admin.from("encargos").update({ cambios_avisados_hasta: h![h!.length - 1].fecha }).eq("id", e.id);
     }
@@ -299,7 +305,9 @@ Deno.serve(async (req) => {
       const { data: k } = await admin.from("integraciones").select("refresh_token").eq("id", "cron").maybeSingle();
       if (!k?.refresh_token || b.clave !== k.refresh_token) return json({ error: "Sin acceso." }, 403);
       const envios = await revisarEnvios();
-      const cambios = await cambiosAsociados().catch((err) => [{ error: (err as Error).message }]);
+      // Los cambios del equipo salen una sola vez al día, en la revisión de las 8 p. m. de Bogotá
+      const horaBog = Number(new Date().toLocaleString("en-US", { timeZone: "America/Bogota", hour: "numeric", hour12: false }));
+      const cambios = horaBog === 20 ? await cambiosAsociados().catch((err) => [{ error: (err as Error).message }]) : { omitido: "Los cambios del equipo se avisan una vez al día, a las 8 p. m." };
       return json({ ...envios, cambios_asociados: cambios });
     }
     // Prueba: un aviso de ejemplo solo a apardo@, saliendo como proyectos@ (dice de qué cuenta salió)
